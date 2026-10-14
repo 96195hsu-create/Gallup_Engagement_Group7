@@ -41,3 +41,22 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Test: `uv run pytest -q` → 72 passed.
 - Next: P3 action bodies (Organize notes → Confirm meeting → Confirm review → Keep going / New focus) with
   `core/records.py` and SPEC 13 test 9; then P5 Coach + Plan & Follow-up modes and RAG.
+
+### 2026-10-14 · Bug hunt (ponytail-audit) and simplification
+- Found by using the app: Set goal showed "Couldn't reach the app server". Cause: `database is locked`. Set goal held
+  a write transaction while the model wrote the cards (5–7 s); page loads that also write timed out.
+- Fixed: autocommit connections, WAL set once at build, 30 s busy timeout; Set goal writes goal + ranking + step in one
+  short transaction and calls the model after the commit (`core/db.transaction`).
+- Fixed: parallel first page loads created several active cycles for one team (T001 had 4). Unique index
+  `one_active_cycle_per_team` + `INSERT OR IGNORE`.
+- Fixed: a double click on Set goal could write two goals. Step re-checked inside the transaction; buttons show a
+  spinner and ignore clicks while their action runs (never greyed out).
+- Fixed: every server error showed "Couldn't reach the app server"; 500s now say the server had a problem.
+- Fixed: Next.js proxy timed out at 30 s, shorter than a model call plus one guard retry → 120 s.
+- Fixed: rebuilding the DB could replay an old WAL file → build removes `app.db-wal` / `app.db-shm`.
+- Lean: removed `llm/cache.py`, `rag/ingest.py`, `confirm_record`/`edit_record` stubs, `/api/demo/reset`, unused
+  config constants, the step-change column nobody read, the meeting page's copy of the server's is_manager rule;
+  card_rationales and explain_card prompts shortened (v4), still guard-clean on the first try live.
+- Test: `uv run pytest -q` → 75 passed (new: `tests/test_concurrency.py`). Browser: double click, chat (explain, out
+  of scope, injection, Gallup question), kit, meeting, team below MIN_N, demo date. Parallel burst through the proxy:
+  all 200, one goal, one active cycle, no server errors.

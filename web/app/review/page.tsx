@@ -8,7 +8,7 @@ import { useTeam } from "@/lib/team";
 /** Screen 4: Review. Evidence is described side by side and never presented as cause. */
 export default function ReviewPage() {
   const { state, m } = useTeam();
-  const { run, feedback } = useAction();
+  const { run, feedback, pending } = useAction();
   const [didWeDoIt, setDidWeDoIt] = useState("");
   const [didItHelp, setDidItHelp] = useState("");
   const [heldDate, setHeldDate] = useState("");
@@ -29,7 +29,7 @@ export default function ReviewPage() {
         aside={
           <div className="flex items-center gap-2">
             <input type="date" value={newDate} min={state?.demo_today} onChange={(e) => setNewDate(e.target.value)} aria-label="New review date" className="t-small px-3 py-1.5" />
-            <Button onClick={() => run("reschedule_review", { date: newDate || null })}>Reschedule review</Button>
+            <Button busy={pending === "reschedule_review"} onClick={() => run("reschedule_review", { date: newDate || null })}>Reschedule review</Button>
           </div>
         }
       />
@@ -72,9 +72,9 @@ export default function ReviewPage() {
       </Panel>
 
       <div className="flex justify-end gap-3">
-        <Button onClick={() => run("save_review_draft", body())}>Save review draft</Button>
-        <Button onClick={() => run("draft_review_summary", body())}>Draft review summary</Button>
-        <Button primary onClick={() => run("confirm_review", body())}>
+        <Button busy={pending === "save_review_draft"} onClick={() => run("save_review_draft", body())}>Save review draft</Button>
+        <Button busy={pending === "draft_review_summary"} onClick={() => run("draft_review_summary", body())}>Draft review summary</Button>
+        <Button busy={pending === "confirm_review"} primary onClick={() => run("confirm_review", body())}>
           Confirm review
         </Button>
       </div>
@@ -82,10 +82,10 @@ export default function ReviewPage() {
       {step === 5 && (
         <Panel title="What next?">
           <div className="flex gap-3">
-            <Button onClick={() => run("keep_going")}>Keep going</Button>
-            <Button onClick={() => run("adjust_plan")}>Adjust the plan</Button>
-            <Button onClick={() => run("new_focus")}>New focus</Button>
-            <Button onClick={() => run("change_goal")}>Change goal</Button>
+            <Button busy={pending === "keep_going"} onClick={() => run("keep_going")}>Keep going</Button>
+            <Button busy={pending === "adjust_plan"} onClick={() => run("adjust_plan")}>Adjust the plan</Button>
+            <Button busy={pending === "new_focus"} onClick={() => run("new_focus")}>New focus</Button>
+            <Button busy={pending === "change_goal"} onClick={() => run("change_goal")}>Change goal</Button>
           </div>
         </Panel>
       )}

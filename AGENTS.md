@@ -34,6 +34,7 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 - **Chat orchestration**: LangGraph in `core/router.py` (SPEC 12's `core/router.py`). It routes chat only (SPEC 6.1) and holds no business state.
 - Where SPEC or a task file says "Streamlit rerun", read "page load or render"; `st.data_editor` means an editable table; `.streamlit/secrets.toml` is not used.
 - UI work follows `.claude/skills/apple-design/SKILL.md` (MIT, emilkowalski/skills): system font, size-specific tracking (`t-display`, `t-title`, `t-headline`, `t-figure`, `t-small`, `t-caption` in `web/app/globals.css`), press feedback (`press`), translucent chrome, reduced-motion/transparency/contrast support. Numbers render through `Figure`, `Change` and `BandPill` in `web/components/ui.tsx`. No developer or implementation text on screen.
+- Code follows `.claude/skills/ponytail/SKILL.md` (MIT, DietrichGebert/ponytail): the smallest change that fully solves the task, no speculative code, deletion beats addition; `/ponytail-audit` for a whole-repo check. SPEC rules are requirements, never "bloat".
 - Reasons and the request flow: `docs/ARCHITECTURE.md`.
 
 ## How to work here

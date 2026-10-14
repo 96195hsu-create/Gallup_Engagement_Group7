@@ -159,7 +159,7 @@ function ItemTable({ items }: { items: ItemRow[] }) {
 export default function ResultsPage() {
   const { state, m } = useTeam();
   const results = useData(api.results);
-  const { run, feedback } = useAction();
+  const { run, feedback, pending } = useAction();
   const [metric, setMetric] = useState("");
   const step = state?.cycle.step ?? 0;
 
@@ -183,10 +183,10 @@ export default function ResultsPage() {
               </option>
             ))}
           </select>
-          <Button primary={!state?.goal} onClick={() => run("set_goal", { metric_id: metric || null })}>
+          <Button busy={pending === "set_goal"} primary={!state?.goal} onClick={() => run("set_goal", { metric_id: metric || null })}>
             Set goal
           </Button>
-          {state?.goal && <Button onClick={() => run("change_goal", { metric_id: metric || null })}>Change goal</Button>}
+          {state?.goal && <Button busy={pending === "change_goal"} onClick={() => run("change_goal", { metric_id: metric || null })}>Change goal</Button>}
         </div>
         {feedback}
       </Panel>

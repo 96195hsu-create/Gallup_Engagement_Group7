@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Model calls (with one guard retry) can take longer than the proxy's default 30 s.
+  experimental: { proxyTimeout: 120_000 },
   // The browser only talks to Next; /api/* is proxied to the FastAPI backend.
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/api/:path*` }];

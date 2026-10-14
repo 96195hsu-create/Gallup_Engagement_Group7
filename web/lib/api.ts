@@ -113,14 +113,32 @@ export interface ActionResult {
   not_built?: boolean;
 }
 
+/** status 0 = the server could not be reached; otherwise the HTTP status. */
+export class ApiError extends Error {
+  constructor(public status: number) {
+    super(`API ${status}`);
+  }
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(0);
+  }
+  if (!res.ok) throw new ApiError(res.status);
   return res.json() as Promise<T>;
+}
+
+export function errorText(e: unknown): string {
+  return e instanceof ApiError && e.status >= 500 && e.status !== 502 && e.status !== 504
+    ? "Something went wrong on the app server. Try again; if it keeps happening, check the backend terminal."
+    : "Couldn't reach the app server. Check that it's running, then try again.";
 }
 
 export type Messages = Record<string, string>;
@@ -129,7 +147,6 @@ export const api = {
   messages: () => call<{ messages: Messages; screen_names: Record<string, string> }>("/messages"),
   demoToday: () => call<{ demo_mode: boolean; today: string }>("/demo/today"),
   setDemoToday: (date: string) => call<{ today: string }>("/demo/today", { method: "POST", body: JSON.stringify({ date }) }),
-  health: () => call<{ llm: string; deployment: string | null; demo_today: string }>("/health"),
   teams: () => call<Team[]>("/teams"),
   state: (t: string) => call<TeamState>(`/teams/${t}/state`),
   results: (t: string) => call<Results>(`/teams/${t}/results`),

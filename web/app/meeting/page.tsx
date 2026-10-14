@@ -14,7 +14,7 @@ interface Row {
 /** Screen 3: After the meeting. AI output is a draft; only Confirm writes a record. */
 export default function MeetingPage() {
   const { state, m } = useTeam();
-  const { run, feedback } = useAction();
+  const { run, feedback, pending } = useAction();
   const [notes, setNotes] = useState("");
   const [meetingDate, setMeetingDate] = useState<string>("");
   const [reviewDate, setReviewDate] = useState<string>("");
@@ -29,11 +29,6 @@ export default function MeetingPage() {
     commitments: rows.filter((r) => r.text.trim()).map((r) => ({ text: r.text, owner_name: r.owner, due_date: r.due || null })),
   });
   const [rows, setRows] = useState<Row[]>([{ text: "", owner: "", due: "" }]);
-  const manager = (state?.team.manager_name ?? "").toLowerCase();
-  // Display preview only; the plan check that counts is computed by the server.
-  const isManager = (o: string) => ["me", "i", "manager", manager, manager.split(" ")[0]].includes(o.trim().toLowerCase());
-  const owned = rows.filter((r) => r.owner.trim());
-  const managerShare = owned.length ? owned.filter((r) => isManager(r.owner)).length / owned.length : 0;
 
   const update = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
@@ -61,7 +56,7 @@ export default function MeetingPage() {
             className="voice w-full resize-none p-4 text-[1rem] leading-relaxed"
           />
           <div className="mt-4">
-            <Button primary onClick={() => run("organize_notes", body())}>
+            <Button busy={pending === "organize_notes"} primary onClick={() => run("organize_notes", body())}>
               Organize notes
             </Button>
           </div>
@@ -91,14 +86,7 @@ export default function MeetingPage() {
                   <input value={r.text} onChange={(e) => update(i, { text: e.target.value })} aria-label="Commitment" className="w-full px-3 py-1.5" />
                 </td>
                 <td className="py-2 pr-3">
-                  <div className="flex items-center gap-2">
-                    <input value={r.owner} onChange={(e) => update(i, { owner: e.target.value })} aria-label="Owner" className="w-36 px-3 py-1.5" />
-                    {r.owner.trim() && (
-                      <span className={`t-caption rounded-full px-2 py-0.5 font-medium ${isManager(r.owner) ? "bg-mid-bg text-mid" : "bg-high-bg text-high"}`}>
-                        {isManager(r.owner) ? "You" : "Team"}
-                      </span>
-                    )}
-                  </div>
+                  <input value={r.owner} onChange={(e) => update(i, { owner: e.target.value })} aria-label="Owner" className="w-40 px-3 py-1.5" />
                 </td>
                 <td className="py-2 pr-3">
                   <input type="date" value={r.due} onChange={(e) => update(i, { due: e.target.value })} aria-label="Due date" className="px-3 py-1.5" />
@@ -116,16 +104,7 @@ export default function MeetingPage() {
           Add a commitment
         </button>
 
-        <div className="mt-6">
-          <div className="t-caption mb-1.5 flex justify-between text-muted">
-            <span>Owned by you</span>
-            <span>Owned by the team</span>
-          </div>
-          <div className="flex h-1.5 overflow-hidden rounded-full bg-high-bg">
-            <div className="rounded-full bg-mid transition-[width] duration-300" style={{ width: `${managerShare * 100}%` }} />
-          </div>
-          <Note>A plan works best when the team owns most of it.</Note>
-        </div>
+        <Note>The plan check (owners, due dates, how much you own yourself) runs on Save meeting draft.</Note>
       </Panel>
 
       <div className="flex items-center justify-end gap-3">
@@ -133,8 +112,8 @@ export default function MeetingPage() {
           First review date
           <input type="date" value={reviewDate || defaultReview} onChange={(e) => setReviewDate(e.target.value)} className="px-3 py-1.5 text-ink" />
         </label>
-        <Button onClick={() => run("save_meeting_draft", body())}>Save meeting draft</Button>
-        <Button primary onClick={() => run("confirm_meeting", body())}>
+        <Button busy={pending === "save_meeting_draft"} onClick={() => run("save_meeting_draft", body())}>Save meeting draft</Button>
+        <Button busy={pending === "confirm_meeting"} primary onClick={() => run("confirm_meeting", body())}>
           Confirm meeting record
         </Button>
       </div>

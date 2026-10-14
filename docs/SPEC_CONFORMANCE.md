@@ -42,7 +42,7 @@ Legend: ✅ built and tested · 🟡 partly built (what is missing is stated) ·
 | 3.1 | cycle created at step 0 when a team is first opened | `core/state_machine.active_cycle` | ✅ | `test_navigation_never_changes_step` |
 | 3.1 | other teams' confirmed history (`data/generate.py`) | Demo Profile: dataset decisions in `hist_*` | 🔀 task 02 | — |
 | 3.2 | drafts versioned, `needs_review` | `core/records.new_draft` | 🟡 versioning done; `needs_review` marking P3 | `test_card_rationales_*` |
-| 3.2 | records never overwritten, frozen values | `core/records.py` | ⏳ P3 | (SPEC 13 test 9) |
+| 3.2 | records never overwritten, frozen values | `core/records.py` (`confirm_record`, `edit_record` to add) | ⏳ P3 | (SPEC 13 test 9) |
 | 3.3 | `read_decision_history`, `[number]` masking | `tools/history.py` | 🟡 built; no records exist until P3 | — |
 | task §4.2 | `data/data_dictionary.md` | `data/data_dictionary.md` | ✅ | — |
 
@@ -151,14 +151,14 @@ Legend: ✅ built and tested · 🟡 partly built (what is missing is stated) ·
 
 | requirement | status |
 | --- | --- |
-| `rag/ingest.py` (pypdf, 80–200 word chunks, metadata), `rag/chunks.jsonl` | ⏳ P5 |
+| `rag/ingest.py` (pypdf, 80–200 word chunks, metadata), `rag/chunks.jsonl` | ⏳ P5 (file not created yet) |
 | `search_gallup_docs` BM25 with filters | ⏳ P5 (returns [] meanwhile, as the task allows) |
 
 ## SPEC 12: layout
 
 `AGENTS.md` folder map. Present: `config.py`, `core/` (state_machine, records, router, messages, clock, results, dispatch, agent_runner, db),
 `agents/` (5 + schemas), `tools/` (stats, ranking, levels, plan_check, evidence, history, model_tools, executor, placeholders, agenda),
-`rag/`, `guard/`, `llm/` (client, cache, prompt_loader, fake_responses), `data/`, `prompts/`, `tests/`. 🔀D1: `web/` + `api/` replace `app/`;
+`rag/` (retriever stub), `guard/`, `llm/` (client, prompt_loader, fake_responses; `cache.py` comes with the cache, not in Demo 0), `data/`, `prompts/`, `tests/`. 🔀D1: `web/` + `api/` replace `app/`;
 `core/views.py` (team view prefs) not needed until Customizable Views (➖).
 
 ## SPEC 13: acceptance tests

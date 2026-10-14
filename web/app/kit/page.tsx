@@ -11,7 +11,7 @@ import { useData } from "@/lib/useData";
 export default function KitPage() {
   const { m } = useTeam();
   const results = useData(api.results);
-  const { run, feedback } = useAction();
+  const { run, feedback, pending } = useAction();
   const cards = results?.cards ?? [];
   const [focus, setFocus] = useState<string[] | null>(null);
   const selected = focus ?? cards.map((c) => c.item_id);
@@ -49,7 +49,7 @@ export default function KitPage() {
               </option>
             ))}
           </select>
-          <Button primary onClick={() => run("generate_kit", { focus_items: selected, minutes })}>
+          <Button busy={pending === "generate_kit"} primary onClick={() => run("generate_kit", { focus_items: selected, minutes })}>
             Generate conversation kit
           </Button>
         </div>
@@ -66,7 +66,7 @@ export default function KitPage() {
       </div>
 
       <div className="mt-6 flex justify-end gap-3">
-        <Button onClick={() => run("save_kit_edits")}>Save kit edits</Button>
+        <Button busy={pending === "save_kit_edits"} onClick={() => run("save_kit_edits")}>Save kit edits</Button>
         <Button onClick={() => window.print()}>Print kit</Button>
       </div>
     </div>

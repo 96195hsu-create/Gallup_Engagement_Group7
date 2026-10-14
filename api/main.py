@@ -139,10 +139,3 @@ def set_demo_today(body: DemoDate) -> dict:
     except ValueError:
         raise HTTPException(400, "The demo date can only move forward.")
 
-
-@app.post("/api/demo/reset")
-def reset_demo() -> dict:
-    """Rebuild app.db from Dataset/ (clears cycles, drafts, records and chat)."""
-    from data.build_app_db import build
-
-    return {"ok": True, "summary": build()}

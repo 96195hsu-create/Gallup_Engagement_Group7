@@ -5,7 +5,6 @@ import re
 import sqlite3
 import subprocess
 
-import pytest
 
 import config
 from llm import client

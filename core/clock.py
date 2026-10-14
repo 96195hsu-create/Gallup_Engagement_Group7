@@ -6,6 +6,8 @@ from datetime import date
 
 import config
 
+# shortcut: the demo date lives in process memory, so a backend restart resets it to DEMO_TODAY;
+# store it in app.db if presenters need it to survive restarts.
 _demo_today: date = config.DEMO_TODAY
 
 

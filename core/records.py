@@ -24,15 +24,3 @@ def new_draft(con: sqlite3.Connection, cycle_id: int, kind: str, source: str, pa
         (cycle_id, kind, review_round, version, source, json.dumps(based_on), payload_json))
     return cur.lastrowid
 
-
-def current_draft(con: sqlite3.Connection, cycle_id: int, kind: str, review_round: int | None = None):
-    return con.execute("SELECT * FROM drafts WHERE cycle_id=? AND kind=? AND review_round IS ? ORDER BY version DESC LIMIT 1",
-                       (cycle_id, kind, review_round)).fetchone()
-
-
-def confirm_record(*args, **kwargs):
-    raise NotImplementedError("Phase P3")
-
-
-def edit_record(*args, **kwargs):
-    raise NotImplementedError("Not in Demo 0")

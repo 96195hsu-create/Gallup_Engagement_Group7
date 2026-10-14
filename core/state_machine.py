@@ -16,6 +16,7 @@ from typing import Callable
 
 import config
 from core import clock
+from core.db import transaction
 from core.messages import REQUIREMENTS, STEP_MAP, msg
 from core.results import check_min_n, current_survey_id, team_results
 from tools.ranking import rank_items
@@ -25,34 +26,30 @@ from tools.ranking import rank_items
 class ActionSpec:
     first: int                 # allowed steps: first..last
     last: int
-    step_change: tuple = ()    # ((from, to), ...)
     not_now: str = ""          # NOT_NOW reason when pressed after the allowed steps (SPEC 6.3)
 
 
 _MEETING_DONE = "The meeting is already recorded. To change the plan, confirm a review and then choose Adjust the plan."
 _REVIEW_DONE = "This review is already confirmed. Choose what to do next on the Review screen."
 
-# SPEC 5.2
+# SPEC 5.2 allowed steps. Each action body sets its own step change when it is built.
 ACTIONS: dict[str, ActionSpec] = {
-    "set_goal": ActionSpec(0, 0, ((0, 1),), "The goal is already set. Use Change goal to change it."),
-    "use_new_survey": ActionSpec(1, 1, (), "Results are already loaded for this cycle. To use a newer survey, choose New focus after a review."),
+    "set_goal": ActionSpec(0, 0, "The goal is already set. Use Change goal to change it."),
+    "use_new_survey": ActionSpec(1, 1, "Results are already loaded for this cycle. To use a newer survey, choose New focus after a review."),
     "change_goal": ActionSpec(1, 5),
-    "generate_kit": ActionSpec(1, 5, ((1, 2),)),
+    "generate_kit": ActionSpec(1, 5),
     "save_kit_edits": ActionSpec(2, 5),
-    "organize_notes": ActionSpec(1, 3, ((1, 3), (2, 3)), _MEETING_DONE),
-    "save_meeting_draft": ActionSpec(3, 3, (), _MEETING_DONE),
-    "confirm_meeting": ActionSpec(3, 3, ((3, 4),), _MEETING_DONE),
-    "reschedule_review": ActionSpec(4, 4, (), _REVIEW_DONE),
-    "save_review_draft": ActionSpec(4, 4, (), _REVIEW_DONE),
-    "draft_review_summary": ActionSpec(4, 4, (), _REVIEW_DONE),
-    "confirm_review": ActionSpec(4, 4, ((4, 5),), _REVIEW_DONE),
-    "keep_going": ActionSpec(5, 5, ((5, 4),)),
-    "adjust_plan": ActionSpec(5, 5, ((5, 2),)),
+    "organize_notes": ActionSpec(1, 3, _MEETING_DONE),
+    "save_meeting_draft": ActionSpec(3, 3, _MEETING_DONE),
+    "confirm_meeting": ActionSpec(3, 3, _MEETING_DONE),
+    "reschedule_review": ActionSpec(4, 4, _REVIEW_DONE),
+    "save_review_draft": ActionSpec(4, 4, _REVIEW_DONE),
+    "draft_review_summary": ActionSpec(4, 4, _REVIEW_DONE),
+    "confirm_review": ActionSpec(4, 4, _REVIEW_DONE),
+    "keep_going": ActionSpec(5, 5),
+    "adjust_plan": ActionSpec(5, 5),
     "new_focus": ActionSpec(5, 5),
 }
-
-# Built in this skeleton; the rest raise NotBuilt after their checks (docs/PROGRESS.md).
-BUILT = {"set_goal"}
 
 
 @dataclass
@@ -74,7 +71,8 @@ def active_cycle(con: sqlite3.Connection, team_id: str) -> sqlite3.Row:
     if row:
         return row
     number = con.execute("SELECT COUNT(*) FROM cycles WHERE team_id=?", (team_id,)).fetchone()[0] + 1
-    con.execute("INSERT INTO cycles (team_id, cycle_number, step, status, started_on) VALUES (?,?,0,'active',?)",
+    # OR IGNORE + the unique index: if two requests race, the second one reads the first one's cycle
+    con.execute("INSERT OR IGNORE INTO cycles (team_id, cycle_number, step, status, started_on) VALUES (?,?,0,'active',?)",
                 (team_id, number, clock.today().isoformat()))
     return con.execute("SELECT * FROM cycles WHERE team_id=? AND status='active'", (team_id,)).fetchone()
 
@@ -193,19 +191,25 @@ def _set_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str) -> Ac
     period = latest_kpi_period(con, today)
     baseline = con.execute("SELECT value FROM kpi_values WHERE team_id=? AND period_id=? AND metric_id=?",
                            (team_id, period, metric_id)).fetchone() if period else None
-    con.execute("INSERT INTO goals (cycle_id, metric_id, baseline_period_id, baseline_value, set_on) VALUES (?,?,?,?,?)",
-                (cid, metric_id, period, baseline["value"] if baseline else None, today))
-
     survey_id = current_survey_id(con, today)
-    if survey_id and check_min_n(con, team_id, survey_id):
-        results = team_results(con, team_id, survey_id)
-        ranking = rank_items(list(results.items.values()), survey_id)  # the goal never enters ranking
-        con.execute("INSERT INTO rankings (cycle_id, survey_id, json, created_on) VALUES (?,?,?,?)",
-                    (cid, survey_id, ranking.model_dump_json(), today))
+    ranked = bool(survey_id and check_min_n(con, team_id, survey_id))
+
+    with transaction(con):
+        # Re-check inside the lock so a double click cannot set two goals.
+        if con.execute("SELECT step FROM cycles WHERE cycle_id=?", (cid,)).fetchone()["step"] != 0:
+            return ActionResult(False, msg("NOT_NOW", reason=ACTIONS["set_goal"].not_now), step=1)
+        con.execute("INSERT INTO goals (cycle_id, metric_id, baseline_period_id, baseline_value, set_on) VALUES (?,?,?,?,?)",
+                    (cid, metric_id, period, baseline["value"] if baseline else None, today))
+        if ranked:
+            results = team_results(con, team_id, survey_id)
+            ranking = rank_items(list(results.items.values()), survey_id)  # the goal never enters ranking
+            con.execute("INSERT INTO rankings (cycle_id, survey_id, json, created_on) VALUES (?,?,?,?)",
+                        (cid, survey_id, ranking.model_dump_json(), today))
+        con.execute("UPDATE cycles SET step=1 WHERE cycle_id=?", (cid,))
+        log_event(con, team_id, cid, "results", "set_goal", {"metric_id": metric_id})
+
+    if ranked:  # model call after the commit; until the draft exists, cards show CARD_FALLBACK
         from core.dispatch import write_cards
 
         write_cards(con, cid, team_id)
-
-    con.execute("UPDATE cycles SET step=1 WHERE cycle_id=?", (cid,))
-    log_event(con, team_id, cid, "results", "set_goal", {"metric_id": metric_id})
     return ActionResult(True, step=1)

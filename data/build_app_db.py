@@ -83,9 +83,10 @@ def build(db_path: Path = config.APP_DB) -> dict[str, int]:
         raise SystemExit(f"Raw data not found at {RAW}. Unzip Dataset_v3.4.zip into Dataset/.")
     fixes.clear()
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    if db_path.exists():
-        db_path.unlink()
+    for stale in (db_path, db_path.with_name(db_path.name + "-wal"), db_path.with_name(db_path.name + "-shm")):
+        stale.unlink(missing_ok=True)  # an old WAL file would be replayed into the new database
     con = sqlite3.connect(db_path)
+    con.execute("PRAGMA journal_mode = WAL")  # readers never block the writer (persists in the file)
     con.executescript(SCHEMA.read_text())
 
     # teams (+ current headcount as a team-level count only)

@@ -87,22 +87,27 @@ export function Button({
   children,
   onClick,
   primary = false,
+  busy = false,
   type = "button",
 }: {
   children: React.ReactNode;
   onClick?: () => void;
   primary?: boolean;
+  busy?: boolean;
   type?: "button" | "submit";
 }) {
   // Never greyed out (SPEC 5.3.2): a press at the wrong step explains what to do first.
+  // While its action runs, the button shows a spinner and useAction ignores further clicks.
   return (
     <button
       type={type}
       onClick={onClick}
-      className={`press t-small rounded-full px-5 py-2 font-medium ${
+      aria-busy={busy}
+      className={`press t-small inline-flex items-center gap-2 rounded-full px-5 py-2 font-medium ${
         primary ? "bg-action text-white hover:bg-[#0058b0]" : "bg-fill text-ink hover:bg-black/[0.1]"
       }`}
     >
+      {busy && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
       {children}
     </button>
   );

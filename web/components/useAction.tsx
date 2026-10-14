@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { api, SCREENS } from "@/lib/api";
+import { api, errorText, SCREENS } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 
 type Feedback = { text: string; screen?: number | null; kind: "warning" | "status" };
@@ -11,8 +11,11 @@ type Feedback = { text: string; screen?: number | null; kind: "warning" | "statu
 export function useAction() {
   const { teamId, refresh } = useTeam();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
 
   async function run(action: string, body: Record<string, unknown> = {}) {
+    if (pending) return; // one action at a time: a second click while waiting does nothing
+    setPending(action);
     setFeedback(null);
     try {
       const r = await api.action(teamId, action, body);
@@ -20,8 +23,10 @@ export function useAction() {
       else if (!r.ok && r.message) setFeedback({ text: r.message, screen: r.go_to_screen, kind: "warning" });
       await refresh();
       return r;
-    } catch {
-      setFeedback({ text: "Couldn't reach the app server. Check that it's running, then try again.", kind: "warning" });
+    } catch (e) {
+      setFeedback({ text: errorText(e), kind: "warning" });
+    } finally {
+      setPending(null);
     }
   }
 
@@ -38,5 +43,5 @@ export function useAction() {
       ) : null}
     </div>
   );
-  return { run, feedback: element };
+  return { run, feedback: element, pending };
 }

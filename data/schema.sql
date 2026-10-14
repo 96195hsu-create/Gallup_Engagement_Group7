@@ -100,6 +100,9 @@ CREATE TABLE cycles (
     review_round     INTEGER NOT NULL DEFAULT 1
 );
 
+-- One active cycle per team (SPEC 3.1), even when two first page loads race.
+CREATE UNIQUE INDEX one_active_cycle_per_team ON cycles(team_id) WHERE status = 'active';
+
 CREATE TABLE goals (
     goal_id            INTEGER PRIMARY KEY AUTOINCREMENT,
     cycle_id           INTEGER NOT NULL REFERENCES cycles(cycle_id),

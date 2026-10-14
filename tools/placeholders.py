@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 
 from core.results import TeamResults
 from guard.output import PLACEHOLDER

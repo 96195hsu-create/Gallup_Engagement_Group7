@@ -7,6 +7,8 @@ Dataset/
 rag/sources/*
 !rag/sources/README.md
 data/app.db
+data/app.db-wal
+data/app.db-shm
 docs/reference/originals/
 
 # python

@@ -20,7 +20,6 @@ load_dotenv(ROOT / ".env")
 # --- paths -----------------------------------------------------------------
 DATASET_DIR = ROOT / "Dataset"  # raw v3.4, git-ignored; never read Dataset/dev/
 APP_DB = ROOT / "data" / "app.db"
-RAG_SOURCES = ROOT / "rag" / "sources"
 PROMPTS_DIR = ROOT / "prompts"
 
 # --- time (SPEC 2.3) -------------------------------------------------------
@@ -42,9 +41,6 @@ MAX_GUARD_RETRIES = 1
 LLM_TEMPERATURE = 0.2  # SPEC 2.4. Not sent: GPT-5 reasoning deployments reject temperature (task 02 section 5)
 CHAT_HISTORY_TURNS = 6
 
-# --- surveys (DEMO PROFILE: annual census, date = results_released) --------
-SURVEY_IDS = ("2024-Annual", "2025-Annual", "2026-Annual")
-
 # --- Q12 items -------------------------------------------------------------
 # Item TEXT is Gallup proprietary: it is loaded from Dataset/ into app.db by
 # data/build_app_db.py and never hard-coded in source (the repo may be public).
@@ -58,7 +54,6 @@ LEVELS = {
     "teamwork": ("Teamwork", "Do I belong?", ("Q07", "Q08", "Q09", "Q10")),
     "growth": ("Growth", "How do I grow?", ("Q11", "Q12")),
 }
-ITEM_LEVEL = {item: key for key, (_, _, items) in LEVELS.items() for item in items}
 
 # --- business KPIs (DEMO PROFILE: four annual metrics from business_outcomes.csv)
 KPIS = {

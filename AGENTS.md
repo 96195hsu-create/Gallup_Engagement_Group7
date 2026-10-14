@@ -16,8 +16,11 @@ commitments and regular check-ins. Code computes every number, ranking and workf
 1. The current task file in `docs/tasks/` (including its Demo Profile).
 2. `SPEC.md` (repo root) — the team's build spec v1.3. It is the only normative spec. Features outside the current task are not built.
 3. This file.
-4. `docs/reference/PROFESSOR_MATERIALS.md` (instructor facts), `docs/reference/ui_reference.md` (screen design).
+4. `docs/reference/PROFESSOR_MATERIALS.md` (instructor facts), `docs/reference/ui_reference.md` (screen design, v2),
+   `docs/data/cleaned_layer_v1.0.md` (data layers, final), `docs/reference/build_manual.md` (team's build manual).
 5. `Dataset/README.md` and `Dataset/docs/` (raw data and its privacy rules).
+
+Every team-document update and the code change it caused is logged in `docs/CHANGELOG.md`.
 
 - The team's framework doc and Chinese design doc explain the reasoning. They are not build instructions and are not in this repo. If anything you have seen elsewhere disagrees with SPEC.md, follow SPEC.md. Task files and `SETUP_zh.md` say `docs/SPEC.md`; it is the root `SPEC.md`.
 - If SPEC.md marks something TBD, use its stated default, keep it as a named constant in `config.py` with a `# TBD` comment, list it in `docs/OPEN_ITEMS.md` and in your PR description. Do not invent values.
@@ -29,11 +32,12 @@ commitments and regular check-ins. Code computes every number, ranking and workf
 
 SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 
+- **Data**: `cleaning/run_all.py` builds the cleaned layer (docs/data/cleaned_layer_v1.0.md); `data/build_app_db.py` runs it and builds `data/app.db` from `cleaned/engagement_clean.sqlite`. Cleaning rules live only in `cleaning/`.
 - **Backend**: Python 3.13 with `uv`; FastAPI in `api/` serves JSON to the UI. Everything SPEC says about `core/`, `tools/`, `guard/`, `llm/`, `agents/`, `rag/`, `data/`, `prompts/` is unchanged.
 - **Frontend**: Next.js 16 + Tailwind in `web/` (replaces SPEC's `app/`). It displays strings the backend already formatted and never computes a statistic. `web/AGENTS.md` (written by Next.js) applies inside `web/`.
 - **Chat orchestration**: LangGraph in `core/router.py` (SPEC 12's `core/router.py`). It routes chat only (SPEC 6.1) and holds no business state.
 - Where SPEC or a task file says "Streamlit rerun", read "page load or render"; `st.data_editor` means an editable table; `.streamlit/secrets.toml` is not used.
-- UI work follows `.claude/skills/apple-design/SKILL.md` (MIT, emilkowalski/skills): system font, size-specific tracking (`t-display`, `t-title`, `t-headline`, `t-figure`, `t-small`, `t-caption` in `web/app/globals.css`), press feedback (`press`), translucent chrome, reduced-motion/transparency/contrast support. Numbers render through `Figure`, `Change` and `BandPill` in `web/components/ui.tsx`. No developer or implementation text on screen.
+- UI follows `docs/reference/ui_reference.md` (tokens in `web/app/globals.css`; `StepHeader`, `BottomBar`, `Fold`, `BandPill`, `Change`, `DeclineBadge` in `web/components/ui.tsx`): one task per screen, one primary action in a sticky bottom bar, folded sections, assistant as a drawer. `.claude/skills/apple-design` applies only to interaction details (press feedback, reduced motion). No developer or implementation text on screen.
 - Code follows `.claude/skills/ponytail/SKILL.md` (MIT, DietrichGebert/ponytail): the smallest change that fully solves the task, no speculative code, deletion beats addition; `/ponytail-audit` for a whole-repo check. SPEC rules are requirements, never "bloat".
 - Reasons and the request flow: `docs/ARCHITECTURE.md`.
 
@@ -58,6 +62,10 @@ docs/tasks/              task files
 docs/reference/          instructor facts, UI reference
 docs/SPEC_CONFORMANCE.md SPEC section -> code -> status
 api/                     FastAPI (JSON for the UI)
+cleaning/                cleaned layer v1.0 pipeline (raw -> cleaned -> star/agg -> agent DB -> checks)
+cleaned/                 its outputs (git-ignored)
+docs/data/               cleaned layer design (final)
+docs/CHANGELOG.md        team documents received and the code changes they caused
 web/                     Next.js frontend
 core/ agents/ tools/ rag/ guard/ llm/ data/ prompts/ tests/   backend (SPEC 12)
 Dataset/                 raw synthetic data v3.4 (git-ignored; never read Dataset/dev/)
@@ -104,13 +112,14 @@ Do not write their real content. If one is missing, create a stub whose first li
 - Raw data in `Dataset/` is row-level and synthetic. Only `data/build_app_db.py` reads it; it aggregates to team-level counts and never copies respondent rows, age band or tenure band into the app database.
 - Results for a team-survey with fewer than 5 respondents are never shown (Demo Profile `MIN_N = 5`).
 - Never read or use `Dataset/dev/` (generator and answer key).
-- `Dataset/`, `rag/sources/`, `data/app.db`, `.env` stay out of Git.
+- `Dataset/`, `cleaned/`, `rag/sources/`, `data/app.db`, `.env` stay out of Git. The build-manual PDF stays out too (its screenshots may contain the key).
 
 ## Commands
 
 ```bash
 uv sync                                          # backend deps (Python 3.13)
-uv run python data/build_app_db.py               # Dataset/ -> data/app.db (also resets the demo)
+uv run python data/build_app_db.py               # cleaning pipeline + data/app.db (also resets the demo)
+uv run python cleaning/run_all.py                # cleaned layer only, with its checks
 uv run pytest -q
 uv run uvicorn api.main:app --reload --port 8000
 cd web && npm install && npm run dev             # http://localhost:3000

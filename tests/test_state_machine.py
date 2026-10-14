@@ -94,3 +94,13 @@ def test_every_spec_action_is_registered():
                             "save_review_draft", "draft_review_summary", "confirm_review", "keep_going",
                             "adjust_plan", "new_focus"}
     assert gate("set_goal", 0, None) is None
+
+
+def test_first_review_date_defaults_to_meeting_plus_30_days(app_db, no_llm):
+    _at_step("T006", 3)
+    body = {"meeting_date": "2026-10-14", "commitments": [{"text": "x", "owner_name": "Priya", "due_date": "2026-11-01"}]}
+    with connect() as con, pytest.raises(NotBuilt):  # every requirement met, incl. the defaulted review date
+        run_action(con, "T006", "confirm_meeting", body)
+    with connect() as con:
+        assert run_action(con, "T006", "confirm_meeting", {"commitments": body["commitments"]}).message \
+            == "First, set the first review date."

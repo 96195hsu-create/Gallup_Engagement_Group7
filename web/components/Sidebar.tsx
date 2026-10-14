@@ -4,71 +4,68 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
 import { useTeam } from "@/lib/team";
+import { CheckIcon } from "./ui";
 
-// Screens of one cycle, in order (SPEC 5.1). A real sequence, so it is numbered.
+// Sidebar labels are verbs (ui_reference rule 6). Workflow screens are a real sequence, so they are numbered.
 const CYCLE = [
-  { href: "/results", n: 1, name: "Results", sub: "Set the goal, read results", steps: [0, 1] },
-  { href: "/kit", n: 2, name: "Conversation kit", sub: "Questions for the team", steps: [2] },
-  { href: "/meeting", n: 3, name: "After the meeting", sub: "Reasons and commitments", steps: [3] },
-  { href: "/review", n: 4, name: "Review", sub: "Check in, decide what's next", steps: [4, 5] },
+  { href: "/results", n: 1, name: "Read results", steps: [0, 1] },
+  { href: "/kit", n: 2, name: "Prepare", steps: [2] },
+  { href: "/meeting", n: 3, name: "Record decisions", steps: [3] },
+  { href: "/review", n: 4, name: "Review", steps: [4, 5] },
 ];
+const RECORDS = [
+  { href: "/scores", name: "Score record" },
+  { href: "/history", name: "Decision history" },
+];
+
+function NavLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`relative flex items-center gap-2.5 rounded-lg px-3 py-2 ${active ? "bg-tint font-semibold" : "hover:bg-page"}`}
+    >
+      {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-brand" aria-hidden />}
+      {children}
+    </Link>
+  );
+}
+
+function StepDot({ n, done, current }: { n: number; done: boolean; current: boolean }) {
+  return (
+    <span
+      aria-label={done ? "done" : current ? "current step" : "upcoming"}
+      className={`t-caption flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-semibold ${
+        done ? "bg-brand text-white" : current ? "bg-action text-white" : "border border-line text-muted"
+      }`}
+    >
+      {done ? <CheckIcon /> : n}
+    </span>
+  );
+}
 
 export function Sidebar() {
   const path = usePathname();
   const { state, refresh } = useTeam();
   const step = state?.cycle.step ?? 0;
 
-  const row = (href: string, children: React.ReactNode) => (
-    <Link
-      href={href}
-      aria-current={path === href ? "page" : undefined}
-      className={`press block rounded-[10px] px-3 py-2 ${path === href ? "bg-black/[0.08] font-medium" : "hover:bg-black/[0.04]"}`}
-    >
-      {children}
-    </Link>
-  );
-
   return (
-    <aside className="material-heavy flex w-[240px] shrink-0 flex-col border-r border-line px-3 pb-5 pt-7">
-      <div className="px-3 pb-8">
-        <div className="t-headline">State of the Team</div>
-        <div className="t-caption text-muted">From survey results to team action</div>
-      </div>
+    <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col border-r border-line bg-surface px-3 py-6 md:flex">
+      <Link href="/" className="t-panel px-3 pb-6">State of the Team</Link>
+      <NavLink href="/" active={path === "/"}>Dashboard</NavLink>
 
-      {row("/", <span className="t-small">Team overview</span>)}
+      <p className="t-caption mt-6 px-3 pb-1.5 font-semibold text-muted">This cycle</p>
+      {CYCLE.map((s) => (
+        <NavLink key={s.href} href={s.href} active={path === s.href}>
+          <StepDot n={s.n} done={step > Math.max(...s.steps)} current={s.steps.includes(step)} />
+          {s.name}
+        </NavLink>
+      ))}
 
-      <div className="t-caption mt-7 px-3 pb-2 font-semibold text-muted">This cycle</div>
-      <div className="space-y-0.5">
-        {CYCLE.map((s) => {
-          const done = step > Math.max(...s.steps);
-          const current = s.steps.includes(step);
-          return (
-            <div key={s.href}>
-              {row(
-                s.href,
-                <span className="flex items-start gap-2.5">
-                  <span
-                    aria-label={done ? "done" : current ? "current step" : "upcoming"}
-                    className={`t-caption mt-[1px] flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full font-semibold ${
-                      done ? "bg-high text-white" : current ? "bg-action text-white" : "border border-black/20 text-muted"
-                    }`}
-                  >
-                    {done ? "✓" : s.n}
-                  </span>
-                  <span>
-                    <span className="t-small block">{s.name}</span>
-                    <span className="t-caption block text-muted">{s.sub}</span>
-                  </span>
-                </span>,
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="t-caption mt-7 px-3 pb-2 font-semibold text-muted">Records</div>
-      {row("/scores", <span className="t-small">Score record</span>)}
-      {row("/history", <span className="t-small">Decision history</span>)}
+      <p className="t-caption mt-6 px-3 pb-1.5 font-semibold text-muted">Records</p>
+      {RECORDS.map((r) => (
+        <NavLink key={r.href} href={r.href} active={path === r.href}>{r.name}</NavLink>
+      ))}
 
       <div className="mt-auto px-3">
         {state && (
@@ -84,12 +81,32 @@ export function Sidebar() {
                 await api.setDemoToday(e.target.value).catch(() => undefined);
                 await refresh();
               }}
-              className="t-small mt-1 block w-full bg-white/70 px-2.5 py-1.5 text-ink"
+              className="t-small mt-1 block w-full px-2 text-ink"
             />
           </label>
         )}
         <p className="t-caption text-muted">Synthetic demo data. No real people, teams or Gallup client data.</p>
       </div>
     </aside>
+  );
+}
+
+/** Below 768 px the sidebar becomes a top bar (ui_reference, responsive rule). */
+export function MobileNav() {
+  const path = usePathname();
+  const links = [{ href: "/", name: "Dashboard" }, ...CYCLE, ...RECORDS];
+  return (
+    <nav className="flex gap-1 overflow-x-auto border-b border-line bg-surface px-2 py-2 md:hidden" aria-label="Screens">
+      {links.map((l) => (
+        <Link
+          key={l.href}
+          href={l.href}
+          aria-current={path === l.href ? "page" : undefined}
+          className={`t-small shrink-0 rounded-lg px-3 py-1.5 ${path === l.href ? "bg-tint font-semibold" : ""}`}
+        >
+          {l.name}
+        </Link>
+      ))}
+    </nav>
   );
 }

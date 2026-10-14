@@ -1,154 +1,97 @@
 @import "tailwindcss";
 
-/* Calm, Apple-like system (see .claude/skills/apple-design): grey canvas, white surfaces,
-   translucent chrome, one blue accent. Band meanings follow docs/reference/ui_reference.md. */
+/* Design system: docs/reference/ui_reference.md (team's canvas, Gallup-PDF colours). Borders, not shadows. */
 :root {
-  --ground: #f5f5f7;
+  --page: #f7f7f5;
   --surface: #ffffff;
-  --ink: #1d1d1f;
-  --muted: #6e6e73;
-  --faint: #aeaeb2;
-  --line: rgba(0, 0, 0, 0.08);
-  --fill: rgba(118, 118, 128, 0.12);
-  --action: #0066cc;
-  --action-soft: rgba(0, 102, 204, 0.12);
-  --high-fg: #1e7a38;
-  --high-bg: #e4f4e8;
-  --mid-fg: #8a5300;
-  --mid-bg: #fff2d6;
-  --low-fg: #c0271c;
-  --low-accent: #e0382c;
-  --low-bg: #fde8e6;
-  /* materials: heavier for structure (sidebar), lighter for floating chrome */
-  --material-heavy: rgba(232, 232, 237, 0.86);
-  --material-light: rgba(255, 255, 255, 0.72);
+  --ink: #242729;
+  --muted: #5f6366;
+  --line: #e2e3e0;
+  --brand: #009c4e;        /* accents, strength marks, current step (not for small text on white) */
+  --action: #007a3d;       /* primary buttons and links; white text passes 4.5:1 */
+  --action-hover: #005f2f;
+  --tint: #e8f4ec;         /* current nav item, selected states */
+  --reflect: #f3f7f4;      /* "for you, before the meeting" */
+  --high-fg: #00663a;
+  --high-bg: #e2f3e8;
+  --mid-fg: #6b4e00;
+  --mid-bg: #fff3d6;
+  --low-fg: #8a1c16;
+  --low-bg: #fbe3e0;
+  --low-mark: #b3261e;
 }
 
 @theme inline {
-  --color-ground: var(--ground);
+  --color-page: var(--page);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-faint: var(--faint);
   --color-line: var(--line);
-  --color-fill: var(--fill);
+  --color-brand: var(--brand);
   --color-action: var(--action);
-  --color-action-soft: var(--action-soft);
+  --color-action-hover: var(--action-hover);
+  --color-tint: var(--tint);
+  --color-reflect: var(--reflect);
   --color-high: var(--high-fg);
   --color-high-bg: var(--high-bg);
   --color-mid: var(--mid-fg);
   --color-mid-bg: var(--mid-bg);
   --color-low: var(--low-fg);
-  --color-low-accent: var(--low-accent);
   --color-low-bg: var(--low-bg);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Helvetica Neue", sans-serif;
-  --font-serif: var(--font-newsreader), "New York", Georgia, serif;
-}
-
-html {
-  -webkit-font-smoothing: antialiased;
-  font-size: 100%;
+  --color-low-mark: var(--low-mark);
+  --font-sans: var(--font-franklin), system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
 }
 
 body {
-  background: var(--ground);
+  background: var(--page);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 0.9375rem; /* 15px */
-  line-height: 1.47;
-  letter-spacing: 0;
+  font-size: 0.9375rem; /* 15 px */
+  line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
 
-/* Size-specific tracking and leading: tight for display, neutral for body, open for small text. */
-.t-display { font-size: 2rem; line-height: 1.1; letter-spacing: -0.022em; font-weight: 600; }
-.t-title { font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.015em; font-weight: 600; }
-.t-headline { font-size: 1.0625rem; line-height: 1.3; letter-spacing: -0.01em; font-weight: 600; }
-.t-figure { font-size: 1.625rem; line-height: 1.1; letter-spacing: -0.02em; font-weight: 600; }
-.t-small { font-size: 0.8125rem; line-height: 1.4; letter-spacing: 0.002em; }
-.t-caption { font-size: 0.75rem; line-height: 1.35; letter-spacing: 0.01em; }
+/* Type scale: page title large and light, sections 600, small 13, draft labels 12 */
+.t-title { font-size: 2.25rem; line-height: 1.15; font-weight: 300; letter-spacing: -0.01em; }
+.t-section { font-size: 1.25rem; line-height: 1.3; font-weight: 600; }
+.t-panel { font-size: 1rem; line-height: 1.4; font-weight: 600; }
+.t-figure { font-size: 2rem; line-height: 1.1; font-weight: 300; }
+.t-small { font-size: 0.8125rem; line-height: 1.45; }
+.t-caption { font-size: 0.75rem; line-height: 1.4; }
+/* Step label above each title: small, tracked uppercase, green (team choice; everything else sentence case) */
+.t-step { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--action); }
 
-/* The team's own words (Q12 statements, notes, quotes) are set apart in a serif. */
-.voice {
-  font-family: var(--font-serif);
-  letter-spacing: 0;
-}
+/* The team's own words (Q12 statements, meeting notes, quotes) */
+.voice { font-family: var(--font-serif); }
 
-/* Feedback on press, instantly (apple-design §1). */
-.press {
-  transition: transform 100ms ease-out, opacity 100ms ease-out, background-color 150ms;
-}
-.press:active {
-  transform: scale(0.97);
-}
-
-/* Translucent chrome; content scrolls underneath (apple-design §12). */
-.material-heavy {
-  background: var(--material-heavy);
-  backdrop-filter: blur(24px) saturate(180%);
-}
-.material-light {
-  background: var(--material-light);
-  backdrop-filter: blur(20px) saturate(180%);
-}
-/* Scroll edge effect instead of a hard divider */
-.edge-fade {
-  position: relative;
-}
-.edge-fade::after {
-  content: "";
-  position: absolute;
-  inset: 100% 0 auto 0;
-  height: 14px;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.045), transparent);
-  pointer-events: none;
-}
-
-/* One deliberate entrance: new feedback and chat messages settle in from where they appear. */
-@keyframes settle {
-  from { opacity: 0; transform: translateY(4px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
-.settle {
-  animation: settle 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-@keyframes pulse-dot {
-  0%, 80%, 100% { opacity: 0.25; }
-  40% { opacity: 1; }
-}
+.press { transition: background-color 150ms, transform 100ms ease-out; }
+.press:active { transform: scale(0.98); }
 
 :focus-visible {
-  outline: 3px solid rgba(0, 102, 204, 0.45);
+  outline: 3px solid var(--action);
   outline-offset: 2px;
-  border-radius: 8px;
 }
 
-input,
-textarea,
-select {
+input, textarea, select {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  border-radius: 8px;
+  min-height: 40px;
 }
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
-  border-color: var(--action);
-  box-shadow: 0 0 0 4px var(--action-soft);
-}
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px var(--tint); }
+
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] > summary .chev { transform: rotate(90deg); }
+
+@keyframes settle { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.settle { animation: settle 200ms ease-out; }
+@keyframes pulse-dot { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .press:active { transform: none; }
-  .settle { animation: fade 160ms ease; }
-  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-  * { scroll-behavior: auto !important; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .material-heavy { background: #e8e8ed; backdrop-filter: none; }
-  .material-light { background: #ffffff; backdrop-filter: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media (prefers-contrast: more) {
-  :root { --line: rgba(0, 0, 0, 0.3); --muted: #3a3a3c; }
+  :root { --line: #8a8d90; --muted: #3c4043; }
 }

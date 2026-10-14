@@ -1,10 +1,11 @@
 # data/app.db — data dictionary
 
-**ALL DATA ARE SYNTHETIC — FOR DEMO PURPOSES ONLY.** Built by `data/build_app_db.py` from `Dataset/` (raw v3.4).
+**ALL DATA ARE SYNTHETIC — FOR DEMO PURPOSES ONLY.** Built by `data/build_app_db.py` from the cleaned layer
+(`cleaned/engagement_clean.sqlite`, made by `cleaning/run_all.py` from `Dataset/` raw v3.4; design: `docs/data/cleaned_layer_v1.0.md`).
 Schema: `data/schema.sql`. The database holds **no individual employee or respondent rows**; survey data is
 team-level answer counts only. Decimal values are stored as text and read back with `Decimal`.
 
-## Reference data (rebuilt from Dataset/)
+## Reference data (rebuilt from the cleaned layer)
 
 | table | column | type | meaning |
 | --- | --- | --- | --- |
@@ -54,7 +55,7 @@ team-level answer counts only. Decimal values are stored as text and read back w
 | agent_calls | one row per model call incl. failures: agent, mode, prompt version, deployment, input, output, guard result, latency. Never the key or endpoint |
 | llm_cache | SPEC 10 cache (not used in Demo 0) |
 
-## Cleaning log (checked against Dataset/README.md on every build)
+## Cleaning log (`cleaned/cleaning_log.csv`, checked by `cleaning/checks.py` on every build)
 
 | column | values fixed |
 | --- | --- |
@@ -64,4 +65,5 @@ team-level answer counts only. Decimal values are stored as text and read back w
 | decision_history.decision_date | 19 |
 | management_actions.owner (letter case) | 8 |
 
-`employees.termination_date` and the `department` columns are not used, so they are not cleaned or copied.
+The cleaned layer also fixes `employees.termination_date` (152), `employees.department` (206, then dropped) and
+`survey_responses.department` (295): 731 changes in total (222 dates, 509 names). app.db copies none of those columns.

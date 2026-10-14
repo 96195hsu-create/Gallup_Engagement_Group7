@@ -1,95 +1,85 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Empty, Note, PageTitle, Panel } from "@/components/ui";
+import { BottomBar, Button, Empty, Fold, Note, Panel, StepHeader } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { useTeam } from "@/lib/team";
 
-/** Screen 4: Review. Evidence is described side by side and never presented as cause. */
+/** Step 4 of 4 (SPEC steps 4 and 5): evidence side by side, never presented as cause. */
 export default function ReviewPage() {
   const { state, m } = useTeam();
   const { run, feedback, pending } = useAction();
   const [didWeDoIt, setDidWeDoIt] = useState("");
   const [didItHelp, setDidItHelp] = useState("");
-  const [heldDate, setHeldDate] = useState("");
-  const [newDate, setNewDate] = useState("");
-  const body = () => ({
-    held_date: heldDate || state?.demo_today,
-    answer_did_we_do_it: didWeDoIt,
-    answer_did_it_help: didItHelp,
-    statuses: {},
-  });
   const step = state?.cycle.step ?? 0;
+  const body = () => ({ held_date: state?.demo_today, answer_did_we_do_it: didWeDoIt, answer_did_it_help: didItHelp, statuses: {} });
 
   return (
-    <div className="mx-auto max-w-[1080px] space-y-6">
-      <PageTitle
-        title="Review"
-        subtitle={state?.cycle.next_review_date ? `Next check-in on ${state.cycle.next_review_date}.` : "A five to ten minute check-in with the team."}
-        aside={
-          <div className="flex items-center gap-2">
-            <input type="date" value={newDate} min={state?.demo_today} onChange={(e) => setNewDate(e.target.value)} aria-label="New review date" className="t-small px-3 py-1.5" />
-            <Button busy={pending === "reschedule_review"} onClick={() => run("reschedule_review", { date: newDate || null })}>Reschedule review</Button>
-          </div>
-        }
-      />
+    <div className="mx-auto max-w-[980px] space-y-6">
+      <StepHeader step={4} title="Check in with the team">
+        Five to ten minutes. Mark each commitment, then write down the team’s two answers.
+      </StepHeader>
 
-      {/* SPEC 6.3 EMPTY_SCREEN_4, word for word */}
-      <Empty title={m("EMPTY_SCREEN_4")}>Each commitment will appear here so the team can mark it done, partly done or not done.</Empty>
+      <Panel title="Did each commitment happen?">
+        <Empty title={m("EMPTY_SCREEN_4")}>Each commitment will appear here with Done, Partly and Not done.</Empty>
+      </Panel>
 
-      <label className="t-small flex items-center gap-2 text-muted">
-        Held on
-        <input type="date" value={heldDate || state?.demo_today || ""} onChange={(e) => setHeldDate(e.target.value)} className="px-3 py-1.5 text-ink" />
-      </label>
+      <Panel title="What the team says">
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="t-small flex flex-col gap-1 font-semibold">
+            Did we do what we said?
+            <textarea value={didWeDoIt} onChange={(e) => setDidWeDoIt(e.target.value)} rows={4} className="voice p-3 text-[1.05rem] font-normal" />
+          </label>
+          <label className="t-small flex flex-col gap-1 font-semibold">
+            Did it make a difference?
+            <textarea value={didItHelp} onChange={(e) => setDidItHelp(e.target.value)} rows={4} className="voice p-3 text-[1.05rem] font-normal" />
+          </label>
+        </div>
+        {feedback}
+      </Panel>
 
-      <div className="grid grid-cols-2 gap-6">
-        <Panel title="Did we do what we said?">
-          <textarea value={didWeDoIt} onChange={(e) => setDidWeDoIt(e.target.value)} rows={4} aria-label="Did we do what we said?" placeholder="The team's answer, in their words." className="voice w-full resize-none p-4 text-[1rem]" />
-        </Panel>
-        <Panel title="Did it make a difference?">
-          <textarea value={didItHelp} onChange={(e) => setDidItHelp(e.target.value)} rows={4} aria-label="Did it make a difference?" placeholder="The team's answer, in their words." className="voice w-full resize-none p-4 text-[1rem]" />
-        </Panel>
-      </div>
-
-      <Panel title="What we know so far">
-        <div className="grid grid-cols-3 gap-6">
+      <Fold title="See the evidence side by side">
+        <div className="grid gap-6 md:grid-cols-3">
           <div>
             <h3 className="t-small font-semibold">What we did</h3>
-            <p className="t-small mt-1 text-muted">Each commitment&apos;s status.</p>
+            <p className="t-small mt-1 text-muted">Each commitment’s status.</p>
           </div>
           <div>
             <h3 className="t-small font-semibold">What the team noticed</h3>
-            <p className="t-small mt-1 text-muted">The team&apos;s two answers above.</p>
+            <p className="t-small mt-1 text-muted">The team’s two answers.</p>
           </div>
           <div>
-            <h3 className="t-small font-semibold">{state?.goal?.label ?? "Goal"}</h3>
+            <h3 className="t-small font-semibold">{state?.goal?.label ?? "Business goal"}</h3>
             <p className="t-small mt-1 text-muted">
-              {state?.goal ? `${state.goal.baseline ?? "—"} at the start. ${m("NEXT_QUARTERLY_UPDATE")}.` : "Set a goal on Results first."}
+              {state?.goal ? `${state.goal.baseline ?? "—"} before, ${m("NEXT_QUARTERLY_UPDATE").toLowerCase()}` : "Set a goal on Read results first."}
             </p>
           </div>
         </div>
         <Note>{m("EVIDENCE_NOTE")}</Note>
-      </Panel>
+      </Fold>
 
-      <div className="flex justify-end gap-3">
-        <Button busy={pending === "save_review_draft"} onClick={() => run("save_review_draft", body())}>Save review draft</Button>
-        <Button busy={pending === "draft_review_summary"} onClick={() => run("draft_review_summary", body())}>Draft review summary</Button>
-        <Button busy={pending === "confirm_review"} primary onClick={() => run("confirm_review", body())}>
-          Confirm review
+      <Fold title="Summary for the record (AI draft)">
+        <Button busy={pending === "draft_review_summary"} busyLabel="Drafting…" onClick={() => run("draft_review_summary", body())}>
+          Draft review summary
         </Button>
-      </div>
+      </Fold>
 
+      {/* Next-step choices appear only after Confirm review (ui_reference rule 8); Demo 0 builds Keep going and New focus */}
       {step === 5 && (
         <Panel title="What next?">
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button busy={pending === "keep_going"} onClick={() => run("keep_going")}>Keep going</Button>
-            <Button busy={pending === "adjust_plan"} onClick={() => run("adjust_plan")}>Adjust the plan</Button>
             <Button busy={pending === "new_focus"} onClick={() => run("new_focus")}>New focus</Button>
-            <Button busy={pending === "change_goal"} onClick={() => run("change_goal")}>Change goal</Button>
           </div>
         </Panel>
       )}
-      {feedback}
+
+      <BottomBar next="After confirming, you choose: keep going or start a new focus.">
+        <Button busy={pending === "save_review_draft"} busyLabel="Saving…" onClick={() => run("save_review_draft", body())}>Save draft</Button>
+        <Button primary busy={pending === "confirm_review"} busyLabel="Confirming…" onClick={() => run("confirm_review", body())}>
+          Confirm review
+        </Button>
+      </BottomBar>
     </div>
   );
 }

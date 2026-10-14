@@ -16,7 +16,7 @@ Some files are not in Git. Add them yourself; nobody can create them for you.
 | 2 | Gallup PDFs | Copy the four PDFs (`01_…` to `04_…`, team drive) into `rag/sources/` | 4 PDFs in `rag/sources/` |
 | 3 | `.env` | Copy `.env.example` to `.env`. Set `GW_AZURE_OPENAI_KEY` (group key from the private Teams message) and set `CANARY` to any random text | `uv run python scripts/smoke_azure.py` prints `ok` |
 | 4 | Python packages | `uv sync` | `.venv/` exists |
-| 5 | App database | `uv run python data/build_app_db.py` (builds from step 1; run again to reset the demo) | `data/app.db` exists |
+| 5 | App database | `uv run python data/build_app_db.py`. It runs the cleaning pipeline (`cleaning/`, design in `docs/data/cleaned_layer_v1.0.md`), then builds the app database; run again to reset the demo | prints six `ok` checks; `data/app.db` exists |
 | 6 | Web packages | `cd web`, then `npm install` | `web/node_modules/` exists |
 
 Without step 3 the app still runs, but every model answer uses its fallback. Without steps 1 and 5 nothing runs.

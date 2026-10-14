@@ -3,58 +3,46 @@
 import Link from "next/link";
 import { useTeam } from "@/lib/team";
 
-const STEP_NAMES = ["Set goal", "Understand results", "Prepare", "Capture decisions", "Review", "Recalibrate"];
+// SPEC 5.1 step names; the page itself says "Step N of 4" for its screen
+const STEP_NAMES = ["Set business goal", "Understand results", "Prepare conversation", "Capture decisions", "Review progress", "Recalibrate"];
 
-export function TopBar() {
+export function TopBar({ onAsk }: { onAsk: () => void }) {
   const { teams, teamId, setTeamId, state, error } = useTeam();
-  const step = state?.cycle.step ?? 0;
+  const context = state?.goal ? `Goal: ${state.goal.label.toLowerCase()}` : state ? `${state.survey.survey_id.replace("-Annual", "")} survey` : "";
 
   return (
-    <header className="material-light edge-fade sticky top-0 z-20">
-      <div className="flex items-center gap-4 px-10 pb-3 pt-5">
-        <div className="min-w-0">
-          <select
-            value={teamId}
-            onChange={(e) => setTeamId(e.target.value)}
-            className="t-title -ml-1.5 max-w-[340px] cursor-pointer rounded-lg border-transparent bg-transparent py-0.5 pl-1.5 pr-7 hover:bg-fill"
-            aria-label="Team"
-          >
+    <header className="border-b border-line bg-surface">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-10">
+        <label className="flex items-center gap-2">
+          <span className="sr-only">Team</span>
+          <select value={teamId} onChange={(e) => setTeamId(e.target.value)} className="max-w-[260px] px-3 font-semibold">
             {teams.map((t) => (
               <option key={t.team_id} value={t.team_id}>
                 {t.team_name}
               </option>
             ))}
           </select>
-          <span className="t-caption text-muted">Demo mode: all teams</span>
-          {state && (
-            <p className="t-small text-muted">
-              {state.team.department_name}. {state.survey.n} of {state.survey.eligible} people answered the {state.survey.survey_id.replace("-Annual", "")} survey.
-            </p>
-          )}
-        </div>
-        <Link href="/history" className="press t-small ml-auto rounded-full px-3 py-1.5 font-medium text-action hover:bg-action-soft">
-          Decision history
-        </Link>
-        <span className="t-caption rounded-full bg-mid-bg px-2.5 py-1 font-medium text-mid">Synthetic demo data</span>
-      </div>
+        </label>
+        <span className="t-small text-muted">
+          {context}
+          {state && <span className="ml-3">Now: {STEP_NAMES[state.cycle.step].toLowerCase()}</span>}
+        </span>
+        <span className="t-caption hidden text-muted md:inline">Demo mode: all teams</span>
 
-      <nav className="px-10 pb-3" aria-label="Where you are in this cycle">
-        <ol className="inline-flex rounded-[10px] bg-fill p-[3px]">
-          {STEP_NAMES.map((name, i) => (
-            <li
-              key={name}
-              aria-current={i === step ? "step" : undefined}
-              className={`t-caption rounded-[8px] px-3 py-1 ${
-                i === step ? "bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.1),0_2px_8px_rgba(0,0,0,0.06)]" : i < step ? "text-ink/75" : "text-muted"
-              }`}
-            >
-              {i < step && <span className="mr-1 text-high" aria-label="done">✓</span>}
-              {name}
-            </li>
-          ))}
-        </ol>
-      </nav>
-      {error && <div className="t-small bg-low-bg px-10 py-2 text-low">{error}</div>}
+        <div className="flex items-center gap-3 md:ml-auto">
+          <Link href="/history" className="t-small hidden font-semibold text-action hover:underline md:inline">
+            Decision history
+          </Link>
+          <button type="button" onClick={onAsk} className="press inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 font-semibold hover:bg-page">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+              <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round" />
+            </svg>
+            Ask<span className="hidden sm:inline"> the assistant</span>
+          </button>
+          <span className="t-caption rounded-full bg-mid-bg px-2.5 py-1 font-semibold text-mid">Synthetic demo data</span>
+        </div>
+      </div>
+      {error && <div className="t-small bg-low-bg px-4 py-2 text-low md:px-10" role="status">{error}</div>}
     </header>
   );
 }

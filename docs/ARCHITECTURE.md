@@ -10,10 +10,19 @@ State of the Team Agent, GW DNSC 4289 Group 7. **All data are synthetic.**
 | API | FastAPI, in `api/` | Thin JSON layer over the Python core; the frontend can be swapped without touching it |
 | Chat orchestration | LangGraph `StateGraph`, in `core/router.py` (SPEC 12 name) | Explicit, testable routing graph for the Orchestrator |
 | Model | GW Azure OpenAI `gw-sb-07`, Responses API, `openai` SDK | Instructor's access guide; `responses.parse` with Pydantic schemas |
-| Storage | SQLite `data/app.db` | One file for team-level data, app state, logs and later the RAG index |
+| Data pipeline | `cleaning/` (Python + SQL), cleaned layer v1.0 | raw → cleaned → star/agg → agent DB, with checks; one command |
+| Storage | SQLite `data/app.db` | Built from the cleaned layer; team-level data, app state, logs and later the RAG index |
 | Env / packages | `uv` (Python 3.13), npm | |
 
 SPEC v1.3 assumed Streamlit + plain Python (SPEC 10, 12, 14). Everything else in SPEC still applies.
+
+## Data flow
+
+```
+Dataset/data (raw, read-only) ─ cleaning/run_all.py ─▶ cleaned/engagement_clean.sqlite (cleaned + dim/fact/agg)
+                                                    └▶ cleaned/agent_readonly.sqlite (team level, n ≥ 5)
+cleaned/engagement_clean.sqlite ─ data/build_app_db.py ─▶ data/app.db (answer counts c1..c5, KPIs, app state)
+```
 
 ## Request flow
 

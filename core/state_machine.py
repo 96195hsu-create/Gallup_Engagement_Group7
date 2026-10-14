@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Callable
 
 import config
@@ -173,6 +173,10 @@ def gate(action: str, step: int, unmet: str | None) -> ActionResult | None:
 
 def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -> ActionResult:
     cycle = active_cycle(con, team_id)
+    if action in ("organize_notes", "save_meeting_draft", "confirm_meeting") and body.get("meeting_date") \
+            and not body.get("first_review_date"):  # SPEC 6.5: default = meeting date + REVIEW_DEFAULT_DAYS
+        body = {**body, "first_review_date": (date.fromisoformat(body["meeting_date"])
+                                               + timedelta(days=config.REVIEW_DEFAULT_DAYS)).isoformat()}
     blocked = gate(action, cycle["step"], first_unmet(con, action, cycle, body))
     if blocked:
         log_event(con, team_id, cycle["cycle_id"], None, f"{action}_blocked", {"message": blocked.message})

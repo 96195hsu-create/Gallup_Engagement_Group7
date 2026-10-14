@@ -32,10 +32,9 @@ def no_llm():
     original = config.LLM_MODE
     config.LLM_MODE = "azure"
     import os
-    key = os.environ.pop("GW_AZURE_OPENAI_KEY", None)
+    saved = {k: os.environ.pop(k) for k in ("GW_AZURE_OPENAI_KEY", "AZURE_OPENAI_API_KEY") if k in os.environ}
     yield
-    if key:
-        os.environ["GW_AZURE_OPENAI_KEY"] = key
+    os.environ.update(saved)
     config.LLM_MODE = original
     client.set_llm(None)
 

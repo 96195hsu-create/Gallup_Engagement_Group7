@@ -84,5 +84,6 @@ CANARY = _env("CANARY", "")
 
 
 def api_key() -> str | None:
-    """The key is read from the environment only; never logged or returned to a client."""
-    return os.getenv("GW_AZURE_OPENAI_KEY") or None
+    """The key is read from the environment only; never logged or returned to a client.
+    The instructor's name first, SPEC 10's name as a fallback (build manual item 08)."""
+    return os.getenv("GW_AZURE_OPENAI_KEY") or os.getenv("AZURE_OPENAI_API_KEY") or None

@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Newsreader } from "next/font/google";
-import { ChatPanel } from "@/components/ChatPanel";
-import { Sidebar } from "@/components/Sidebar";
-import { TopBar } from "@/components/TopBar";
+import { Libre_Franklin, Newsreader } from "next/font/google";
+import { Shell } from "@/components/Shell";
 import { TeamProvider } from "@/lib/team";
 import "./globals.css";
 
-const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"], style: ["normal", "italic"] });
+const franklin = Libre_Franklin({ variable: "--font-franklin", subsets: ["latin"] });
+const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "State of the Team",
@@ -15,16 +14,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${newsreader.variable} h-full`}>
-      <body className="flex h-full min-w-[1200px] overflow-hidden">
+    <html lang="en" className={`${franklin.variable} ${newsreader.variable}`}>
+      <body>
         <TeamProvider>
-          <Sidebar />
-          {/* Content scrolls underneath the translucent top bar */}
-          <div className="min-w-0 flex-1 overflow-y-auto">
-            <TopBar />
-            <main className="px-10 pb-16 pt-8">{children}</main>
-          </div>
-          <ChatPanel />
+          <Shell>{children}</Shell>
         </TeamProvider>
       </body>
     </html>

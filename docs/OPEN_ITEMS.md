@@ -18,7 +18,22 @@ The section → code → status map is `docs/SPEC_CONFORMANCE.md`.
 | 9 | Dashboard, Score record | Read-only pages not in SPEC ("SPEC addition to confirm") | Task 02 §3 |
 | 10 | LLM_TEMPERATURE | Defined (0.2) but not sent: GPT-5 deployments reject it | Task 02 §5 |
 | 11 | explain_card inputs | Code passes the item view directly instead of letting the model call tools (SPEC 7.2 lists tools). Same information, fewer model round trips | This build |
+| 13 | Assistant layout | ui_reference v2 puts the assistant in a drawer (no right-hand panel); SPEC 6.1 says "the chat box is on every screen": the drawer button is on every screen | ui_reference v2 |
 | 12 | Output guard quote rule | Trailing punctuation inside quotes (`"…right,"`) is ignored when matching a source | `guard/output.py` |
+
+## Build manual: the 9 decisions (docs/reference/build_manual.md §2)
+
+| # | item | status in the repo |
+| --- | --- | --- |
+| 01 | Q12 wording | Q01–Q12 from `q12_items.csv`, locked by `test_q12_wording_follows_gallup_pdf`. **Conflict for Q00:** the manual says the dataset's "…organization…" is right; task 02 §4.2 says use the PDF's "…company…". We follow the task file (higher precedence) until the team decides |
+| 02 | MIN_N | 5, texts updated |
+| 03 | KPIs | 4 annual KPIs, "Next annual update" |
+| 04 | Surveys | 2024/2025/2026 annual; DEMO_TODAY 2026-10-14 |
+| 05 | Percentiles | cross-team Synthetic Benchmark, always labelled |
+| 06 | Manager | "Demo Manager"; switcher lists all 38 teams |
+| 07 | Deployments, API version | from `.env`; chat `gpt-5.4`, Responses API `2025-03-01-preview` (live-tested) |
+| 08 | Key variable | `GW_AZURE_OPENAI_KEY`, fallback `AZURE_OPENAI_API_KEY` |
+| 09 | Gallup PDFs, private repo | PDFs in `rag/sources/` (git-ignored); repo is private |
 
 ## Demo Profile (task 02 §4, all `# DEMO PROFILE` in `config.py`)
 

@@ -6,6 +6,7 @@
 Dataset/
 rag/sources/*
 !rag/sources/README.md
+cleaned/
 data/app.db
 data/app.db-wal
 data/app.db-shm

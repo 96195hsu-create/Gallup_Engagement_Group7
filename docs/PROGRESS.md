@@ -7,7 +7,7 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 | phase | gate | status |
 | --- | --- | --- |
 | P0 Recon | layout, deps, `config.py`, `.gitignore`, `.env.example`, `docs/PLAN.md` | ✅ |
-| P1 Data | `app.db` builds; counts, n = participation, cleaned counts = README, no row-level table, 8 sub-threshold team-years | ✅ `test_counts_and_privacy` |
+| P1 Data | cleaned layer v1.0 + `app.db`; counts, n = participation, cleaning log 731, dim/fact/agg counts, agent DB, no row-level table, 8 sub-threshold team-years | ✅ `test_counts_and_privacy`, `test_cleaning.py` |
 | P2 Calculations | SPEC 13 tests 1–6, 11, 16; `kpi_evidence` annual; percentile lookup | ✅ |
 | P3 Workflow | state machine, records, messages; SPEC 13 tests 7, 8, 9 | 🟡 engine, all requirement checks, messages, Set goal, test 7 and test 8 (disallowed steps) done; action bodies and test 9 open |
 | P4 LLM & guards | client, prompt loader, FakeLLM, guards, executor; tests 10, 13 (executor), 14 | ✅ |
@@ -60,3 +60,12 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Test: `uv run pytest -q` → 75 passed (new: `tests/test_concurrency.py`). Browser: double click, chat (explain, out
   of scope, injection, Gallup question), kit, meeting, team below MIN_N, demo date. Parallel burst through the proxy:
   all 200, one goal, one active cycle, no server errors.
+
+### 2026-10-14 · Team documents: cleaned layer v1.0, ui_reference v2, build manual
+- Plan: add the three documents; build the cleaned-layer pipeline the doc specifies; restyle the UI to ui_reference v2;
+  record everything in `docs/CHANGELOG.md`.
+- Changes: `cleaning/` (01–05, checks, run_all); `data/build_app_db.py` builds from the cleaned layer (app.db
+  byte-identical to before); web UI rebuilt to v2 (step headers, bottom bar, folds, drawer, verb sidebar, mobile nav);
+  key-name fallback; first review date default on the server.
+- Test: `uv run pytest -q` → 85 passed. Browser at 1440 and 375 px.
+- Next: P3 action bodies and SPEC 13 test 9; P5 Coach and Plan & Follow-up with RAG.

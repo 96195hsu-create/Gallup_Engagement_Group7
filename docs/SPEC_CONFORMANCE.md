@@ -45,6 +45,7 @@ Legend: ✅ built and tested · 🟡 partly built (what is missing is stated) ·
 | 3.2 | records never overwritten, frozen values | `core/records.py` (`confirm_record`, `edit_record` to add) | ⏳ P3 | (SPEC 13 test 9) |
 | 3.3 | `read_decision_history`, `[number]` masking | `tools/history.py` | 🟡 built; no records exist until P3 | — |
 | task §4.2 | `data/data_dictionary.md` | `data/data_dictionary.md` | ✅ | — |
+| cleaned layer v1.0 | raw → cleaned → star/agg → agent DB with checks; app.db built from it | `cleaning/`, `data/build_app_db.py` | ✅ | `test_cleaning.py` |
 
 ## SPEC 4: computation (code only, Decimal)
 
@@ -91,7 +92,7 @@ Legend: ✅ built and tested · 🟡 partly built (what is missing is stated) ·
 | 6.1 | `gallup_qa` | retrieval returns [] → NOT_IN_DOCS | 🟡 Coach mode P5 | — |
 | 6.1 | other intents → OUT_OF_SCOPE; screen requests → SCREEN_REQUEST_UNSUPPORTED (Demo 0) | `validate`, `handle_screen_request` | ✅ | same |
 | 6.1 | MISSING_PREREQ text + "Go to {screen}" button | router `button` + `ChatPanel`, `useAction` | ✅ | `test_7_min_n`, `test_chat_with_fake_llm` |
-| 6.2 | header: team switcher, Decision History entry, step progress | `TopBar.tsx` | ✅ | browser |
+| 6.2 | header: team switcher, Decision History entry, step progress ("Now: …"; sidebar marks done/current) | `TopBar.tsx`, `Sidebar.tsx` | ✅ | browser |
 | 6.2 | switcher lists all teams, "Demo mode: all teams" (Demo Profile) | `TopBar.tsx` | ✅ | browser |
 | 6.3 | fixed messages word for word | `core/messages.py`, served by `GET /api/messages` | ✅ 🔀D6 | `test_*` compare `msg(...)` |
 | 6.4 | fixed area: goal bar, overall, 3 cards (mean, percentile, change, why, goal context, Decline, tie note), full table Q00–Q12 with level filter, notes | `web/app/results/page.tsx`, `api/views.results` | ✅ | browser |

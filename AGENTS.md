@@ -43,6 +43,7 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
    - `docs/tasks/02_DEMO0_BUILD.md` — the real Demo 0 app (current task).
 2. Loop until the task's Definition of Done is met: **plan → build → test → fix → repeat**. Log each iteration in `docs/PROGRESS.md` (plan, changes, test command and result, next step).
 3. Never claim something works unless you ran it. Unfinished work is listed in `docs/PROGRESS.md` and the task's summary file.
+4. Before any task, check the "Setup" table in `README.md`. If `Dataset/data/`, `rag/sources/*.pdf`, `.env` or `data/app.db` is missing, tell the human exactly which item is missing and how to add it. Never fabricate the dataset, the PDFs or a key.
 
 ## Folder map
 

@@ -1,0 +1,205 @@
+# SPEC conformance
+
+Every requirement in `SPEC.md` v1.3, `docs/tasks/02_DEMO0_BUILD.md` and `AGENTS.md`, mapped to the code and the
+test that proves it. Checked 2026-10-14 against commit-to-be (72 tests green).
+
+Legend: ✅ built and tested · 🟡 partly built (what is missing is stated) · ⏳ in Demo 0, not built yet (phase) ·
+➖ not in Demo 0 (task section 3) · 🔀 approved deviation (see `docs/OPEN_ITEMS.md`)
+
+## Approved deviations
+
+| # | SPEC / task says | we do | approved by |
+| --- | --- | --- | --- |
+| D1 | Streamlit UI in `app/`, plain Python, no framework (SPEC 10, 12, 14) | Next.js in `web/`, FastAPI in `api/`, LangGraph chat router in `core/router.py` | team 2026-10-14 |
+| D2 | Key never in `.env` (task 02 §5) | key may be in git-ignored `.env` | team 2026-10-14 |
+| D3 | `reasoning={"effort": "minimal"}` (instructor guide) | `medium`; `gpt-5.4` rejects `minimal` | team 2026-10-14 (live-tested) |
+| D4 | Chat deployment `gpt-5.4-mini` (task default, `# TBD`) | `gpt-5.4` while judging quality | team 2026-10-14 |
+| D5 | Q12 texts stored in `config.py` (task 02 §4.2) | texts stay in `Dataset/` → `app.db`; never in source (public repo) | team 2026-10-14 |
+| D6 | Fixed messages only from SPEC 6.3 | one skeleton-only message `NOT_BUILT` until every Demo 0 action is built | to confirm |
+
+## SPEC 0–2: conventions and constants
+
+| § | requirement | where | status | proof |
+| --- | --- | --- | --- | --- |
+| 0 | English UI, prompts, labels, comments | all | ✅ | review |
+| 2.1 | Q00–Q12 verbatim; Q05/Q09 per Gallup PDF; Q00 "company" | `data/build_app_db.py` → `q12_items` | ✅ 🔀D5 | `test_q12_wording_follows_gallup_pdf` |
+| 2.1 | levels, manager-driven, foundational Q01–Q06 | `config.py` | ✅ | `test_1_ranking`, `test_3_levels` |
+| 2.2 | business KPIs | `config.KPIS` (Demo Profile: 4 annual) | ✅ | `test_12_kpi_evidence_annual` |
+| 2.3 | `today()` from `DEMO_TODAY` in demo mode | `core/clock.py` | ✅ | `test_demo_date_only_moves_forward` |
+| 2.3 | sidebar demo date, forward only | `web/components/Sidebar.tsx`, `POST /api/demo/today` | ✅ | same |
+| 2.3 | current / previous survey | `core/results.py` | ✅ | `test_set_goal_*` |
+| 2.4 | settings in `config.py`, TBD marked | `config.py` | ✅ | review |
+| 2.4 | `LLM_TEMPERATURE` | defined, not sent to GPT-5 (task §5) | ✅ | — |
+| 2.5 | 2 dp, U+2212 minus, "0.00", ordinal percentile + band, ISO dates, KPI formats | `tools/stats.py` | ✅ | `test_2_decline`, `test_5_percentile_format`, `test_4_overall` |
+| 2.5 | `PLAN.manager_share` "67%" | placeholder not filled yet | ⏳ P3 | — |
+
+## SPEC 3: data
+
+| § | requirement | where | status | proof |
+| --- | --- | --- | --- | --- |
+| 3.1 | no individual rows; team-level counts | `data/schema.sql`, `build_app_db.py` | ✅ | `test_counts_and_privacy`, `test_app_db_has_no_row_level_data` |
+| 3.1 | all 19 tables | `data/schema.sql` (+ `hist_*` Demo Profile, `kpi_periods` for quarters) | ✅ | build |
+| 3.1 | cycle created at step 0 when a team is first opened | `core/state_machine.active_cycle` | ✅ | `test_navigation_never_changes_step` |
+| 3.1 | other teams' confirmed history (`data/generate.py`) | Demo Profile: dataset decisions in `hist_*` | 🔀 task 02 | — |
+| 3.2 | drafts versioned, `needs_review` | `core/records.new_draft` | 🟡 versioning done; `needs_review` marking P3 | `test_card_rationales_*` |
+| 3.2 | records never overwritten, frozen values | `core/records.py` | ⏳ P3 | (SPEC 13 test 9) |
+| 3.3 | `read_decision_history`, `[number]` masking | `tools/history.py` | 🟡 built; no records exist until P3 | — |
+| task §4.2 | `data/data_dictionary.md` | `data/data_dictionary.md` | ✅ | — |
+
+## SPEC 4: computation (code only, Decimal)
+
+| § | requirement | where | status | proof |
+| --- | --- | --- | --- | --- |
+| 4.1–4.4 | item mean, change, display rounding, overall | `tools/stats.py` | ✅ | `test_2_decline`, `test_4_overall` |
+| 4.5–4.6 | percentile interpolation, clamp 1–99, bands | `tools/stats.py` | ✅ | `test_5_percentile_format` |
+| 4.5 | Synthetic Benchmark curves (Demo Profile: cross-team, per survey) | `build_app_db.py` | ✅ | build |
+| 4.7 | Decline on displayed change, never Q00 | `tools/stats.is_decline`, `core/results.py` | ✅ | `test_2_decline` |
+| 4.8 | level scores, lowest-percentile item | `tools/levels.py` | ✅ | `test_3_levels` |
+| 4.9 | results survey; MIN_N hides everything, no agent call | `api/views.results_survey`, `core/results.py`, `core/dispatch.py` | ✅ | `test_7_min_n` (3 and 4 respondents) |
+| 4.10 | ranking, average ranks, tie-breaks, `Pick`, excluded | `tools/ranking.py` | ✅ | `test_1_*`, `test_6_excluded`, `test_2_ranking_ignores_goal_and_decline` |
+| 4.11 | `is_manager`, `check_plan` flags | `tools/plan_check.py` | ✅ (not yet called by an action: P3) | `test_11_plan_check` |
+| 4.12 | `kpi_evidence` (annual) | `tools/evidence.py` | ✅ | `test_12_kpi_evidence_annual` |
+| 4.13 | `q12_evidence` | `tools/evidence.py` | ✅ | `test_q12_evidence_needs_newer_survey_above_min_n` |
+| 4.13 | `evidence_values` display strings | — | ⏳ P3 | — |
+| 4.14 | product success measures, Metrics page | — | ➖ | — |
+
+## SPEC 5: workflow
+
+| § | requirement | where | status | proof |
+| --- | --- | --- | --- | --- |
+| 5.1 | step in DB; changing screens never changes step | `cycles.step`; GET endpoints read only | ✅ | `test_navigation_never_changes_step` |
+| 5.2 | all 15 actions registered with allowed steps and step changes | `core/state_machine.ACTIONS` | ✅ | `test_every_spec_action_is_registered` |
+| 5.2 | requirements per action, in order | `core/state_machine.first_unmet` | ✅ | `test_focus_items_and_notes_requirements`, `test_ranking_requirement_strings` |
+| 5.2 | Set goal (goal, baseline, ranking if MIN_N, cards draft, 0→1) | `_set_goal` | ✅ | `test_set_goal_*`, `test_7_min_n` |
+| 5.2 | Generate kit, Save kit edits, Organize notes, Save/Confirm meeting, Save review draft, Draft review summary, Confirm review, Keep going, New focus | checks done; bodies raise `NotBuilt` | ⏳ P3/P5 | — |
+| 5.2 | Use new survey, Change goal, Adjust the plan, Reschedule, Edit record, Regenerate | checks done; bodies not built | ➖ | — |
+| 5.3.1 / 5.3.8 | NOT_NOW → first unmet requirement → step map; nothing written | `gate`, `run_action` | ✅ | `test_after_allowed_steps_is_not_now`, `test_before_allowed_steps`, `test_requirement_comes_before_step_map`, `test_blocked_actions_write_nothing` |
+| 5.3.2 | buttons never greyed; all screens open at any step; chat on every screen; step indicator | `web/` | ✅ | browser check |
+| 5.3.4 | no model output changes step / record / preference | router returns text only | ✅ | `test_chat_with_fake_llm` |
+| 5.3.5 | MIN_N: goal written, step 1, no ranking; MIN_N requirement string | `_set_goal`, `ranking_requirement` | ✅ | `test_7_min_n`, `test_ranking_requirement_strings` |
+| 5.3.7 | commitment reconciliation | — | ⏳ P3 (Adjust the plan / edit not in Demo 0) | — |
+
+## SPEC 6: requests and screens
+
+| § | requirement | where | status | proof |
+| --- | --- | --- | --- | --- |
+| 6.1 | input guard → classify → validate → prerequisite → dispatch | `core/router.py` (LangGraph) | ✅ 🔀D1 | `test_chat_*` |
+| 6.1 | invalid intent → out_of_scope; missing item → CLARIFY_ITEM; invalid optional args dropped | `validate` node | ✅ | `test_chat_with_fake_llm` |
+| 6.1 | `explain_card` (prereq: ranking exists) | `core/dispatch.explain_card` | ✅ | `test_chat_with_fake_llm`, `test_explain_card_falls_back_to_model_unavailable` |
+| 6.1 | `why_question` → WHY_REDIRECT + button to screen 2 | router + `ChatPanel` | ✅ | `test_chat_with_fake_llm` |
+| 6.1 | `navigate` → set active screen, DONE | router + `ChatPanel` | ✅ | same |
+| 6.1 | `gallup_qa` | retrieval returns [] → NOT_IN_DOCS | 🟡 Coach mode P5 | — |
+| 6.1 | other intents → OUT_OF_SCOPE; screen requests → SCREEN_REQUEST_UNSUPPORTED (Demo 0) | `validate`, `handle_screen_request` | ✅ | same |
+| 6.1 | MISSING_PREREQ text + "Go to {screen}" button | router `button` + `ChatPanel`, `useAction` | ✅ | `test_7_min_n`, `test_chat_with_fake_llm` |
+| 6.2 | header: team switcher, Decision History entry, step progress | `TopBar.tsx` | ✅ | browser |
+| 6.2 | switcher lists all teams, "Demo mode: all teams" (Demo Profile) | `TopBar.tsx` | ✅ | browser |
+| 6.3 | fixed messages word for word | `core/messages.py`, served by `GET /api/messages` | ✅ 🔀D6 | `test_*` compare `msg(...)` |
+| 6.4 | fixed area: goal bar, overall, 3 cards (mean, percentile, change, why, goal context, Decline, tie note), full table Q00–Q12 with level filter, notes | `web/app/results/page.tsx`, `api/views.results` | ✅ | browser |
+| 6.4 | at step 0 only goal bar + full table | same | ✅ | browser |
+| 6.4 | configurable area, Interface Agent | — | ➖ | — |
+| 6.5 | Screen 2 kit content | layout + EMPTY_SCREEN_2 | ⏳ P5 | — |
+| 6.5 | Screen 3 notes, reasons, commitments table, plan check, first review date | layout + inputs sent to actions | ⏳ P3/P5 | — |
+| 6.5 | Screen 4 statuses, two questions, three kinds of evidence, EVIDENCE_NOTE | layout + inputs sent to actions | ⏳ P3 | — |
+| 6.5 | Decision History read-only timeline | `web/app/history/page.tsx` | ✅ (dataset history; app records after P3) | browser |
+| task §3 | Dashboard and Score record (read-only, MIN_N per year) | `web/app/page.tsx`, `web/app/scores/page.tsx` | ✅ | browser |
+
+## SPEC 7: agents (exactly five)
+
+| § | mode | status | proof |
+| --- | --- | --- | --- |
+| 7 | agents never read/write tables or call each other | ✅ `agents/*` have no DB access; `core/dispatch.py` builds inputs and writes drafts | grep: no `con.` in `agents/` |
+| 7 | prompt per mode, `version:` first line, shared rules first | ✅ `prompts/`, `llm/prompt_loader.py` | — |
+| 7.1 | Orchestrator `classify` | ✅ | `test_chat_*` |
+| 7.2 | Results Analysis `card_rationales` (ids/roles = ranking; fallback CARD_FALLBACK) | ✅; RAG chunks and history inputs empty until P5 | `test_card_rationales_*` |
+| 7.2 | `explain_card` (fallback MODEL_UNAVAILABLE) | ✅ inputs passed by code (tool calling later) | `test_explain_card_falls_back_to_model_unavailable` |
+| 7.3 | Coach `generate_kit`, `gallup_qa` | ⏳ P5 (`tools/agenda.scale_minutes` ready: test 16) | `test_16_agenda_minutes` |
+| 7.3 | `adjust_kit` | ➖ | — |
+| 7.4 | Plan & Follow-up `extract_notes`, `review_summary` | ⏳ P5 | — |
+| 7.4 | `plan_check_text`, assistant modes | ➖ (template texts) | — |
+| 7.5 | Interface `screen_action` | ➖ | — |
+
+## SPEC 8: tools
+
+| § | requirement | where | status | proof |
+| --- | --- | --- | --- | --- |
+| 8.1 | code-only functions | `tools/`, `core/` | 🟡 `confirm_record`, `edit_record`, `execute_screen_action`, `compute_product_kpis`, `evidence_values` pending | — |
+| 8.2 | 7 model-callable tools; placeholders only | `tools/model_tools.py` | ✅ (`search_gallup_docs` returns [] until P5) | `test_model_tools_return_no_raw_statistics` |
+| 8 | schemas without team_id/cycle_id; executor injects and ignores | `tools/executor.py` | ✅ | `test_13_*` |
+
+## SPEC 9: guards
+
+| § | requirement | where | status | proof |
+| --- | --- | --- | --- | --- |
+| 9.1 | injection patterns, profanity (team list), chat → REFUSAL_INPUT, text → INPUT_BLOCKED, logged | `guard/input.py`, router | ✅ | `test_14_input_guard`, `test_chat_guards_and_no_model` |
+| 9.2 | rules 1–10 | `guard/output.py`, `guard/defaults.py` | ✅ (quote rule ignores trailing punctuation inside quotes) | `test_10_*`, `test_quote_with_trailing_punctuation_inside` |
+| 9.2 | retry once with reasons, then fallback, logged | `core/agent_runner.py` | ✅ | `test_card_rationales_bad_output_retries_then_falls_back` |
+| 9.3 | number tokens, placeholder grammar, `fill_placeholders` | `guard/output.py`, `tools/placeholders.py` | ✅ (PLAN.* values P3) | `test_10_*` |
+
+## SPEC 10: LLM client
+
+| requirement | status |
+| --- | --- |
+| `openai` AzureOpenAI, Responses API, structured output from Pydantic (`responses.parse`) | ✅ 🔀D1 (instructor guide overrides SPEC 10 env names) |
+| timeout 30 s; 429 backoff (max 2); 5xx one retry; empty output retry once | ✅ `llm/client.py` |
+| content filter (error or `incomplete_details`) → CONTENT_FILTERED; missing key → MODEL_UNAVAILABLE; never crash | ✅ `test_client_without_key_falls_back` |
+| 401/403 reported (AUTH_ERROR, logged) | ✅ |
+| model only after click or chat send | ✅ no GET endpoint calls a model |
+| cache | ➖ |
+| canary from `CANARY`, substituted in `shared_rules.md` | ✅ |
+
+## SPEC 11: retrieval
+
+| requirement | status |
+| --- | --- |
+| `rag/ingest.py` (pypdf, 80–200 word chunks, metadata), `rag/chunks.jsonl` | ⏳ P5 |
+| `search_gallup_docs` BM25 with filters | ⏳ P5 (returns [] meanwhile, as the task allows) |
+
+## SPEC 12: layout
+
+`AGENTS.md` folder map. Present: `config.py`, `core/` (state_machine, records, router, messages, clock, results, dispatch, agent_runner, db),
+`agents/` (5 + schemas), `tools/` (stats, ranking, levels, plan_check, evidence, history, model_tools, executor, placeholders, agenda),
+`rag/`, `guard/`, `llm/` (client, cache, prompt_loader, fake_responses), `data/`, `prompts/`, `tests/`. 🔀D1: `web/` + `api/` replace `app/`;
+`core/views.py` (team view prefs) not needed until Customizable Views (➖).
+
+## SPEC 13: acceptance tests
+
+| # | status | test |
+| --- | --- | --- |
+| 1 | ✅ | `test_1_ranking`, `test_1_sensitivity` |
+| 2 | ✅ | `test_2_decline`, `test_2_ranking_ignores_goal_and_decline` |
+| 3 | ✅ | `test_3_levels` |
+| 4 | ✅ | `test_4_overall` |
+| 5 | ✅ | `test_5_percentile_format` |
+| 6 | ✅ | `test_6_excluded` |
+| 7 | ✅ | `test_7_min_n` |
+| 8 | 🟡 all Demo 0 actions at disallowed steps; allowed-step bodies pending P3 | `test_state_machine.py` |
+| 9 | ⏳ P3 | — |
+| 10 | ✅ | `test_10_*` |
+| 11 | ✅ | `test_11_plan_check` |
+| 12 | ✅ annual version | `test_12_kpi_evidence_annual` |
+| 13 | ✅ executor part (Interface part ➖) | `test_13_*` |
+| 14 | ✅ | `test_14_input_guard` |
+| 15 | ➖ | — |
+| 16 | ✅ | `test_16_agenda_minutes` |
+
+## AGENTS.md hard rules
+
+| rule | status | where enforced |
+| --- | --- | --- |
+| 1 model never sees raw statistics | ✅ | `tools/model_tools.py`, guard rule 2; `test_model_tools_return_no_raw_statistics` |
+| 2 Pydantic per mode + `validate_output` | ✅ | `agents/schemas.py`, `core/agent_runner.py` |
+| 3 five agents; no DB in agents | ✅ (fixed 2026-10-14: runner and router moved to `core/`) | `core/dispatch.py` |
+| 4 no team_id/cycle_id in tool schemas | ✅ | `test_13_*` |
+| 5 only 5.2 buttons move the step; nothing greyed | ✅ | `core/state_machine.py` |
+| 6 model output only drafts; records never overwritten | ✅ drafts; records P3 | `core/records.py` |
+| 7 model only on click or chat | ✅ | `api/main.py` (POST only) |
+| 8 Decimal, dtype=str, ROUND_HALF_UP, average ranks | ✅ | `tools/`, `api/views._pct` |
+| 9 Q12 verbatim (PDF authority) | ✅ 🔀D5 | `test_q12_wording_follows_gallup_pdf` |
+| 10 no individual data / splits / cross-team | ✅ | `test_app_db_has_no_row_level_data`; UI footers |
+| 11 secrets | ✅ 🔀D2 | `test_no_secret_*` |
+| 12 dependencies | ✅ | `pyproject.toml`, `web/package.json` |
+| 13 tests with every change; SPEC 13 passes | ✅ for built parts | CI `.github/workflows/test.yml` |
+| 14 English; fixed messages word for word | ✅ 🔀D6 | `GET /api/messages` |
+| 15 goal never affects ranking; Synthetic Benchmark label | ✅ | `test_2_ranking_ignores_goal_and_decline`; notes on every percentile view |
+| 16 business dates from `clock.today()` | ✅ | grep: no `date.today()` outside `core/clock.py` |
+| humans own prompts' rules, guard lists, eval answers | ✅ stubs with `# TBD: owned by the team` | `prompts/`, `guard/` |

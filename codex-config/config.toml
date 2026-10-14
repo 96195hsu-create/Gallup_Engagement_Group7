@@ -1,0 +1,9 @@
+model = "gpt-5.4"
+model_provider = "azure"
+model_reasoning_effort = "medium"
+
+[model_providers.azure]
+name = "Azure OpenAI"
+base_url = "https://gw-sb-07.openai.azure.com/openai/v1"
+env_key = "GW_AZURE_OPENAI_KEY"
+wire_api = "responses"

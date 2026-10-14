@@ -1,0 +1,2 @@
+# TBD: owned by the team
+# One entry per line; matched case-insensitively as whole words. Lines starting with # are ignored.

@@ -1,0 +1,122 @@
+# AGENTS.md — State of the Team Agent (GW DNSC 4289, Group 7)
+
+Instructions for AI coding agents (Codex, Claude Code) working in this repository. Read it fully before any task.
+
+This file merges the team's AGENTS.md (kept verbatim in `AGENTS.team-original.md`) with the
+starter's task and instructor sections. Where the approved stack change (below) alters a rule, the rule says so.
+
+## What we are building
+
+A manager-facing web app that turns one team's Gallup Q12 survey results into a team conversation, a few owned
+commitments and regular check-ins. Code computes every number, ranking and workflow state; the language model
+(GW Azure OpenAI) only understands requests and writes wording. All data is synthetic.
+
+## Source of truth (higher wins)
+
+1. The current task file in `docs/tasks/` (including its Demo Profile).
+2. `SPEC.md` (repo root) — the team's build spec v1.3. It is the only normative spec. Features outside the current task are not built.
+3. This file.
+4. `docs/reference/PROFESSOR_MATERIALS.md` (instructor facts), `docs/reference/ui_reference.md` (screen design).
+5. `Dataset/README.md` and `Dataset/docs/` (raw data and its privacy rules).
+
+- The team's framework doc and Chinese design doc explain the reasoning. They are not build instructions and are not in this repo. If anything you have seen elsewhere disagrees with SPEC.md, follow SPEC.md. Task files and `SETUP_zh.md` say `docs/SPEC.md`; it is the root `SPEC.md`.
+- If SPEC.md marks something TBD, use its stated default, keep it as a named constant in `config.py` with a `# TBD` comment, list it in `docs/OPEN_ITEMS.md` and in your PR description. Do not invent values.
+- If SPEC.md does not cover something you need, stop and ask in the PR or issue (write the question in `docs/OPEN_ITEMS.md`, choose the most conservative option: show less data, give the model less freedom). Do not guess.
+- **Never invent sponsor facts, requirements, Gallup content, numbers, people or deployment names.**
+- `docs/SPEC_CONFORMANCE.md` maps every SPEC section to the code and its status. Keep it current.
+
+## Stack change (team decision 2026-10-14)
+
+SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
+
+- **Backend**: Python 3.13 with `uv`; FastAPI in `api/` serves JSON to the UI. Everything SPEC says about `core/`, `tools/`, `guard/`, `llm/`, `agents/`, `rag/`, `data/`, `prompts/` is unchanged.
+- **Frontend**: Next.js 16 + Tailwind in `web/` (replaces SPEC's `app/`). It displays strings the backend already formatted and never computes a statistic. `web/AGENTS.md` (written by Next.js) applies inside `web/`.
+- **Chat orchestration**: LangGraph in `core/router.py` (SPEC 12's `core/router.py`). It routes chat only (SPEC 6.1) and holds no business state.
+- Where SPEC or a task file says "Streamlit rerun", read "page load or render"; `st.data_editor` means an editable table; `.streamlit/secrets.toml` is not used.
+- UI work follows `.claude/skills/apple-design/SKILL.md` (MIT, emilkowalski/skills): system font, size-specific tracking (`t-display`, `t-title`, `t-headline`, `t-figure`, `t-small`, `t-caption` in `web/app/globals.css`), press feedback (`press`), translucent chrome, reduced-motion/transparency/contrast support. Numbers render through `Figure`, `Change` and `BandPill` in `web/components/ui.tsx`. No developer or implementation text on screen.
+- Reasons and the request flow: `docs/ARCHITECTURE.md`.
+
+## How to work here
+
+1. The human starts a task with: "Read AGENTS.md, then do docs/tasks/<task file>." Do only that task.
+   - `docs/tasks/01_UI_MOCKUP.md` — superseded by the Next.js UI in `web/`.
+   - `docs/tasks/02_DEMO0_BUILD.md` — the real Demo 0 app (current task).
+2. Loop until the task's Definition of Done is met: **plan → build → test → fix → repeat**. Log each iteration in `docs/PROGRESS.md` (plan, changes, test command and result, next step).
+3. Never claim something works unless you ran it. Unfinished work is listed in `docs/PROGRESS.md` and the task's summary file.
+
+## Folder map
+
+```
+AGENTS.md                this file (binding)
+AGENTS.team-original.md  the team's original AGENTS.md, verbatim
+SPEC.md                  build spec v1.3 (team), unchanged
+README.md                how to run
+config.py                settings, Demo Profile, TBD defaults
+docs/tasks/              task files
+docs/reference/          instructor facts, UI reference
+docs/SPEC_CONFORMANCE.md SPEC section -> code -> status
+api/                     FastAPI (JSON for the UI)
+web/                     Next.js frontend
+core/ agents/ tools/ rag/ guard/ llm/ data/ prompts/ tests/   backend (SPEC 12)
+Dataset/                 raw synthetic data v3.4 (git-ignored; never read Dataset/dev/)
+rag/sources/             Gallup PDFs d01–d04 (git-ignored, Gallup copyright)
+```
+
+## Hard rules (team's AGENTS.md; all apply)
+
+1. The model never receives raw statistics. Model-callable tools return placeholders and qualitative facts only (SPEC 8.3). Statistical numbers reach the screen only through `fill_placeholders` (SPEC 9.3).
+2. Every agent mode has a Pydantic output model. Validate every model response against it, then run `validate_output`.
+3. There are exactly five agents (SPEC 7). Agents never read or write database tables and never call other agents. Code passes their inputs, executes their requests, and runs tools through `tools/executor.py`. (Code that builds agent inputs and writes drafts lives in `core/dispatch.py`; the runner that calls the model and logs `agent_calls` is `core/agent_runner.py`.)
+4. Tool schemas shown to a model never include `team_id` or `cycle_id`. The executor injects them from the session and ignores them if the model sends them.
+5. Only the buttons in SPEC 5.2 change `cycles.step`, and only at their allowed steps. Never lock screens, never grey out buttons, and never let model output change the step, write a record or change a preference.
+6. Model output only ever creates drafts, and only code writes them. Never overwrite or delete a record. A record changes only as a new version through "Edit confirmed record" or a new meeting record after "Adjust the plan" (SPEC 3.2, 5.2).
+7. Call the model only after a button click or a chat send, never during a page load or render (stack change: no model call in any GET endpoint). Cache only the modes listed in SPEC 10.
+8. Use `decimal.Decimal` or `fractions.Fraction` for every computed number that is displayed or compared to a threshold. Read CSVs with `dtype=str`. Means and changes are rounded with `ROUND_HALF_UP` to 2 decimals for display and for the Decline threshold comparison; other formats are in SPEC 2.5. Ranks use method `average`.
+9. Q12 item text is verbatim. Authority: `rag/sources/01_Gallup_Employee_Engagement_Hierarchy.pdf` (Q05 "My supervisor, or someone at work, seems to care about me as a person."; Q09 "My associates or fellow employees are committed to doing quality work."). SPEC 2.1 has two wrong items; follow the task file. Never paraphrase item text in code, prompts, UI or tests. (Repo is public: the text lives in `Dataset/` and `app.db`, not in source.)
+10. No individual-level data anywhere. Survey data is team-level answer counts only. No splits by people, no cross-team comparison on screen.
+11. Secrets come from the environment or the git-ignored `.env` only (team decision 2026-10-14; the instructor's guide prefers the shell, see `docs/OPEN_ITEMS.md`). Never commit `.env`. Never print or log keys; the key never appears in code, prompts, tests, logs, `agent_calls` or the UI.
+12. Allowed dependencies — backend: fastapi, uvicorn, langgraph, pydantic, pandas, numpy, pypdf, rank-bm25, openai, python-dotenv; dev: pytest, httpx. Frontend: next, react, react-dom, tailwindcss. (Stack change replaces streamlit and altair.) Ask before adding anything else.
+13. Every change to `tools/`, `core/`, `guard/` or `llm/` comes with tests. The acceptance tests in SPEC 13 must pass. Never weaken, skip or delete a test to make it pass.
+14. All user-facing text is English. Every code-generated chat reply, notice and error comes from SPEC 6.3 (`core/messages.py`), word for word, with the task's Demo Profile changes (agent replies that passed the output guard are shown as written). To add one, add it to SPEC 6.3 in the same PR. Ordinary labels, headers and button names are free.
+15. The Business Goal never affects ranking or tie-breaks. Percentiles are always labelled Synthetic Benchmark.
+16. Business dates come from `core/clock.today()`, never from `date.today()` directly.
+
+## Humans own these files
+
+Do not write their real content. If one is missing, create a stub whose first line is `# TBD: owned by the team` and say so in the PR.
+
+- `prompts/shared_rules.md` (must contain the literal `{{CANARY}}` token) and the "must not" section of each agent prompt
+- `guard/*.txt`, including `profanity_en.txt`. You DO implement the built-in minimum lists in `guard/defaults.py` exactly as listed in SPEC 9 (there is no built-in profanity list). Tests that need profanity use a word list injected by the test.
+- expected answers in evaluation scenarios
+
+## GW Azure OpenAI (instructor's rules)
+
+- Resource `gw-sb-07` only; endpoint `https://<resource>.openai.azure.com/`, derived from `AZURE_OPENAI_RESOURCE`. Never try another group's resource.
+- Responses API, `api_version="2025-03-01-preview"`, `max_output_tokens=1600` (do not lower), read the parsed output. Reasoning effort: the guide's `minimal` is rejected by `gpt-5.4`; the team uses `medium` (`docs/OPEN_ITEMS.md`). Empty output → wait, retry once, then fallback. 429 → backoff and retry.
+- Chat deployment `gpt-5.4` while judging quality (task default `gpt-5.4-mini`, `# TBD`). Others available: `gpt-5.4-mini`, `gpt-5.4-nano`, `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`; embeddings `text-embedding-3-small`.
+- `pytest` and CI never call the model; use `FakeLLM`.
+- If a live call returns 401/403 or behaves unexpectedly, stop and tell the human; the instructor wants such cases reported.
+
+## Data and privacy
+
+- Raw data in `Dataset/` is row-level and synthetic. Only `data/build_app_db.py` reads it; it aggregates to team-level counts and never copies respondent rows, age band or tenure band into the app database.
+- Results for a team-survey with fewer than 5 respondents are never shown (Demo Profile `MIN_N = 5`).
+- Never read or use `Dataset/dev/` (generator and answer key).
+- `Dataset/`, `rag/sources/`, `data/app.db`, `.env` stay out of Git.
+
+## Commands
+
+```bash
+uv sync                                          # backend deps (Python 3.13)
+uv run python data/build_app_db.py               # Dataset/ -> data/app.db (also resets the demo)
+uv run pytest -q
+uv run uvicorn api.main:app --reload --port 8000
+cd web && npm install && npm run dev             # http://localhost:3000
+```
+
+## Workflow and Git
+
+- One module per branch and pull request. Another team member reviews every PR.
+- Run `pytest` before opening a PR. CI runs it on every push and never calls the model.
+- Commit after each green gate with a message naming the phase. Before each commit check that no key, `Dataset/`, `rag/sources/` or `app.db` is staged.
+- In the PR description, list: what you built, which SPEC sections it covers, any TBD defaults you used, and anything in SPEC you found unclear.

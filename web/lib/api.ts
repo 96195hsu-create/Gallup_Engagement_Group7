@@ -1,0 +1,155 @@
+// Typed client for the FastAPI backend (proxied at /api by next.config.ts).
+// Every number arrives pre-formatted by the backend; the UI never computes statistics.
+
+export type Band = "High" | "Middle" | "Low" | null;
+
+export interface Team {
+  team_id: string;
+  team_name: string;
+  department_name: string;
+  department_type: string;
+}
+
+export interface TeamState {
+  team: Team & { headcount: number; manager_name: string };
+  demo_today: string;
+  cycle: { cycle_id: number; cycle_number: number; step: number; next_review_date: string | null };
+  goal: { metric_id: string; label: string; baseline: string | null; baseline_period: string | null; set_on: string } | null;
+  survey: { survey_id: string; n: number; eligible: number };
+  new_survey_notice: string | null;
+  metrics: { metric_id: string; label: string; better: string }[];
+}
+
+export interface ItemRow {
+  item_id: string;
+  label: string;
+  text: string;
+  level: string | null;
+  manager_driven: boolean;
+  mean: string;
+  prev_mean: string | null;
+  change: string;
+  percentile: number | null;
+  percentile_text: string;
+  band: Band;
+  n: number;
+  decline: boolean;
+  combined: string | null;
+}
+
+export interface CardRow extends ItemRow {
+  role: "strength" | "opportunity";
+  decided_by: string;
+  tied_with: string[];
+  why: string;
+  why_source: string;
+  goal_context: string | null;
+}
+
+export interface Results {
+  survey_id: string;
+  n: number;
+  eligible: number;
+  response_rate: string | null;
+  hidden: boolean;
+  hidden_message?: string;
+  synthetic_benchmark_note: string;
+  levels_note: string;
+  overall?: { mean: string; prev_mean: string | null; change: string; percentile: number | null; percentile_text: string; band: Band };
+  cards?: CardRow[];
+  items?: ItemRow[];
+  levels?: { level: string; name: string; question: string; items: string[]; mean: string; prev_mean: string | null; change: string; lowest_item: string | null }[];
+}
+
+export interface Scores {
+  items: { item_id: string; label: string; level: string | null }[];
+  years: {
+    survey_id: string;
+    n: number;
+    eligible: number;
+    hidden: boolean;
+    response_rate: string | null;
+    overall: string | null;
+    overall_change: string | null;
+    overall_percentile: number | null;
+    overall_percentile_text: string | null;
+    overall_band: Band;
+    items: Record<string, { mean: string; change: string; decline: boolean; percentile: number | null; percentile_text: string; band: Band }>;
+    levels: Record<string, string>;
+  }[];
+  kpis: { metric_id: string; label: string; better: string; values: { period_id: string; value: string; raw: string }[] }[];
+  evidence_note: string;
+  hidden_message: string;
+}
+
+export interface History {
+  cycles: {
+    cycle_id: number;
+    cycle_number: number;
+    step: number;
+    status: string;
+    started_on: string;
+    goals: { metric_id: string; label: string; set_on: string; replaced_on: string | null }[];
+    records: { record_id: number; kind: string; version: number; confirmed_on: string }[];
+  }[];
+  past_decisions: {
+    decision_id: string;
+    decision_date: string;
+    issue_focus: string;
+    summary: string;
+    intervention: string;
+    outcome_assessment: string;
+    notes: string;
+    action?: { action_title: string; owner: string; status: string; due_date: string } | null;
+    followups?: { followup_date: string; outcome_status: string; qualitative_feedback: string }[];
+  }[];
+}
+
+export interface ActionResult {
+  ok: boolean;
+  message: string | null;
+  go_to_screen: number | null;
+  step: number | null;
+  not_built?: boolean;
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.json() as Promise<T>;
+}
+
+export type Messages = Record<string, string>;
+
+export const api = {
+  messages: () => call<{ messages: Messages; screen_names: Record<string, string> }>("/messages"),
+  demoToday: () => call<{ demo_mode: boolean; today: string }>("/demo/today"),
+  setDemoToday: (date: string) => call<{ today: string }>("/demo/today", { method: "POST", body: JSON.stringify({ date }) }),
+  health: () => call<{ llm: string; deployment: string | null; demo_today: string }>("/health"),
+  teams: () => call<Team[]>("/teams"),
+  state: (t: string) => call<TeamState>(`/teams/${t}/state`),
+  results: (t: string) => call<Results>(`/teams/${t}/results`),
+  scores: (t: string) => call<Scores>(`/teams/${t}/scores`),
+  history: (t: string) => call<History>(`/teams/${t}/history`),
+  action: (t: string, action: string, body: Record<string, unknown> = {}) =>
+    call<ActionResult>(`/teams/${t}/actions/${action}`, { method: "POST", body: JSON.stringify(body) }),
+  chat: (t: string, message: string, active_screen: string) =>
+    call<{ reply: string; button: string | null; navigate: string | null }>(`/teams/${t}/chat`, {
+      method: "POST",
+      body: JSON.stringify({ message, active_screen }),
+    }),
+  chatHistory: (t: string) => call<{ role: "user" | "assistant"; text: string }[]>(`/teams/${t}/chat`),
+};
+
+export const SCREENS: Record<string, { href: string; name: string }> = {
+  "1": { href: "/results", name: "Results" },
+  "2": { href: "/kit", name: "Conversation Kit" },
+  "3": { href: "/meeting", name: "After the Meeting" },
+  "4": { href: "/review", name: "Review" },
+  history: { href: "/history", name: "Decision History" },
+  metrics: { href: "/", name: "Dashboard" },
+};

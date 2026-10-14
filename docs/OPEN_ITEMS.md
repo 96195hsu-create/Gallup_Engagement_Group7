@@ -1,0 +1,51 @@
+# Open items
+
+Every TBD default, Demo Profile override and open question (AGENTS.md "Source of truth").
+The section → code → status map is `docs/SPEC_CONFORMANCE.md`.
+
+## Spec changes the team must confirm
+
+| # | item | current choice | source |
+| --- | --- | --- | --- |
+| 1 | Stack | Next.js (`web/`) + FastAPI (`api/`) + LangGraph chat router (`core/router.py`) instead of Streamlit + plain Python. SPEC 10, 12, 14 should be updated to match | Team decision 2026-10-14 (AGENTS.md "Stack change") |
+| 2 | API key location | May live in git-ignored `.env`. The instructor's guide says not in configuration files, and task 02 says never in `.env`; exporting it in the shell also works | Team decision 2026-10-14 |
+| 3 | Chat deployment | `gpt-5.4` first to judge quality, then try `gpt-5.4-mini` (task 02 default). `gpt-5.5` is not a deployment on gw-sb-07 | `config.py` `# TBD` |
+| 4 | Reasoning effort | `medium`. `gpt-5.4` rejects the guide's `minimal` (allowed: none, low, medium, high, xhigh). Live-tested 2026-10-14 | `config.py`, `.env` |
+| 5 | Q12 text in source | Loaded from `Dataset/` into `app.db`, never hard-coded (public repo). Task 02 §4.2 asks for `config.py` | This build |
+| 6 | SPEC 2.1 wording | SPEC 2.1 is wrong for Q05 ("My supervisor…") and Q09 ("My associates or fellow employees…"); Q00 uses "company" (PDF/SPEC), the dataset says "organization". SPEC 2.1 should be corrected | Task 02 §4.2 |
+| 7 | Skeleton-only message | `NOT_BUILT` "This part of the cycle isn't available in the preview yet." is not in SPEC 6.3. Remove when every Demo 0 action is built, or add to SPEC 6.3 | AGENTS rule 14 |
+| 8 | Client-side error texts | "Can't reach the app server…" (UI, when the API is down) is not in SPEC 6.3 | AGENTS rule 14 |
+| 9 | Dashboard, Score record | Read-only pages not in SPEC ("SPEC addition to confirm") | Task 02 §3 |
+| 10 | LLM_TEMPERATURE | Defined (0.2) but not sent: GPT-5 deployments reject it | Task 02 §5 |
+| 11 | explain_card inputs | Code passes the item view directly instead of letting the model call tools (SPEC 7.2 lists tools). Same information, fewer model round trips | This build |
+| 12 | Output guard quote rule | Trailing punctuation inside quotes (`"…right,"`) is ignored when matching a source | `guard/output.py` |
+
+## Demo Profile (task 02 §4, all `# DEMO PROFILE` in `config.py`)
+
+| setting | value |
+| --- | --- |
+| Data source | `Dataset/` raw v3.4 via `data/build_app_db.py`; SPEC's `data/generate.py` not built |
+| Surveys | `2024-Annual`, `2025-Annual`, `2026-Annual`; date = `results_released` |
+| MIN_N | 5 (team respondents), texts "…fewer than 5 people responded…" |
+| DEMO_TODAY | 2026-10-14 |
+| DEMO_MANAGER | "Demo Manager" (`# TBD`) |
+| Team switcher | all teams, "Demo mode: all teams" |
+| Team names | `teams.csv` as is |
+| KPIs | four annual: Turnover rate, Absenteeism rate, Customer experience score, Quality score |
+| KPI periods | annual windows; "Next annual update" replaces "Next quarterly update" |
+| Percentiles | Synthetic Benchmark from the cross-team distribution per survey and item |
+| Past actions | dataset `decision_history`, `management_actions`, `action_followups` (cleaned) |
+| Q00 | `overall_satisfaction` 1.0–5.0 → 1–5 |
+| Item n | non-empty answers |
+
+## TBD defaults in use (SPEC 14)
+
+`MIN_N_DISTRIBUTION = None` (distribution view hidden) · `PERCENTILE_BANDS` 75 / 50 · `REVIEW_DEFAULT_DAYS`, `KPI_CONVERSATION_DAYS`,
+`KIT_DEFAULT_MINUTES` = 30 · KPI definitions per Demo Profile · review-completion edge cases per SPEC 4.14 · New focus = close cycle,
+new cycle with the same goal · RAG documents d01–d04 only · evaluation scenarios later.
+
+## Questions
+
+- **Showcase team.** Candidate: **T006 Support Center - Evening**. In 2026 its picks are Q12 (strength) and Q07 and Q02 (opportunities). Q02 and Q07 have the Decline Indicator, and the overall result is the 71st percentile (Middle). Other options: T022 Digital Marketing (Q03 / Q11, Q06) and T003 Regional Sales - South (Q03 / Q07, Q06). No team reproduces SPEC's Q03 / Q02, Q06 exactly; demo scripts must quote what the app shows.
+- Who writes `prompts/shared_rules.md`, each prompt's "Must not" section, `guard/profanity_en.txt` and `guard/injection_patterns.txt`? They are stubs (`# TBD: owned by the team`).
+- `MIN_N_DISTRIBUTION`: still None, so the response distribution view stays hidden.

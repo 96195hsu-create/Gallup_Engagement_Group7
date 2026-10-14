@@ -1,0 +1,93 @@
+"""Project settings (SPEC 2.4) with the Demo 0 profile (docs/tasks/02_DEMO0_BUILD.md section 4).
+
+ALL DATA ARE SYNTHETIC - FOR DEMO PURPOSES ONLY.
+Values marked `# TBD` are SPEC defaults the team has not decided yet (listed in docs/OPEN_ITEMS.md).
+Values marked `# DEMO PROFILE` override SPEC because dataset v3.4 differs from what SPEC assumed.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env")
+
+# --- paths -----------------------------------------------------------------
+DATASET_DIR = ROOT / "Dataset"  # raw v3.4, git-ignored; never read Dataset/dev/
+APP_DB = ROOT / "data" / "app.db"
+RAG_SOURCES = ROOT / "rag" / "sources"
+PROMPTS_DIR = ROOT / "prompts"
+
+# --- time (SPEC 2.3) -------------------------------------------------------
+DEMO_MODE = True
+DEMO_TODAY = date(2026, 10, 14)  # DEMO PROFILE: after the 2026 results release
+DEMO_MANAGER = "Demo Manager"  # DEMO PROFILE / TBD: dataset has manager_id only, no names
+
+# --- privacy & thresholds --------------------------------------------------
+MIN_N = 5  # DEMO PROFILE: dataset rule n >= 5 (stricter than SPEC's 4)
+MIN_N_DISTRIBUTION: int | None = None  # TBD: response distribution hidden while None
+DECLINE_THRESHOLD = Decimal("-0.15")
+PERCENTILE_BANDS = ((75, "High"), (50, "Middle"), (0, "Low"))  # TBD: project-defined, not Gallup
+MANAGER_SHARE_FLAG = Decimal("0.5")
+COMMITMENTS_MIN, COMMITMENTS_MAX = 3, 4
+REVIEW_DEFAULT_DAYS = 30  # TBD
+KPI_CONVERSATION_DAYS = 30  # TBD
+KIT_DEFAULT_MINUTES = 30  # TBD
+MAX_GUARD_RETRIES = 1
+LLM_TEMPERATURE = 0.2  # SPEC 2.4. Not sent: GPT-5 reasoning deployments reject temperature (task 02 section 5)
+CHAT_HISTORY_TURNS = 6
+
+# --- surveys (DEMO PROFILE: annual census, date = results_released) --------
+SURVEY_IDS = ("2024-Annual", "2025-Annual", "2026-Annual")
+
+# --- Q12 items -------------------------------------------------------------
+# Item TEXT is Gallup proprietary: it is loaded from Dataset/ into app.db by
+# data/build_app_db.py and never hard-coded in source (the repo may be public).
+ITEM_IDS = ("Q00",) + tuple(f"Q{i:02d}" for i in range(1, 13))
+Q12_IDS = ITEM_IDS[1:]
+FOUNDATIONAL = tuple(f"Q{i:02d}" for i in range(1, 7))
+MANAGER_DRIVEN = ("Q04", "Q05", "Q06", "Q11")
+LEVELS = {
+    "basic": ("Basic Needs", "What do I get?", ("Q01", "Q02")),
+    "individual": ("Individual Contribution", "What do I give?", ("Q03", "Q04", "Q05", "Q06")),
+    "teamwork": ("Teamwork", "Do I belong?", ("Q07", "Q08", "Q09", "Q10")),
+    "growth": ("Growth", "How do I grow?", ("Q11", "Q12")),
+}
+ITEM_LEVEL = {item: key for key, (_, _, items) in LEVELS.items() for item in items}
+
+# --- business KPIs (DEMO PROFILE: four annual metrics from business_outcomes.csv)
+KPIS = {
+    # metric_id: (label, better, display)  display: "pct1" = x100, 1 dp, "%"; "dec1" = 1 dp
+    "turnover_rate": ("Turnover rate", "lower", "pct1"),
+    "absenteeism_rate": ("Absenteeism rate", "lower", "pct1"),
+    "customer_experience_score": ("Customer experience score", "higher", "dec1"),
+    "quality_score": ("Quality score", "higher", "dec1"),
+}
+
+# --- LLM (instructor's access guide; overrides SPEC 10 where they differ) ---
+def _env(name: str, default: str) -> str:
+    """Empty values in .env fall back to the default."""
+    return os.getenv(name) or default
+
+
+AZURE_OPENAI_RESOURCE = _env("AZURE_OPENAI_RESOURCE", "gw-sb-07")  # Group 7 only
+AZURE_OPENAI_ENDPOINT = _env("AZURE_OPENAI_ENDPOINT", f"https://{AZURE_OPENAI_RESOURCE}.openai.azure.com/")
+AZURE_OPENAI_API_VERSION = _env("AZURE_OPENAI_API_VERSION", "2025-03-01-preview")
+# TBD: start with the flagship to judge quality, then try gpt-5.4-mini
+AZURE_OPENAI_DEPLOYMENT_CHAT = _env("AZURE_OPENAI_DEPLOYMENT_CHAT", "gpt-5.4")
+AZURE_OPENAI_DEPLOYMENT_EMBED = _env("AZURE_OPENAI_DEPLOYMENT_EMBED", "")
+MAX_OUTPUT_TOKENS = 1600  # instructor's guide: do not lower
+REASONING_EFFORT = _env("REASONING_EFFORT", "medium")  # TBD; gpt-5.4 rejects "minimal" (guide value is for gpt-5-mini)
+# "azure" = call GW Azure OpenAI; "fake" = canned FakeLLM (no network, used by tests)
+LLM_MODE = _env("LLM_MODE", "azure")
+CANARY = _env("CANARY", "")
+
+
+def api_key() -> str | None:
+    """The key is read from the environment only; never logged or returned to a client."""
+    return os.getenv("GW_AZURE_OPENAI_KEY") or None

@@ -1,0 +1,26 @@
+# secrets
+.env
+.streamlit/secrets.toml
+
+# data and copyrighted material (never commit)
+Dataset/
+rag/sources/*
+!rag/sources/README.md
+data/app.db
+docs/reference/originals/
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# web
+web/node_modules/
+web/.next/
+web/.env*.local
+web/next-env.d.ts
+
+# misc
+.DS_Store
+*.db-journal

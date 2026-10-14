@@ -1,0 +1,14 @@
+name: tests
+# Runs pytest on every push. Never calls the model (FakeLLM only); tests that need the
+# git-ignored Dataset/ skip themselves.
+on: [push, pull_request]
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run pytest -q
+        env:
+          LLM_MODE: fake

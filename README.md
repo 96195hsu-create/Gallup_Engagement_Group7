@@ -9,24 +9,59 @@ Spec: [SPEC.md](SPEC.md) · Rules for coding agents: [AGENTS.md](AGENTS.md) · S
 
 ## Team workflow
 
-Open **`team.code-workspace`** in VS Code (File → Open Workspace from File…). It shows only what the team edits; the
-rest of the app is still there, just hidden from that view. Every change goes the same way:
+Open **`team.code-workspace`** in VS Code (File → Open Workspace from File…). It shows only the documents and the AI
+prompts; the rest of the app is still there, just hidden. Accept the suggested Mermaid extension to see the diagrams.
 
-1. **Doc** — write what should change. Copy `docs/tasks/TEMPLATE.md`, and update the document it names (table below).
-2. **Test** — add or change the test that proves it, in `backend/tests/`. It should fail now.
-3. **Code** — change the file in the table, or tell your coding agent: "Read AGENTS.md, then do docs/tasks/<file>".
-4. **Check** — run the VS Code task **Check before release** (backend tests + frontend typecheck and lint). All green.
-5. **Release** — new branch, commit, push, open a pull request. CI runs the same checks; a teammate reviews; merging
-   into `main` is the new version.
+You change the app by changing a document. The coding agent turns it into tests and code.
 
-| you want to change | 1 · doc | 2 · test | 3 · code |
-| --- | --- | --- | --- |
-| how a screen looks or reads | `docs/reference/ui_reference.md`, `docs/design/` | screen check by eye | `frontend/app/<screen>/page.tsx`, `frontend/components/` |
-| a fixed chat reply, notice or error | `SPEC.md` section 6.3 | the test in `backend/tests/` that triggers it | `backend/core/messages.py` |
-| what the AI writes | the prompt itself: `backend/prompts/<agent>/<mode>.md` | `backend/tests/test_agent_modes.py` (output rules); the wording itself: try it in the app | — |
-| blocked words, injection patterns | `backend/guard/*.txt` | `backend/tests/test_guards.py` | — |
-| a threshold or `# TBD` value | `docs/log/OPEN_ITEMS.md` | the test that uses it | `backend/config.py` |
-| a rule, step or number the app computes | task file (+ `SPEC.md` if a rule changes) | `backend/tests/` | coding agent (it follows `AGENTS.md`) |
+```mermaid
+flowchart TB
+    subgraph YOU["You"]
+        direction LR
+        a["1 · Edit the document<br/>or the prompt"] --> b["2 · Copy docs/tasks/TEMPLATE.md<br/>say what changes"]
+    end
+    subgraph AGENT["Coding agent"]
+        direction LR
+        c["3 · Tests first"] --> d["4 · Code"] --> e["5 · All checks green"]
+    end
+    subgraph TEAM["Team"]
+        direction LR
+        f["6 · Pull request<br/>CI checks again"] --> g["7 · Review and merge<br/>= new version"]
+    end
+    YOU -->|"Read AGENTS.md, then do docs/tasks/your file"| AGENT
+    AGENT --> TEAM
+
+    style YOU fill:#F6FBF8,stroke:#B9DCC6
+    style AGENT fill:#F7F8FF,stroke:#C3C8F0
+    style TEAM fill:#FFFCF5,stroke:#EBD3A0
+
+    classDef you fill:#E8F5EE,stroke:#2E7D57,stroke-width:1.5px,color:#14301F
+    classDef agent fill:#EEF2FF,stroke:#4F5BD5,stroke-width:1.5px,color:#1E2457
+    classDef team fill:#FFF7E6,stroke:#C98A12,stroke-width:1.5px,color:#4A3305
+    class a,b you
+    class c,d,e agent
+    class f,g team
+```
+
+**Which document?**
+
+```mermaid
+flowchart LR
+    q{"What do you<br/>want to change?"}
+    q -->|"how a screen looks or reads"| ui["docs/reference/ui_reference.md<br/>docs/design/"]
+    q -->|"a rule, a step, a number,<br/>a fixed message"| sp["SPEC.md"]
+    q -->|"what the AI writes"| pr["backend/prompts/<br/>its README shows where each runs"]
+    q -->|"a threshold or open question"| oi["docs/log/OPEN_ITEMS.md"]
+    q -->|"how the data is cleaned"| dd["docs/data/cleaned_layer_v1.0.md"]
+    q -->|"something new"| tt["docs/tasks/TEMPLATE.md"]
+
+    classDef ask fill:#FFFFFF,stroke:#2E7D57,stroke-width:2px,color:#14301F
+    classDef doc fill:#F4F5F7,stroke:#9AA3AF,color:#1F2933
+    class q ask
+    class ui,sp,pr,oi,dd,tt doc
+```
+
+How the app works, in pictures: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Map of all documents: [docs/README.md](docs/README.md).
 
 ## Where things are
 

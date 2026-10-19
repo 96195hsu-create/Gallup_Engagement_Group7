@@ -1,7 +1,7 @@
 # backend/prompts/orchestrator/
 
-Orchestrator prompts.
+Orchestrator prompts. The diagram of where every prompt runs is in `../README.md`.
 
-| file | what it is |
+| file | used where → what it writes |
 | --- | --- |
-| `classify.md` | Sorts a chat message into one request type (v1, in use) |
+| `classify.md` | Ask the assistant, every message → which kind of question it is (in use) |

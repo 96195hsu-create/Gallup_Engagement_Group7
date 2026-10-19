@@ -52,18 +52,19 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 
 ## Team workflow
 
-Teammates change the app through its surface; the internals follow this file and change only when a task needs it.
+Teammates change the app only by changing documents; coding agents do everything else.
 
-- Order for every change: **doc → test → code → check → pull request**. Update the document first (task file from
-  `docs/tasks/TEMPLATE.md`, SPEC, ui_reference, a prompt or a word list), then write or change the test so it fails,
-  then the code, then run `cd backend && uv run pytest -q` and `cd frontend && npm run check` (VS Code task
-  "Check before release"). CI runs the same two checks.
-- Team surface (what teammates edit by hand): `docs/`, `SPEC.md`, `backend/tests/`, `backend/prompts/`,
-  `backend/guard/*.txt`, `backend/core/messages.py`, `backend/config.py`, `frontend/app/`, `frontend/components/`.
-  Everything else is internal: change it only as the task requires, under the rules below.
-- `team.code-workspace` hides the internals from the teammates' VS Code view. A new internal folder or file is added
-  to its `files.exclude`; a new team-facing file must not be hidden. The README table "Team workflow" maps each kind
-  of change to its doc, test and code; keep it true.
+- Teammates edit `SPEC.md`, `docs/` and, at most, `backend/prompts/`. They do not write tests or code.
+- A change arrives as an edited document plus a task file from `docs/tasks/TEMPLATE.md`. The agent then works in this
+  order: fill in the task's tests section → write the tests so they fail → change the code → run
+  `cd backend && uv run pytest -q` and `cd frontend && npm run check` (VS Code task "Check before release") → open a
+  pull request. CI runs the same checks; a teammate reviews.
+- `team.code-workspace` shows teammates only `README.md`, `SPEC.md`, `docs/` and `backend/prompts/`. Keep it that way:
+  a new top-level file or folder, or a new folder in `backend/`, is added to its `files.exclude` unless it is a
+  document.
+- Keep the Mermaid diagrams true in the same change: README "Team workflow" (workflow, which document),
+  `backend/prompts/README.md` (where each prompt runs; update it when a prompt is added or starts being used),
+  `docs/README.md` and `docs/ARCHITECTURE.md` (data and request flow). Use the existing colour classes.
 
 ## Repository layout
 

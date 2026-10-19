@@ -1,8 +1,8 @@
 # backend/prompts/results_analysis/
 
-Results Analysis Agent prompts.
+Results Analysis Agent prompts. The diagram of where every prompt runs is in `../README.md`.
 
-| file | what it is |
+| file | used where → what it writes |
 | --- | --- |
-| `card_rationales.md` | Why each of the three cards was picked (v4, in use) |
-| `explain_card.md` | Explains one card in chat (v4, in use) |
+| `card_rationales.md` | Step 1, after **Set goal** → the "why" text on each card (in use) |
+| `explain_card.md` | Ask the assistant, a question about a Q12 item → the answer (in use) |

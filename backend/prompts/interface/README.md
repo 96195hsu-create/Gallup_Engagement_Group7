@@ -1,7 +1,7 @@
 # backend/prompts/interface/
 
-Interface Agent prompts.
+Interface Agent prompts. The diagram of where every prompt runs is in `../README.md`.
 
-| file | what it is |
+| file | used where → what it writes |
 | --- | --- |
-| `screen_action.md` | Screen requests from chat (skeleton, not in Demo 0) |
+| `screen_action.md` | Ask the assistant, "go to…" → which screen to open (not in Demo 0) |

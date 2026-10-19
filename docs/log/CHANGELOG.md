@@ -6,11 +6,14 @@ Paths in older entries are from the layout of their date; `AGENTS.md` ("Reposito
 
 ## 2026-10-19 · Team workflow view
 
-- Decided: teammates work through the surface only (docs, tests, screens, prompts, word lists, messages, settings);
-  the internals keep the current design. Every change goes doc → test → code → check → pull request.
-- Added: `team.code-workspace` (VS Code view that hides the internals), README "Team workflow" (five steps and a
-  change → doc / test / code table), `docs/tasks/TEMPLATE.md`, `npm run check` (typecheck + lint), VS Code task
-  "Check before release", and a frontend job in CI. AGENTS.md "Team workflow" makes the order binding for agents.
+- Decided: teammates change the app only through documents (`SPEC.md`, `docs/`) and, at most, the AI prompts. They do
+  not write tests or code; the coding agent does: tests first → code → checks → pull request; a teammate reviews.
+- Added: `team.code-workspace` (VS Code view with only README, SPEC, `docs/`, `backend/prompts/`; suggests the Mermaid
+  extension), README "Team workflow" (workflow and "which document?" diagrams), `docs/tasks/TEMPLATE.md` (teammates
+  fill in what changes and which documents; the agent fills in the tests), `backend/prompts/README.md` (diagram and
+  table of where each prompt runs; notes stay out of the prompt files because their text is sent to the model),
+  Mermaid diagrams in `docs/README.md` and `docs/ARCHITECTURE.md`, `npm run check`, VS Code "Check before release",
+  CI frontend job. AGENTS.md "Team workflow" makes this binding and asks agents to keep the diagrams true.
 
 ## 2026-10-19 · Workspace layout (team decision)
 

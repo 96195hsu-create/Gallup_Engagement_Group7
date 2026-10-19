@@ -1,21 +1,17 @@
 # Task: <short name>
 
-Copy this file to `docs/tasks/NN_<name>.md`, fill it in, then tell your coding agent:
-"Read AGENTS.md, then do docs/tasks/NN_<name>.md".
+Copy this file to `docs/tasks/NN_<name>.md` and fill in the first two sections. Then tell your coding agent:
+"Read AGENTS.md, then do docs/tasks/NN_<name>.md". It fills in the rest.
 
 ## What changes (what a manager will see or get)
 
 <one or two sentences>
 
-## Documents updated first
+## Documents I changed
 
-- [ ] <SPEC.md section, docs/reference/ui_reference.md section, a prompt, a word list … or "none">
+- <SPEC.md section, docs/reference/ui_reference.md section, a prompt … >
 
-## Tests that prove it (written before the code; they fail until it is done)
+## For the coding agent
 
-- [ ] <test file and what it checks; for a screen-only change: "screen check by eye at /<page>">
-
-## Done when
-
-- [ ] the tests above pass
-- [ ] "Check before release" is green (VS Code task, or `cd backend && uv run pytest -q` and `cd frontend && npm run check`)
+- Tests that prove it (written first, failing until done): <agent fills in>
+- Done when the tests pass, "Check before release" is green and a pull request is open.

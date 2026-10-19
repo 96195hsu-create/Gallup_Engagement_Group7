@@ -80,8 +80,10 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Next: teammates move their local `Dataset/` and PDFs once (README "Moving from the old layout").
 
 ### 2026-10-19 · Team workflow view
-- Plan: give teammates one view with only what they edit and one workflow (doc → test → code → check → PR).
-- Changes: `team.code-workspace`, README "Team workflow", `docs/tasks/TEMPLATE.md`, `frontend` `check` script,
+- Plan: teammates see and edit only documents and prompts; agents do tests and code; diagrams make things easy to find.
+- Changes: `team.code-workspace`, README "Team workflow", `docs/tasks/TEMPLATE.md`, `backend/prompts/README.md`
+  (where each prompt runs), Mermaid in `docs/README.md` and `docs/ARCHITECTURE.md`, `frontend` `check` script,
   VS Code "Check before release", CI frontend job, AGENTS.md "Team workflow".
 - Test: `cd backend && uv run pytest -q` → 91 passed; `cd frontend && npm run check` passes, also without the
-  generated `next-env.d.ts` and `.next/` (as in CI).
+  generated `next-env.d.ts` and `.next/` (as in CI); all six Mermaid diagrams render with mermaid 11 (checked in a
+  browser), no syntax errors.

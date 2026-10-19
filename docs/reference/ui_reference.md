@@ -297,6 +297,25 @@ Same pattern as the other workflow screens, kept short: 2 to 3 task cards, and d
 - Commitment status can be updated between reviews in step 6. These provisional statuses are stored as drafts. Only "Confirm review" writes the official status (rule M).
 - The `cycles.step` values are unchanged. Step 6 is a view of step 4 "waiting for review" in SPEC terms.
 
+## P. Team feedback rating on the review (2026-10-18, Demo 0)
+
+- Step 7, task 2 "Write down the team's answers": each of the two questions ("Did we do what we said?", "Did it make a difference?") gets a three-option rating, **Good / Fair / Poor**, above its text box. The text box is labelled "In the team's words".
+- Control: a `role="radiogroup"` of three large options (min height 44 px). The selected option is filled: Good green (#E5F4EB, border #009C4E), Fair yellow (#FFF3D6, border #C9A227), Poor red (#FBE3E0, border #B3261E). Unselected options are white with a grey border. Each option has a coloured dot plus its word, so colour never carries meaning alone.
+- Helper text under the pair: "Pick the team's answer: Good, Fair or Poor, then add their words. This is the team's own view, not a score of the action, and it is never added up into one."
+- The rating also shows as small chips ("Did it: Good · Difference: Fair") in "See the evidence side by side", in the review summary wording, and in Decision history's review rows.
+- Rules: it is the team's self-report, chosen by the manager with the team. The app never averages, totals or charts ratings across reviews or teams, and the assistant never sets one.
+- **SPEC addition (to confirm):** `Review` gets `rating_did_we_do_it` and `rating_did_it_help`, each `"good"|"fair"|"poor"`. "Confirm review" also requires both ratings (requirement string: "choose the team's rating for both questions"). `review_summary` receives the two ratings as enums; the output guard still forbids effectiveness-scoring phrases.
+
+## Q. Several cycles at once, one per question (Demo 1 concept, not built in Demo 0)
+
+Canvas row "Demo 1 concept · several cycles at once". Demo 0 keeps SPEC's one active cycle per team; these boards show where the UI goes next.
+- **Unit:** one cycle per Q12 question. Each cycle has its own meeting, commitments, review dates and goal. Up to 3 run at once (the ranking gives one strength and two opportunities). Starting a cycle is the manager's choice; the assistant never starts one.
+- **Sidebar:** "This cycle" becomes "Cycles · N running" with a "+ Start" outline button. Each running cycle is a card: Q pill, short item name, a 7-segment step bar (done green, current dark, later grey) and "Step n of 7 · step name". The selected cycle expands to its 7 steps. Closed cycles sit under a collapsed "Closed cycles (n)".
+- **Dashboard** (`MultiDashboard`): one "Your next step · across all cycles" hero (the single filled green button); "Running cycles · 2 of 3" as one card per cycle (step bar, commitments ring, next date, review date, outline "Open" link) plus a dashed slot "One more cycle is possible"; "Coming up, all cycles" (date-sorted list with Q pills); "Cycles over time" lanes, one lane per question, grey closed bars and green running bars with a Today line.
+- **Survey overview** (`MultiOverview`): "Where each question is" table, grouped by level: item pill, question text (with "Strength / Opportunity this survey" and past cycles as small text), 2026 mean, change chip, and a **Cycle** column: "Running · step n of 7" with a mini step bar linking to that cycle, or "Not in a cycle". Filter pills All / In a cycle / Not in a cycle. The default 5-panel view stays; its item cards show the same cycle tag.
+- **Decision history:** groups cycles by question, so parallel cycles read as lanes, not one sequence.
+- **SPEC changes this needs (Demo 1):** `cycles` gains `item_id`; "one active cycle per team" becomes "one active cycle per team and question, at most 3"; the session gains a selected cycle; every action in 5.2 acts on the selected cycle.
+
 ## Interaction and accessibility rules (Vercel Web Interface Guidelines + ui-ux-pro-max checklist)
 
 - Real `<button>` for actions, real `<a href>` for navigation; never clickable divs. Every control has a visible label; icon-only buttons get `aria-label`.

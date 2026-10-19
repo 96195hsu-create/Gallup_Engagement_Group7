@@ -59,6 +59,17 @@ def test_requirement_comes_before_step_map(app_db, no_llm):
     assert r.message == "First, record both of the team's answers." and r.go_to_screen == 4
 
 
+def test_review_needs_both_team_ratings(app_db, no_llm):
+    # ui_reference P: after both answers, both Good / Fair / Poor ratings are required, in that order
+    answers = {"answer_did_we_do_it": "Mostly.", "answer_did_it_help": "Somewhat."}
+    with connect() as con:
+        for ratings in ({}, {"rating_did_we_do_it": "good"}, {"rating_did_we_do_it": "good", "rating_did_it_help": "great"}):
+            r = run_action(con, "T006", "confirm_review", {**answers, **ratings})
+            assert r.message == "First, choose the team's rating for both questions." and r.go_to_screen == 4
+        r = run_action(con, "T006", "confirm_review", {**answers, "rating_did_we_do_it": "good", "rating_did_it_help": "poor"})
+    assert r.message != "First, choose the team's rating for both questions."
+
+
 def test_ranking_requirement_strings(app_db, no_llm):
     with connect() as con:
         assert run_action(con, "T006", "generate_kit", {"focus_items": ["Q02"]}).message == "First, set a Business Goal."

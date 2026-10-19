@@ -3,6 +3,24 @@
 Each entry: which team document changed, what it decided, and how the repo follows it. Newest first.
 The full SPEC map is `docs/SPEC_CONFORMANCE.md`; open questions are in `docs/OPEN_ITEMS.md`.
 
+## 2026-10-18 (later) · ui_reference P and Q, Review design update
+
+### Documents received
+
+| document | where in the repo | status |
+| --- | --- | --- |
+| `ui_reference.md` with section P (team feedback rating) and Q (several cycles, Demo 1) | `docs/reference/ui_reference.md` (replaced) | P is Demo 0; Q is a Demo 1 concept, not built |
+| `07_step7_Fulfill_Review.png`, `Review.dc.html`, `History.dc.html`, new `MultiDashboard` / `MultiOverview` boards and `20_*` / `21_*` PNGs | `docs/design/` | verbatim |
+
+### Code changes that follow them
+
+- Review (step 7): each question gets a Good / Fair / Poor radiogroup above its "In the team's words" box, with the helper
+  text from section P; chosen ratings show as chips in "See the evidence side by side". The request body sends
+  `rating_did_we_do_it` and `rating_did_it_help`.
+- `core/state_machine.py`: `confirm_review` requires both ratings after both answers (`both_ratings`, `RATINGS`);
+  `core/messages.py` adds the requirement string. Test: `test_review_needs_both_team_ratings`. Listed in `docs/OPEN_ITEMS.md` #14.
+- Section Q is not built (one active cycle per team stays); OPEN_ITEMS #16.
+
 ## 2026-10-18 · ui_reference (canvas export 2026-10-18) and screen designs
 
 ### Documents received

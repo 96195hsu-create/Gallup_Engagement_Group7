@@ -16,14 +16,21 @@ const STATUS: Record<string, { label: string; tone: "green" | "fall" | "neutral"
 /** Why chosen, as a tiny table: this team, the organization average and the gap (all from the API). */
 function Reason({ d }: { d: Past }) {
   const r = d.reason;
-  if (!r) return <span className="t-small text-muted">{d.summary}</span>;
-  const head = "t-caption px-3 pb-1 text-right font-semibold uppercase tracking-wide text-muted";
-  const cell = "px-3 py-1.5 text-right text-[1.0625rem] tabular-nums";
+  if (!r)
+    return (
+      <p className="t-small text-muted">
+        <span className="t-caption mr-3 font-semibold uppercase tracking-wide">Why chosen</span>
+        {d.summary}
+      </p>
+    );
+  const head = "t-caption w-32 px-3 pb-0.5 text-right font-semibold uppercase tracking-wide text-muted";
+  const cell = "w-32 px-3 py-0.5 text-right t-small tabular-nums";
   return (
     <table className="border-collapse">
       <thead>
         <tr>
-          <th className="t-caption pb-1 pr-3 text-left font-normal text-muted" />
+          <th />
+          <th />
           <th className={head}>This team</th>
           <th className={head}>Org. average</th>
           <th className={head}>Gap</th>
@@ -31,7 +38,8 @@ function Reason({ d }: { d: Past }) {
       </thead>
       <tbody>
         <tr>
-          <td className="t-small pr-3 text-muted">
+          <td className="t-caption pr-4 font-semibold uppercase tracking-wide text-muted">Why chosen</td>
+          <td className="t-caption pr-3 text-muted">
             {r.survey} survey · {r.n} responses
           </td>
           <td className={`${cell} font-semibold`}>{r.team}</td>
@@ -126,6 +134,15 @@ export default function HistoryPage() {
   const done = actions.filter((a) => a.status === "complete").length;
   const inProgress = actions.filter((a) => a.status === "in_progress").length;
   const notStarted = actions.length - done - inProgress;
+  // Which Q12 items each status covers, e.g. "Q07 ×2, Q06"
+  const itemsWith = (match: (s: string) => boolean) => {
+    const ids = history.past_decisions.filter((d) => d.action && match(d.action.status)).map((d) => d.issue_focus);
+    return [...new Set(ids)].map((id) => {
+      const n = ids.filter((x) => x === id).length;
+      return n > 1 ? `${id} ×${n}` : id;
+    }).join(", ");
+  };
+  const note = (meaning: string, items: string) => (items ? `${meaning} · ${items}` : meaning);
   const reviews = history.past_decisions.reduce((n, d) => n + (d.followups?.length ?? 0), 0);
   const active = history.cycles.find((c) => c.status === "active");
   const repeated = items.filter((i) => history.past_decisions.filter((d) => d.issue_focus === i).length > 1);
@@ -199,9 +216,15 @@ export default function HistoryPage() {
         <StatusDonut
           label="Earlier actions"
           segments={[
-            { label: "Done", count: done, color: "var(--brand)" },
-            { label: "In progress", count: inProgress, color: "var(--fall-bar)", dark: true },
-            { label: "Not started", count: notStarted, color: "#a3a5a3" },
+            { label: "Done", count: done, color: "var(--brand)", note: note("finished", itemsWith((s) => s === "complete")) },
+            {
+              label: "In progress",
+              count: inProgress,
+              color: "var(--fall-bar)",
+              dark: true,
+              note: note("started, not finished", itemsWith((s) => s === "in_progress")),
+            },
+            { label: "Not started", count: notStarted, color: "#a3a5a3", note: note("planned, not begun", itemsWith((s) => s !== "complete" && s !== "in_progress")) },
           ]}
         />
       </Card>
@@ -314,8 +337,7 @@ export default function HistoryPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3">
-              <span className="t-caption font-semibold uppercase tracking-wide text-muted">Why chosen</span>
+            <div className="overflow-x-auto border-t border-line px-5 py-2.5">
               <Reason d={d} />
             </div>
           </Card>

@@ -149,7 +149,13 @@ export function MiniBar({ change, decline }: { change: string; decline: boolean 
 
 /** Donut of action COUNTS with a legend list beside it (each status: a label pill and a coloured count pill).
  *  Counts only, never a percentage, so completion is not read as a score (ui_reference B, I). */
-export function StatusDonut({ segments, label }: { segments: { label: string; count: number; color: string; dark?: boolean }[]; label: string }) {
+export function StatusDonut({
+  segments,
+  label,
+}: {
+  segments: { label: string; count: number; color: string; dark?: boolean; note?: string }[];
+  label: string;
+}) {
   const total = segments.reduce((n, s) => n + s.count, 0);
   const S = 220, C = S / 2, R = 70, W = 26;
   const circ = 2 * Math.PI * R;
@@ -200,13 +206,14 @@ export function StatusDonut({ segments, label }: { segments: { label: string; co
           actions
         </text>
       </svg>
-      <ul className="w-full max-w-[340px] space-y-3">
+      <ul className="w-full max-w-[640px] flex-1 space-y-2.5">
         {segments.map((s) => (
           <li key={s.label} className="flex items-center gap-2">
-            <span className="flex-1 rounded-md bg-soft px-3 py-1.5 font-semibold">{s.label}</span>
-            <span className={`min-w-[64px] rounded-md px-3 py-1.5 text-right font-bold tabular-nums ${s.dark ? "text-ink" : "text-white"}`} style={{ background: s.color }}>
+            <span className="t-small flex-1 rounded bg-soft px-3 py-1 font-semibold">{s.label}</span>
+            <span className={`t-small min-w-[96px] rounded px-3 py-1 text-right font-bold tabular-nums ${s.dark ? "text-ink" : "text-white"}`} style={{ background: s.color }}>
               {s.count}
             </span>
+            {s.note && <span className="t-small w-56 shrink-0 truncate text-muted" title={s.note}>{s.note}</span>}
           </li>
         ))}
       </ul>

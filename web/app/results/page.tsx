@@ -51,56 +51,95 @@ function PickCard({ card }: { card: CardRow }) {
 }
 
 /** Code-built wording for why each item was picked (ranking order: strength, lowest, second lowest). */
-function headline(i: number) {
-  return ["The best of the 12.", "The lowest of the 12.", "The second lowest."][i] ?? "";
-}
+const PLACE = ["Best of 12", "Lowest of 12", "2nd lowest"];
 function tieLine(c: CardRow) {
-  if (!c.tied_with.length) return "No tie.";
-  const rule = c.decided_by === "foundational" ? "Q01 to Q06 win ties" : "the lower item number wins ties";
-  return `Tied with ${c.tied_with.join(" and ")}. ${c.item_id} wins because ${rule}.`;
+  if (!c.tied_with.length) return null;
+  const rule = c.decided_by === "foundational" ? "Q01–Q06 win ties" : "lower number wins ties";
+  return `Tied with ${c.tied_with.join(", ")} · ${rule}`;
 }
 
-const STEPS = ["Rank all 12 by score", "Rank them by percentile", "Average the two ranks", "Best = strength, two lowest = opportunities"];
+/** Where a rank sits on 1–12 (1 = best, left). Position only; the number beside it is the value. */
+function RankTrack({ rank, tone }: { rank: string | null; tone: string }) {
+  if (!rank) return null;
+  const left = ((Number(rank) - 1) / 11) * 100;
+  return (
+    <span className="relative block h-2 w-24 rounded-full bg-chip" aria-hidden>
+      <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${left}%`, background: tone }} />
+    </span>
+  );
+}
 
+/** Why these three: the three ranks side by side, so the picks can be compared at a glance. */
 function WhyThese({ cards }: { cards: CardRow[] }) {
   const flagged = cards.filter((c) => c.decline).map((c) => c.item_id);
+  const model = cards[0]?.why_source === "model";
   return (
     <details open className="mt-5 border-t border-line pt-4">
       <summary className="flex items-center gap-2 font-semibold text-action">
         <ChevronIcon />
         Why these three?
       </summary>
-      <p className="t-caption mt-2 flex flex-wrap items-center gap-x-1.5 text-muted">
-        <span className="font-semibold">How they are picked:</span>
-        {STEPS.map((s, i) => (
-          <span key={s}>
-            {i + 1}. {s}
-            {i < STEPS.length - 1 && <span aria-hidden> →</span>}
-          </span>
-        ))}
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full">
+          <thead className="t-caption text-left text-muted">
+            <tr>
+              <th className="pb-2 pr-3 font-normal">Pick</th>
+              <th className="pb-2 pr-3 font-normal">Item</th>
+              <th className="pb-2 pr-3 text-right font-normal">Score rank</th>
+              <th className="pb-2 pr-3 text-right font-normal">Percentile rank</th>
+              <th className="pb-2 pr-3 text-right font-normal">Combined</th>
+              <th className="pb-2 font-normal">
+                <span className="flex w-24 justify-between">
+                  <span>1</span>
+                  <span>12</span>
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {cards.map((c, i) => {
+              const tone = c.decline ? "var(--flag-bar)" : c.role === "strength" ? "var(--brand)" : "var(--ink)";
+              const tie = tieLine(c);
+              return (
+                <tr key={c.item_id} className="border-t border-line align-middle">
+                  <td className="py-2.5 pr-3">
+                    <RolePill card={c} />
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    <span className="font-bold">{c.item_id}</span> {c.label}
+                    <span className="t-caption block text-muted">
+                      {PLACE[i]}
+                      {tie && ` · ${tie}`}
+                    </span>
+                  </td>
+                  <td className="py-2.5 pr-3 text-right tabular-nums">{c.rank_mean}</td>
+                  <td className="py-2.5 pr-3 text-right tabular-nums">{c.rank_pct}</td>
+                  <td className="py-2.5 pr-3 text-right text-[1.0625rem] font-bold tabular-nums">{c.combined}</td>
+                  <td className="py-2.5">
+                    <RankTrack rank={c.combined} tone={tone} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="t-caption mt-2 text-muted">
+        Rank 1 = best of 12. Combined = average of the two ranks. The goal{flagged.length ? " and the drops" : ""} never change the picks.
       </p>
-      <ul>
-        {cards.map((c, i) => (
-          <li key={c.item_id} className="grid gap-2 border-b border-line py-3 md:grid-cols-[130px_1fr_1.4fr]">
-            <span>
-              <RolePill card={c} />
-            </span>
-            <span>
-              <span className="font-bold">{c.item_id}</span> {c.label}
-            </span>
-            <span>
-              <span className="block font-semibold">{headline(i)}</span>
-              <span className="t-small block text-muted">{tieLine(c)}</span>
-              {c.manager_driven && <span className="t-small block text-muted">This one depends a lot on you as manager.</span>}
-              {c.why_source === "model" && <span className="t-small mt-1 block">{c.why}</span>}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <Note>
-        The business goal{flagged.length ? ` and the drop${flagged.length > 1 ? "s" : ""} in ${flagged.join(" and ")}` : ""} never change the picks.{" "}
-        {cards[0]?.why_source === "model" && <DraftLabel />}
-      </Note>
+      {model && (
+        <details className="mt-2">
+          <summary className="t-small flex items-center gap-1.5 text-muted hover:text-ink">
+            <ChevronIcon />
+            AI explanation <DraftLabel />
+          </summary>
+          <ul className="t-small mt-1 space-y-1 pl-5 text-muted">
+            {cards.map((c) => (
+              <li key={c.item_id}>{c.why}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </details>
   );
 }
@@ -145,7 +184,7 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
         </div>
       )}
       <Note>
-        Change since the previous survey. Percentiles are a Synthetic Benchmark. Trends and charts are in the <TextLink href="/scores">Score record</TextLink>.
+        Change vs previous survey · Synthetic Benchmark · trends in <TextLink href="/scores">Score record</TextLink>
       </Note>
     </Card>
   );
@@ -248,7 +287,7 @@ export default function ResultsPage() {
             </div>
           </div>
         )}
-        <Note>The goal gives context. It doesn’t change which items are picked.</Note>
+        <Note>The goal doesn’t change the picks.</Note>
         {feedback}
       </TaskCard>
 

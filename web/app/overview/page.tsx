@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DivergingBars, DotPair, TrendChart } from "@/components/charts";
-import { BIZ_TEXT, BizChip, Card, ChangeChip, ChangeLegend, Empty, KIND_BAR, Note, QPill, Sparkline, Tag } from "@/components/ui";
+import { BIZ_TEXT, BizChip, BizLegend, Card, ChangeChip, ChangeLegend, Empty, KIND_BAR, Note, QPill, Sparkline, Tag } from "@/components/ui";
 import { api, type ItemRow, type Scores } from "@/lib/api";
 import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, unsigned, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -372,7 +372,7 @@ export default function OverviewPage() {
         <div className="mb-3 flex flex-wrap items-baseline gap-3">
           <h2 className="t-section">Your selected items ({items.length})</h2>
           <p className="t-small ml-auto text-muted">
-            {view === "default" ? (cards.length ? "Default: the three items picked this cycle. Change them with + Add or change." : "Default: items with a decline flag. Change them with + Add or change.") : "Your favourite view."}
+            {view === "default" ? (cards.length ? "This cycle’s three" : "Items with a decline flag") : "Your favourite view"}
           </p>
         </div>
         {items.length ? (
@@ -441,7 +441,9 @@ export default function OverviewPage() {
       {/* 5. Business results */}
       <Card className="p-6">
         <h2 className="t-section">Business results</h2>
-        <p className="t-small mt-1 text-muted">Change since the year before: green when better, yellow when unchanged, red when worse. {scores.evidence_note}</p>
+        <div className="mt-1">
+          <BizLegend note={scores.evidence_note} />
+        </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {scores.kpis.map((k) => {
             const v = k.values.find((x) => x.period_id === cur.survey_id) ?? k.values[k.values.length - 1];
@@ -485,11 +487,11 @@ export default function OverviewPage() {
             points={years.map((y) => ({ x: year(y.survey_id), value: y.hidden ? null : y.overall, sub: y.hidden ? "hidden" : `n ${y.n}` }))}
             label="Overall engagement, mean of Q01 to Q12, by survey year"
           />
-          <Note>The axis is zoomed to the range of these values; it does not start at 1.</Note>
+          <Note>Axis zoomed · does not start at 1</Note>
         </div>
       </details>
 
-      <Note>One team only. No comparisons with other teams and no splits by people. All numbers are computed by code.</Note>
+      <Note>One team only · no splits by people</Note>
     </div>
   );
 }

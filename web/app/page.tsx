@@ -141,10 +141,8 @@ export default function Home() {
                 "Engagement over time"
               )}
             </h2>
-            <p className="mt-2 text-muted">
-              {focusId
-                ? `The next ${focusId} value arrives with the ${nextSurvey} survey. Until then the review relies on what the team did and said.`
-                : `Mean of Q01 to Q12 for this team. The next value arrives with the ${nextSurvey ?? "next"} survey.`}
+            <p className="t-small mt-2 text-muted">
+              {focusId ? "" : "Mean of Q01–Q12 · "}Next value: {nextSurvey ?? "next"} survey
             </p>
             <p className="mt-3">
               <TextLink href="/scores">All scores</TextLink>
@@ -161,7 +159,7 @@ export default function Home() {
         </Card>
       )}
 
-      <Note>One team only. No comparisons with other teams and no splits by people.</Note>
+      <Note>One team only · no splits by people</Note>
     </div>
   );
 }

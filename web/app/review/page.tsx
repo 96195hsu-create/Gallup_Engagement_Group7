@@ -38,8 +38,8 @@ export default function ReviewPage() {
       {cards.length > 0 && <LinkedItems cards={cards} note="The item the team chose is recorded with the meeting." />}
 
       <TaskCard n={1} title="Confirm the statuses with the team" aside={<TextLink href="/track">Open the tracker</TextLink>}>
-        <p className="t-small mb-4 text-muted">Filled in from step 6. Change one only if the team sees it differently.</p>
-        <Empty title={m("EMPTY_SCREEN_4")}>Each commitment appears here with its tracked status and a “Team confirms” choice: Done, Partly or Not done.</Empty>
+        <p className="t-small mb-4 text-muted">From step 6 · change only if the team disagrees</p>
+        <Empty title={m("EMPTY_SCREEN_4")} />
       </TaskCard>
 
       <TaskCard n={2} title="Write down the team’s answers" status={step === 4 ? "now" : "todo"}>

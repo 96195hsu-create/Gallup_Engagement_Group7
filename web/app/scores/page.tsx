@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MiniBar } from "@/components/charts";
-import { BIZ_TEXT, BizChip, Button, Card, ChangeChip, ChangeLegend, ChevronIcon, Empty, Fold, KIND_BAR, QPill, Sparkline, Tag } from "@/components/ui";
+import { BIZ_TEXT, BizChip, BizLegend, Button, Card, ChangeChip, ChangeLegend, ChevronIcon, Empty, Fold, KIND_BAR, QPill, Sparkline, Tag } from "@/components/ui";
 import { api, type Scores } from "@/lib/api";
 import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -62,6 +62,12 @@ export default function ScoresPage() {
     const c = counts(l);
     return c.flag ? "flag" : c.fall ? "fall" : "rise";
   };
+  const fromTo = (id: string) => (
+    <p className="t-small text-muted">
+      {prev && !prev.hidden ? `${year(prev.survey_id)} ${prev.items[id]?.mean ?? "—"} → ` : ""}
+      {year(latest.survey_id)} {cur(id)?.mean}
+    </p>
+  );
   const isOpen = (l: string) => open[l] ?? counts(l).flag > 0;
   const jump = (l: string) => {
     setOpen((s) => ({ ...s, [l]: true }));
@@ -138,7 +144,7 @@ export default function ScoresPage() {
         </Button>
       </header>
 
-      {/* What to notice */}
+      {/* What to notice: number first, the change, then one short "last survey → now" line */}
       <div className="grid gap-4 md:grid-cols-3">
         {flagged.length ? (
           <Card className="!border-2 !border-flag-bar p-5">
@@ -148,32 +154,38 @@ export default function ScoresPage() {
                 <path d="M8 6.5v3.2M8 11.4v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
               Needs attention
+              {flagged.length > 1 && <span className="ml-auto font-normal text-muted">+{flagged.length - 1} more</span>}
             </p>
             <p className="mt-2 flex items-center gap-2">
               <QPill id={flagged[0].item_id} decline />
               <span className="t-figure">{cur(flagged[0].item_id).mean}</span>
               <ChangeChip change={cur(flagged[0].item_id).change} decline large />
             </p>
-            <p className="voice mt-2 text-[1.0625rem] leading-snug">{text[flagged[0].item_id]}</p>
-            <p className="t-small mt-2 text-muted">
-              {LEVEL_NAME[flagged[0].level!]}.{flagged.length > 1 ? ` ${flagged.length - 1} more item${flagged.length > 2 ? "s" : ""} flagged.` : ""}
-              {picked.has(flagged[0].item_id) && " It is one of this cycle’s items."}
-            </p>
+            <p className="mt-2 font-semibold">{flagged[0].label}</p>
+            {fromTo(flagged[0].item_id)}
+            {picked.has(flagged[0].item_id) && (
+              <p className="mt-2">
+                <Tag tone="flag">This cycle’s item</Tag>
+              </p>
+            )}
           </Card>
         ) : (
           <Card className="p-5">
             <p className="t-small font-semibold">Needs attention</p>
             <p className="mt-2 text-[1.25rem] font-semibold">No decline flags</p>
-            <p className="t-small mt-2 text-muted">No item fell 0.15 or more since {prev ? year(prev.survey_id) : "the last survey"}.</p>
           </Card>
         )}
         <Card className="p-5">
-          <p className="t-small font-semibold">Overall engagement, {year(latest.survey_id)}</p>
+          <p className="t-small font-semibold">Overall engagement</p>
           <p className="mt-2 flex items-center gap-2">
             <span className="t-figure">{latest.overall}</span>
             <ChangeChip change={latest.overall_change} large />
           </p>
-          <p className="t-small mt-2 text-muted">{splitPercentile(latest.overall_percentile_text)[0]} percentile, Synthetic Benchmark.</p>
+          <p className="mt-2 font-semibold">{splitPercentile(latest.overall_percentile_text)[0]} percentile</p>
+          <p className="t-small text-muted">
+            {prev ? `${year(prev.survey_id)} ${prev.overall ?? "—"} → ` : ""}
+            {year(latest.survey_id)} {latest.overall}
+          </p>
         </Card>
         {rise && (
           <Card className="!border-2 !border-brand p-5">
@@ -183,9 +195,8 @@ export default function ScoresPage() {
               <span className="t-figure">{cur(rise.item_id)?.mean}</span>
               <ChangeChip change={cur(rise.item_id)?.change} large />
             </p>
-            <p className="t-small mt-2 text-muted">
-              {LEVEL_NAME[rise.level!]}. {text[rise.item_id]}
-            </p>
+            <p className="mt-2 font-semibold">{rise.label}</p>
+            {fromTo(rise.item_id)}
           </Card>
         )}
       </div>
@@ -301,7 +312,7 @@ export default function ScoresPage() {
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-baseline gap-3 px-5 pb-3 pt-5">
           <h2 className="t-section mr-auto">Business results</h2>
-          <p className="t-small text-muted">Green when better than the year before, yellow when unchanged, red when worse. {scores.evidence_note}</p>
+          <BizLegend note={scores.evidence_note} />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">

@@ -1,6 +1,7 @@
 """API flow: Set goal, MIN_N (SPEC 13 test 7), chat replies."""
 
 import sqlite3
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,6 +18,10 @@ def test_set_goal_writes_ranking_and_fallback_cards(app_db, no_llm):
     res = client.get("/api/teams/T006/results").json()
     assert not res["hidden"] and len(res["cards"]) == 3
     assert all(c["why"] == msg("CARD_FALLBACK") for c in res["cards"])  # no model -> SPEC 7.2 fallback
+    # each pick carries its two ranks and the combined rank (the average of the two), as display strings
+    for c in res["cards"]:
+        assert c["rank_mean"] and c["rank_pct"] and c["combined"]
+        assert (Decimal(c["rank_mean"]) + Decimal(c["rank_pct"])) / 2 == Decimal(c["combined"])
     again = client.post("/api/teams/T006/actions/set_goal", json={"metric_id": "turnover_rate"}).json()
     assert again["message"] == "The goal is already set. Use Change goal to change it."
 

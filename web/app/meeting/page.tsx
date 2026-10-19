@@ -117,7 +117,7 @@ export default function MeetingPage() {
       setSource("type");
       setUploadMsg(`Read ${file.name}. Its text is in the notes box, handled exactly like pasted notes.`);
     } else {
-      setUploadMsg("Word and PDF files are read once the notes organizer is built. For now, open the file and paste its text.");
+      setUploadMsg("Word and PDF are not read yet · paste the text instead.");
     }
   }
 
@@ -214,16 +214,16 @@ export default function MeetingPage() {
                 <div className="grid gap-6 md:grid-cols-2">
                   <div>
                     <h3 className="font-semibold">Key points</h3>
-                    <p className="t-small mt-2 text-muted">Three to five points from your notes appear here after you organize them.</p>
+                    <p className="t-small mt-2 text-muted">After Organize notes.</p>
                   </div>
                   <div>
                     <h3 className="font-semibold">
                       What the team said <span className="font-normal text-muted">· word for word</span>
                     </h3>
-                    <p className="t-small mt-2 text-muted">Quotes are copied word for word from your notes. Names are replaced with “Team member”.</p>
+                    <p className="t-small mt-2 text-muted">After Organize notes. Names become “Team member”.</p>
                   </div>
                 </div>
-                <Note>AI draft. Edit anything before you confirm.</Note>
+                <Note>AI draft · edit before you confirm</Note>
               </TaskCard>
             </>
           )}
@@ -292,7 +292,7 @@ export default function MeetingPage() {
                   <DateField label="First review" value={reviewDate} onChange={setReviewDate} placeholder="30 days after" className="min-h-11 w-44 font-semibold" />
                 </div>
               </div>
-              <Note>The plan check (owners, due dates, how much you own yourself) runs when you save or confirm. If you leave the review date empty, it is set 30 days after the meeting.</Note>
+              <Note>Plan check runs on save · no review date = 30 days after the meeting</Note>
               {feedback}
             </TaskCard>
           )}

@@ -47,9 +47,9 @@ export default function TrackPage() {
 
       <TaskCard n={1} title="Keep statuses up to date" status={(state?.cycle.step ?? 0) === 4 ? "now" : "todo"}>
         <Empty title="No commitments yet.">
-          They appear here after you confirm the meeting record in step 5, each with its owner, a due countdown and Not started / In progress / Done.
+          They appear after you confirm the meeting record (step 5).
         </Empty>
-        <Note>Shows what was done, not whether it worked. The team confirms each status at the review.</Note>
+        <Note>What was done, not whether it worked · the team confirms at the review</Note>
       </TaskCard>
 
       <TaskCard n={2} title="Reminders">
@@ -63,7 +63,7 @@ export default function TrackPage() {
             <Toggle key={k} label={k} on={on[k]} onClick={() => toggle(k)} />
           ))}
         </div>
-        <Note>Fixed wording, not written by the model. You see each reminder before it goes out. The demo shows reminders in the app only and sends nothing.</Note>
+        <Note>Fixed wording · preview only, nothing is sent</Note>
       </TaskCard>
     </Page>
   );

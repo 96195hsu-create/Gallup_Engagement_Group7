@@ -92,6 +92,7 @@ def results(con: sqlite3.Connection, team_id: str) -> dict:
                 "change": fmt_change(change(s.mean, s.prev_mean)), "percentile": s.percentile,
                 "percentile_text": fmt_percentile(s.percentile), "band": _band(s.percentile), "n": s.n,
                 "decline": item_id in r.declines,
+                "rank_mean": fmt_rank(rk.r_mean) if rk else None, "rank_pct": fmt_rank(rk.r_pct) if rk else None,
                 "combined": fmt_rank(rk.combined) if rk else None}
 
     cards = []

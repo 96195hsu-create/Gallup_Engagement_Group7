@@ -118,15 +118,14 @@ export default function KitPage() {
   }
 
   const tabs = [
-    { name: "Agenda", hint: `${minutes} min`, body: <Empty title={m("EMPTY_SCREEN_2")}>The agenda has the minutes for each part. Every line can be edited in place.</Empty> },
+    { name: "Agenda", hint: `${minutes} min`, body: <Empty title={m("EMPTY_SCREEN_2")}>Minutes per part · every line editable</Empty> },
     { name: "Questions to ask", hint: "From the kit", body: <Empty title="No questions yet.">Project-authored questions for each topic appear here as an AI draft once the kit is created.</Empty> },
     {
       name: "For you, before",
       hint: managerDriven.length ? `${managerDriven.map((c) => c.item_id).join(", ")}` : "None this time",
       body: managerDriven.length ? (
         <p>
-          {managerDriven.map((c) => c.item_id).join(" and ")} depend most on you as manager. The kit starts with a few questions for you to think about before the
-          meeting.
+          {managerDriven.map((c) => c.item_id).join(" and ")} depend most on you. A few questions to think about first.
         </p>
       ) : (
         <p className="text-muted">None of the topics depends mainly on you as manager.</p>
@@ -195,7 +194,7 @@ export default function KitPage() {
       {part === 1 && (
         <Card className="p-6">
           <h2 className="t-section">What should the meeting cover?</h2>
-          <p className="mt-1 text-muted">The three items from step 1 are ticked. Keep all three: start with the strength, then let the team choose one opportunity to work on.</p>
+          <p className="t-small mt-1 text-muted">Start with the strength; the team picks one opportunity.</p>
           {cards.length === 0 ? (
             <div className="mt-4">
               <Empty title="Set a business goal in step 1 to see this cycle’s three items." />
@@ -291,14 +290,14 @@ export default function KitPage() {
               on={Boolean(ready.print)}
               toggle={() => setReady((r) => ({ ...r, print: !r.print }))}
               title="Print the kit or open it on screen"
-              text="One page: agenda and questions. Your own questions are left out."
+              text="Agenda and questions on one page"
               aside={
                 <Button variant="outline" onClick={() => window.print()}>
                   Print kit
                 </Button>
               }
             />
-            <ReadyCheck on={Boolean(ready.notes)} toggle={() => setReady((r) => ({ ...r, notes: !r.notes }))} title="During the meeting, take notes" text="On paper or in any document. In the next step you type, paste or upload them, and the AI pulls out what was agreed." />
+            <ReadyCheck on={Boolean(ready.notes)} toggle={() => setReady((r) => ({ ...r, notes: !r.notes }))} title="During the meeting, take notes" text="Paper or any document · add them in step 5" />
           </ul>
           <Note>These ticks are only for you; nothing is saved or sent.</Note>
         </Card>

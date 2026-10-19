@@ -34,6 +34,8 @@ export interface ItemRow {
   band: Band;
   n: number;
   decline: boolean;
+  rank_mean: string | null;
+  rank_pct: string | null;
   combined: string | null;
 }
 

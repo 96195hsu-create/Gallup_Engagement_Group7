@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, ChevronIcon, Empty, Note, QPill, Ring, Tag } from "@/components/ui";
+import { Card, Empty, Note, QPill, Ring, Tag } from "@/components/ui";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -11,6 +11,34 @@ const STATUS: Record<string, { label: string; tone: "green" | "fall" | "neutral"
   complete: { label: "Done", tone: "green" },
   in_progress: { label: "In progress", tone: "fall" },
 };
+
+/** The dataset's reason text usually reads "2025-Annual results: Qxx (…) was one of the items where the team was
+ *  furthest below the organization average (team 3.08 vs organization 3.47, from 53 responses). …".
+ *  That sentence is shown as a small comparison; any other wording is shown as written, in small text. */
+const REASON = /^(\d{4})-Annual results: .*furthest below the organization average \(team ([\d.]+) vs organization ([\d.]+), from (\d+) responses\)/;
+
+function Reason({ text }: { text: string }) {
+  const m = REASON.exec(text);
+  if (!m) return <span className="text-muted">{text}</span>;
+  const [, yr, team, org, n] = m;
+  const max = Math.max(Number(team), Number(org), 1);
+  const bar = (label: string, v: string, color: string) => (
+    <span className="flex items-center gap-1.5">
+      <span className="w-[74px] text-muted">{label}</span>
+      <span className="h-2 rounded-full" style={{ width: `${(Number(v) / max) * 80}px`, background: color }} aria-hidden />
+      <span className="font-semibold tabular-nums">{v}</span>
+    </span>
+  );
+  return (
+    <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
+      <span className="text-muted">
+        {yr} survey · furthest below the organization average · {n} responses
+      </span>
+      {bar("This team", team, "var(--flag-bar)")}
+      {bar("Organization", org, "var(--muted)")}
+    </span>
+  );
+}
 
 /** Horizontal timeline across months: ● meeting, ◆ follow-up review, ◇ review due, and a Today line. */
 function Timeline({ past, cycles, today, nextReview, onJump }: { past: Past[]; cycles: History["cycles"]; today: string; nextReview: string | null; onJump: (id: string) => void }) {
@@ -216,7 +244,7 @@ export default function HistoryPage() {
                 <p className="font-semibold">{c.records.length ? `${c.records.length} confirmed, version ${Math.max(...c.records.map((r) => r.version))}` : "Nothing confirmed yet"}</p>
               </div>
             </div>
-            <div className="t-small border-t border-line px-6 py-4 text-muted">Commitments, reviews and record versions appear here once the meeting record is confirmed.</div>
+            <div className="t-small border-t border-line px-6 py-4 text-muted">Commitments and reviews appear after the meeting is recorded.</div>
           </Card>
         );
       })}
@@ -280,17 +308,14 @@ export default function HistoryPage() {
               </div>
             </div>
 
-            <details className="border-t border-line">
-              <summary className="t-small flex items-center gap-2 px-5 py-2.5 text-muted hover:text-ink">
-                <ChevronIcon />
-                Why this item was chosen
-              </summary>
-              <p className="t-small max-w-[80ch] px-5 pb-4 text-muted">{d.summary}</p>
-            </details>
+            <div className="t-caption flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-5 py-2.5">
+              <span className="font-semibold uppercase tracking-wide text-muted">Why chosen</span>
+              <Reason text={d.summary} />
+            </div>
           </Card>
         );
       })}
-      <Note>One team only. Confirmed records are never overwritten; edits are kept as versions. The assistant can read this history to suggest questions, but it never judges whether an action worked.</Note>
+      <Note>One team only · records are never overwritten · the assistant never judges whether an action worked</Note>
     </div>
   );
 }

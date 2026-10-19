@@ -242,6 +242,20 @@ export function ChangeChip({ change, decline = false, large = false }: { change:
 const BIZ_KIND: Record<string, ChangeKind> = { better: "rise", same: "fall", worse: "flag" };
 export const BIZ_TEXT: Record<string, string> = { better: "text-rise", same: "text-fall", worse: "text-flag" };
 
+/** Legend for business results: three dots and three words, plus the evidence note. */
+export function BizLegend({ note }: { note: string }) {
+  const dot = (c: string) => <span className="inline-block h-2 w-2 rounded-full" style={{ background: c }} aria-hidden />;
+  return (
+    <p className="t-caption flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+      <span>vs year before:</span>
+      <span className="flex items-center gap-1">{dot(KIND_BAR.rise)} better</span>
+      <span className="flex items-center gap-1">{dot(KIND_BAR.fall)} same</span>
+      <span className="flex items-center gap-1">{dot(KIND_BAR.flag)} worse</span>
+      <span>· {note}</span>
+    </p>
+  );
+}
+
 export function BizChip({ change, verdict }: { change: string | null | undefined; verdict: string | null | undefined }) {
   if (!change || !verdict) return <span className="t-small text-muted">—</span>;
   const arrow = verdict === "same" ? "■" : change.startsWith("+") ? "▲" : "▼";

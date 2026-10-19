@@ -1,0 +1,44 @@
+{
+  // Terminal → Run Task… → "Start app" starts the backend and the frontend, each in its own terminal.
+  // Then open http://localhost:3000. Stop them with the trash icon on each terminal.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start app",
+      "dependsOn": ["Backend (port 8000)", "Frontend (port 3000)"],
+      "dependsOrder": "parallel",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend (port 8000)",
+      "type": "shell",
+      "command": "uv run uvicorn api.main:app --reload --port 8000",
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "app" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend (port 3000)",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/web" },
+      "isBackground": true,
+      "presentation": { "panel": "dedicated", "group": "app" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run tests",
+      "type": "shell",
+      "command": "uv run pytest -q",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Reset demo data",
+      "type": "shell",
+      "command": "uv run python data/build_app_db.py",
+      "problemMatcher": []
+    }
+  ]
+}

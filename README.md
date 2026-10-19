@@ -23,7 +23,11 @@ Without step 3 the app still runs, but every model answer uses its fallback. Wit
 
 ## Run
 
-Start the backend and the frontend in two terminals, then open http://localhost:3000.
+In VS Code, open this folder and press **Cmd+Shift+B** (Windows/Linux: Ctrl+Shift+B). The "Start app" task starts the
+backend and the frontend in two terminals; then open http://localhost:3000. "Run tests" and "Reset demo data" are under
+Terminal → Run Task….
+
+Without VS Code, start the backend and the frontend in two terminals, then open http://localhost:3000.
 
 ```bash
 uv run uvicorn api.main:app --reload --port 8000

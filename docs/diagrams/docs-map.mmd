@@ -1,0 +1,12 @@
+flowchart LR
+    docs(["docs/"]) --> arch["ARCHITECTURE.md<br/>how the app works"]
+    docs --> diagrams["diagrams/<br/>every picture in the docs"]
+    docs --> log["log/<br/>plan, progress, changes,<br/>SPEC conformance"]
+    docs --> ref["reference/<br/>instructor facts,<br/>build manual"]
+
+    classDef root fill:#FFFFFF,stroke:#2E7D57,stroke-width:2px,color:#14301F
+    classDef doc fill:#F4F5F7,stroke:#9AA3AF,color:#1F2933
+    classDef rec fill:#FFF7E6,stroke:#C98A12,color:#4A3305
+    class docs root
+    class arch,diagrams,ref doc
+    class log rec

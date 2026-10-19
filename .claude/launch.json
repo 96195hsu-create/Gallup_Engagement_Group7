@@ -4,25 +4,13 @@
     {
       "name": "api",
       "runtimeExecutable": "uv",
-      "runtimeArgs": [
-        "run",
-        "uvicorn",
-        "api.main:app",
-        "--reload",
-        "--port",
-        "8000"
-      ],
+      "runtimeArgs": ["run", "--directory", "backend", "uvicorn", "api.main:app", "--reload", "--port", "8000"],
       "port": 8000
     },
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev",
-        "--prefix",
-        "web"
-      ],
+      "runtimeArgs": ["run", "dev", "--prefix", "frontend"],
       "port": 3000
     }
   ]

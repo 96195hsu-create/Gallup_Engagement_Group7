@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/* Design system: spec/ui_reference.md (canvas export 2026-10-18; section O wins). Borders, not shadows. */
+:root {
+  --page: #f2f3f1;
+  --surface: #ffffff;
+  --ink: #242729;
+  --muted: #5f6366;
+  --line: #e2e3e0;
+  --chip: #eeefec;         /* neutral Q pills and tags */
+  --soft: #f6f6f4;         /* grey rows inside cards */
+  --brand: #009c4e;        /* the one filled button, current step */
+  --action: #007a3d;       /* links and green-outline buttons; passes 4.5:1 on white */
+  --action-hover: #00863f;
+  --tint: #e5f4eb;         /* current nav item, "Do this now" */
+  --bar: #242729;          /* fixed next-step bar */
+  /* Change colours (rule D): one rule for every rise or fall */
+  --rise-fg: #00663a;
+  --rise-bg: #e5f4eb;
+  --rise-bar: #2e9e5e;
+  --fall-fg: #6b4e00;
+  --fall-bg: #fff3d6;
+  --fall-bar: #c9a227;
+  --flag-fg: #8a1c16;
+  --flag-bg: #fbe3e0;
+  --flag-bar: #b3261e;
+  --flag-row: #fdf3f2;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-chip: var(--chip);
+  --color-soft: var(--soft);
+  --color-brand: var(--brand);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-tint: var(--tint);
+  --color-bar: var(--bar);
+  --color-rise: var(--rise-fg);
+  --color-rise-bg: var(--rise-bg);
+  --color-rise-bar: var(--rise-bar);
+  --color-fall: var(--fall-fg);
+  --color-fall-bg: var(--fall-bg);
+  --color-fall-bar: var(--fall-bar);
+  --color-flag: var(--flag-fg);
+  --color-flag-bg: var(--flag-bg);
+  --color-flag-bar: var(--flag-bar);
+  --color-flag-row: var(--flag-row);
+  --font-sans: var(--font-source), system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Type scale: bold 36 px titles, 20 px card headings, minimum text 12 px (rule N) */
+.t-title { font-size: 2.25rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+.t-section { font-size: 1.25rem; line-height: 1.3; font-weight: 600; }
+.t-panel { font-size: 1.0625rem; line-height: 1.35; font-weight: 600; }
+.t-figure { font-size: 2.125rem; line-height: 1.05; font-weight: 600; }
+.t-small { font-size: 0.875rem; line-height: 1.45; }
+.t-caption { font-size: 0.75rem; line-height: 1.4; }
+
+/* The team's own words and Q12 statements */
+.voice { font-family: var(--font-serif); }
+
+.press { transition: background-color 200ms, border-color 200ms, color 200ms, transform 100ms ease-out; }
+.press:active { transform: scale(0.98); }
+
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+input, textarea, select {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 40px;
+}
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px var(--tint); }
+
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] > summary .chev { transform: rotate(90deg); }
+
+@keyframes settle { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.settle { animation: settle 200ms ease-out; }
+@keyframes pulse-dot { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (prefers-contrast: more) {
+  :root { --line: #8a8d90; --muted: #3c4043; }
+}
+@media print {
+  aside, header, .no-print { display: none !important; }
+  body { background: #fff; }
+}

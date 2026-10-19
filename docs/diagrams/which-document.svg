@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 679.326 540.8" width="679.326" height="540.8" style="--bg:#FFFFFF;--fg:#27272A;background:var(--bg)">
+<style>
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="arrowhead" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="arrowhead-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="q" data-to="ui" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="how a screen looks or reads" points="139.57249999999996,227.20650000000006 211.31600000000003,227.20650000000006 211.31600000000003,66.89999999999999 393.649,66.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="q" data-to="sp" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="a rule, a step, a number,
+a fixed message" points="159.48700000000002,247.1210000000001 223.31600000000003,247.1210000000001 223.31600000000003,140.25 393.649,140.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="q" data-to="pr" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="what the AI writes" points="179.4015,267.03550000000007 235.31600000000003,267.03550000000007 235.31600000000003,213.60000000000002 393.649,213.60000000000002" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="q" data-to="wl" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="blocked words" points="199.31599999999997,286.95000000000005 393.649,286.95000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="q" data-to="oi" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="a threshold or open question" points="179.40149999999994,306.8645000000001 235.31599999999997,306.8645000000001 235.31599999999997,351.85 393.649,351.85" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="q" data-to="dd" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="how the data is cleaned" points="159.48699999999994,326.7790000000001 223.31599999999997,326.7790000000001 223.31599999999997,416.75 393.649,416.75000000000006" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="q" data-to="tt" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="something new" points="139.57249999999996,346.6935000000001 211.31599999999997,346.6935000000001 211.31599999999997,481.65000000000003 393.649,481.65000000000003" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<g class="edge-label" data-from="q" data-to="ui" data-label="how a screen looks or reads">
+  <rect x="219.31600000000003" y="50.9" width="151.30000000000004" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="294.96600000000007" y="66.05" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">how a screen looks or reads</text>
+</g>
+<g class="edge-label" data-from="q" data-to="sp" data-label="a rule, a step, a number,
+a fixed message">
+  <rect x="231.31600000000006" y="117.25000000000001" width="126.35200000000002" height="44.6" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="294.4920000000001" y="139.55" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="294.4920000000001" dy="-3.3000000000000007">a rule, a step, a number,</tspan><tspan x="294.4920000000001" dy="14.3">a fixed message</tspan></text>
+</g>
+<g class="edge-label" data-from="q" data-to="pr" data-label="what the AI writes">
+  <rect x="243.31600000000003" y="197.60000000000002" width="96.65200000000002" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="291.64200000000005" y="212.75000000000003" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">what the AI writes</text>
+</g>
+<g class="edge-label" data-from="q" data-to="wl" data-label="blocked words">
+  <rect x="243.3160000000001" y="270.95000000000005" width="87.14800000000002" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="286.8900000000001" y="286.1" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">blocked words</text>
+</g>
+<g class="edge-label" data-from="q" data-to="oi" data-label="a threshold or open question">
+  <rect x="243.31599999999997" y="335.85" width="150.706" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="318.669" y="351" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">a threshold or open question</text>
+</g>
+<g class="edge-label" data-from="q" data-to="dd" data-label="how the data is cleaned">
+  <rect x="231.31600000000006" y="400.75" width="124.57000000000001" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="293.60100000000006" y="415.9" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">how the data is cleaned</text>
+</g>
+<g class="edge-label" data-from="q" data-to="tt" data-label="something new">
+  <rect x="219.31600000000003" y="465.65000000000003" width="85.96000000000001" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="262.29600000000005" y="480.8" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">something new</text>
+</g>
+<g class="node" data-id="q" data-label="What do you
+want to change?" data-shape="diamond">
+  <polygon points="119.65799999999999,207.29200000000006 199.31599999999997,286.95000000000005 119.65799999999999,366.60800000000006 40,286.95000000000005" fill="#FFFFFF" stroke="#2E7D57" stroke-width="2px" />
+  <text x="119.65799999999999" y="286.95000000000005" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F"><tspan x="119.65799999999999" dy="-3.9000000000000012">What do you</tspan><tspan x="119.65799999999999" dy="16.900000000000002">want to change?</tspan></text>
+</g>
+<g class="node" data-id="ui" data-label="spec/ui_reference.md
+spec/design/" data-shape="rectangle">
+  <rect x="393.649" y="40" width="171.62499999999997" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="479.4615" y="66.9" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="479.4615" dy="-3.9000000000000012">spec/ui_reference.md</tspan><tspan x="479.4615" dy="16.900000000000002">spec/design/</tspan></text>
+</g>
+<g class="node" data-id="sp" data-label="spec/SPEC.md" data-shape="rectangle">
+  <rect x="393.649" y="121.80000000000001" width="130.129" height="36.900000000000006" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="458.7135" y="140.25" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">spec/SPEC.md</text>
+</g>
+<g class="node" data-id="pr" data-label="spec/prompts/
+its README shows where each runs" data-shape="rectangle">
+  <rect x="393.649" y="186.70000000000005" width="255.35799999999998" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="521.328" y="213.60000000000005" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="521.328" dy="-3.9000000000000012">spec/prompts/</tspan><tspan x="521.328" dy="16.900000000000002">its README shows where each runs</tspan></text>
+</g>
+<g class="node" data-id="wl" data-label="spec/word_lists/" data-shape="rectangle">
+  <rect x="393.649" y="268.50000000000006" width="139.762" height="36.900000000000006" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="463.53" y="286.95000000000005" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">spec/word_lists/</text>
+</g>
+<g class="node" data-id="oi" data-label="spec/OPEN_ITEMS.md" data-shape="rectangle">
+  <rect x="393.649" y="333.40000000000003" width="178.29399999999993" height="36.900000000000006" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="482.79599999999994" y="351.85" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">spec/OPEN_ITEMS.md</text>
+</g>
+<g class="node" data-id="dd" data-label="spec/cleaned_layer_v1.0.md" data-shape="rectangle">
+  <rect x="393.649" y="398.30000000000007" width="208.67499999999995" height="36.900000000000006" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="497.9865" y="416.75000000000006" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">spec/cleaned_layer_v1.0.md</text>
+</g>
+<g class="node" data-id="tt" data-label="spec/tasks/TEMPLATE.md" data-shape="rectangle">
+  <rect x="393.649" y="463.20000000000005" width="204.22899999999993" height="36.900000000000006" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="495.76349999999996" y="481.65000000000003" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">spec/tasks/TEMPLATE.md</text>
+</g>
+</svg>

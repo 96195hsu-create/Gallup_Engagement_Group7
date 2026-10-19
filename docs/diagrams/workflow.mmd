@@ -1,0 +1,25 @@
+flowchart TB
+    subgraph YOU["You"]
+        direction LR
+        a["1 · Find the document"] --> b["2 · Edit it"] --> c["3 · Write a task file"]
+    end
+    subgraph AGENT["Coding agent"]
+        direction LR
+        d["4 · Tests first"] --> e["5 · Code"] --> f["6 · All checks green"]
+    end
+    subgraph TEAM["Team"]
+        direction LR
+        g["7 · Pull request"] --> h["8 · Review"] --> i["9 · Merge = new version"]
+    end
+    YOU -->|"Read AGENTS.md, then do spec/tasks/your file"| AGENT
+    AGENT --> TEAM
+
+    classDef you fill:#E8F5EE,stroke:#2E7D57,stroke-width:1.5px,color:#14301F
+    classDef agent fill:#EEF2FF,stroke:#4F5BD5,stroke-width:1.5px,color:#1E2457
+    classDef team fill:#FFF7E6,stroke:#C98A12,stroke-width:1.5px,color:#4A3305
+    class a,b,c you
+    class d,e,f agent
+    class g,h,i team
+    style YOU fill:#F6FBF8,stroke:#B9DCC6
+    style AGENT fill:#F7F8FF,stroke:#C3C8F0
+    style TEAM fill:#FFFCF5,stroke:#EBD3A0

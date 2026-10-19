@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { api, type Messages, type Team, type TeamState } from "./api";
 
-const DEFAULT_TEAM = "T006"; // showcase team candidate (docs/log/OPEN_ITEMS.md)
+const DEFAULT_TEAM = "T006"; // showcase team candidate (spec/OPEN_ITEMS.md)
 const STORAGE_KEY = "sota.team";
 const CHANGE_EVENT = "sota-team-change";
 const OFFLINE = "Can't reach the app server. Start it, then reload this page.";

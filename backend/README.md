@@ -1,6 +1,6 @@
 # backend/
 
-All Python: the FastAPI server, agents, guards, statistics and the data pipeline. A uv project; run every command from this folder (`cd backend`). Folder names follow SPEC 12.
+All Python: the FastAPI server, agents, guards, statistics and the data pipeline. Prompts and word lists are in `spec/`. A uv project; run every command from this folder (`cd backend`). Folder names follow SPEC 12.
 
 | file | what it is |
 | --- | --- |
@@ -12,7 +12,6 @@ All Python: the FastAPI server, agents, guards, statistics and the data pipeline
 | `tools/` | Code-only statistics, ranking and the tools a model may request |
 | `guard/` | Input and output guards (SPEC 9) |
 | `llm/` | GW Azure OpenAI client, FakeLLM, prompt loader |
-| `prompts/` | Prompt text per agent and mode |
 | `rag/` | Gallup PDF retrieval (SPEC 11) |
 | `pipeline/` | Dataset → cleaned layer → `data/app.db` |
 | `scripts/` | One-off helper scripts |

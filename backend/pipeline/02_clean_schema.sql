@@ -1,5 +1,5 @@
 -- SYNTHETIC DATA - for demo purposes only.
--- Cleaned layer v1.0 (docs/data/cleaned_layer_v1.0.md): the strict schema of data/cleaned/engagement_clean.sqlite.
+-- Cleaned layer v1.0 (spec/cleaned_layer_v1.0.md): the strict schema of data/cleaned/engagement_clean.sqlite.
 -- Adapted from data/raw/reference/cleaned_layer_prototype/target_schema.sql: employees.department is removed
 -- (decision 9; the department comes from team_id -> teams -> departments), with its two triggers.
 PRAGMA foreign_keys = ON;

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design system: docs/reference/ui_reference.md (canvas export 2026-10-18; section O wins). Borders, not shadows. */
+/* Design system: spec/ui_reference.md (canvas export 2026-10-18; section O wins). Borders, not shadows. */
 :root {
   --page: #f2f3f1;
   --surface: #ffffff;

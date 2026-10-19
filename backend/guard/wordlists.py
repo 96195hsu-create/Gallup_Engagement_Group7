@@ -1,10 +1,10 @@
-"""Union of built-in lists and the team's guard/*.txt files (one entry per line, # comments)."""
+"""Union of built-in lists and the team's spec/word_lists/*.txt files (one entry per line, # comments)."""
 
 from __future__ import annotations
 
-from pathlib import Path
+import config
 
-GUARD_DIR = Path(__file__).resolve().parent
+GUARD_DIR = config.WORD_LISTS_DIR
 
 
 def team_list(name: str) -> list[str]:

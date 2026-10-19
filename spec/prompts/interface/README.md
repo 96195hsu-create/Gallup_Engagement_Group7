@@ -1,4 +1,4 @@
-# backend/prompts/interface/
+# spec/prompts/interface/
 
 Interface Agent prompts. The diagram of where every prompt runs is in `../README.md`.
 

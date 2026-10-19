@@ -1,6 +1,6 @@
-# docs/tasks/
+# spec/tasks/
 
-One file per task. A task starts with "Read AGENTS.md, then do docs/tasks/<file>". Paths in these files are from the old layout; AGENTS.md has the mapping.
+One file per task. A task starts with "Read AGENTS.md, then do spec/tasks/<file>". Paths in these files are from the old layout; AGENTS.md has the mapping.
 
 | file | what it is |
 | --- | --- |

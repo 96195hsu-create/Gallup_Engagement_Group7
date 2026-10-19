@@ -1,4 +1,4 @@
-"""Cleaned layer v1.0 (docs/data/cleaned_layer_v1.0.md): the pipeline's own checks, plus its stop rules."""
+"""Cleaned layer v1.0 (spec/cleaned_layer_v1.0.md): the pipeline's own checks, plus its stop rules."""
 
 import importlib.util
 from pathlib import Path

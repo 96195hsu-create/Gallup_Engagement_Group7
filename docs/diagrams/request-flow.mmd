@@ -6,7 +6,7 @@ flowchart TD
     sm -->|"actions that need text"| dispatch["core/dispatch.py<br/>builds the agent input from the DB"]
     router --> dispatch
     dispatch --> runner["core/agent_runner.py"]
-    runner --> prompt["prompts/<br/>shared_rules + agent/mode"]
+    runner --> prompt["spec/prompts/<br/>shared_rules + agent/mode"]
     runner --> llm["llm/client.py<br/>Azure or FakeLLM"]
     llm --> guard{"guard/output.py<br/>validate_output"}
     guard -->|"fails: retry once,<br/>then fallback text"| runner

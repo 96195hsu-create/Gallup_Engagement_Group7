@@ -1,6 +1,6 @@
 # backend/pipeline/
 
-Turns the raw dataset in `data/raw/` into the app database. Cleaning rules live only here. Design: `docs/data/cleaned_layer_v1.0.md`.
+Turns the raw dataset in `data/raw/` into the app database. Cleaning rules live only here. Design: `spec/cleaned_layer_v1.0.md`.
 
 | file | what it is |
 | --- | --- |

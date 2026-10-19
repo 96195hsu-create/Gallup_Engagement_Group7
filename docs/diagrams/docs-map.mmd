@@ -1,17 +1,12 @@
 flowchart LR
-    docs(["docs/"]) --> tasks["tasks/<br/>what to build next"]
-    docs --> ref["reference/<br/>UI rules, build manual,<br/>instructor facts"]
-    docs --> design["design/<br/>every screen as images"]
-    docs --> data["data/<br/>how the data is cleaned"]
-    docs --> arch["ARCHITECTURE.md<br/>how the app works"]
-    docs --> diagrams["diagrams/<br/>the pictures in these docs"]
-    docs --> log["log/<br/>progress, changes,<br/>open questions"]
+    docs(["docs/"]) --> arch["ARCHITECTURE.md<br/>how the app works"]
+    docs --> diagrams["diagrams/<br/>every picture in the docs"]
+    docs --> log["log/<br/>plan, progress, changes,<br/>SPEC conformance"]
+    docs --> ref["reference/<br/>instructor facts,<br/>build manual"]
 
     classDef root fill:#FFFFFF,stroke:#2E7D57,stroke-width:2px,color:#14301F
-    classDef main fill:#E8F5EE,stroke:#2E7D57,stroke-width:1.5px,color:#14301F
     classDef doc fill:#F4F5F7,stroke:#9AA3AF,color:#1F2933
     classDef rec fill:#FFF7E6,stroke:#C98A12,color:#4A3305
     class docs root
-    class tasks,ref,design main
-    class data,arch,diagrams doc
+    class arch,diagrams,ref doc
     class log rec

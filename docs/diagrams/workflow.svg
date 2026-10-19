@@ -40,7 +40,7 @@
   <rect x="40" y="398.1" width="548.027" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
   <text x="52" y="412.1" font-size="12" font-weight="600" fill="var(--_text-sec)" dy="4.199999999999999">Team</text>
 </g>
-<polyline class="edge" data-from="YOU" data-to="AGENT" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="Read AGENTS.md, then do docs/tasks/your file" points="314.0135,136.9 314.0135,253.20000000000002" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="YOU" data-to="AGENT" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="Read AGENTS.md, then do spec/tasks/your file" points="314.0135,136.9 314.0135,253.20000000000002" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
 <polyline class="edge" data-from="AGENT" data-to="TEAM" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="314.0135,350.1 314.0135,398.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
 <polyline class="edge" data-from="a" data-to="b" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="227.62500000000003,102.45 275.625,102.45" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
 <polyline class="edge" data-from="b" data-to="c" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="367.22200000000004,102.45 415.22200000000004,102.45" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
@@ -48,9 +48,9 @@
 <polyline class="edge" data-from="e" data-to="f" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="339.805,315.65000000000003 387.805,315.65000000000003" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
 <polyline class="edge" data-from="g" data-to="h" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="187.611,460.55 235.611,460.55" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
 <polyline class="edge" data-from="h" data-to="i" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="339.805,460.55 387.805,460.55" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
-<g class="edge-label" data-from="YOU" data-to="AGENT" data-label="Read AGENTS.md, then do docs/tasks/your file">
+<g class="edge-label" data-from="YOU" data-to="AGENT" data-label="Read AGENTS.md, then do spec/tasks/your file">
   <rect x="196.01350000000002" y="179.9" width="235.64799999999994" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
-  <text x="313.8375" y="195.05" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">Read AGENTS.md, then do docs/tasks/your file</text>
+  <text x="313.8375" y="195.05" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">Read AGENTS.md, then do spec/tasks/your file</text>
 </g>
 <g class="node" data-id="a" data-label="1 · Find the document" data-shape="rectangle">
   <rect x="65.63300000000004" y="84" width="161.992" height="36.900000000000006" rx="0" ry="0" fill="#E8F5EE" stroke="#2E7D57" stroke-width="1.5px" />

@@ -1,4 +1,4 @@
-"""Step 1 of the cleaned layer (docs/data/cleaned_layer_v1.0.md): read raw, fix values, convert types.
+"""Step 1 of the cleaned layer (spec/cleaned_layer_v1.0.md): read raw, fix values, convert types.
 
 SYNTHETIC DATA - for demo purposes only.
 - Reads every raw CSV as text (dtype=str, keep_default_na=False). Raw is read-only.

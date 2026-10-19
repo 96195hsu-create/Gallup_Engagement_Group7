@@ -94,3 +94,9 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
   `docs/diagrams/` (6 `.mmd` + `.svg`), `frontend/scripts/render-diagrams.mjs`, `npm run diagrams[:check]`, CI step.
 - Test: `cd backend && uv run pytest -q` → 91 passed; `cd frontend && npm run check` and `npm run diagrams:check` pass;
   every SVG checked by eye in Chrome; no Chinese characters in any tracked file.
+
+### 2026-10-19 · spec/ folder
+- Plan: put everything teammates edit in one folder instead of hiding the rest with a VS Code workspace.
+- Changes: `spec/` (spec, UI rules, designs, data design, open items, prompts, word lists, tasks) with its README;
+  `team.code-workspace` removed; config paths, READMEs, AGENTS.md, WORKFLOW.md and two diagrams updated.
+- Test: `cd backend && uv run pytest -q` → 91 passed; `npm run check` and `npm run diagrams:check` pass.

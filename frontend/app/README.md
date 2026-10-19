@@ -1,6 +1,6 @@
 # frontend/app/
 
-Screens. Each folder is one URL and holds a single `page.tsx`. Screen designs: `docs/design/screens/`; rules: `docs/reference/ui_reference.md`.
+Screens. Each folder is one URL and holds a single `page.tsx`. Screen designs: `spec/design/screens/`; rules: `spec/ui_reference.md`.
 
 | file | what it is |
 | --- | --- |

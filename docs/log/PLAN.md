@@ -1,6 +1,6 @@
 # Demo 0 plan
 
-Source: `docs/tasks/02_DEMO0_BUILD.md` (wins over SPEC), `SPEC.md` v1.3, `AGENTS.md`.
+Source: `spec/tasks/02_DEMO0_BUILD.md` (wins over SPEC), `SPEC.md` v1.3, `AGENTS.md`.
 Stack change approved 2026-10-14: Next.js (`frontend/`) + FastAPI (`backend/api/`) + LangGraph chat router (`backend/core/router.py`).
 Code paths below are relative to `backend/`.
 
@@ -26,7 +26,7 @@ Interface Agent and Customizable Views · Action Assistant · `adjust_kit` · `p
 Adjust the plan · Reschedule review · Edit confirmed record · Regenerate · Metrics page · LLM cache · embeddings ·
 response distribution · notifications.
 
-## Demo Profile (task section 4; all in `config.py` with `# DEMO PROFILE`, listed in `docs/log/OPEN_ITEMS.md`)
+## Demo Profile (task section 4; all in `config.py` with `# DEMO PROFILE`, listed in `spec/OPEN_ITEMS.md`)
 
 Data from `data/raw/` v3.4 · surveys 2024/2025/2026-Annual dated by `results_released` · `MIN_N = 5` and its texts ·
 `DEMO_TODAY = 2026-10-14` · `DEMO_MANAGER = "Demo Manager"` · team switcher lists all teams ("Demo mode: all teams") ·

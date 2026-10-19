@@ -5,8 +5,8 @@ from pathlib import PurePosixPath
 
 import config
 
-# Tool folders are described in the root README; docs/design/README.md is a received document (kept as written).
-SKIP_DIRS = {"docs/design"}
+# Tool folders are described in the root README; spec/design/README.md is a received document (kept as written).
+SKIP_DIRS = {"spec/design"}
 
 
 def test_every_folder_readme_lists_its_files():

@@ -1,4 +1,4 @@
-# backend/prompts/orchestrator/
+# spec/prompts/orchestrator/
 
 Orchestrator prompts. The diagram of where every prompt runs is in `../README.md`.
 

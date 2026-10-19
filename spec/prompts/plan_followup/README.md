@@ -1,4 +1,4 @@
-# backend/prompts/plan_followup/
+# spec/prompts/plan_followup/
 
 Plan & Follow-up Agent prompts. The diagram of where every prompt runs is in `../README.md`.
 

@@ -1,4 +1,4 @@
-# backend/prompts/results_analysis/
+# spec/prompts/results_analysis/
 
 Results Analysis Agent prompts. The diagram of where every prompt runs is in `../README.md`.
 

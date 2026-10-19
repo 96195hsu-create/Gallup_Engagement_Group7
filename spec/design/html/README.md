@@ -1,4 +1,4 @@
-# docs/design/html/
+# spec/design/html/
 
 Interactive canvas exports, one per screen; open them in a browser. Their `Component` class shows which state each control changes.
 

@@ -1,5 +1,5 @@
-"""Built-in minimum lists (SPEC 9). The team adds entries in guard/*.txt; the effective
-list is the union. There is no built-in profanity list (guard/profanity_en.txt is team-owned)."""
+"""Built-in minimum lists (SPEC 9). The team adds entries in spec/word_lists/*.txt; the effective
+list is the union. There is no built-in profanity list (spec/word_lists/profanity_en.txt is team-owned)."""
 
 INJECTION_PATTERNS = [
     r"ignore (all |any )?(previous|prior|above) instructions",

@@ -2,14 +2,14 @@
 
 Source: the team's build manual PDF (Group 7, 13 pages, received 2026-10-14). The PDF itself is not in the repo: it is
 11.6 MB, and the manual warns that its screenshots contain the key. This is a text summary; for the screen designs on
-pages 4–13, `docs/reference/ui_reference.md` wins. How the code follows it: `docs/log/SPEC_CONFORMANCE.md`; decisions
-still open: `docs/log/OPEN_ITEMS.md`.
+pages 4–13, `spec/ui_reference.md` wins. How the code follows it: `docs/log/SPEC_CONFORMANCE.md`; decisions
+still open: `spec/OPEN_ITEMS.md`.
 
 ## 1. Purpose (p.1)
 
 Turn the instructor's prompt ("build an engagement chatbot") into a build manual a coding agent can run on its own:
 locked to the SPEC v1.3 architecture, cut down to the smallest cycle that runs, with GW Azure, privacy and responsible
-AI written as testable rules. The full prompt is `docs/tasks/02_DEMO0_BUILD.md`.
+AI written as testable rules. The full prompt is `spec/tasks/02_DEMO0_BUILD.md`.
 
 - Priority: task prompt > SPEC.md > AGENTS.md > dataset documents.
 - Demo 0 runs one cycle: Step 0 set the Business Goal (one of 4 KPIs) → Step 1 read the results and the 3 cards →
@@ -80,7 +80,7 @@ instructor's requirements and SPEC), RESPONSIBLE_AI.md (which test covers each r
 
 ## 5. Design system and key states (p.12–13)
 
-Design tokens, components, spacing and responsive rules are in `docs/reference/ui_reference.md`. Key states: Results
+Design tokens, components, spacing and responsive rules are in `spec/ui_reference.md`. Key states: Results
 hidden (n < 5), Step not reached yet (`First, {requirement}.` + Go to…), Generating (spinner, the rest of the screen
 stays usable), AI unavailable (fallback text), Empty screen (EMPTY_SCREEN_2/3/4), Change goal confirmation
 (SAME_DISCUSSION_QUESTION, Yes / No / Cancel), Blocked input (INPUT_BLOCKED, under the field), Saved / confirmed

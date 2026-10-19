@@ -42,7 +42,7 @@ MESSAGES = {
     "PLAN_FLAG_no_review_date": "Set a date to review progress with the team.",
     "PLAN_OK": "The plan has owners, due dates and a review date.",
     "PLAN_FLAG_no_commitments": "No commitments yet. Add the commitments the team agreed on.",
-    # SKELETON ONLY (not in SPEC 6.3; listed in docs/OPEN_ITEMS.md): an action whose step checks
+    # SKELETON ONLY (not in SPEC 6.3; listed in spec/OPEN_ITEMS.md): an action whose step checks
     # passed but whose body is not built yet. Remove when every Demo 0 action is built.
     "NOT_BUILT": "This part of the cycle isn't available in the preview yet.",
 }

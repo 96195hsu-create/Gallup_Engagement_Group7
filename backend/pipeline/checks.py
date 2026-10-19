@@ -1,4 +1,4 @@
-"""Cleaned layer v1.0 checks (docs/data/cleaned_layer_v1.0.md). Any failure stops the run.
+"""Cleaned layer v1.0 checks (spec/cleaned_layer_v1.0.md). Any failure stops the run.
 
 Does not read the answer key in data/raw/dev/, so the team package can run it too.
 """

@@ -1,7 +1,7 @@
-"""Project settings (SPEC 2.4) with the Demo 0 profile (docs/tasks/02_DEMO0_BUILD.md section 4).
+"""Project settings (SPEC 2.4) with the Demo 0 profile (spec/tasks/02_DEMO0_BUILD.md section 4).
 
 ALL DATA ARE SYNTHETIC - FOR DEMO PURPOSES ONLY.
-Values marked `# TBD` are SPEC defaults the team has not decided yet (listed in docs/OPEN_ITEMS.md).
+Values marked `# TBD` are SPEC defaults the team has not decided yet (listed in spec/OPEN_ITEMS.md).
 Values marked `# DEMO PROFILE` override SPEC because dataset v3.4 differs from what SPEC assumed.
 """
 
@@ -23,7 +23,8 @@ DATA_DIR = REPO / "data"  # git-ignored except its README
 DATASET_DIR = DATA_DIR / "raw"  # raw v3.4; never read data/raw/dev/
 CLEANED_DIR = DATA_DIR / "cleaned"
 APP_DB = DATA_DIR / "app.db"
-PROMPTS_DIR = ROOT / "prompts"
+PROMPTS_DIR = REPO / "spec" / "prompts"  # team-edited, kept with the other specs
+WORD_LISTS_DIR = REPO / "spec" / "word_lists"  # team-owned guard lists
 
 # --- time (SPEC 2.3) -------------------------------------------------------
 DEMO_MODE = True

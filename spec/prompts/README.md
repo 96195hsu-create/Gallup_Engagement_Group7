@@ -1,4 +1,4 @@
-# backend/prompts/
+# spec/prompts/
 
 What the AI is told, one file per job (`<agent>/<mode>.md`). The first line is `version:`; raise it when you change
 the text. Everything below that line is sent to the model as written, so notes for people go here, not in the file.

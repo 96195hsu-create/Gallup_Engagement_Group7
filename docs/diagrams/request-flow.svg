@@ -101,10 +101,10 @@ builds the agent input from the DB" data-shape="rectangle">
   <rect x="365.1201666666667" y="660.2500000000001" width="173.107" height="36.900000000000006" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
   <text x="451.6736666666667" y="678.7000000000002" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">core/agent_runner.py</text>
 </g>
-<g class="node" data-id="prompt" data-label="prompts/
+<g class="node" data-id="prompt" data-label="spec/prompts/
 shared_rules + agent/mode" data-shape="rectangle">
   <rect x="161.6598750000001" y="753.6000000000001" width="202.74699999999996" height="53.800000000000004" rx="0" ry="0" fill="#EEF2FF" stroke="#4F5BD5" stroke-width="1.5px" />
-  <text x="263.0333750000001" y="780.5000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="#1E2457"><tspan x="263.0333750000001" dy="-3.9000000000000012">prompts/</tspan><tspan x="263.0333750000001" dy="16.900000000000002">shared_rules + agent/mode</tspan></text>
+  <text x="263.0333750000001" y="780.5000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="#1E2457"><tspan x="263.0333750000001" dy="-3.9000000000000012">spec/prompts/</tspan><tspan x="263.0333750000001" dy="16.900000000000002">shared_rules + agent/mode</tspan></text>
 </g>
 <g class="node" data-id="llm" data-label="llm/client.py
 Azure or FakeLLM" data-shape="rectangle">

@@ -5,13 +5,13 @@
 A manager-facing web app that turns one team's Gallup Q12 results into a team conversation, a few owned commitments
 and regular check-ins. Code computes every number; the language model only understands requests and writes wording.
 
-How we work: [WORKFLOW.md](WORKFLOW.md) · Spec: [SPEC.md](SPEC.md) · Rules for coding agents: [AGENTS.md](AGENTS.md) · Status: [docs/log/PROGRESS.md](docs/log/PROGRESS.md)
+How we work: [WORKFLOW.md](WORKFLOW.md) · What the team edits: [spec/](spec/) · Rules for coding agents: [AGENTS.md](AGENTS.md) · Status: [docs/log/PROGRESS.md](docs/log/PROGRESS.md)
 
 ## How we work
 
 **[WORKFLOW.md](WORKFLOW.md)** — the one place that says how a change gets into the app: you edit a document, a coding
-agent writes the tests and code, a teammate reviews and merges. Teammates open `team.code-workspace` in VS Code to see
-only the documents and prompts.
+agent writes the tests and code, a teammate reviews and merges. **Everything the team edits is in [`spec/`](spec/)**;
+nothing outside it needs a teammate's hands.
 
 ## Where things are
 
@@ -19,16 +19,17 @@ Every folder has its own `README.md` that lists what each file in it is for.
 
 | folder | what it holds |
 | --- | --- |
+| [`spec/`](spec/) | **What the team edits**: the spec, UI rules and designs, data design, open decisions, AI prompts, word lists, task files |
 | [`backend/`](backend/) | All Python (uv project): FastAPI server, agents, guards, statistics, data pipeline, tests |
 | [`frontend/`](frontend/) | Next.js web app; shows what the backend formatted |
 | [`data/`](data/) | Local data, git-ignored: the dataset you add, the cleaned layer and `app.db` |
-| [`docs/`](docs/) | Task files, received references, screen designs, data design and project logs |
+| [`docs/`](docs/) | Explanations and records kept by the coding agents: architecture, diagrams, logs, received references |
 | `.github/` | CI: backend tests and frontend check on every push and pull request |
 | `.claude/` | Claude Code settings: preview servers (`launch.json`) and installed skills |
 | `.vscode/` | VS Code tasks (Start app, Check before release, Run tests, Reset demo data) |
 
-Root files: `WORKFLOW.md` (how we work), `SPEC.md` (team build spec v1.3), `AGENTS.md` (binding rules for coding agents), `CLAUDE.md` (points Claude
-Code to `AGENTS.md`), `.env.example` (template for your `.env`), `team.code-workspace` (the team's VS Code view).
+Root files: `WORKFLOW.md` (how we work), `AGENTS.md` (binding rules for coding agents), `CLAUDE.md` (points Claude Code
+to `AGENTS.md`), `.env.example` (template for your `.env`).
 
 ## Setup (once, after cloning)
 

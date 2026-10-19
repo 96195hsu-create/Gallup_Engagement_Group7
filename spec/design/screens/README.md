@@ -1,4 +1,4 @@
-# docs/design/screens/
+# spec/design/screens/
 
 Screenshots of every screen from the team canvas (synthetic sample data).
 

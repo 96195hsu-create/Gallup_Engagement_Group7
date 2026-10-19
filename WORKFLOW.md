@@ -18,9 +18,8 @@ You never edit tests or code yourself.
 
 ## Before you start
 
-Open **`team.code-workspace`** in VS Code (File → Open Workspace from File…). You see only the documents and the AI
-prompts. Get the latest version first: Source Control →
-`…` → Pull.
+Everything you edit is in **`spec/`**; you never need to open another folder. Get the latest version first: in VS Code,
+Source Control → `…` → Pull.
 
 ## 1 · Find the document
 
@@ -32,18 +31,18 @@ prompts. Get the latest version first: Source Control →
 - Q12 item text is never reworded, anywhere.
 - In a prompt file: keep the first line `version: N` and raise N by one; everything below it is sent to the AI as is.
   The "Must not" section is ours to write. The AI never writes numbers: it writes placeholders like `{{Q02.mean}}`.
-- Fixed chat replies, notices and errors live in `SPEC.md` section 6.3. Change the wording there.
+- Fixed chat replies, notices and errors live in `spec/SPEC.md` section 6.3. Change the wording there.
 
 ## 3 · Write a task file
 
-Copy `docs/tasks/TEMPLATE.md` to `docs/tasks/NN_short_name.md` (next free number). Fill in two things: what a manager
+Copy `spec/tasks/TEMPLATE.md` to `spec/tasks/NN_short_name.md` (next free number). Fill in two things: what a manager
 will see or get, and which documents you changed. Leave the agent's section empty.
 
 ## 4–6 · Hand it to the coding agent
 
 Open your coding agent in this folder and send exactly:
 
-> Read AGENTS.md, then do docs/tasks/NN_short_name.md
+> Read AGENTS.md, then do spec/tasks/NN_short_name.md
 
 It writes the tests first, changes the code until they pass, runs **Check before release** (backend tests, frontend
 typecheck and lint) and opens a pull request. You do not need to follow how.
@@ -62,13 +61,13 @@ Approve and **Merge**. `main` is the current version. Tell the team in the group
 
 | you want | 1 · document | 2 · what you write | 3 · task file says |
 | --- | --- | --- | --- |
-| Clearer text on the "Set goal" card | `docs/reference/ui_reference.md` | the new wording under "Screen specifics" | "Step 1 card shows the new wording" |
-| A friendlier "not enough responses" notice | `SPEC.md` 6.3 | the new sentence for `RESULTS_HIDDEN` | "teams under 5 responses see the new sentence" |
-| Shorter "why" text on the three cards | `backend/prompts/results_analysis/card_rationales.md` | "one sentence per card", version +1 | "each card's why is one sentence" |
-| Review date default of 45 days | `docs/log/OPEN_ITEMS.md` | decision: 45 days | "first review date defaults to meeting + 45 days" |
+| Clearer text on the "Set goal" card | `spec/ui_reference.md` | the new wording under "Screen specifics" | "Step 1 card shows the new wording" |
+| A friendlier "not enough responses" notice | `spec/SPEC.md` 6.3 | the new sentence for `RESULTS_HIDDEN` | "teams under 5 responses see the new sentence" |
+| Shorter "why" text on the three cards | `spec/prompts/results_analysis/card_rationales.md` | "one sentence per card", version +1 | "each card's why is one sentence" |
+| Review date default of 45 days | `spec/OPEN_ITEMS.md` | decision: 45 days | "first review date defaults to meeting + 45 days" |
 
 ## Where everything else is
 
-Map of all documents: [docs/README.md](docs/README.md). How the app works inside: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-Where each prompt runs: [backend/prompts/README.md](backend/prompts/README.md). Rules the coding agent follows:
-`AGENTS.md` (hidden in the team view; you do not need it).
+What each file in `spec/` decides: [spec/README.md](spec/README.md). Map of the other documents: [docs/README.md](docs/README.md). How the app works inside: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Where each prompt runs: [spec/prompts/README.md](spec/prompts/README.md). Rules the coding agent follows:
+`AGENTS.md` (you do not need it).

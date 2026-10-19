@@ -50,7 +50,7 @@ def build(db_path: Path = config.APP_DB, run_cleaning: bool = True) -> dict[str,
         for r in src.execute("SELECT t.*, (SELECT COUNT(*) FROM employees e WHERE e.team_id = t.team_id "
                              "AND e.active_status <> 'departed') AS headcount FROM dim_team t")])
 
-    # Q12 items. Q00: the Gallup PDF / SPEC wording says "company" (dataset says "organization"); docs/OPEN_ITEMS.md
+    # Q12 items. Q00: the Gallup PDF / SPEC wording says "company" (dataset says "organization"); spec/OPEN_ITEMS.md
     rows = []
     for it in src.execute("SELECT * FROM q12_items"):
         item_id = "Q00" if it["item_id"] == "overall_satisfaction" else it["item_id"]

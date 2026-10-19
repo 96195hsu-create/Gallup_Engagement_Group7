@@ -1,7 +1,7 @@
 # Open items
 
 Every TBD default, Demo Profile override and open question (AGENTS.md "Source of truth").
-The section → code → status map is `docs/log/SPEC_CONFORMANCE.md`. Code paths are relative to `backend/`.
+The section → code → status map is `docs/log/SPEC_CONFORMANCE.md`. Code paths are relative to `backend/` (spec paths start with `spec/`).
 
 ## Spec changes the team must confirm
 
@@ -23,7 +23,7 @@ The section → code → status map is `docs/log/SPEC_CONFORMANCE.md`. Code path
 | 17 | Business results colours | Green = better than the year before, yellow = no change, red = worse (verdict from the API). ui_reference D said green/yellow only, "no red"; changed at the team's request 2026-10-19 | Team request 2026-10-19 |
 | 18 | Strengths and rises in green | The strength card, its pill and items that rose get a green frame or pill. ui_reference N kept them neutral; changed at the team's request 2026-10-19 | Team request 2026-10-19 |
 | 15 | Survey overview favourite | Kept in the browser for the single demo user; SPEC table `user_preferences(user_id, overview_items, saved_at)` still to confirm | ui_reference G |
-| 16 | Several cycles at once | Demo 1 concept only (ui_reference Q, `docs/design/screens/20_*`, `21_*`). Demo 0 keeps one active cycle per team | ui_reference Q |
+| 16 | Several cycles at once | Demo 1 concept only (ui_reference Q, `spec/design/screens/20_*`, `21_*`). Demo 0 keeps one active cycle per team | ui_reference Q |
 
 ## Build manual: the 9 decisions (docs/reference/build_manual.md §2)
 
@@ -66,5 +66,5 @@ new cycle with the same goal · RAG documents d01–d04 only · evaluation scena
 ## Questions
 
 - **Showcase team.** Candidate: **T006 Support Center - Evening**. In 2026 its picks are Q12 (strength) and Q07 and Q02 (opportunities). Q02 and Q07 have the Decline Indicator, and the overall result is the 71st percentile (Middle). Other options: T022 Digital Marketing (Q03 / Q11, Q06) and T003 Regional Sales - South (Q03 / Q07, Q06). No team reproduces SPEC's Q03 / Q02, Q06 exactly; demo scripts must quote what the app shows.
-- Who writes `prompts/shared_rules.md`, each prompt's "Must not" section, `guard/profanity_en.txt` and `guard/injection_patterns.txt`? They are stubs (`# TBD: owned by the team`).
+- Who writes `spec/prompts/shared_rules.md`, each prompt's "Must not" section, `spec/word_lists/profanity_en.txt` and `spec/word_lists/injection_patterns.txt`? They are stubs (`# TBD: owned by the team`).
 - `MIN_N_DISTRIBUTION`: still None, so the response distribution view stays hidden.

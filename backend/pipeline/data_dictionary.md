@@ -1,7 +1,7 @@
 # data/app.db — data dictionary
 
 **ALL DATA ARE SYNTHETIC — FOR DEMO PURPOSES ONLY.** Built by `backend/pipeline/build_app_db.py` from the cleaned layer
-(`data/cleaned/engagement_clean.sqlite`, made by `backend/pipeline/run_all.py` from `data/raw/` v3.4; design: `docs/data/cleaned_layer_v1.0.md`).
+(`data/cleaned/engagement_clean.sqlite`, made by `backend/pipeline/run_all.py` from `data/raw/` v3.4; design: `spec/cleaned_layer_v1.0.md`).
 Schema: `backend/pipeline/app_schema.sql`. The database holds **no individual employee or respondent rows**; survey data is
 team-level answer counts only. Decimal values are stored as text and read back with `Decimal`.
 

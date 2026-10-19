@@ -1,12 +1,12 @@
 # SPEC conformance
 
-Every requirement in `SPEC.md` v1.3, `docs/tasks/02_DEMO0_BUILD.md` and `AGENTS.md`, mapped to the code and the
+Every requirement in `SPEC.md` v1.3, `spec/tasks/02_DEMO0_BUILD.md` and `AGENTS.md`, mapped to the code and the
 test that proves it. Checked 2026-10-14 against commit-to-be (72 tests green).
 
 Legend: ✅ built and tested · 🟡 partly built (what is missing is stated) · ⏳ in Demo 0, not built yet (phase) ·
-➖ not in Demo 0 (task section 3) · 🔀 approved deviation (see `docs/log/OPEN_ITEMS.md`)
+➖ not in Demo 0 (task section 3) · 🔀 approved deviation (see `spec/OPEN_ITEMS.md`)
 
-Code paths are relative to `backend/` (frontend paths start with `frontend/`).
+Code paths are relative to `backend/` (frontend and spec paths start with `frontend/` and `spec/`).
 
 ## Approved deviations
 
@@ -112,7 +112,7 @@ Code paths are relative to `backend/` (frontend paths start with `frontend/`).
 | § | mode | status | proof |
 | --- | --- | --- | --- |
 | 7 | agents never read/write tables or call each other | ✅ `agents/*` have no DB access; `core/dispatch.py` builds inputs and writes drafts | grep: no `con.` in `agents/` |
-| 7 | prompt per mode, `version:` first line, shared rules first | ✅ `prompts/`, `llm/prompt_loader.py` | — |
+| 7 | prompt per mode, `version:` first line, shared rules first | ✅ `spec/prompts/`, `llm/prompt_loader.py` | — |
 | 7.1 | Orchestrator `classify` | ✅ | `test_chat_*` |
 | 7.2 | Results Analysis `card_rationales` (ids/roles = ranking; fallback CARD_FALLBACK) | ✅; RAG chunks and history inputs empty until P5 | `test_card_rationales_*` |
 | 7.2 | `explain_card` (fallback MODEL_UNAVAILABLE) | ✅ inputs passed by code (tool calling later) | `test_explain_card_falls_back_to_model_unavailable` |
@@ -162,7 +162,7 @@ Code paths are relative to `backend/` (frontend paths start with `frontend/`).
 
 `AGENTS.md` folder map. Present: `config.py`, `core/` (state_machine, records, router, messages, clock, results, dispatch, agent_runner, db),
 `agents/` (5 + schemas), `tools/` (stats, ranking, levels, plan_check, evidence, history, model_tools, executor, placeholders, agenda),
-`rag/` (retriever stub), `guard/`, `llm/` (client, prompt_loader, fake_responses; `cache.py` comes with the cache, not in Demo 0), `data/`, `prompts/`, `tests/`. 🔀D1: `frontend/` + `api/` replace `app/`;
+`rag/` (retriever stub), `guard/`, `llm/` (client, prompt_loader, fake_responses; `cache.py` comes with the cache, not in Demo 0), `pipeline/` (SPEC's `data/`), `tests/`; `prompts/` and the guard lists are in `spec/` with the other team-edited files. 🔀D1: `frontend/` + `api/` replace `app/`;
 `core/views.py` (team view prefs) not needed until Customizable Views (➖).
 
 ## SPEC 13: acceptance tests
@@ -206,4 +206,4 @@ Code paths are relative to `backend/` (frontend paths start with `frontend/`).
 | 14 English; fixed messages word for word | ✅ 🔀D6 | `GET /api/messages` |
 | 15 goal never affects ranking; Synthetic Benchmark label | ✅ | `test_2_ranking_ignores_goal_and_decline`; notes on every percentile view |
 | 16 business dates from `clock.today()` | ✅ | grep: no `date.today()` outside `core/clock.py` |
-| humans own prompts' rules, guard lists, eval answers | ✅ stubs with `# TBD: owned by the team` | `prompts/`, `guard/` |
+| humans own prompts' rules, guard lists, eval answers | ✅ stubs with `# TBD: owned by the team` | `spec/prompts/`, `spec/word_lists/` |

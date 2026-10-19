@@ -1,4 +1,4 @@
-# backend/prompts/coach/
+# spec/prompts/coach/
 
 Conversation Coach prompts. The diagram of where every prompt runs is in `../README.md`.
 

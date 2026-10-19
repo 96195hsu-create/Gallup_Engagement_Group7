@@ -4,6 +4,14 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-19 · spec/: everything the team edits in one folder
+
+- Decided: drop `team.code-workspace`; instead every file the team edits sits in `spec/`, and nothing else does.
+- Moved into `spec/`: `SPEC.md`, `ui_reference.md`, `design/`, `cleaned_layer_v1.0.md`, `OPEN_ITEMS.md`, `tasks/`,
+  `prompts/` (was `backend/prompts/`) and the guard word lists as `word_lists/` (was `backend/guard/*.txt`).
+  `docs/` now holds only explanations and records (architecture, diagrams, logs, received references).
+- Code: `config.PROMPTS_DIR` and the new `config.WORD_LISTS_DIR` point into `spec/`. AGENTS.md maps every old path.
+
 ## 2026-10-19 · WORKFLOW.md, English only, drawn diagrams
 
 - Decided: one file, `WORKFLOW.md`, says how work gets done (who does what, each step, review, examples). README and

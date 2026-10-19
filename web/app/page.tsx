@@ -1,7 +1,8 @@
 "use client";
 
 import { TrendChart } from "@/components/charts";
-import { ButtonLink, Card, Empty, Note, QPill, TextLink } from "@/components/ui";
+import Link from "next/link";
+import { ButtonLink, Card, CheckIcon, Empty, Note, QPill, TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { changeKind, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -28,12 +29,32 @@ function Arrow() {
 
 const VALUE = "text-[1.125rem] font-semibold leading-snug";
 
-function GlanceTile({ label, children, tone = "plain" }: { label: string; children: React.ReactNode; tone?: "plain" | "flag" | "green" }) {
-  const style = { plain: "bg-soft", flag: "border-2 border-flag-bar bg-flag-row", green: "bg-tint" }[tone];
+// Which tile the cycle is on, per SPEC cycles.step 0–5: goal, focus items (read, plan), commitments (record), review.
+const CURRENT_TILE = [0, 1, 1, 2, 3, 3];
+
+type TileState = "done" | "now" | "later";
+
+/** One stage of the cycle: done (green check), now (green frame, "Now" and the one thing to do), or later (grey). */
+function GlanceTile({ label, state, action, children }: { label: string; state: TileState; action?: { href: string; text: string }; children: React.ReactNode }) {
+  const frame = { done: "border border-line bg-surface", now: "border-2 border-brand bg-tint/40", later: "border border-dashed border-line bg-soft" }[state];
   return (
-    <div className={`flex-1 rounded-lg p-4 ${style}`}>
-      <p className={`t-small ${tone === "green" ? "text-action" : "text-muted"}`}>{label}</p>
-      <div className="mt-1">{children}</div>
+    <div className={`flex flex-1 flex-col rounded-lg p-4 ${frame}`}>
+      <p className="t-small flex items-center gap-1.5">
+        {state === "done" && (
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-brand text-white" aria-hidden>
+            <CheckIcon size={10} />
+          </span>
+        )}
+        <span className={state === "now" ? "font-semibold text-action" : "text-muted"}>{label}</span>
+        {state === "now" && <span className="t-caption ml-auto rounded-full bg-brand px-2 py-0.5 font-semibold text-white">Now</span>}
+        {state === "done" && <span className="sr-only">done</span>}
+      </p>
+      <div className={`mt-1 ${state === "later" ? "text-muted" : ""}`}>{children}</div>
+      {state === "now" && action && (
+        <Link href={action.href} className="t-small mt-auto pt-2 font-semibold text-action hover:underline">
+          {action.text} →
+        </Link>
+      )}
     </div>
   );
 }
@@ -45,6 +66,8 @@ export default function Home() {
   const scores = useData(api.scores);
   const step = state?.cycle.step ?? 0;
   const next = NEXT[step];
+  const tile = (i: number): TileState => (i < CURRENT_TILE[step] ? "done" : i === CURRENT_TILE[step] ? "now" : "later");
+  const action = { href: next.href, text: next.cta };
   const cards = step >= 1 ? results?.cards ?? [] : [];
   const flagged = cards.find((c) => c.decline);
   const focusId = flagged?.item_id;
@@ -77,12 +100,12 @@ export default function Home() {
       <Card className="p-6">
         <h2 className="t-section mb-4">This cycle at a glance</h2>
         <div className="flex flex-col gap-3 md:flex-row">
-          <GlanceTile label="Goal">
+          <GlanceTile label="Goal" state={tile(0)} action={action}>
             <p className={VALUE}>{state?.goal?.label ?? "Not set"}</p>
             {state?.goal?.baseline && <p className="t-small text-muted">from {state.goal.baseline}</p>}
           </GlanceTile>
           <Arrow />
-          <GlanceTile label="Focus items">
+          <GlanceTile label="Focus items" state={tile(1)} action={action}>
             {cards.length ? (
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {cards.map((c) => (
@@ -94,11 +117,11 @@ export default function Home() {
             )}
           </GlanceTile>
           <Arrow />
-          <GlanceTile label="Commitments">
+          <GlanceTile label="Commitments" state={tile(2)} action={action}>
             <p className={VALUE}>{step >= 4 ? "Agreed" : "None yet"}</p>
           </GlanceTile>
           <Arrow />
-          <GlanceTile label="Review" tone={state?.cycle.next_review_date ? "green" : "plain"}>
+          <GlanceTile label="Review" state={tile(3)} action={action}>
             <p className={VALUE}>{state?.cycle.next_review_date ?? "Not set"}</p>
           </GlanceTile>
         </div>

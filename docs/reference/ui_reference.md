@@ -200,7 +200,7 @@ Colour never carries meaning alone: every band shows its number and label ("55th
     - "What the team said": quotes copied word for word from the notes or document.
     - The full transcript is collapsed. Names in it are replaced with "Team member".
     - Everything here is an AI draft the manager can edit. The next-step bar says how many actions were found.
-- **Commitments** (`MeetingCommit.dc.html`): one compact table.
+- **Commitments** (now side tab 2 of `Meeting.dc.html`, see section R): one compact table.
   - Columns: Q pill; action, with a small grey "answers “…”" line underneath; owner chip; due date picker.
   - The plan check is one line, and appears only when there is a flag.
   - "+ Add a commitment" and the first review date.
@@ -297,14 +297,9 @@ Same pattern as the other workflow screens, kept short: 2 to 3 task cards, and d
 - Commitment status can be updated between reviews in step 6. These provisional statuses are stored as drafts. Only "Confirm review" writes the official status (rule M).
 - The `cycles.step` values are unchanged. Step 6 is a view of step 4 "waiting for review" in SPEC terms.
 
-## P. Team feedback rating on the review (2026-10-18, Demo 0)
+## P. Team feedback on the review (2026-10-18, Demo 0)
 
-- Step 7, task 2 "Write down the team's answers": each of the two questions ("Did we do what we said?", "Did it make a difference?") gets a three-option rating, **Good / Fair / Poor**, above its text box. The text box is labelled "In the team's words".
-- Control: a `role="radiogroup"` of three large options (min height 44 px). The selected option is filled: Good green (#E5F4EB, border #009C4E), Fair yellow (#FFF3D6, border #C9A227), Poor red (#FBE3E0, border #B3261E). Unselected options are white with a grey border. Each option has a coloured dot plus its word, so colour never carries meaning alone.
-- Helper text under the pair: "Pick the team's answer: Good, Fair or Poor, then add their words. This is the team's own view, not a score of the action, and it is never added up into one."
-- The rating also shows as small chips ("Did it: Good · Difference: Fair") in "See the evidence side by side", in the review summary wording, and in Decision history's review rows.
-- Rules: it is the team's self-report, chosen by the manager with the team. The app never averages, totals or charts ratings across reviews or teams, and the assistant never sets one.
-- **SPEC addition (to confirm):** `Review` gets `rating_did_we_do_it` and `rating_did_it_help`, each `"good"|"fair"|"poor"`. "Confirm review" also requires both ratings (requirement string: "choose the team's rating for both questions"). `review_summary` receives the two ratings as enums; the output guard still forbids effectiveness-scoring phrases.
+- Step 7 keeps only the team's own words for the two questions ("Did we do what we said?", "Did it make a difference?"): one text box each. There is **no** Good / Fair / Poor rating or any other scale; the team decided against it (2026-10-18), so the app never turns feedback into a score.
 
 ## Q. Several cycles at once, one per question (Demo 1 concept, not built in Demo 0)
 
@@ -315,6 +310,19 @@ Canvas row "Demo 1 concept · several cycles at once". Demo 0 keeps SPEC's one a
 - **Survey overview** (`MultiOverview`): "Where each question is" table, grouped by level: item pill, question text (with "Strength / Opportunity this survey" and past cycles as small text), 2026 mean, change chip, and a **Cycle** column: "Running · step n of 7" with a mini step bar linking to that cycle, or "Not in a cycle". Filter pills All / In a cycle / Not in a cycle. The default 5-panel view stays; its item cards show the same cycle tag.
 - **Decision history:** groups cycles by question, so parallel cycles read as lanes, not one sequence.
 - **SPEC changes this needs (Demo 1):** `cycles` gains `item_id`; "one active cycle per team" becomes "one active cycle per team and question, at most 3"; the session gains a selected cycle; every action in 5.2 acts on the selected cycle.
+
+## R. Clearer steps 1, 2 and 5 (2026-10-18, Demo 0)
+
+These replace the earlier descriptions of the same screens.
+- **Step 1, Results**
+  - "Why these three?" is a toggle (open by default) with a 4-step line, "How they are picked": rank by score → rank by percentile → average the two ranks → best = strength, two lowest = opportunities. Under it, one row per pick: role pill, item, a short headline ("The best of the 12.", "The lowest of the 12.", "The second lowest.") and one plain line about ties ("Tied with Q10. Q03 wins because Q01 to Q06 win ties."). Last line: "The business goal and the drop in Q02 never change the picks."
+  - The overall line is now a card, "Overall 4.47 ▲0.08 · 70th percentile", with a "Show all 12 items" toggle. It expands **in place** into a compact two-column list grouped by level: item pill, short name, 2026 mean, change chip, percentile, and the role under the three picks. No navigation; the Score record link sits in the footnote for trends.
+  - The next-step button is "Plan the meeting".
+- **Step 2, Plan the meeting**: one page with a 3-part stepper (clickable): **1 Choose topics → 2 Check the kit → 3 Get ready**. Only one part shows at a time.
+  1. Three checkbox cards (Q03, Q02, Q06, all ticked), meeting length, and a line confirming the carried-over Cycle 1 commitment. Bar button: "Create the kit" (runs `generate_kit`).
+  2. The kit in **side tabs** on the left: Agenda, Questions to ask, For you before, Last time on Q02, Gallup guidance. Every line has an "Edit" button that turns it into a text box with Save / Cancel in place (Save = "Save kit edits"). "Regenerate" is a grey outline button. Bar: "Back" and "The kit looks right".
+  3. A short checklist: meeting date, "Print kit" (outline), and what to do during the meeting. Bar: "Back to the kit" and "After the meeting: record it" → step 5.
+- **Step 5, Record what the team decided**: **one page with two side tabs** on the left, "Meeting notes" (status "Organized") and "Commitments" (status "3 to check"). Switching tabs never leaves the page. Tab 1 holds the input choice (type or paste / upload a document, switching in place) and the AI extract; its bar button "Check the commitments" switches to tab 2. Tab 2 holds the commitments table, plan check and first review date; its bar has "Save draft" and "Confirm meeting record". The separate commitments screen is gone.
 
 ## Interaction and accessibility rules (Vercel Web Interface Guidelines + ui-ux-pro-max checklist)
 

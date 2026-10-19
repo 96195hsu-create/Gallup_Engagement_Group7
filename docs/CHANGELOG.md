@@ -3,6 +3,29 @@
 Each entry: which team document changed, what it decided, and how the repo follows it. Newest first.
 The full SPEC map is `docs/SPEC_CONFORMANCE.md`; open questions are in `docs/OPEN_ITEMS.md`.
 
+## 2026-10-18 (latest) · ui_reference R, rating removed from P
+
+### Documents received
+
+| document | where in the repo | status |
+| --- | --- | --- |
+| `ui_reference.md`: section R (clearer steps 1, 2 and 5); section P now says Review keeps only the team's words, **no Good / Fair / Poor rating or any scale** | `docs/reference/ui_reference.md` (replaced) | team decision 2026-10-18 |
+| Screens `01`, `02a`–`02c`, `05a`/`05b` (tab 1 / tab 2), `07`; html for Results, Kit, Meeting, Review, History | `docs/design/` | `MeetingCommit.dc.html` and the old `02` / `05a` / `05b` PNGs removed, as in the export |
+
+### Code changes that follow them
+
+- **Rating removed** (reverts the previous entry's change): Review is back to two text boxes; `confirm_review` no longer
+  asks for ratings (`both_ratings`, `RATINGS` and their test removed); OPEN_ITEMS #14 removed.
+- **Step 1, Results**: "Why these three?" opens by default with the 4-step "How they are picked" line and one row per pick
+  (code-built headline and tie line from the ranking's `tied_with` / `decided_by`); the overall line is a card whose
+  "Show all 12 items" expands in place into a two-column list by level. Bar button "Plan the meeting".
+- **Step 2, Plan the meeting**: one page, clickable 3-part stepper. 1 Choose topics (checkbox cards, length, "Create the kit"
+  runs `generate_kit`); 2 Check the kit (side tabs: Agenda, Questions to ask, For you before, Last time on Qxx, Gallup guidance;
+  "Regenerate"); 3 Get ready (meeting date, Print kit, notes checklist). The meeting date is kept in the browser and becomes
+  step 5's default date.
+- **Step 5, Record**: one page with two side tabs (Meeting notes / Commitments) and their status; bar label "Part n of 2".
+- Kit content, edit-in-place and the carry-over card still wait for their backend actions (`NotBuilt`).
+
 ## 2026-10-18 (later) · ui_reference P and Q, Review design update
 
 ### Documents received

@@ -20,7 +20,6 @@ The section → code → status map is `docs/SPEC_CONFORMANCE.md`.
 | 11 | explain_card inputs | Code passes the item view directly instead of letting the model call tools (SPEC 7.2 lists tools). Same information, fewer model round trips | This build |
 | 13 | Assistant layout | ui_reference v2 puts the assistant in a drawer (no right-hand panel); SPEC 6.1 says "the chat box is on every screen": the drawer button is on every screen | ui_reference v2 |
 | 12 | Output guard quote rule | Trailing punctuation inside quotes (`"…right,"`) is ignored when matching a source | `guard/output.py` |
-| 14 | Team feedback rating | Review asks Good / Fair / Poor for both questions. `confirm_review` requires both (`both_ratings`, string "choose the team's rating for both questions", not in SPEC 6.3 yet). Store as `rating_did_we_do_it` / `rating_did_it_help` inside the review record JSON until SPEC adds the fields; never averaged or totalled | ui_reference P, task 02 (2026-10-18) |
 | 15 | Survey overview favourite | Kept in the browser for the single demo user; SPEC table `user_preferences(user_id, overview_items, saved_at)` still to confirm | ui_reference G |
 | 16 | Several cycles at once | Demo 1 concept only (ui_reference Q, `docs/design/screens/20_*`, `21_*`). Demo 0 keeps one active cycle per team | ui_reference Q |
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Prepare the conversation</title>
+<title>Plan the meeting</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -72,73 +72,182 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 <button style="margin-left: auto; font: inherit; min-height: 40px; padding: 0 14px; border: 1px solid #CDCFCC; border-radius: 8px; background: #FFFFFF; color: #242729; display: inline-flex; gap: 8px; align-items: center"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px" fill="none" stroke="#007A3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>Ask the assistant</button>
 </header>
 
-<main id="main" style="flex: 1; width: 100%; max-width: 1000px; margin: 0 auto; box-sizing: border-box; padding: 36px 40px 40px; display: flex; flex-direction: column; gap: 22px">
-
+<main id="main" style="flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 36px 40px 40px; display: flex; flex-direction: column; gap: 20px">
 <div style="display: flex; flex-direction: column; gap: 10px">
 <span style="align-self: flex-start; font-size: 14px; font-weight: 700; color: #005F2F; background: #E5F4EB; padding: 5px 12px; border-radius: 999px">Step 2 of 7 · Meet</span>
-<h1 style="margin: 0; font-size: 36px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em">Prepare the conversation</h1>
-<p style="margin: 0; font-size: 18px; line-height: 1.5; color: #3E4245">Check the agenda and the questions. Edit anything, then take it into the meeting.</p>
+<h1 style="margin: 0; font-size: 36px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em">Plan the meeting</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.5; color: #3E4245">Three short steps. Nothing is sent to the team.</p>
 </div>
-
-<section aria-label="Linked Q12 items" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 16px 20px; background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px">
-<span style="font-size: 14px; color: #5F6366">Linked Q12 items for this meeting</span>
-<span style="display: inline-flex; gap: 8px; align-items: center"><span style="font-size: 14px; font-weight: 700; color: #242729; background: #EEEFEC; padding: 2px 10px; border-radius: 999px">Q03</span>Do what I do best</span>
-<span style="display: inline-flex; gap: 8px; align-items: center"><span style="font-size: 14px; font-weight: 700; color: #FFFFFF; background: #B3261E; padding: 2px 10px; border-radius: 999px">Q02</span>Materials and equipment</span>
-<span style="display: inline-flex; gap: 8px; align-items: center"><span style="font-size: 14px; font-weight: 700; color: #242729; background: #EEEFEC; padding: 2px 10px; border-radius: 999px">Q06</span>Encourages my development</span>
-<span style="margin-left: auto; font-size: 14px; color: #3E4245">The team picks one in the meeting.</span>
-</section>
-
-<section aria-labelledby="t1" style="background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
-<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center">
-<h2 id="t1" style="margin: 0; font-size: 20px; display: flex; gap: 12px; align-items: center"><span style="width: 28px; height: 28px; border-radius: 50%; background: #242729; color: #FFFFFF; font-size: 15px; display: inline-flex; align-items: center; justify-content: center">1</span>Check the agenda</h2>
-<div style="display: flex; gap: 8px; align-items: center"><label for="mins" style="font-size: 14px; color: #5F6366">Length</label><select id="mins" style="font: inherit; min-height: 40px; padding: 0 10px; border: 1px solid #CDCFCC; border-radius: 8px; background: #FFFFFF; color: #242729"><option>30 minutes</option><option>20 minutes</option><option>45 minutes</option></select></div>
+<nav aria-label="Plan the meeting" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><button onClick="{{ go1 }}" aria-current="{{ cur1 }}" style="{{ stepStyle1 }}"><span style="{{ dotStyle1 }}">{{ dot1 }}</span><span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px"><span style="font-size: 12px; color: #5F6366">Step 1 of 3</span><b style="font-size: 16px">Choose topics</b></span></button><button onClick="{{ go2 }}" aria-current="{{ cur2 }}" style="{{ stepStyle2 }}"><span style="{{ dotStyle2 }}">{{ dot2 }}</span><span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px"><span style="font-size: 12px; color: #5F6366">Step 2 of 3</span><b style="font-size: 16px">Check the kit</b></span></button><button onClick="{{ go3 }}" aria-current="{{ cur3 }}" style="{{ stepStyle3 }}"><span style="{{ dotStyle3 }}">{{ dot3 }}</span><span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px"><span style="font-size: 12px; color: #5F6366">Step 3 of 3</span><b style="font-size: 16px">Get ready</b></span></button></nav>
+<sc-if value="{{ isS1 }}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="h1s" style="background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="h1s" style="margin: 0; font-size: 22px">What should the meeting cover?</h2>
+<span style="font-size: 15px; color: #3E4245">The three items from step 1 are ticked. Keep all three: start with the strength, then let the team choose one opportunity to work on.</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px"><label style="{{ tStyleQ03 }}"><input type="checkbox" checked="{{ tQ03 }}" onChange="{{ flipQ03 }}" style="width: 20px; height: 20px; accent-color: #009C4E; flex: none; margin-top: 2px"><span style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; gap: 8px; align-items: center"><span style="font-size: 13px; font-weight: 700; color: #242729; background: #EEEFEC; padding: 2px 9px; border-radius: 999px; white-space: nowrap">Q03</span><span style="font-size: 13px; color: #5F6366">Strength</span></span><span style="font-family: 'Newsreader', serif; font-size: 18px; line-height: 1.35">At work, I have the opportunity to do what I do best every day.</span><span style="font-size: 14px; color: #5F6366">Start with what works.</span></span></label><label style="{{ tStyleQ02 }}"><input type="checkbox" checked="{{ tQ02 }}" onChange="{{ flipQ02 }}" style="width: 20px; height: 20px; accent-color: #009C4E; flex: none; margin-top: 2px"><span style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; gap: 8px; align-items: center"><span style="font-size: 13px; font-weight: 700; color: #FFFFFF; background: #B3261E; padding: 2px 9px; border-radius: 999px; white-space: nowrap">Q02</span><span style="font-size: 13px; color: #5F6366">Opportunity</span></span><span style="font-family: 'Newsreader', serif; font-size: 18px; line-height: 1.35">I have the materials and equipment I need to do my work right.</span><span style="font-size: 14px; color: #5F6366">Fell 0.17 since 2025.</span></span></label><label style="{{ tStyleQ06 }}"><input type="checkbox" checked="{{ tQ06 }}" onChange="{{ flipQ06 }}" style="width: 20px; height: 20px; accent-color: #009C4E; flex: none; margin-top: 2px"><span style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; gap: 8px; align-items: center"><span style="font-size: 13px; font-weight: 700; color: #242729; background: #EEEFEC; padding: 2px 9px; border-radius: 999px; white-space: nowrap">Q06</span><span style="font-size: 13px; color: #5F6366">Opportunity</span></span><span style="font-family: 'Newsreader', serif; font-size: 18px; line-height: 1.35">There is someone at work who encourages my development.</span><span style="font-size: 14px; color: #5F6366">Depends a lot on you as manager.</span></span></label></div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center; padding-top: 4px">
+<label style="display: flex; gap: 10px; align-items: center; font-size: 15px">Meeting length <select style="font: inherit; font-weight: 600; min-height: 42px; padding: 0 10px; border: 1px solid #CDCFCC; border-radius: 8px; background: #FFFFFF"><option>20 minutes</option><option selected>30 minutes</option><option>45 minutes</option></select></label>
+<span style="display: inline-flex; gap: 8px; align-items: center; font-size: 15px; color: #3E4245"><span style="font-size: 12px; font-weight: 700; color: #FFFFFF; background: #B3261E; padding: 2px 9px; border-radius: 999px; white-space: nowrap">Q02</span> Jordan's open form from Cycle 1 is included, as you chose in step 1.</span>
 </div>
-<div aria-hidden="true" style="display: grid; grid-template-columns: 5fr 5fr 15fr 5fr; gap: 4px"><span style="height: 10px; border-radius: 5px; background: #242729"></span><span style="height: 10px; border-radius: 5px; background: #5F6366"></span><span style="height: 10px; border-radius: 5px; background: #3E4245"></span><span style="height: 10px; border-radius: 5px; background: #A3A6A3"></span></div>
-<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
-<li style="display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid #EFEFEC"><b>5 min</b><span><b style="font-weight: 600">Goal and purpose.</b> <span style="color: #3E4245">Why turnover matters and what today is for.</span></span><button style="font: inherit; font-size: 14px; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: #007A3D">Edit</button></li>
-<li style="display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid #EFEFEC"><b>5 min</b><span><b style="font-weight: 600">What's working: Q03.</b> <span style="color: #3E4245">Start with the strength.</span></span><button style="font: inherit; font-size: 14px; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: #007A3D">Edit</button></li>
-<li style="display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid #EFEFEC"><b>15 min</b><span><b style="font-weight: 600">Opportunities: Q02 and Q06.</b> <span style="color: #3E4245">Hear the team, then let them choose one.</span></span><button style="font: inherit; font-size: 14px; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: #007A3D">Edit</button></li>
-<li style="display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid #EFEFEC"><b>5 min</b><span><b style="font-weight: 600">Commitments.</b> <span style="color: #3E4245">Three or four actions, an owner each, a review date.</span></span><button style="font: inherit; font-size: 14px; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: #007A3D">Edit</button></li>
-</ol>
 </section>
-
-<section aria-labelledby="t2" style="background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px">
-<h2 id="t2" style="margin: 0; font-size: 20px; display: flex; gap: 12px; align-items: center"><span style="width: 28px; height: 28px; border-radius: 50%; background: #242729; color: #FFFFFF; font-size: 15px; display: inline-flex; align-items: center; justify-content: center">2</span>Check the questions you'll ask</h2>
-<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
-<li style="display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 8px; background: #F7F8F6"><span style="justify-self: start; font-size: 13px; font-weight: 700; color: #242729; background: #EEEFEC; padding: 2px 8px; border-radius: 999px">Q03</span><span style="font-family: 'Newsreader', serif; font-size: 20px; line-height: 1.35">What part of your work lets you do what you do best?</span><button style="font: inherit; font-size: 14px; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: #007A3D">Edit</button></li>
-<li style="display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 8px; background: #F7F8F6"><span style="justify-self: start; font-size: 13px; font-weight: 700; color: #FFFFFF; background: #B3261E; padding: 2px 8px; border-radius: 999px">Q02</span><span style="font-family: 'Newsreader', serif; font-size: 20px; line-height: 1.35">What gets in the way of having the materials you need?</span><button style="font: inherit; font-size: 14px; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: #007A3D">Edit</button></li>
-<li style="display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 8px; background: #F7F8F6"><span style="justify-self: start; font-size: 13px; font-weight: 700; color: #FFFFFF; background: #B3261E; padding: 2px 8px; border-radius: 999px">Q02</span><span style="font-family: 'Newsreader', serif; font-size: 20px; line-height: 1.35">What would having what you need look like on a normal day?</span><button style="font: inherit; font-size: 14px; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: #007A3D">Edit</button></li>
-<li style="display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 8px; background: #F7F8F6"><span style="justify-self: start; font-size: 13px; font-weight: 700; color: #242729; background: #EEEFEC; padding: 2px 8px; border-radius: 999px">Q06</span><span style="font-family: 'Newsreader', serif; font-size: 20px; line-height: 1.35">Who could help you grow in the next few months, and how?</span><button style="font: inherit; font-size: 14px; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: #007A3D">Edit</button></li>
+</sc-if>
+<sc-if value="{{ isS2 }}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="h2s" style="background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="h2s" style="margin: 0; font-size: 22px">Check the kit</h2><span style="font-size: 15px; color: #3E4245">Go through the five parts on the left. Change anything with Edit; changes save when you click Save.</span></div>
+<span style="display: inline-flex; gap: 10px; align-items: center"><span style="font-size: 13px; color: #5F6366">AI draft for {{ topicList }}</span><button style="font: inherit; font-size: 15px; min-height: 40px; padding: 0 14px; border: 1px solid #CDCFCC; border-radius: 8px; background: #FFFFFF; color: #242729; min-height: 36px; font-size: 14px">Regenerate</button></span>
+</div>
+<div style="display: flex; gap: 22px; align-items: flex-start">
+<div role="tablist" aria-orientation="vertical" aria-label="Parts of the kit" style="flex: none; width: 210px; display: flex; flex-direction: column; gap: 6px"><button role="tab" aria-selected="{{ sel_agenda }}" onClick="{{ tab_agenda }}" style="{{ tabStyle_agenda }}"><b style="font-size: 15px">Agenda</b><span style="font-size: 13px; color: #5F6366">4 parts · 30 min</span></button><button role="tab" aria-selected="{{ sel_questions }}" onClick="{{ tab_questions }}" style="{{ tabStyle_questions }}"><b style="font-size: 15px">Questions to ask</b><span style="font-size: 13px; color: #5F6366">4 questions</span></button><button role="tab" aria-selected="{{ sel_you }}" onClick="{{ tab_you }}" style="{{ tabStyle_you }}"><b style="font-size: 15px">For you, before</b><span style="font-size: 13px; color: #5F6366">2 questions</span></button><button role="tab" aria-selected="{{ sel_last }}" onClick="{{ tab_last }}" style="{{ tabStyle_last }}"><b style="font-size: 15px">Last time on Q02</b><span style="font-size: 13px; color: #5F6366">Cycle 1</span></button><button role="tab" aria-selected="{{ sel_guide }}" onClick="{{ tab_guide }}" style="{{ tabStyle_guide }}"><b style="font-size: 15px">Gallup guidance</b><span style="font-size: 13px; color: #5F6366">Sources</span></button></div>
+<div role="tabpanel" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ sel_agenda }}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="display: grid; grid-template-columns: 5fr 5fr 15fr 5fr; gap: 4px"><span style="height: 8px; border-radius: 3px; background: #242729"></span><span style="height: 8px; border-radius: 3px; background: #5F6366"></span><span style="height: 8px; border-radius: 3px; background: #242729"></span><span style="height: 8px; border-radius: 3px; background: #A3A6A3"></span></div><div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h3 style="margin: 0; font-size: 19px">Agenda</h3><span style="font-size: 13px; color: #5F6366">Click Edit to change any line</span></div>
+<sc-for list="{{ agenda }}" as="it" hint-placeholder-count="4">
+<div style="display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid #EFEFEC">
+<sc-if value="{{ it.isPill }}" hint-placeholder-val="{{ false }}"><span style="{{ it.pillStyle }}">{{ it.lead }}</span></sc-if>
+<sc-if value="{{ it.isMin }}" hint-placeholder-val="{{ true }}"><span style="flex: none; min-width: 56px; font-weight: 700">{{ it.lead }}</span></sc-if>
+<sc-if value="{{ it.viewing }}" hint-placeholder-val="{{ true }}"><span style="flex: 1; {{ it.textStyle }}">{{ it.text }}</span><button onClick="{{ it.edit }}" aria-label="Edit" style="font: inherit; font-size: 14px; font-weight: 700; color: #007A3D; background: transparent; border: 0; padding: 4px 6px">Edit</button></sc-if>
+<sc-if value="{{ it.editing }}" hint-placeholder-val="{{ false }}"><span style="flex: 1; display: flex; flex-direction: column; gap: 8px"><textarea rows="2" value="{{ it.draft }}" onChange="{{ it.type }}" style="font: inherit; font-size: 16px; line-height: 1.5; padding: 10px 12px; border: 2px solid #009C4E; border-radius: 8px; resize: vertical"></textarea><span style="display: flex; gap: 8px"><button onClick="{{ it.save }}" style="font: inherit; font-size: 15px; font-weight: 700; min-height: 40px; padding: 0 14px; border: 1px solid #007A3D; border-radius: 8px; background: #FFFFFF; color: #007A3D; min-height: 36px">Save</button><button onClick="{{ cancelEdit }}" style="font: inherit; font-size: 15px; min-height: 40px; padding: 0 14px; border: 1px solid #CDCFCC; border-radius: 8px; background: #FFFFFF; color: #242729; min-height: 36px">Cancel</button></span></span></sc-if>
+</div>
+</sc-for>
+</div></sc-if>
+<sc-if value="{{ sel_questions }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h3 style="margin: 0; font-size: 19px">Questions to ask the team</h3><span style="font-size: 13px; color: #5F6366">Project-authored, AI draft</span></div>
+<sc-for list="{{ questions }}" as="it" hint-placeholder-count="4">
+<div style="display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid #EFEFEC">
+<sc-if value="{{ it.isPill }}" hint-placeholder-val="{{ false }}"><span style="{{ it.pillStyle }}">{{ it.lead }}</span></sc-if>
+<sc-if value="{{ it.isMin }}" hint-placeholder-val="{{ true }}"><span style="flex: none; min-width: 56px; font-weight: 700">{{ it.lead }}</span></sc-if>
+<sc-if value="{{ it.viewing }}" hint-placeholder-val="{{ true }}"><span style="flex: 1; {{ it.textStyle }}">{{ it.text }}</span><button onClick="{{ it.edit }}" aria-label="Edit" style="font: inherit; font-size: 14px; font-weight: 700; color: #007A3D; background: transparent; border: 0; padding: 4px 6px">Edit</button></sc-if>
+<sc-if value="{{ it.editing }}" hint-placeholder-val="{{ false }}"><span style="flex: 1; display: flex; flex-direction: column; gap: 8px"><textarea rows="2" value="{{ it.draft }}" onChange="{{ it.type }}" style="font: inherit; font-size: 16px; line-height: 1.5; padding: 10px 12px; border: 2px solid #009C4E; border-radius: 8px; resize: vertical"></textarea><span style="display: flex; gap: 8px"><button onClick="{{ it.save }}" style="font: inherit; font-size: 15px; font-weight: 700; min-height: 40px; padding: 0 14px; border: 1px solid #007A3D; border-radius: 8px; background: #FFFFFF; color: #007A3D; min-height: 36px">Save</button><button onClick="{{ cancelEdit }}" style="font: inherit; font-size: 15px; min-height: 40px; padding: 0 14px; border: 1px solid #CDCFCC; border-radius: 8px; background: #FFFFFF; color: #242729; min-height: 36px">Cancel</button></span></span></sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px dashed #CDCFCC; border-radius: 8px; font-size: 14px; color: #5F6366">Questions from the team · coming in Demo 1</div></sc-if>
+<sc-if value="{{ sel_you }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h3 style="margin: 0; font-size: 19px">Think about these before the meeting</h3><span style="font-size: 13px; color: #5F6366">Only for you; not shown to the team</span></div>
+<sc-for list="{{ you }}" as="it" hint-placeholder-count="4">
+<div style="display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid #EFEFEC">
+<sc-if value="{{ it.isPill }}" hint-placeholder-val="{{ false }}"><span style="{{ it.pillStyle }}">{{ it.lead }}</span></sc-if>
+<sc-if value="{{ it.isMin }}" hint-placeholder-val="{{ true }}"><span style="flex: none; min-width: 56px; font-weight: 700">{{ it.lead }}</span></sc-if>
+<sc-if value="{{ it.viewing }}" hint-placeholder-val="{{ true }}"><span style="flex: 1; {{ it.textStyle }}">{{ it.text }}</span><button onClick="{{ it.edit }}" aria-label="Edit" style="font: inherit; font-size: 14px; font-weight: 700; color: #007A3D; background: transparent; border: 0; padding: 4px 6px">Edit</button></sc-if>
+<sc-if value="{{ it.editing }}" hint-placeholder-val="{{ false }}"><span style="flex: 1; display: flex; flex-direction: column; gap: 8px"><textarea rows="2" value="{{ it.draft }}" onChange="{{ it.type }}" style="font: inherit; font-size: 16px; line-height: 1.5; padding: 10px 12px; border: 2px solid #009C4E; border-radius: 8px; resize: vertical"></textarea><span style="display: flex; gap: 8px"><button onClick="{{ it.save }}" style="font: inherit; font-size: 15px; font-weight: 700; min-height: 40px; padding: 0 14px; border: 1px solid #007A3D; border-radius: 8px; background: #FFFFFF; color: #007A3D; min-height: 36px">Save</button><button onClick="{{ cancelEdit }}" style="font: inherit; font-size: 15px; min-height: 40px; padding: 0 14px; border: 1px solid #CDCFCC; border-radius: 8px; background: #FFFFFF; color: #242729; min-height: 36px">Cancel</button></span></span></sc-if>
+</div>
+</sc-for>
+</div></sc-if>
+<sc-if value="{{ sel_last }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 12px"><h3 style="margin: 0; font-size: 19px">Last time on Q02</h3>
+<div style="padding: 12px 14px; border-radius: 8px; background: #F7F8F6; line-height: 1.55">Cycle 1 (2025): 3 of 4 actions done. The team said <span style="font-family: 'Newsreader', serif; font-size: 17px">“Shelves stay stocked now. The request form is the remaining problem.”</span></div>
+<div style="display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 8px; background: #FFFBEF; border: 1px solid #EED9A0"><span style="font-size: 12px; font-weight: 700; color: #FFFFFF; background: #B3261E; padding: 2px 9px; border-radius: 999px; white-space: nowrap">Q02</span><span><b>Brought into this meeting:</b> Simplify the supply request form · Jordan · still open</span></div></div></sc-if>
+<sc-if value="{{ sel_guide }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px"><h3 style="margin: 0; font-size: 19px">Gallup guidance</h3><p style="margin: 0; color: #5F6366; line-height: 1.55">Quotes with their source appear here once the Gallup PDFs are loaded. Each quote shows the document and page.</p></div></sc-if>
+</div>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{ isS3 }}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="h3s" style="background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 6px">
+<h2 id="h3s" style="margin: 0 0 6px; font-size: 22px">Get ready for the meeting</h2>
+<ul style="margin: 0; padding: 0; list-style: none">
+<li style="display: flex; gap: 14px; align-items: flex-start; padding: 16px 0; border-top: 1px solid #EFEFEC"><span style="flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #A3A6A3; box-sizing: border-box"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 17px">Pick the meeting date</b><span style="font-size: 15px; color: #3E4245">Used as the date of the meeting record.</span></span><input type="date" value="2026-10-14" style="font: inherit; min-height: 42px; padding: 0 10px; border: 1px solid #CDCFCC; border-radius: 8px"></li>
+<li style="display: flex; gap: 14px; align-items: flex-start; padding: 16px 0; border-top: 1px solid #EFEFEC"><span style="flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #A3A6A3; box-sizing: border-box"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 17px">Print the kit or open it on screen</b><span style="font-size: 15px; color: #3E4245">One page: agenda and questions. Your own questions are left out.</span></span><button style="font: inherit; font-size: 15px; font-weight: 700; min-height: 40px; padding: 0 14px; border: 1px solid #007A3D; border-radius: 8px; background: #FFFFFF; color: #007A3D">Print kit</button></li>
+<li style="display: flex; gap: 14px; align-items: flex-start; padding: 16px 0; border-top: 1px solid #EFEFEC"><span style="flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #A3A6A3; box-sizing: border-box"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 17px">During the meeting, take notes</b><span style="font-size: 15px; color: #3E4245">On paper or in any document. In the next step you type, paste or upload them, and the AI pulls out what was agreed.</span></span></li>
 </ul>
-<span style="font-size: 13px; color: #6A6E71">Project-authored questions, AI draft</span>
-<div style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 8px; border: 1px dashed #A3A6A3; background: #FAFAF8">
-<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px; flex: none" fill="none" stroke="#5F6366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>
-<span style="flex: 1; font-size: 15px"><b>Questions from the team</b> <span style="color: #5F6366">· coming soon. In Demo 1, questions from the pre-meeting form appear here, marked “From the team”.</span></span>
-</div>
 </section>
-
-<div style="display: flex; flex-direction: column; gap: 10px">
-<details style="background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px"><summary style="padding: 16px 24px; font-weight: 600; color: #007A3D">Before the meeting: 2 questions for you</summary><ul style="margin: 0; padding: 0 24px 18px 44px; display: flex; flex-direction: column; gap: 8px; font-family: 'Newsreader', serif; font-size: 18px; line-height: 1.45"><li>When did I last talk with each person about what they want to learn next?</li><li>Which development conversations have I postponed this quarter?</li></ul></details>
-<details style="background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px"><summary style="padding: 16px 24px; font-weight: 600; color: #007A3D">Gallup guidance</summary><p style="margin: 0; padding: 0 24px 18px; color: #5F6366">Quotes with their source appear here once the Gallup PDFs are loaded.</p></details>
-<details style="background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px"><summary style="padding: 16px 24px; font-weight: 600; color: #007A3D">Last time on Q02</summary><p style="margin: 0; padding: 0 24px 18px; line-height: 1.55">2025: weekly supply check before Monday shifts, done. The team said <span style="font-family: 'Newsreader', serif; font-size: 17px">“Fewer missing items at the start of the week, but the request form is still slow.”</span></p></details>
-</div>
-
+</sc-if>
 </main>
 
 <div style="position: sticky; bottom: 0; background: #242729; color: #FFFFFF">
-<div style="max-width: 1000px; margin: 0 auto; box-sizing: border-box; padding: 16px 40px; display: flex; gap: 14px; align-items: center">
-<div style="margin-right: auto; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #B5B8BA">Next step</span><span style="font-size: 17px; font-weight: 600">After the meeting, add your notes</span></div>
-<button style="font: inherit; min-height: 52px; padding: 0 20px; border: 1px solid #6A6E71; border-radius: 8px; background: transparent; color: #FFFFFF">Print kit</button>
-<a href="Meeting.dc.html" style="display: inline-flex; gap: 10px; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 8px; background: #009C4E; color: #FFFFFF; font-size: 19px; font-weight: 700; text-decoration: none">Record the meeting<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+<div style="max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 16px 40px; display: flex; gap: 14px; align-items: center">
+<div style="margin-right: auto; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #B5B8BA">{{ barLabel }}</span><span style="font-size: 17px; font-weight: 600">{{ barText }}</span></div>
+<sc-if value="{{ isS1 }}" hint-placeholder-val="{{ true }}"><button onClick="{{ go2 }}" style="font: inherit; font-size: 19px; font-weight: 700; min-height: 52px; padding: 0 28px; border: 0; border-radius: 8px; background: #009C4E; color: #FFFFFF; display: inline-flex; gap: 10px; align-items: center; white-space: nowrap; text-decoration: none">Create the kit<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button></sc-if>
+<sc-if value="{{ isS2 }}" hint-placeholder-val="{{ false }}"><button onClick="{{ go1 }}" style="font: inherit; min-height: 52px; padding: 0 20px; border: 1px solid #6A6E71; border-radius: 8px; background: transparent; color: #FFFFFF; white-space: nowrap; display: inline-flex; align-items: center; text-decoration: none">Back</button><button onClick="{{ go3 }}" style="font: inherit; font-size: 19px; font-weight: 700; min-height: 52px; padding: 0 28px; border: 0; border-radius: 8px; background: #009C4E; color: #FFFFFF; display: inline-flex; gap: 10px; align-items: center; white-space: nowrap; text-decoration: none">The kit looks right<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button></sc-if>
+<sc-if value="{{ isS3 }}" hint-placeholder-val="{{ false }}"><button onClick="{{ go2 }}" style="font: inherit; min-height: 52px; padding: 0 20px; border: 1px solid #6A6E71; border-radius: 8px; background: transparent; color: #FFFFFF; white-space: nowrap; display: inline-flex; align-items: center; text-decoration: none">Back to the kit</button><a href="Meeting.dc.html" style="font: inherit; font-size: 19px; font-weight: 700; min-height: 52px; padding: 0 28px; border: 0; border-radius: 8px; background: #009C4E; color: #FFFFFF; display: inline-flex; gap: 10px; align-items: center; white-space: nowrap; text-decoration: none">After the meeting: record it<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></sc-if>
 </div>
 </div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1550}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
 class Component extends DCLogic {
 renderVals() {
-return {};
+const s = this.state || {};
+const stage = s.stage ?? 1;
+const tab = s.tab ?? 'agenda';
+const topics = s.topics ?? { Q03: true, Q02: true, Q06: true };
+const texts = s.texts ?? {};
+const base = {
+ agenda: [
+  ['a1', '5 min', 'Goal and purpose. Why turnover matters and what today is for.'],
+  ['a2', '5 min', "What's working: Q03. Start with the strength."],
+  ['a3', '15 min', 'Opportunities: Q02 and Q06. Hear the team, then let them choose one.'],
+  ['a4', '5 min', 'Commitments. Three or four actions, an owner each, a review date.'],
+ ],
+ questions: [
+  ['q1', 'Q03', 'What part of your work lets you do what you do best?'],
+  ['q2', 'Q02', 'What gets in the way of having the materials you need?'],
+  ['q3', 'Q02', 'What would having what you need look like on a normal day?'],
+  ['q4', 'Q06', 'Who could help you grow in the next few months, and how?'],
+ ],
+ you: [
+  ['y1', 'Q06', 'When did I last talk with each person about what they want to learn next?'],
+  ['y2', 'Q06', 'Which development conversations have I postponed this quarter?'],
+ ],
+};
+const pillStyle = (q) => q === 'Q02'
+ ? 'flex: none; font-size: 12px; font-weight: 700; color: #FFFFFF; background: #B3261E; padding: 2px 9px; border-radius: 999px; margin-top: 3px'
+ : 'flex: none; font-size: 12px; font-weight: 700; color: #242729; background: #EEEFEC; padding: 2px 9px; border-radius: 999px; margin-top: 3px';
+const mk = (list, serif) => base[list].map(([id, lead, t]) => {
+ const text = texts[id] ?? t;
+ const editing = s.editing === id;
+ return {
+  id, lead, text, editing, viewing: !editing,
+  isPill: lead.startsWith('Q'), isMin: !lead.startsWith('Q'),
+  pillStyle: pillStyle(lead),
+  textStyle: serif ? "font-family: 'Newsreader', serif; font-size: 18px; line-height: 1.45" : 'font-size: 16px; line-height: 1.5',
+  draft: s.draft ?? text,
+  edit: () => this.setState({ editing: id, draft: text }),
+  type: (e) => this.setState({ draft: e.target.value }),
+  save: () => this.setState({ texts: { ...texts, [id]: s.draft ?? text }, editing: null, draft: undefined }),
+ };
+});
+const stepStyle = (n) => {
+ const b = 'font: inherit; text-align: left; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 10px; color: #242729; ';
+ if (n === stage) return b + 'border: 2px solid #009C4E; background: #FFFFFF; box-shadow: 0 0 0 4px #E5F4EB';
+ return b + 'border: 1px solid #E2E3E0; background: ' + (n < stage ? '#FFFFFF' : '#F7F8F6');
+};
+const dotStyle = (n) => {
+ const b = 'flex: none; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; box-sizing: border-box; ';
+ if (n < stage) return b + 'background: #009C4E; color: #FFFFFF';
+ if (n === stage) return b + 'background: #242729; color: #FFFFFF';
+ return b + 'background: #FFFFFF; border: 1.5px solid #A3A6A3; color: #5F6366';
+};
+const tabStyle = (k) => {
+ const b = 'font: inherit; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; color: #242729; ';
+ return k === tab ? b + 'border: 0; border-left: 4px solid #009C4E; background: #E5F4EB' : b + 'border: 0; border-left: 4px solid transparent; background: #F7F8F6';
+};
+const tStyle = (q) => 'display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 10px; ' +
+ (topics[q] ? 'border: 2px solid #009C4E; background: #F4FAF6' : 'border: 1px solid #CDCFCC; background: #FFFFFF');
+const flip = (q) => () => this.setState({ topics: { ...topics, [q]: !topics[q] } });
+const go = (n) => () => this.setState({ stage: n, editing: null });
+const tabGo = (k) => () => this.setState({ tab: k, editing: null });
+const chosen = ['Q03', 'Q02', 'Q06'].filter((q) => topics[q]);
+const v = {
+ isS1: stage === 1, isS2: stage === 2, isS3: stage === 3,
+ go1: go(1), go2: go(2), go3: go(3),
+ agenda: mk('agenda', false), questions: mk('questions', true), you: mk('you', true),
+ cancelEdit: () => this.setState({ editing: null, draft: undefined }),
+ topicList: chosen.join(', '),
+ tQ03: !!topics.Q03, tQ02: !!topics.Q02, tQ06: !!topics.Q06,
+ flipQ03: flip('Q03'), flipQ02: flip('Q02'), flipQ06: flip('Q06'),
+ tStyleQ03: tStyle('Q03'), tStyleQ02: tStyle('Q02'), tStyleQ06: tStyle('Q06'),
+ barLabel: ['Step 1 of 3', 'Step 2 of 3', 'Step 3 of 3'][stage - 1],
+ barText: ['Pick the topics, then create the kit', 'Check each part, then continue', 'Hold the meeting, then record what was agreed'][stage - 1],
+};
+for (const n of [1, 2, 3]) {
+ v['stepStyle' + n] = stepStyle(n); v['dotStyle' + n] = dotStyle(n);
+ v['dot' + n] = n < stage ? '✓' : String(n); v['cur' + n] = n === stage ? 'step' : 'false';
+}
+for (const k of ['agenda', 'questions', 'you', 'last', 'guide']) {
+ v['sel_' + k] = tab === k; v['tab_' + k] = tabGo(k); v['tabStyle_' + k] = tabStyle(k);
+}
+return v;
 }
 }
 </script>

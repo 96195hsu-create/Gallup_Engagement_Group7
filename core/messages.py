@@ -66,8 +66,6 @@ REQUIREMENTS = {
     "non_retired_commitment": ("confirm the meeting record", 3),
     "date_after_today": ("choose a review date after today", 4),
     "both_answers": ("record both of the team's answers", 4),
-    # NOT IN SPEC 6.3 YET (ui_reference P, task 02 2026-10-18; listed in docs/OPEN_ITEMS.md)
-    "both_ratings": ("choose the team's rating for both questions", 4),
     "all_statuses": ("choose a status for every commitment", 4),
 }
 

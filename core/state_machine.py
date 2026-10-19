@@ -52,9 +52,6 @@ ACTIONS: dict[str, ActionSpec] = {
 }
 
 
-RATINGS = ("good", "fair", "poor")  # the team's self-report; never averaged or totalled (ui_reference P)
-
-
 @dataclass
 class ActionResult:
     ok: bool
@@ -152,8 +149,6 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
         "confirm_review": [
             ("both_answers", lambda: bool((body.get("answer_did_we_do_it") or "").strip())
              and bool((body.get("answer_did_it_help") or "").strip())),
-            # ui_reference P (SPEC addition to confirm): the team's Good / Fair / Poor rating for both questions
-            ("both_ratings", lambda: all(body.get(k) in RATINGS for k in ("rating_did_we_do_it", "rating_did_it_help"))),
             ("all_statuses", lambda: all(str(r["commitment_id"]) in (body.get("statuses") or {}) for r in open_commitments)),
         ],
     }.get(action, [])

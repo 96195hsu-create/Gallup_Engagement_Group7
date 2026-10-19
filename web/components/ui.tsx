@@ -133,12 +133,12 @@ export function Page({ children, bar, wide = false }: { children: React.ReactNod
 }
 
 /** Fixed charcoal bar: "Next step" + one sentence on the left, one large green button on the right. */
-export function ActionBar({ next, children }: { next: React.ReactNode; children: React.ReactNode }) {
+export function ActionBar({ next, label = "Next step", children }: { next: React.ReactNode; label?: string; children: React.ReactNode }) {
   return (
     <div className="no-print sticky bottom-0 z-10 -mx-4 bg-bar px-4 py-4 text-white md:-mx-10 md:px-10">
       <div className="mx-auto flex max-w-[920px] flex-wrap items-center gap-3">
         <div className="mr-auto">
-          <p className="t-small text-white/70">Next step</p>
+          <p className="t-small text-white/70">{label}</p>
           <p className="font-semibold">{next}</p>
         </div>
         {children}

@@ -1,12 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { ActionBar, Button, ButtonLink, ChangeChip, DraftLabel, Empty, Note, Page, PageHeader, TaskCard, TextLink } from "@/components/ui";
+import { ActionBar, Button, ButtonLink, Card, ChangeChip, ChevronIcon, DraftLabel, Empty, Note, Page, PageHeader, QPill, TaskCard, TextLink } from "@/components/ui";
 import { useAction } from "@/components/useAction";
-import { api, type CardRow } from "@/lib/api";
-import { splitPercentile } from "@/lib/format";
+import { api, type CardRow, type ItemRow, type Results } from "@/lib/api";
+import { LEVEL_NAME, LEVEL_ORDER, splitPercentile } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
+
+const roleName = (c: CardRow) => (c.role === "strength" ? "Strength" : "Opportunity");
+
+function RolePill({ card }: { card: CardRow }) {
+  return (
+    <span className={`t-small inline-flex shrink-0 rounded-full px-2.5 py-0.5 font-semibold ${card.decline ? "bg-flag-bar text-white" : "bg-chip text-ink"}`}>
+      {roleName(card)}
+    </span>
+  );
+}
 
 /** One picked item. Grey top edge; the flagged opportunity gets a full red border (rule N). */
 function PickCard({ card }: { card: CardRow }) {
@@ -18,9 +28,7 @@ function PickCard({ card }: { card: CardRow }) {
       <span className={`h-1.5 ${card.decline ? "bg-flag-bar" : "bg-[#a3a5a3]"}`} aria-hidden />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-2">
-          <span className={`t-small rounded-full px-2.5 py-0.5 font-semibold ${card.decline ? "bg-flag-bar text-white" : "bg-chip text-ink"}`}>
-            {card.role === "strength" ? "Strength" : "Opportunity"}
-          </span>
+          <RolePill card={card} />
           <span className="ml-auto font-bold">{card.item_id}</span>
         </div>
         <p className="voice mb-5 mt-3 text-[1.25rem] leading-snug">{card.text}</p>
@@ -38,6 +46,108 @@ function PickCard({ card }: { card: CardRow }) {
   );
 }
 
+/** Code-built wording for why each item was picked (ranking order: strength, lowest, second lowest). */
+function headline(i: number) {
+  return ["The best of the 12.", "The lowest of the 12.", "The second lowest."][i] ?? "";
+}
+function tieLine(c: CardRow) {
+  if (!c.tied_with.length) return "No tie.";
+  const rule = c.decided_by === "foundational" ? "Q01 to Q06 win ties" : "the lower item number wins ties";
+  return `Tied with ${c.tied_with.join(" and ")}. ${c.item_id} wins because ${rule}.`;
+}
+
+const STEPS = ["Rank all 12 by score", "Rank them by percentile", "Average the two ranks", "Best = strength, two lowest = opportunities"];
+
+function WhyThese({ cards }: { cards: CardRow[] }) {
+  const flagged = cards.filter((c) => c.decline).map((c) => c.item_id);
+  return (
+    <details open className="mt-5 border-t border-line pt-4">
+      <summary className="flex items-center gap-2 font-semibold text-action">
+        <ChevronIcon />
+        Why these three?
+      </summary>
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-lg bg-soft px-4 py-3">
+        <span className="mr-2 font-semibold">How they are picked</span>
+        {STEPS.map((s, i) => (
+          <span key={s} className="flex items-center gap-2">
+            <span className="t-caption flex h-5 w-5 items-center justify-center rounded-full bg-chip font-semibold">{i + 1}</span>
+            {s}
+            {i < STEPS.length - 1 && <span className="text-muted" aria-hidden>→</span>}
+          </span>
+        ))}
+      </div>
+      <ul>
+        {cards.map((c, i) => (
+          <li key={c.item_id} className="grid gap-2 border-b border-line py-3 md:grid-cols-[130px_1fr_1.4fr]">
+            <span>
+              <RolePill card={c} />
+            </span>
+            <span>
+              <span className="font-bold">{c.item_id}</span> {c.label}
+            </span>
+            <span>
+              <span className="block font-semibold">{headline(i)}</span>
+              <span className="t-small block text-muted">{tieLine(c)}</span>
+              {c.manager_driven && <span className="t-small block text-muted">This one depends a lot on you as manager.</span>}
+              {c.why_source === "model" && <span className="t-small mt-1 block">{c.why}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Note>
+        The business goal{flagged.length ? ` and the drop${flagged.length > 1 ? "s" : ""} in ${flagged.join(" and ")}` : ""} never change the picks.{" "}
+        {cards[0]?.why_source === "model" && <DraftLabel />}
+      </Note>
+    </details>
+  );
+}
+
+/** "Overall …" card that expands in place into all 12 items, grouped by level (ui_reference R). */
+function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNullable<Results["overall"]>; cards: CardRow[] }) {
+  const [open, setOpen] = useState(false);
+  const role = (id: string) => cards.find((c) => c.item_id === id);
+  const row = (it: ItemRow) => (
+    <li key={it.item_id} className="grid grid-cols-[52px_1fr_auto_auto_44px] items-center gap-2 border-t border-line py-1.5">
+      <QPill id={it.item_id} decline={it.decline} size="sm" />
+      <span className="leading-tight">
+        {it.label}
+        {role(it.item_id) && <span className="t-caption block text-muted">{roleName(role(it.item_id)!)}</span>}
+      </span>
+      <span className="font-semibold">{it.mean}</span>
+      <ChangeChip change={it.change} decline={it.decline} />
+      <span className="t-small text-right text-muted">{splitPercentile(it.percentile_text)[0]}</span>
+    </li>
+  );
+  const group = (l: string) => (
+    <div key={l}>
+      <p className="t-small mb-1 mt-3 text-muted">{LEVEL_NAME[l]}</p>
+      <ul>{items.filter((i) => i.level === l).map(row)}</ul>
+    </div>
+  );
+  return (
+    <Card className="p-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-[1.125rem] font-semibold">Overall {overall.mean}</span>
+        <ChangeChip change={overall.change} />
+        <span className="text-muted">{splitPercentile(overall.percentile_text)[0]} percentile</span>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto flex cursor-pointer items-center gap-1.5 font-semibold text-action">
+          <ChevronIcon className={open ? "rotate-90" : ""} />
+          {open ? "Hide the 12 items" : "Show all 12 items"}
+        </button>
+      </div>
+      {open && (
+        <div className="mt-2 grid gap-x-8 md:grid-cols-2">
+          <div>{LEVEL_ORDER.slice(0, 2).map(group)}</div>
+          <div>{LEVEL_ORDER.slice(2).map(group)}</div>
+        </div>
+      )}
+      <Note>
+        Change since the previous survey. Percentiles are a Synthetic Benchmark. Trends and charts are in the <TextLink href="/scores">Score record</TextLink>.
+      </Note>
+    </Card>
+  );
+}
+
 /** Step 1 of 7 (SPEC steps 0 and 1): set the goal, read the three picks. */
 export default function ResultsPage() {
   const { state } = useTeam();
@@ -51,9 +161,9 @@ export default function ResultsPage() {
   return (
     <Page
       bar={
-        <ActionBar next="Get an agenda and questions for the team meeting">
+        <ActionBar next="Pick the topics and get an agenda and questions">
           <ButtonLink href="/kit" variant="primary" icon="arrow">
-            Prepare the conversation
+            Plan the meeting
           </ButtonLink>
         </ActionBar>
       }
@@ -112,37 +222,12 @@ export default function ResultsPage() {
                 <PickCard key={c.item_id} card={c} />
               ))}
             </div>
-            <details className="mt-5 border-t border-line pt-4">
-              <summary className="font-semibold text-action">
-                Why these three? {cards[0].why_source === "model" && <DraftLabel />}
-              </summary>
-              <ul className="mt-3 space-y-3">
-                {cards.map((c) => (
-                  <li key={c.item_id}>
-                    {/* the model's sentence starts with the item id; the fallback text does not */}
-                    {!c.why.startsWith(c.item_id) && <span className="font-semibold">{c.item_id} </span>}
-                    {c.why}
-                    {c.tied_with.length > 0 && (
-                      <span className="text-muted">
-                        {" "}
-                        Tied with {c.tied_with.join(", ")}; {c.decided_by === "foundational" ? "Q01 to Q06 come first." : "the lower item number comes first."}
-                      </span>
-                    )}
-                    {c.manager_driven && <span className="text-muted"> It depends on you as manager, so the kit starts with your own reflection.</span>}
-                  </li>
-                ))}
-              </ul>
-            </details>
+            <WhyThese cards={cards} />
           </>
         )}
       </TaskCard>
 
-      {results?.overall && (
-        <p className="flex flex-wrap items-center gap-2 text-muted">
-          Overall {results.overall.mean} <ChangeChip change={results.overall.change} /> · {splitPercentile(results.overall.percentile_text)[0]} percentile.{" "}
-          <TextLink href="/scores">See all 12 items in the Score record</TextLink>
-        </p>
-      )}
+      {results?.overall && results.items && <AllItems items={results.items} overall={results.overall} cards={cards} />}
     </Page>
   );
 }

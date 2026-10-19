@@ -69,6 +69,10 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 - The SPEC is cut into `spec/SPEC/` by section. Keep section numbers; a new section goes into the file of its number,
   and `spec/SPEC/README.md` (both tables) is updated with it.
 - Every file in the repo is in English.
+- Everything in `spec/` (except `spec/prompts/`, which the model reads as written, and the task files) is written in
+  plain English for a teammate who does not code: follow `.claude/skills/humanizer/SKILL.md` (MIT, blader/humanizer),
+  short sentences, what the manager sees first, technical detail after. Never change a requirement's strength, a
+  number, a code name in backticks, a heading, a numbered item, a fixed message or Q12 item text while rewording.
 
 ## Repository layout
 
@@ -125,7 +129,7 @@ subfolder. Keep them true:
 | `docs/OPEN_ITEMS.md` | `spec/OPEN_ITEMS.md` |
 | `docs/tasks/`, `docs/design/`, `docs/reference/ui_reference.md`, `docs/data/cleaned_layer_v1.0.md` | `spec/tasks/`, `spec/design/`, `spec/ui_reference.md`, `spec/cleaned_layer_v1.0.md` |
 | `AGENTS.team-original.md`, `codex-config/` | `docs/reference/` (`SETUP_zh.md` removed; README Setup replaces it) |
-| `docs/SPEC.md`, root `SPEC.md` | `spec/SPEC/` (cut by section, word for word; section numbers unchanged) |
+| `docs/SPEC.md`, root `SPEC.md` | `spec/SPEC/` (cut by section and reworded in plain English; meaning and section numbers unchanged) |
 
 ## Hard rules (team's AGENTS.md; all apply)
 

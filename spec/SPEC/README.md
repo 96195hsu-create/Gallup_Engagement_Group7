@@ -1,7 +1,8 @@
 # SPEC v1.3 — index
 
-The team's build spec (version 1.3, 2026-10-12), cut into one file per section on 2026-10-19 without changing a word.
-Section numbers are unchanged, so "SPEC 5.2" anywhere in the repo means section 5.2 below. Together the files are the
+The team's build spec (version 1.3, 2026-10-12), cut into one file per section on 2026-10-19 and reworded in plain English.
+Requirements and their strength, numbers, code names, headings, fixed messages and Q12 item text are unchanged
+(checked file by file against the original). Section numbers are unchanged, so "SPEC 5.2" anywhere in the repo means section 5.2 below. Together the files are the
 only normative spec.
 
 ## By section

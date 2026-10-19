@@ -4,6 +4,15 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-19 · spec/ in plain English (humanizer)
+
+- Decided: everything in `spec/` is written for a teammate who does not code. Installed `.claude/skills/humanizer`
+  (MIT, blader/humanizer, based on Wikipedia's "Signs of AI writing") and added plain-language rules in AGENTS.md.
+- Rewritten: the 11 SPEC files, `ui_reference.md`, `cleaned_layer_v1.0.md`, `OPEN_ITEMS.md`. Not rewritten: the
+  prompts (the model reads them as written) and the task files (instructions for coding agents).
+- Checked every file against the committed version: no code name, number, heading, numbered item, fixed message or
+  Q12 item row lost or added. Requirement strength kept (MUST became "must").
+
 ## 2026-10-19 · SPEC split by section; "Where is …?"
 
 - Decided: the 587-line SPEC is cut into `spec/SPEC/`, one file per section (11 files), word for word, section numbers

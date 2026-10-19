@@ -1,8 +1,8 @@
-> SPEC v1.3, section 6.3. Cut from the single SPEC.md on 2026-10-19 without changing a word; index: [README.md](README.md).
+> SPEC v1.3, section 6.3. Cut from the single SPEC.md and reworded in plain English on 2026-10-19; requirements, numbers, code names, headings and fixed messages unchanged. Index: [README.md](README.md).
 
 ### 6.3 Fixed messages (`core/messages.py`, exact text)
 
-Every code-generated chat reply, notice and error comes from this table. Labels, headers and button names may be written freely.
+Every chat reply, notice and error that code writes comes from this table, in exactly these words. Labels, headers and button names may be written freely.
 
 | key | text |
 | --- | --- |
@@ -43,7 +43,9 @@ Every code-generated chat reply, notice and error comes from this table. Labels,
 | PLAN_OK | The plan has owners, due dates and a review date. |
 | PLAN_FLAG_no_commitments | No commitments yet. Add the commitments the team agreed on. |
 
-`MISSING_PREREQ` is shown as text, then a button "Go to {screen name}". Screen names: 1 "Results", 2 "Conversation Kit", 3 "After the Meeting", 4 "Review".
+`MISSING_PREREQ` appears as text followed by a button "Go to {screen name}". The screen names are 1 "Results", 2 "Conversation Kit", 3 "After the Meeting" and 4 "Review".
+
+Each unmet condition has its own {requirement} string and the screen its button opens:
 
 | requirement (condition in 5.2 / 6.1) | string | screen |
 | --- | --- | --- |
@@ -64,6 +66,8 @@ Every code-generated chat reply, notice and error comes from this table. Labels,
 | a date after today() | choose a review date after today | 4 |
 | both answers non-empty | record both of the team's answers | 4 |
 | every non-retired commitment has a status | choose a status for every commitment | 4 |
+
+`NOT_NOW` appears when the manager uses one of these actions after its allowed steps (for Regenerate, outside its box's steps). Its {reason} depends on the action:
 
 | action taken after its allowed steps | `NOT_NOW` reason |
 | --- | --- |

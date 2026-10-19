@@ -1,7 +1,8 @@
 flowchart LR
     q{"What do you<br/>want to change?"}
     q -->|"how a screen looks or reads"| ui["spec/ui_reference.md<br/>spec/design/"]
-    q -->|"a rule, a step, a number,<br/>a fixed message"| sp["spec/SPEC.md"]
+    q -->|"a rule, a step, a number"| sp["spec/SPEC/<br/>its README says which file"]
+    q -->|"a fixed message"| ms["spec/SPEC/06_messages.md"]
     q -->|"what the AI writes"| pr["spec/prompts/<br/>its README shows where each runs"]
     q -->|"blocked words"| wl["spec/word_lists/"]
     q -->|"a threshold or open question"| oi["spec/OPEN_ITEMS.md"]
@@ -11,4 +12,4 @@ flowchart LR
     classDef ask fill:#FFFFFF,stroke:#2E7D57,stroke-width:2px,color:#14301F
     classDef doc fill:#F4F5F7,stroke:#9AA3AF,color:#1F2933
     class q ask
-    class ui,sp,pr,oi,dd,tt,wl doc
+    class ui,sp,ms,pr,oi,dd,tt,wl doc

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1401.915 590.9000000000001" width="1401.915" height="590.9000000000001" style="--bg:#FFFFFF;--fg:#27272A;background:var(--bg)">
+<style>
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="arrowhead" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="arrowhead-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="PROMPT" data-label="System prompt">
+  <rect x="251.92000000000007" y="40" width="259.19999999999993" height="187.60000000000002" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="251.92000000000007" y="40" width="259.19999999999993" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="263.9200000000001" y="54" font-size="12" font-weight="600" fill="var(--_text-sec)" dy="4.199999999999999">System prompt</text>
+</g>
+<g class="subgraph" data-id="INPUT" data-label="Input">
+  <rect x="40" y="255.60000000000002" width="447.12" height="295.3" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="40" y="255.60000000000002" width="447.12" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="52" y="269.6" font-size="12" font-weight="600" fill="var(--_text-sec)" dy="4.199999999999999">Input</text>
+</g>
+<polyline class="edge" data-from="PROMPT" data-to="model" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="511.12,133.8 523.12,133.8 523.12,259.55833333333334 535.12,259.55833333333334" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="INPUT" data-to="model" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="487.12,403.25 523.12,403.25 523.12,277.4916666666667 535.12,277.4916666666667" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="model" data-to="guard" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="700.076,268.525 748.076,268.525" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="guard" data-to="fill" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="938.226,268.525 986.226,268.525" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="fill" data-to="screen" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="1211.944,268.525 1259.944,268.52500000000003" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="db" data-to="payload" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="fixed SQL, run by code
+backend/core/dispatch.py" points="361.5955,350.5 369.52,481.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="pdf" data-to="chunks" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="RAG, not built yet
+backend/rag/retriever.py" points="144.03549999999998,367.40000000000003 144.03549999999998,498" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<g class="edge-label" data-from="db" data-to="payload" data-label="fixed SQL, run by code
+backend/core/dispatch.py">
+  <rect x="290.09549999999996" y="393.50000000000006" width="142.39000000000001" height="44.6" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="361.29049999999995" y="415.80000000000007" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="361.29049999999995" dy="-3.3000000000000007">fixed SQL, run by code</tspan><tspan x="361.29049999999995" dy="14.3">backend/core/dispatch.py</tspan></text>
+</g>
+<g class="edge-label" data-from="pdf" data-to="chunks" data-label="RAG, not built yet
+backend/rag/retriever.py">
+  <rect x="74.53549999999998" y="410.40000000000003" width="138.82600000000002" height="44.6" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="143.9485" y="432.70000000000005" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="143.9485" dy="-3.3000000000000007">RAG, not built yet</tspan><tspan x="143.9485" dy="14.3">backend/rag/retriever.py</tspan></text>
+</g>
+<g class="node" data-id="model" data-label="GW Azure OpenAI
+backend/llm/client.py" data-shape="rectangle">
+  <rect x="535.12" y="241.625" width="164.95600000000002" height="53.800000000000004" rx="0" ry="0" fill="#EEF2FF" stroke="#4F5BD5" stroke-width="1.5px" />
+  <text x="617.598" y="268.525" text-anchor="middle" font-size="13" font-weight="500" fill="#1E2457"><tspan x="617.598" dy="-3.9000000000000012">GW Azure OpenAI</tspan><tspan x="617.598" dy="16.900000000000002">backend/llm/client.py</tspan></text>
+</g>
+<g class="node" data-id="guard" data-label="output check
+backend/guard/output.py" data-shape="rectangle">
+  <rect x="748.076" y="241.625" width="190.14999999999998" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="843.1510000000001" y="268.525" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="843.1510000000001" dy="-3.9000000000000012">output check</tspan><tspan x="843.1510000000001" dy="16.900000000000002">backend/guard/output.py</tspan></text>
+</g>
+<g class="node" data-id="fill" data-label="real numbers filled in
+backend/tools/placeholders.py" data-shape="rectangle">
+  <rect x="986.226" y="241.625" width="225.718" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="1099.085" y="268.525" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="1099.085" dy="-3.9000000000000012">real numbers filled in</tspan><tspan x="1099.085" dy="16.900000000000002">backend/tools/placeholders.py</tspan></text>
+</g>
+<g class="node" data-id="screen" data-label="on screen" data-shape="stadium">
+  <rect x="1259.944" y="250.07500000000002" width="101.971" height="36.900000000000006" rx="18.450000000000003" ry="18.450000000000003" fill="#FFFFFF" stroke="#C9D1DB" stroke-width="0.75" />
+  <text x="1310.9295" y="268.52500000000003" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">on screen</text>
+</g>
+<g class="node" data-id="sr" data-label="spec/prompts/shared_rules.md
+rules for every AI call" data-shape="rectangle">
+  <rect x="259.9955" y="157.8" width="227.19999999999996" height="53.800000000000004" rx="0" ry="0" fill="#E8F5EE" stroke="#2E7D57" stroke-width="1.5px" />
+  <text x="373.59549999999996" y="184.70000000000002" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F"><tspan x="373.59549999999996" dy="-3.9000000000000012">spec/prompts/shared_rules.md</tspan><tspan x="373.59549999999996" dy="16.900000000000002">rules for every AI call</tspan></text>
+</g>
+<g class="node" data-id="mp" data-label="spec/prompts/agent/mode.md
+the one job" data-shape="rectangle">
+  <rect x="259.9955" y="84" width="213.12099999999995" height="53.800000000000004" rx="0" ry="0" fill="#E8F5EE" stroke="#2E7D57" stroke-width="1.5px" />
+  <text x="366.556" y="110.9" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F"><tspan x="366.556" dy="-3.9000000000000012">spec/prompts/agent/mode.md</tspan><tspan x="366.556" dy="16.900000000000002">the one job</tspan></text>
+</g>
+<g class="node" data-id="db" data-label="data/app.db" data-shape="cylinder">
+  <rect x="306.164" y="306.6" width="110.863" height="36.900000000000006" fill="#F4F5F7" stroke="none" />
+  <line x1="306.164" y1="306.6" x2="306.164" y2="343.5" stroke="#9AA3AF" stroke-width="0.75" />
+  <line x1="417.027" y1="306.6" x2="417.027" y2="343.5" stroke="#9AA3AF" stroke-width="0.75" />
+  <ellipse cx="361.5955" cy="343.5" rx="55.4315" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <ellipse cx="361.5955" cy="306.6" rx="55.4315" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="361.5955" y="325.05" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">data/app.db</text>
+</g>
+<g class="node" data-id="payload" data-label="JSON input
+placeholders, no raw numbers" data-shape="rectangle">
+  <rect x="259.9955" y="481.1" width="219.049" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="369.52" y="508" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="369.52" dy="-3.9000000000000012">JSON input</tspan><tspan x="369.52" dy="16.900000000000002">placeholders, no raw numbers</tspan></text>
+</g>
+<g class="node" data-id="pdf" data-label="Gallup PDFs
+backend/rag/sources/" data-shape="cylinder">
+  <rect x="56" y="306.6" width="176.07099999999997" height="53.80000000000001" fill="#F4F5F7" stroke="none" />
+  <line x1="56" y1="306.6" x2="56" y2="360.40000000000003" stroke="#9AA3AF" stroke-width="0.75" />
+  <line x1="232.07099999999997" y1="306.6" x2="232.07099999999997" y2="360.40000000000003" stroke="#9AA3AF" stroke-width="0.75" />
+  <ellipse cx="144.03549999999998" cy="360.40000000000003" rx="88.03549999999998" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <ellipse cx="144.03549999999998" cy="306.6" rx="88.03549999999998" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="144.03549999999998" y="333.5" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="144.03549999999998" dy="-3.9000000000000012">Gallup PDFs</tspan><tspan x="144.03549999999998" dy="16.900000000000002">backend/rag/sources/</tspan></text>
+</g>
+<g class="node" data-id="chunks" data-label="quoted passages" data-shape="rectangle">
+  <rect x="72.30199999999999" y="498" width="143.46699999999998" height="36.900000000000006" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="144.03549999999998" y="516.45" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">quoted passages</text>
+</g>
+</svg>

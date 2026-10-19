@@ -6,6 +6,7 @@ match its `.mmd`. Colours: green = you / in use, blue = coding agent / the model
 
 | file | picture | shown in |
 | --- | --- | --- |
+| `ai-answer.mmd`, `ai-answer.svg` | how one AI answer is put together: system prompt, input, RAG, model, checks | `README.md` |
 | `workflow.mmd`, `workflow.svg` | how a change gets into the app | `WORKFLOW.md` |
 | `which-document.mmd`, `which-document.svg` | which file in `spec/` to change | `WORKFLOW.md`, `spec/README.md` |
 | `docs-map.mmd`, `docs-map.svg` | what each folder in `docs/` holds | `docs/README.md` |

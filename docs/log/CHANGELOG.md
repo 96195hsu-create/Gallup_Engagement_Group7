@@ -4,6 +4,15 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-19 · SPEC split by section; "Where is …?"
+
+- Decided: the 587-line SPEC is cut into `spec/SPEC/`, one file per section (11 files), word for word, section numbers
+  unchanged; `spec/SPEC/README.md` is the index (by section and by feature). A script checked that the files put back
+  together equal the original exactly.
+- Added README "Where is …?": where the system prompt, the AI input, RAG, SQL, the database, the model and key, the
+  agents, the guards and the AI call log are, and how far each is built (RAG is not built yet; the AI never writes
+  SQL). New diagram `docs/diagrams/ai-answer` shows how one AI answer is put together.
+
 ## 2026-10-19 · spec/: everything the team edits in one folder
 
 - Decided: drop `team.code-workspace`; instead every file the team edits sits in `spec/`, and nothing else does.

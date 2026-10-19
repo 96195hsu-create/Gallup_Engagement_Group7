@@ -31,7 +31,7 @@ Source Control → `…` → Pull.
 - Q12 item text is never reworded, anywhere.
 - In a prompt file: keep the first line `version: N` and raise N by one; everything below it is sent to the AI as is.
   The "Must not" section is ours to write. The AI never writes numbers: it writes placeholders like `{{Q02.mean}}`.
-- Fixed chat replies, notices and errors live in `spec/SPEC.md` section 6.3. Change the wording there.
+- Fixed chat replies, notices and errors live in `spec/SPEC/06_messages.md` (section 6.3). Change the wording there.
 
 ## 3 · Write a task file
 
@@ -62,12 +62,12 @@ Approve and **Merge**. `main` is the current version. Tell the team in the group
 | you want | 1 · document | 2 · what you write | 3 · task file says |
 | --- | --- | --- | --- |
 | Clearer text on the "Set goal" card | `spec/ui_reference.md` | the new wording under "Screen specifics" | "Step 1 card shows the new wording" |
-| A friendlier "not enough responses" notice | `spec/SPEC.md` 6.3 | the new sentence for `RESULTS_HIDDEN` | "teams under 5 responses see the new sentence" |
+| A friendlier "not enough responses" notice | `spec/SPEC/06_messages.md` | the new sentence for `RESULTS_HIDDEN` | "teams under 5 responses see the new sentence" |
 | Shorter "why" text on the three cards | `spec/prompts/results_analysis/card_rationales.md` | "one sentence per card", version +1 | "each card's why is one sentence" |
 | Review date default of 45 days | `spec/OPEN_ITEMS.md` | decision: 45 days | "first review date defaults to meeting + 45 days" |
 
 ## Where everything else is
 
-What each file in `spec/` decides: [spec/README.md](spec/README.md). Map of the other documents: [docs/README.md](docs/README.md). How the app works inside: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Where the system prompt, RAG, SQL, model and agents are: [README.md, "Where is …?"](README.md#where-is-). What each file in `spec/` decides: [spec/README.md](spec/README.md). Map of the other documents: [docs/README.md](docs/README.md). How the app works inside: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Where each prompt runs: [spec/prompts/README.md](spec/prompts/README.md). Rules the coding agent follows:
 `AGENTS.md` (you do not need it).

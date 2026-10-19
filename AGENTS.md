@@ -14,7 +14,7 @@ commitments and regular check-ins. Code computes every number, ranking and workf
 ## Source of truth (higher wins)
 
 1. The current task file in `spec/tasks/` (including its Demo Profile).
-2. `spec/SPEC.md` — the team's build spec v1.3. It is the only normative spec. Features outside the current task are not built.
+2. `spec/SPEC/` — the team's build spec v1.3, one file per section (index: `spec/SPEC/README.md`). It is the only normative spec. Features outside the current task are not built.
 3. This file.
 4. `docs/reference/PROFESSOR_MATERIALS.md` (instructor facts), `spec/ui_reference.md` (screen design, v2),
    `spec/cleaned_layer_v1.0.md` (data layers, final), `docs/reference/build_manual.md` (team's build manual).
@@ -22,9 +22,9 @@ commitments and regular check-ins. Code computes every number, ranking and workf
 
 Every team-document update and the code change it caused is logged in `docs/log/CHANGELOG.md`.
 
-- The team's framework doc and Chinese design doc explain the reasoning. They are not build instructions and are not in this repo. If anything you have seen elsewhere disagrees with SPEC.md, follow SPEC.md. Task files say `docs/SPEC.md`; it is `spec/SPEC.md`. Their other paths are from the old layout; see "Repository layout" below.
-- If SPEC.md marks something TBD, use its stated default, keep it as a named constant in `config.py` with a `# TBD` comment, list it in `spec/OPEN_ITEMS.md` and in your PR description. Do not invent values.
-- If SPEC.md does not cover something you need, stop and ask in the PR or issue (write the question in `spec/OPEN_ITEMS.md`, choose the most conservative option: show less data, give the model less freedom). Do not guess.
+- The team's framework doc and Chinese design doc explain the reasoning. They are not build instructions and are not in this repo. If anything you have seen elsewhere disagrees with the SPEC, follow the SPEC. Task files say `docs/SPEC.md`; it is `spec/SPEC/` ("SPEC 5.2" is section 5.2 in `spec/SPEC/05_workflow.md`). Their other paths are from the old layout; see "Repository layout" below.
+- If the SPEC marks something TBD, use its stated default, keep it as a named constant in `config.py` with a `# TBD` comment, list it in `spec/OPEN_ITEMS.md` and in your PR description. Do not invent values.
+- If the SPEC does not cover something you need, stop and ask in the PR or issue (write the question in `spec/OPEN_ITEMS.md`, choose the most conservative option: show less data, give the model less freedom). Do not guess.
 - **Never invent sponsor facts, requirements, Gallup content, numbers, people or deployment names.**
 - `docs/log/SPEC_CONFORMANCE.md` maps every SPEC section to the code and its status. Keep it current.
 
@@ -64,6 +64,10 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 - Keep every diagram true in the same change. Diagrams live only in `docs/diagrams/`: edit the `.mmd`, run
   `cd frontend && npm run diagrams`, commit both; documents embed the `.svg`. CI fails on an out-of-date `.svg`.
   Use the colour classes already in the `.mmd` files (see `docs/diagrams/README.md`).
+- README "Where is …?" answers where the system prompt, RAG, SQL, model, agents and guards live, and how far each is
+  built. Update its table and `docs/diagrams/ai-answer.mmd` in the same change when any of them moves or changes status.
+- The SPEC is cut into `spec/SPEC/` by section. Keep section numbers; a new section goes into the file of its number,
+  and `spec/SPEC/README.md` (both tables) is updated with it.
 - Every file in the repo is in English.
 
 ## Repository layout
@@ -71,7 +75,7 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 ```
 README.md  WORKFLOW.md  AGENTS.md  CLAUDE.md  .env.example     entry documents only
 spec/          everything the team edits: what the app should do
-  SPEC.md        build spec v1.3
+  SPEC/          build spec v1.3, one file per section; README.md is the index
   ui_reference.md, design/   screen rules and screen designs
   cleaned_layer_v1.0.md      data design (final)
   OPEN_ITEMS.md  TBD values and open decisions
@@ -102,7 +106,7 @@ subfolder. Keep them true:
 - `__init__.py` files need no row. `backend/tests/test_readmes.py` checks all of this, so a missing row fails CI.
 - The root `README.md` lists the top-level folders. Tool folders (`.github/`, `.claude/`, `.vscode/`) and
   git-ignored folders are described in their parent's README instead of having their own.
-- Received documents (`spec/SPEC.md`, the task files, `spec/ui_reference.md`, `spec/design/`, `spec/cleaned_layer_v1.0.md`,
+- Received documents (`spec/SPEC/`, the task files, `spec/ui_reference.md`, `spec/design/`, `spec/cleaned_layer_v1.0.md`,
   `docs/reference/`) are never edited to match the layout; old paths in them map as follows.
 
 | old path (SPEC, task files, received docs) | path now |
@@ -121,7 +125,7 @@ subfolder. Keep them true:
 | `docs/OPEN_ITEMS.md` | `spec/OPEN_ITEMS.md` |
 | `docs/tasks/`, `docs/design/`, `docs/reference/ui_reference.md`, `docs/data/cleaned_layer_v1.0.md` | `spec/tasks/`, `spec/design/`, `spec/ui_reference.md`, `spec/cleaned_layer_v1.0.md` |
 | `AGENTS.team-original.md`, `codex-config/` | `docs/reference/` (`SETUP_zh.md` removed; README Setup replaces it) |
-| `docs/SPEC.md`, root `SPEC.md` | `spec/SPEC.md` |
+| `docs/SPEC.md`, root `SPEC.md` | `spec/SPEC/` (cut by section, word for word; section numbers unchanged) |
 
 ## Hard rules (team's AGENTS.md; all apply)
 

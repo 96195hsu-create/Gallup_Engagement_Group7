@@ -183,18 +183,61 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return blocked
     if action == "set_goal":
         return _set_goal(con, cycle, body["metric_id"])
+    if action == "change_goal":
+        return _change_goal(con, cycle, body["metric_id"], body.get("same_discussion"))
     raise NotBuilt(action)
 
 
 # ---------------------------------------------------------------- action bodies
+def _baseline(con: sqlite3.Connection, team_id: str, metric_id: str) -> tuple[str | None, str | None]:
+    """(period, value) of the latest KPI period available on today(): the goal's starting value."""
+    period = latest_kpi_period(con, clock.today().isoformat())
+    row = con.execute("SELECT value FROM kpi_values WHERE team_id=? AND period_id=? AND metric_id=?",
+                      (team_id, period, metric_id)).fetchone() if period else None
+    return period, row["value"] if row else None
+
+
+def _change_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str, same: object) -> ActionResult:
+    """SPEC 5.2 Change goal, after SAME_DISCUSSION_QUESTION. Yes: new goal row in this cycle, `replaced_on` on the
+    old one, cards / kit / review_draft marked needs_review; the step does not change. No: write a decision record
+    if at step 5, close the cycle, start a new one with the new goal and a new ranking (as Set goal) -> step 1.
+    Without an answer nothing is written and the question is returned."""
+    if not isinstance(same, bool):
+        return ActionResult(False, msg("SAME_DISCUSSION_QUESTION"), step=cycle["step"])
+    team_id, cid = cycle["team_id"], cycle["cycle_id"]
+    today = clock.today().isoformat()
+    if same:
+        period, value = _baseline(con, team_id, metric_id)
+        with transaction(con):
+            old = current_goal(con, cid)
+            if old is None or old["metric_id"] == metric_id:  # re-check inside the lock (double click)
+                return ActionResult(False, msg("MISSING_PREREQ", requirement=REQUIREMENTS["metric_differs"][0]),
+                                    go_to_screen=1, step=cycle["step"])
+            con.execute("UPDATE goals SET replaced_on=? WHERE goal_id=?", (today, old["goal_id"]))
+            con.execute("INSERT INTO goals (cycle_id, metric_id, baseline_period_id, baseline_value, set_on) VALUES (?,?,?,?,?)",
+                        (cid, metric_id, period, value, today))
+            con.execute("UPDATE drafts SET needs_review=1 WHERE cycle_id=? AND kind IN ('cards','kit','review_draft')", (cid,))
+            log_event(con, team_id, cid, "results", "change_goal", {"metric_id": metric_id, "same_discussion": True})
+        return ActionResult(True, step=cycle["step"])
+
+    with transaction(con):
+        if con.execute("SELECT status FROM cycles WHERE cycle_id=?", (cid,)).fetchone()["status"] != "active":
+            return ActionResult(False, step=cycle["step"])  # a second click already closed it
+        if cycle["step"] == 5:
+            con.execute("INSERT INTO records (cycle_id, kind, version, json, confirmed_on) VALUES (?,?,1,?,?)",
+                        (cid, "decision", json.dumps({"choice": "change_goal", "on": today}), today))
+        con.execute("UPDATE cycles SET status='closed', closed_on=? WHERE cycle_id=?", (today, cid))
+        log_event(con, team_id, cid, "results", "change_goal", {"metric_id": metric_id, "same_discussion": False})
+    # Open commitments of the closed cycle keep their status. The new cycle starts at step 0, then Set goal runs.
+    return _set_goal(con, active_cycle(con, team_id), metric_id)
+
+
 def _set_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str) -> ActionResult:
     """Write goal (baseline = latest period available on today()). If MIN_N passes on the current
     survey: write ranking, run card_rationales -> cards draft. Step 0 -> 1 (SPEC 5.2, 5.3.5)."""
     team_id, cid = cycle["team_id"], cycle["cycle_id"]
     today = clock.today().isoformat()
-    period = latest_kpi_period(con, today)
-    baseline = con.execute("SELECT value FROM kpi_values WHERE team_id=? AND period_id=? AND metric_id=?",
-                           (team_id, period, metric_id)).fetchone() if period else None
+    period, baseline = _baseline(con, team_id, metric_id)
     survey_id = current_survey_id(con, today)
     ranked = bool(survey_id and check_min_n(con, team_id, survey_id))
 
@@ -203,7 +246,7 @@ def _set_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str) -> Ac
         if con.execute("SELECT step FROM cycles WHERE cycle_id=?", (cid,)).fetchone()["step"] != 0:
             return ActionResult(False, msg("NOT_NOW", reason=ACTIONS["set_goal"].not_now), step=1)
         con.execute("INSERT INTO goals (cycle_id, metric_id, baseline_period_id, baseline_value, set_on) VALUES (?,?,?,?,?)",
-                    (cid, metric_id, period, baseline["value"] if baseline else None, today))
+                    (cid, metric_id, period, baseline, today))
         if ranked:
             results = team_results(con, team_id, survey_id)
             ranking = rank_items(list(results.items.values()), survey_id)  # the goal never enters ranking

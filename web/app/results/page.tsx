@@ -150,10 +150,20 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
 
 /** Step 1 of 7 (SPEC steps 0 and 1): set the goal, read the three picks. */
 export default function ResultsPage() {
-  const { state } = useTeam();
+  const { state, m } = useTeam();
   const results = useData(api.results);
   const { run, feedback, pending } = useAction();
   const [metric, setMetric] = useState("");
+  const [asking, setAsking] = useState(false);
+  const changing = Boolean(state?.goal && metric && metric !== state.goal.metric_id);
+
+  async function changeGoal(same: boolean) {
+    const r = await run("change_goal", { metric_id: metric, same_discussion: same });
+    if (r?.ok) {
+      setMetric("");
+      setAsking(false);
+    }
+  }
   const step = state?.cycle.step ?? 0;
   const cards = step >= 1 ? results?.cards ?? [] : [];
   const goalSet = Boolean(state?.goal);
@@ -178,13 +188,16 @@ export default function ResultsPage() {
         </p>
       )}
 
-      <TaskCard n={1} title="Choose this cycle’s business goal" status={goalSet ? "done" : "now"}>
+      <TaskCard n={1} title="Choose this cycle’s business goal" status={goalSet && !changing ? "done" : "now"}>
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex flex-col gap-1">
             <span className="sr-only">Business goal</span>
             <select
               value={metric || state?.goal?.metric_id || ""}
-              onChange={(e) => setMetric(e.target.value)}
+              onChange={(e) => {
+                setMetric(e.target.value);
+                setAsking(false);
+              }}
               className={`min-h-12 min-w-[280px] px-4 text-[1.0625rem] font-semibold ${goalSet ? "" : "border-2 border-brand"}`}
             >
               <option value="">Choose a metric…</option>
@@ -200,13 +213,46 @@ export default function ResultsPage() {
               Set goal
             </Button>
           )}
-          {state?.goal && (
+          {state?.goal && !changing && (
             <p className="text-[1.0625rem]">
               Starting value <span className="font-bold">{state.goal.baseline ?? "—"}</span>
             </p>
           )}
+          {changing && !asking && (
+            <Button variant="outline" onClick={() => setAsking(true)}>
+              Change goal
+            </Button>
+          )}
+          {changing && (
+            <button
+              type="button"
+              onClick={() => {
+                setMetric("");
+                setAsking(false);
+              }}
+              className="t-small cursor-pointer text-muted underline hover:text-ink"
+            >
+              Keep {state?.goal?.label.toLowerCase()}
+            </button>
+          )}
         </div>
-        <Note>The goal gives context. It doesn’t change which items are picked.</Note>
+        {asking && (
+          <div className="settle mt-4 rounded-lg border border-line bg-soft p-4" role="group" aria-label="Change goal">
+            <p>{m("SAME_DISCUSSION_QUESTION")}</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Button variant="outline" busy={pending === "change_goal"} busyLabel="Changing…" onClick={() => changeGoal(true)}>
+                Yes, same discussion
+              </Button>
+              <Button busy={pending === "change_goal"} busyLabel="Changing…" onClick={() => changeGoal(false)}>
+                No, start a new cycle
+              </Button>
+            </div>
+          </div>
+        )}
+        <Note>
+          The goal gives context. It doesn’t change which items are picked.
+          {goalSet && !changing && " To change it, pick another metric."}
+        </Note>
         {feedback}
       </TaskCard>
 

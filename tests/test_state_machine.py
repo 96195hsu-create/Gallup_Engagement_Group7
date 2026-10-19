@@ -104,3 +104,38 @@ def test_first_review_date_defaults_to_meeting_plus_30_days(app_db, no_llm):
     with connect() as con:
         assert run_action(con, "T006", "confirm_meeting", {"commitments": body["commitments"]}).message \
             == "First, set the first review date."
+
+
+def test_change_goal_asks_first_and_needs_a_different_metric(app_db, no_llm):
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        r = run_action(con, "T006", "change_goal", {"metric_id": "quality_score"})  # no Yes/No yet: nothing written
+        assert not r.ok and r.message.startswith("Is this goal change part of the same team discussion?")
+        assert con.execute("SELECT COUNT(*) FROM goals").fetchone()[0] == 1
+        r = run_action(con, "T006", "change_goal", {"metric_id": "turnover_rate", "same_discussion": True})
+    assert r.message == "First, choose a different metric from the current goal." and r.go_to_screen == 1
+
+
+def test_change_goal_yes_keeps_cycle_and_both_goal_rows(app_db, no_llm):
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        cid = active_cycle(con, "T006")["cycle_id"]
+        r = run_action(con, "T006", "change_goal", {"metric_id": "quality_score", "same_discussion": True})
+        assert r.ok and r.step == 1
+        goals = con.execute("SELECT metric_id, replaced_on FROM goals WHERE cycle_id=? ORDER BY goal_id", (cid,)).fetchall()
+        assert [(g["metric_id"], g["replaced_on"] is None) for g in goals] == [("turnover_rate", False), ("quality_score", True)]
+        assert active_cycle(con, "T006")["cycle_id"] == cid
+        assert con.execute("SELECT MIN(needs_review) FROM drafts WHERE cycle_id=? AND kind='cards'", (cid,)).fetchone()[0] == 1
+
+
+def test_change_goal_no_closes_cycle_and_starts_new_one_at_step_1(app_db, no_llm):
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        old = active_cycle(con, "T006")["cycle_id"]
+        r = run_action(con, "T006", "change_goal", {"metric_id": "quality_score", "same_discussion": False})
+        assert r.ok and r.step == 1
+        assert con.execute("SELECT status FROM cycles WHERE cycle_id=?", (old,)).fetchone()[0] == "closed"
+        new = active_cycle(con, "T006")
+        assert new["cycle_id"] != old and new["step"] == 1 and new["cycle_number"] == 2
+        assert con.execute("SELECT metric_id FROM goals WHERE cycle_id=? AND replaced_on IS NULL", (new["cycle_id"],)).fetchone()[0] == "quality_score"
+        assert con.execute("SELECT COUNT(*) FROM rankings WHERE cycle_id=?", (new["cycle_id"],)).fetchone()[0] == 1

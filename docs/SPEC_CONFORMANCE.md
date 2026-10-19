@@ -73,7 +73,8 @@ Legend: ✅ built and tested · 🟡 partly built (what is missing is stated) ·
 | 5.2 | requirements per action, in order | `core/state_machine.first_unmet` | ✅ | `test_focus_items_and_notes_requirements`, `test_ranking_requirement_strings` |
 | 5.2 | Set goal (goal, baseline, ranking if MIN_N, cards draft, 0→1) | `_set_goal` | ✅ | `test_set_goal_*`, `test_7_min_n` |
 | 5.2 | Generate kit, Save kit edits, Organize notes, Save/Confirm meeting, Save review draft, Draft review summary, Confirm review, Keep going, New focus | checks done; bodies raise `NotBuilt` | ⏳ P3/P5 | — |
-| 5.2 | Use new survey, Change goal, Adjust the plan, Reschedule, Edit record, Regenerate | checks done; bodies not built | ➖ | — |
+| 5.2 | Change goal (SAME_DISCUSSION_QUESTION; Yes: new goal row, `replaced_on`, drafts `needs_review`; No: decision record at step 5, close cycle, new cycle as Set goal) | `_change_goal`, Results goal card | ✅ | `test_change_goal_*` |
+| 5.2 | Use new survey, Adjust the plan, Reschedule, Edit record, Regenerate | checks done; bodies not built | ➖ | — |
 | 5.3.1 / 5.3.8 | NOT_NOW → first unmet requirement → step map; nothing written | `gate`, `run_action` | ✅ | `test_after_allowed_steps_is_not_now`, `test_before_allowed_steps`, `test_requirement_comes_before_step_map`, `test_blocked_actions_write_nothing` |
 | 5.3.2 | buttons never greyed; all screens open at any step; chat on every screen; step indicator | `web/` | ✅ | browser check |
 | 5.3.4 | no model output changes step / record / preference | router returns text only | ✅ | `test_chat_with_fake_llm` |

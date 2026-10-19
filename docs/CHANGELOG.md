@@ -3,6 +3,19 @@
 Each entry: which team document changed, what it decided, and how the repo follows it. Newest first.
 The full SPEC map is `docs/SPEC_CONFORMANCE.md`; open questions are in `docs/OPEN_ITEMS.md`.
 
+## 2026-10-19 · Change goal built (SPEC 5.2)
+
+No new team document. Fixes a usability gap: after Set goal the dropdown could be changed but nothing applied it.
+
+- `core/state_machine._change_goal`: asks `SAME_DISCUSSION_QUESTION` first (nothing is written without an answer).
+  **Yes** adds a goal row in this cycle, sets `replaced_on` on the old one and marks cards / kit / review_draft
+  `needs_review`; the step does not change. **No** writes a `decision` record at step 5, closes the cycle and starts a
+  new one with the new goal and a new ranking (as Set goal). Shared `_baseline` helper with Set goal.
+  Tests: `test_change_goal_asks_first_and_needs_a_different_metric`, `test_change_goal_yes_keeps_cycle_and_both_goal_rows`,
+  `test_change_goal_no_closes_cycle_and_starts_new_one_at_step_1` (SPEC 13 test 8).
+- Results, task 1: picking another metric after the goal is set shows "Change goal", then the question with
+  "Yes, same discussion" / "No, start a new cycle", or "Keep <current goal>" to undo the pick.
+
 ## 2026-10-18 (latest) · ui_reference R, rating removed from P
 
 ### Documents received

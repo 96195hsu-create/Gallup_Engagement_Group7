@@ -212,7 +212,10 @@ export default function HistoryPage() {
       {/* Action tracking: counts by status, donut + list */}
       <Card className="p-6">
         <h2 className="t-section">Action tracking</h2>
-        <p className="t-small mb-4 text-muted">Earlier actions by status · what was done, not whether it worked</p>
+        <p className="t-small mb-4 text-muted">
+          <span className="font-semibold text-ink">Actions are the steps the team agreed to try after a survey</span> · counted by status, not
+          whether they worked
+        </p>
         <StatusDonut
           label="Earlier actions"
           segments={[

@@ -21,21 +21,10 @@ function Reason({ text }: { text: string }) {
   const m = REASON.exec(text);
   if (!m) return <span className="text-muted">{text}</span>;
   const [, yr, team, org, n] = m;
-  const max = Math.max(Number(team), Number(org), 1);
-  const bar = (label: string, v: string, color: string) => (
-    <span className="flex items-center gap-1.5">
-      <span className="w-[74px] text-muted">{label}</span>
-      <span className="h-2 rounded-full" style={{ width: `${(Number(v) / max) * 80}px`, background: color }} aria-hidden />
-      <span className="font-semibold tabular-nums">{v}</span>
-    </span>
-  );
   return (
-    <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
-      <span className="text-muted">
-        {yr} survey · furthest below the organization average · {n} responses
-      </span>
-      {bar("This team", team, "var(--flag-bar)")}
-      {bar("Organization", org, "var(--muted)")}
+    <span className="text-muted">
+      {yr} survey: this team <span className="text-[0.875rem] font-bold text-flag">{team}</span> vs organization average{" "}
+      <span className="text-[0.875rem] font-bold text-ink">{org}</span> · {n} responses
     </span>
   );
 }

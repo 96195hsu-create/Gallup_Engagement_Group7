@@ -1,15 +1,13 @@
 # secrets
 .env
-.streamlit/secrets.toml
 
-# data and copyrighted material (never commit)
-Dataset/
-rag/sources/*
-!rag/sources/README.md
-cleaned/
-data/app.db
-data/app.db-wal
-data/app.db-shm
+# data/ holds the dataset, the cleaned layer and app.db; only its README is tracked
+data/*
+!data/README.md
+
+# copyrighted material (never commit)
+backend/rag/sources/*
+!backend/rag/sources/README.md
 docs/reference/originals/
 
 # python
@@ -17,12 +15,14 @@ docs/reference/originals/
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
 
-# web
-web/node_modules/
-web/.next/
-web/.env*.local
-web/next-env.d.ts
+# frontend
+frontend/node_modules/
+frontend/.next/
+frontend/.env*.local
+frontend/next-env.d.ts
+frontend/tsconfig.tsbuildinfo
 
 # misc
 .DS_Store

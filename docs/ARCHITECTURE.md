@@ -6,11 +6,11 @@ State of the Team Agent, GW DNSC 4289 Group 7. **All data are synthetic.**
 
 | layer | choice | why |
 | --- | --- | --- |
-| Frontend | Next.js 16 (App Router) + Tailwind, in `web/` | Four fixed screens with drafts/confirm, side panels and a persistent chat need app-like state; no Streamlit rerun model |
-| API | FastAPI, in `api/` | Thin JSON layer over the Python core; the frontend can be swapped without touching it |
-| Chat orchestration | LangGraph `StateGraph`, in `core/router.py` (SPEC 12 name) | Explicit, testable routing graph for the Orchestrator |
+| Frontend | Next.js 16 (App Router) + Tailwind, in `frontend/` | Four fixed screens with drafts/confirm, side panels and a persistent chat need app-like state; no Streamlit rerun model |
+| API | FastAPI, in `backend/api/` | Thin JSON layer over the Python core; the frontend can be swapped without touching it |
+| Chat orchestration | LangGraph `StateGraph`, in `backend/core/router.py` (SPEC 12 name) | Explicit, testable routing graph for the Orchestrator |
 | Model | GW Azure OpenAI `gw-sb-07`, Responses API, `openai` SDK | Instructor's access guide; `responses.parse` with Pydantic schemas |
-| Data pipeline | `cleaning/` (Python + SQL), cleaned layer v1.0 | raw → cleaned → star/agg → agent DB, with checks; one command |
+| Data pipeline | `backend/pipeline/` (Python + SQL), cleaned layer v1.0 | raw → cleaned → star/agg → agent DB, with checks; one command |
 | Storage | SQLite `data/app.db` | Built from the cleaned layer; team-level data, app state, logs and later the RAG index |
 | Env / packages | `uv` (Python 3.13), npm | |
 
@@ -19,16 +19,18 @@ SPEC v1.3 assumed Streamlit + plain Python (SPEC 10, 12, 14). Everything else in
 ## Data flow
 
 ```
-Dataset/data (raw, read-only) ─ cleaning/run_all.py ─▶ cleaned/engagement_clean.sqlite (cleaned + dim/fact/agg)
-                                                    └▶ cleaned/agent_readonly.sqlite (team level, n ≥ 5)
-cleaned/engagement_clean.sqlite ─ data/build_app_db.py ─▶ data/app.db (answer counts c1..c5, KPIs, app state)
+data/raw/data (read-only) ─ pipeline/run_all.py ─▶ data/cleaned/engagement_clean.sqlite (cleaned + dim/fact/agg)
+                                                └▶ data/cleaned/agent_readonly.sqlite (team level, n ≥ 5)
+data/cleaned/engagement_clean.sqlite ─ pipeline/build_app_db.py ─▶ data/app.db (answer counts c1..c5, KPIs, app state)
 ```
 
 ## Request flow
 
+Backend paths are relative to `backend/`.
+
 ```
 Browser (Next.js, :3000)
-   │  /api/*  (rewrite proxy in web/next.config.ts)
+   │  /api/*  (rewrite proxy in frontend/next.config.ts)
    ▼
 FastAPI (:8000)  api/main.py
    ├─ GET  /teams/{id}/state|results|scores|history   → api/views.py  (code only, no model)
@@ -58,4 +60,4 @@ Numbers: tools/*.py (Decimal) → placeholders {{Q02.mean}} in model text → to
 
 ## Status
 
-See `docs/PROGRESS.md` (phase gates) and `docs/SPEC_CONFORMANCE.md` (every SPEC section).
+See `docs/log/PROGRESS.md` (phase gates) and `docs/log/SPEC_CONFORMANCE.md` (every SPEC section).

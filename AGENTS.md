@@ -2,7 +2,7 @@
 
 Instructions for AI coding agents (Codex, Claude Code) working in this repository. Read it fully before any task.
 
-This file merges the team's AGENTS.md (kept verbatim in `AGENTS.team-original.md`) with the
+This file merges the team's AGENTS.md (kept verbatim in `docs/reference/AGENTS.team-original.md`) with the
 starter's task and instructor sections. Where the approved stack change (below) alters a rule, the rule says so.
 
 ## What we are building
@@ -18,59 +18,84 @@ commitments and regular check-ins. Code computes every number, ranking and workf
 3. This file.
 4. `docs/reference/PROFESSOR_MATERIALS.md` (instructor facts), `docs/reference/ui_reference.md` (screen design, v2),
    `docs/data/cleaned_layer_v1.0.md` (data layers, final), `docs/reference/build_manual.md` (team's build manual).
-5. `Dataset/README.md` and `Dataset/docs/` (raw data and its privacy rules).
+5. `data/raw/README.md` and `data/raw/docs/` (raw data and its privacy rules).
 
-Every team-document update and the code change it caused is logged in `docs/CHANGELOG.md`.
+Every team-document update and the code change it caused is logged in `docs/log/CHANGELOG.md`.
 
-- The team's framework doc and Chinese design doc explain the reasoning. They are not build instructions and are not in this repo. If anything you have seen elsewhere disagrees with SPEC.md, follow SPEC.md. Task files and `SETUP_zh.md` say `docs/SPEC.md`; it is the root `SPEC.md`.
-- If SPEC.md marks something TBD, use its stated default, keep it as a named constant in `config.py` with a `# TBD` comment, list it in `docs/OPEN_ITEMS.md` and in your PR description. Do not invent values.
-- If SPEC.md does not cover something you need, stop and ask in the PR or issue (write the question in `docs/OPEN_ITEMS.md`, choose the most conservative option: show less data, give the model less freedom). Do not guess.
+- The team's framework doc and Chinese design doc explain the reasoning. They are not build instructions and are not in this repo. If anything you have seen elsewhere disagrees with SPEC.md, follow SPEC.md. Task files and `docs/reference/SETUP_zh.md` say `docs/SPEC.md`; it is the root `SPEC.md`. Their other paths are from the old layout; see "Repository layout" below.
+- If SPEC.md marks something TBD, use its stated default, keep it as a named constant in `config.py` with a `# TBD` comment, list it in `docs/log/OPEN_ITEMS.md` and in your PR description. Do not invent values.
+- If SPEC.md does not cover something you need, stop and ask in the PR or issue (write the question in `docs/log/OPEN_ITEMS.md`, choose the most conservative option: show less data, give the model less freedom). Do not guess.
 - **Never invent sponsor facts, requirements, Gallup content, numbers, people or deployment names.**
-- `docs/SPEC_CONFORMANCE.md` maps every SPEC section to the code and its status. Keep it current.
+- `docs/log/SPEC_CONFORMANCE.md` maps every SPEC section to the code and its status. Keep it current.
 
 ## Stack change (team decision 2026-10-14)
 
 SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 
-- **Data**: `cleaning/run_all.py` builds the cleaned layer (docs/data/cleaned_layer_v1.0.md); `data/build_app_db.py` runs it and builds `data/app.db` from `cleaned/engagement_clean.sqlite`. Cleaning rules live only in `cleaning/`.
-- **Backend**: Python 3.13 with `uv`; FastAPI in `api/` serves JSON to the UI. Everything SPEC says about `core/`, `tools/`, `guard/`, `llm/`, `agents/`, `rag/`, `data/`, `prompts/` is unchanged.
-- **Frontend**: Next.js 16 + Tailwind in `web/` (replaces SPEC's `app/`). It displays strings the backend already formatted and never computes a statistic. `web/AGENTS.md` (written by Next.js) applies inside `web/`.
-- **Chat orchestration**: LangGraph in `core/router.py` (SPEC 12's `core/router.py`). It routes chat only (SPEC 6.1) and holds no business state.
+- **Data**: `backend/pipeline/run_all.py` builds the cleaned layer (docs/data/cleaned_layer_v1.0.md) in `data/cleaned/`; `backend/pipeline/build_app_db.py` runs it and builds `data/app.db` from `data/cleaned/engagement_clean.sqlite`. Cleaning rules live only in `backend/pipeline/`.
+- **Backend**: Python 3.13 with `uv`, all under `backend/`; FastAPI in `backend/api/` serves JSON to the UI. Everything SPEC says about `core/`, `tools/`, `guard/`, `llm/`, `agents/`, `rag/`, `prompts/` is unchanged; they live under `backend/`, and SPEC's `data/` code is `backend/pipeline/`.
+- **Frontend**: Next.js 16 + Tailwind in `frontend/` (replaces SPEC's `app/`). It displays strings the backend already formatted and never computes a statistic. `frontend/AGENTS.md` (written by Next.js) applies inside `frontend/`.
+- **Chat orchestration**: LangGraph in `backend/core/router.py` (SPEC 12's `core/router.py`). It routes chat only (SPEC 6.1) and holds no business state.
 - Where SPEC or a task file says "Streamlit rerun", read "page load or render"; `st.data_editor` means an editable table; `.streamlit/secrets.toml` is not used.
-- UI follows `docs/reference/ui_reference.md` and the screen designs in `docs/design/screens/` (tokens in `web/app/globals.css`; `PageHeader`, `TaskCard`, `ActionBar`, `Fold`, `ChangeChip`, `QPill`, `Ring` in `web/components/ui.tsx`): one task per screen, one filled green button in the fixed bottom bar, folded sections, assistant as a drawer. `.claude/skills/apple-design` applies only to interaction details (press feedback, reduced motion). No developer or implementation text on screen.
+- UI follows `docs/reference/ui_reference.md` and the screen designs in `docs/design/screens/` (tokens in `frontend/app/globals.css`; `PageHeader`, `TaskCard`, `ActionBar`, `Fold`, `ChangeChip`, `QPill`, `Ring` in `frontend/components/ui.tsx`): one task per screen, one filled green button in the fixed bottom bar, folded sections, assistant as a drawer. `.claude/skills/apple-design` applies only to interaction details (press feedback, reduced motion). No developer or implementation text on screen.
 - Code follows `.claude/skills/ponytail/SKILL.md` (MIT, DietrichGebert/ponytail): the smallest change that fully solves the task, no speculative code, deletion beats addition; `/ponytail-audit` for a whole-repo check. SPEC rules are requirements, never "bloat".
 - Reasons and the request flow: `docs/ARCHITECTURE.md`.
 
 ## How to work here
 
 1. The human starts a task with: "Read AGENTS.md, then do docs/tasks/<task file>." Do only that task.
-   - `docs/tasks/01_UI_MOCKUP.md` — superseded by the Next.js UI in `web/`.
+   - `docs/tasks/01_UI_MOCKUP.md` — superseded by the Next.js UI in `frontend/`.
    - `docs/tasks/02_DEMO0_BUILD.md` — the real Demo 0 app (current task).
-2. Loop until the task's Definition of Done is met: **plan → build → test → fix → repeat**. Log each iteration in `docs/PROGRESS.md` (plan, changes, test command and result, next step).
-3. Never claim something works unless you ran it. Unfinished work is listed in `docs/PROGRESS.md` and the task's summary file.
-4. Before any task, check the "Setup" table in `README.md`. If `Dataset/data/`, `rag/sources/*.pdf`, `.env` or `data/app.db` is missing, tell the human exactly which item is missing and how to add it. Never fabricate the dataset, the PDFs or a key.
+2. Loop until the task's Definition of Done is met: **plan → build → test → fix → repeat**. Log each iteration in `docs/log/PROGRESS.md` (plan, changes, test command and result, next step).
+3. Never claim something works unless you ran it. Unfinished work is listed in `docs/log/PROGRESS.md` and the task's summary file.
+4. Before any task, check the "Setup" table in `README.md`. If `data/raw/data/`, `backend/rag/sources/*.pdf`, `.env` or `data/app.db` is missing, tell the human exactly which item is missing and how to add it. Never fabricate the dataset, the PDFs or a key.
 
-## Folder map
+## Repository layout
 
 ```
-AGENTS.md                this file (binding)
-AGENTS.team-original.md  the team's original AGENTS.md, verbatim
-SPEC.md                  build spec v1.3 (team), unchanged
-README.md                how to run
-config.py                settings, Demo Profile, TBD defaults
-docs/tasks/              task files
-docs/reference/          instructor facts, UI reference
-docs/SPEC_CONFORMANCE.md SPEC section -> code -> status
-api/                     FastAPI (JSON for the UI)
-cleaning/                cleaned layer v1.0 pipeline (raw -> cleaned -> star/agg -> agent DB -> checks)
-cleaned/                 its outputs (git-ignored)
-docs/data/               cleaned layer design (final)
-docs/CHANGELOG.md        team documents received and the code changes they caused
-web/                     Next.js frontend
-core/ agents/ tools/ rag/ guard/ llm/ data/ prompts/ tests/   backend (SPEC 12)
-Dataset/                 raw synthetic data v3.4 (git-ignored; never read Dataset/dev/)
-rag/sources/             Gallup PDFs d01–d04 (git-ignored, Gallup copyright)
+README.md  AGENTS.md  CLAUDE.md  SPEC.md  .env.example     entry documents only
+backend/       all Python (uv project; run commands from here)
+  config.py      settings, Demo Profile, TBD defaults, all paths
+  api/           FastAPI (JSON for the UI)
+  core/ agents/ tools/ guard/ llm/ rag/ prompts/   SPEC 12 modules
+  pipeline/      raw -> cleaned layer -> data/app.db (SPEC's data/ code)
+  scripts/ tests/
+frontend/      Next.js app (SPEC's app/)
+data/          git-ignored local data: raw/ (dataset v3.4), cleaned/, app.db
+docs/
+  tasks/         task files
+  reference/     received documents: instructor facts, UI reference, build manual, original AGENTS, SETUP_zh, codex-config
+  design/        screen designs (PNG + canvas HTML)
+  data/          cleaned layer design (final)
+  log/           PLAN, PROGRESS, CHANGELOG, OPEN_ITEMS, SPEC_CONFORMANCE
+  ARCHITECTURE.md
+.github/ .claude/ .vscode/   CI, Claude Code, VS Code settings
 ```
+
+**Every folder has a `README.md`** with one line on what the folder is for and a table with one row per file or
+subfolder. Keep them true:
+
+- Adding, renaming, moving or deleting a file or folder updates its folder's README in the same change.
+- A new folder gets its own README, and its parent's README gets a row for it.
+- `__init__.py` files need no row. `backend/tests/test_readmes.py` checks all of this, so a missing row fails CI.
+- The root `README.md` lists the top-level folders. Tool folders (`.github/`, `.claude/`, `.vscode/`) and
+  git-ignored folders are described in their parent's README instead of having their own.
+- Received documents (`docs/tasks/`, `docs/reference/`, `docs/data/`, `docs/design/`, `SPEC.md`) are never edited to
+  match the layout; old paths in them map as follows.
+
+| old path (SPEC, task files, received docs) | path now |
+| --- | --- |
+| `core/`, `agents/`, `tools/`, `guard/`, `llm/`, `rag/`, `prompts/`, `api/`, `tests/`, `scripts/`, `config.py` | same name under `backend/` |
+| `data/build_app_db.py`, `data/schema.sql`, `data/data_dictionary.md` | `backend/pipeline/build_app_db.py`, `backend/pipeline/app_schema.sql`, `backend/pipeline/data_dictionary.md` |
+| `cleaning/` | `backend/pipeline/` |
+| `app/` (SPEC), `web/` | `frontend/` |
+| `Dataset/` | `data/raw/` |
+| `cleaned/` | `data/cleaned/` |
+| `data/app.db` | `data/app.db` (unchanged) |
+| `rag/sources/` | `backend/rag/sources/` |
+| `docs/PLAN.md`, `PROGRESS.md`, `CHANGELOG.md`, `OPEN_ITEMS.md`, `SPEC_CONFORMANCE.md` | `docs/log/` |
+| `AGENTS.team-original.md`, `SETUP_zh.md`, `codex-config/` | `docs/reference/` |
+| `docs/SPEC.md` | `SPEC.md` (root) |
 
 ## Hard rules (team's AGENTS.md; all apply)
 
@@ -82,52 +107,53 @@ rag/sources/             Gallup PDFs d01–d04 (git-ignored, Gallup copyright)
 6. Model output only ever creates drafts, and only code writes them. Never overwrite or delete a record. A record changes only as a new version through "Edit confirmed record" or a new meeting record after "Adjust the plan" (SPEC 3.2, 5.2).
 7. Call the model only after a button click or a chat send, never during a page load or render (stack change: no model call in any GET endpoint). Cache only the modes listed in SPEC 10.
 8. Use `decimal.Decimal` or `fractions.Fraction` for every computed number that is displayed or compared to a threshold. Read CSVs with `dtype=str`. Means and changes are rounded with `ROUND_HALF_UP` to 2 decimals for display and for the Decline threshold comparison; other formats are in SPEC 2.5. Ranks use method `average`.
-9. Q12 item text is verbatim. Authority: `rag/sources/01_Gallup_Employee_Engagement_Hierarchy.pdf` (Q05 "My supervisor, or someone at work, seems to care about me as a person."; Q09 "My associates or fellow employees are committed to doing quality work."). SPEC 2.1 has two wrong items; follow the task file. Never paraphrase item text in code, prompts, UI or tests. (Repo is public: the text lives in `Dataset/` and `app.db`, not in source.)
+9. Q12 item text is verbatim. Authority: `rag/sources/01_Gallup_Employee_Engagement_Hierarchy.pdf` (Q05 "My supervisor, or someone at work, seems to care about me as a person."; Q09 "My associates or fellow employees are committed to doing quality work."). SPEC 2.1 has two wrong items; follow the task file. Never paraphrase item text in code, prompts, UI or tests. (Repo is public: the text lives in `data/raw/` and `data/app.db`, not in source.)
 10. No individual-level data anywhere. Survey data is team-level answer counts only. No splits by people, no cross-team comparison on screen.
-11. Secrets come from the environment or the git-ignored `.env` only (team decision 2026-10-14; the instructor's guide prefers the shell, see `docs/OPEN_ITEMS.md`). Never commit `.env`. Never print or log keys; the key never appears in code, prompts, tests, logs, `agent_calls` or the UI.
+11. Secrets come from the environment or the git-ignored `.env` only (team decision 2026-10-14; the instructor's guide prefers the shell, see `docs/log/OPEN_ITEMS.md`). Never commit `.env`. Never print or log keys; the key never appears in code, prompts, tests, logs, `agent_calls` or the UI.
 12. Allowed dependencies — backend: fastapi, uvicorn, langgraph, pydantic, pandas, numpy, pypdf, rank-bm25, openai, python-dotenv; dev: pytest, httpx. Frontend: next, react, react-dom, tailwindcss. (Stack change replaces streamlit and altair.) Ask before adding anything else.
-13. Every change to `tools/`, `core/`, `guard/` or `llm/` comes with tests. The acceptance tests in SPEC 13 must pass. Never weaken, skip or delete a test to make it pass.
-14. All user-facing text is English. Every code-generated chat reply, notice and error comes from SPEC 6.3 (`core/messages.py`), word for word, with the task's Demo Profile changes (agent replies that passed the output guard are shown as written). To add one, add it to SPEC 6.3 in the same PR. Ordinary labels, headers and button names are free.
+13. Every change to `backend/tools/`, `backend/core/`, `backend/guard/` or `backend/llm/` comes with tests. The acceptance tests in SPEC 13 must pass. Never weaken, skip or delete a test to make it pass.
+14. All user-facing text is English. Every code-generated chat reply, notice and error comes from SPEC 6.3 (`backend/core/messages.py`), word for word, with the task's Demo Profile changes (agent replies that passed the output guard are shown as written). To add one, add it to SPEC 6.3 in the same PR. Ordinary labels, headers and button names are free.
 15. The Business Goal never affects ranking or tie-breaks. Percentiles are always labelled Synthetic Benchmark.
-16. Business dates come from `core/clock.today()`, never from `date.today()` directly.
+16. Business dates come from `backend/core/clock.today()`, never from `date.today()` directly.
 
 ## Humans own these files
 
 Do not write their real content. If one is missing, create a stub whose first line is `# TBD: owned by the team` and say so in the PR.
 
-- `prompts/shared_rules.md` (must contain the literal `{{CANARY}}` token) and the "must not" section of each agent prompt
-- `guard/*.txt`, including `profanity_en.txt`. You DO implement the built-in minimum lists in `guard/defaults.py` exactly as listed in SPEC 9 (there is no built-in profanity list). Tests that need profanity use a word list injected by the test.
+- `backend/prompts/shared_rules.md` (must contain the literal `{{CANARY}}` token) and the "must not" section of each agent prompt
+- `backend/guard/*.txt`, including `profanity_en.txt`. You DO implement the built-in minimum lists in `backend/guard/defaults.py` exactly as listed in SPEC 9 (there is no built-in profanity list). Tests that need profanity use a word list injected by the test.
 - expected answers in evaluation scenarios
 
 ## GW Azure OpenAI (instructor's rules)
 
 - Resource `gw-sb-07` only; endpoint `https://<resource>.openai.azure.com/`, derived from `AZURE_OPENAI_RESOURCE`. Never try another group's resource.
-- Responses API, `api_version="2025-03-01-preview"`, `max_output_tokens=1600` (do not lower), read the parsed output. Reasoning effort: the guide's `minimal` is rejected by `gpt-5.4`; the team uses `medium` (`docs/OPEN_ITEMS.md`). Empty output → wait, retry once, then fallback. 429 → backoff and retry.
+- Responses API, `api_version="2025-03-01-preview"`, `max_output_tokens=1600` (do not lower), read the parsed output. Reasoning effort: the guide's `minimal` is rejected by `gpt-5.4`; the team uses `medium` (`docs/log/OPEN_ITEMS.md`). Empty output → wait, retry once, then fallback. 429 → backoff and retry.
 - Chat deployment `gpt-5.4` while judging quality (task default `gpt-5.4-mini`, `# TBD`). Others available: `gpt-5.4-mini`, `gpt-5.4-nano`, `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`; embeddings `text-embedding-3-small`.
 - `pytest` and CI never call the model; use `FakeLLM`.
 - If a live call returns 401/403 or behaves unexpectedly, stop and tell the human; the instructor wants such cases reported.
 
 ## Data and privacy
 
-- Raw data in `Dataset/` is row-level and synthetic. Only `data/build_app_db.py` reads it; it aggregates to team-level counts and never copies respondent rows, age band or tenure band into the app database.
+- Raw data in `data/raw/` is row-level and synthetic. Only `backend/pipeline/` reads it; it aggregates to team-level counts and never copies respondent rows, age band or tenure band into the app database.
 - Results for a team-survey with fewer than 5 respondents are never shown (Demo Profile `MIN_N = 5`).
-- Never read or use `Dataset/dev/` (generator and answer key).
-- `Dataset/`, `cleaned/`, `rag/sources/`, `data/app.db`, `.env` stay out of Git. The build-manual PDF stays out too (its screenshots may contain the key).
+- Never read or use `data/raw/dev/` (generator and answer key).
+- `data/` (except its README), `backend/rag/sources/` (except its README) and `.env` stay out of Git. The build-manual PDF stays out too (its screenshots may contain the key).
 
 ## Commands
 
 ```bash
+cd backend
 uv sync                                          # backend deps (Python 3.13)
-uv run python data/build_app_db.py               # cleaning pipeline + data/app.db (also resets the demo)
-uv run python cleaning/run_all.py                # cleaned layer only, with its checks
+uv run python pipeline/build_app_db.py           # cleaning pipeline + data/app.db (also resets the demo)
+uv run python pipeline/run_all.py                # cleaned layer only, with its checks
 uv run pytest -q
 uv run uvicorn api.main:app --reload --port 8000
-cd web && npm install && npm run dev             # http://localhost:3000
+cd ../frontend && npm install && npm run dev     # http://localhost:3000
 ```
 
 ## Workflow and Git
 
 - One module per branch and pull request. Another team member reviews every PR.
 - Run `pytest` before opening a PR. CI runs it on every push and never calls the model.
-- Commit after each green gate with a message naming the phase. Before each commit check that no key, `Dataset/`, `rag/sources/` or `app.db` is staged.
+- Commit after each green gate with a message naming the phase. Before each commit check that no key, nothing under `data/` but its README, and no PDF from `backend/rag/sources/` is staged.
 - In the PR description, list: what you built, which SPEC sections it covers, any TBD defaults you used, and anything in SPEC you found unclear.

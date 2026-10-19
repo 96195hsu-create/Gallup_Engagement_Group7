@@ -1,0 +1,16 @@
+# backend/tools/
+
+Code that computes numbers (Decimal only) and the tools a model may request. Model-callable tools return placeholders, never raw statistics.
+
+| file | what it is |
+| --- | --- |
+| `stats.py` | Means, distributions, changes, percentiles (SPEC 4.1–4.8) |
+| `ranking.py` | Q12 ranking rule (SPEC 4.10); the Business Goal never enters here |
+| `levels.py` | Engagement hierarchy level scores (SPEC 4.8) |
+| `plan_check.py` | Plan check (SPEC 4.11) |
+| `evidence.py` | Review evidence, annual version (SPEC 4.12–4.13) |
+| `agenda.py` | Fixes agenda minutes after the output guard |
+| `history.py` | Reads the team's confirmed records (SPEC 3.3) |
+| `model_tools.py` | Tool schemas shown to the model (SPEC 8.2), without `team_id` or `cycle_id` |
+| `executor.py` | Runs a model-requested tool with the session's team and cycle injected |
+| `placeholders.py` | `fill_placeholders`: the only way numbers reach the screen (SPEC 9.3) |

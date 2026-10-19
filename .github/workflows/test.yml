@@ -1,10 +1,13 @@
 name: tests
 # Runs pytest on every push. Never calls the model (FakeLLM only); tests that need the
-# git-ignored Dataset/ skip themselves.
+# git-ignored data/raw/ skip themselves.
 on: [push, pull_request]
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

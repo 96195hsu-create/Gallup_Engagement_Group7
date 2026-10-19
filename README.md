@@ -2,7 +2,27 @@
 
 > **Synthetic demo data only.** No real people, teams or Gallup client data.
 
-Spec: [SPEC.md](SPEC.md) · Rules for coding agents: [AGENTS.md](AGENTS.md) · Status: [docs/PROGRESS.md](docs/PROGRESS.md)
+A manager-facing web app that turns one team's Gallup Q12 results into a team conversation, a few owned commitments
+and regular check-ins. Code computes every number; the language model only understands requests and writes wording.
+
+Spec: [SPEC.md](SPEC.md) · Rules for coding agents: [AGENTS.md](AGENTS.md) · Status: [docs/log/PROGRESS.md](docs/log/PROGRESS.md)
+
+## Where things are
+
+Every folder has its own `README.md` that lists what each file in it is for.
+
+| folder | what it holds |
+| --- | --- |
+| [`backend/`](backend/) | All Python (uv project): FastAPI server, agents, guards, statistics, data pipeline, tests |
+| [`frontend/`](frontend/) | Next.js web app; shows what the backend formatted |
+| [`data/`](data/) | Local data, git-ignored: the dataset you add, the cleaned layer and `app.db` |
+| [`docs/`](docs/) | Task files, received references, screen designs, data design and project logs |
+| `.github/` | CI: runs the backend tests on every push |
+| `.claude/` | Claude Code settings: preview servers (`launch.json`) and installed skills |
+| `.vscode/` | VS Code tasks (Start app, Run tests, Reset demo data) |
+
+Root files: `SPEC.md` (team build spec v1.3), `AGENTS.md` (binding rules for coding agents), `CLAUDE.md` (points Claude
+Code to `AGENTS.md`), `.env.example` (template for your `.env`).
 
 ## Setup (once, after cloning)
 
@@ -12,14 +32,18 @@ Some files are not in Git. Add them yourself; nobody can create them for you.
 
 | # | what | how | check |
 | --- | --- | --- | --- |
-| 1 | Dataset | Unzip `Dataset_v3.4.zip` (team drive) into the repo root. If you get `Dataset_v3.4/Dataset/`, move the inner `Dataset/` up one level. Delete `Dataset/dev/` (generator and answer key). | `Dataset/data/survey/survey_responses.csv` exists |
-| 2 | Gallup PDFs | Copy the four PDFs (`01_…` to `04_…`, team drive) into `rag/sources/` | 4 PDFs in `rag/sources/` |
-| 3 | `.env` | Copy `.env.example` to `.env`. Set `GW_AZURE_OPENAI_KEY` (group key from the private Teams message) and set `CANARY` to any random text | `uv run python scripts/smoke_azure.py` prints `ok` |
-| 4 | Python packages | `uv sync` | `.venv/` exists |
-| 5 | App database | `uv run python data/build_app_db.py`. It runs the cleaning pipeline (`cleaning/`, design in `docs/data/cleaned_layer_v1.0.md`), then builds the app database; run again to reset the demo | prints six `ok` checks; `data/app.db` exists |
-| 6 | Web packages | `cd web`, then `npm install` | `web/node_modules/` exists |
+| 1 | Dataset | Unzip `Dataset_v3.4.zip` (team drive) into `data/`, rename `data/Dataset/` to `data/raw/`, delete `data/raw/dev/` (generator and answer key) | `data/raw/data/survey/survey_responses.csv` exists |
+| 2 | Gallup PDFs | Copy the four PDFs (`01_…` to `04_…`, team drive) into `backend/rag/sources/` | 4 PDFs there |
+| 3 | `.env` | Copy `.env.example` to `.env` (repo root). Set `GW_AZURE_OPENAI_KEY` (group key from the private Teams message) and set `CANARY` to any random text | `uv run python scripts/smoke_azure.py` (in `backend/`) prints `ok` |
+| 4 | Python packages | `cd backend`, then `uv sync` | `backend/.venv/` exists |
+| 5 | App database | In `backend/`: `uv run python pipeline/build_app_db.py`. It runs the cleaning pipeline, then builds the app database; run again to reset the demo | prints six `ok` checks; `data/app.db` exists |
+| 6 | Web packages | `cd frontend`, then `npm install` | `frontend/node_modules/` exists |
 
 Without step 3 the app still runs, but every model answer uses its fallback. Without steps 1 and 5 nothing runs.
+
+**Moving from the old layout** (before 2026-10-19): after pulling, move your local files once, from the repo root:
+`mv Dataset data/raw`, `mv rag/sources/*.pdf backend/rag/sources/`, then delete the old `.venv/`, `cleaned/` and
+`web/` folders if they are still there, and redo steps 4–6.
 
 ## Run
 
@@ -30,18 +54,17 @@ Terminal → Run Task….
 Without VS Code, start the backend and the frontend in two terminals, then open http://localhost:3000.
 
 ```bash
-uv run uvicorn api.main:app --reload --port 8000
+cd backend && uv run uvicorn api.main:app --reload --port 8000
 ```
 
 ```bash
-cd web
-npm run dev
+cd frontend && npm run dev
 ```
 
 ## Test
 
 ```bash
-uv run pytest -q
+cd backend && uv run pytest -q
 ```
 
-Tests never call the model. Tests that need `Dataset/` skip when it is missing.
+Tests never call the model. Tests that need `data/raw/` skip when it is missing.

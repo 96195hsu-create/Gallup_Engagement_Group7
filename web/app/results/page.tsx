@@ -154,15 +154,16 @@ export default function ResultsPage() {
   const results = useData(api.results);
   const { run, feedback, pending } = useAction();
   const [metric, setMetric] = useState("");
-  const [asking, setAsking] = useState(false);
+  const [editing, setEditing] = useState(false); // "Change goal" opened the dropdown again
   const changing = Boolean(state?.goal && metric && metric !== state.goal.metric_id);
+  const stopEditing = () => {
+    setMetric("");
+    setEditing(false);
+  };
 
   async function changeGoal(same: boolean) {
     const r = await run("change_goal", { metric_id: metric, same_discussion: same });
-    if (r?.ok) {
-      setMetric("");
-      setAsking(false);
-    }
+    if (r?.ok) stopEditing();
   }
   const step = state?.cycle.step ?? 0;
   const cards = step >= 1 ? results?.cards ?? [] : [];
@@ -188,55 +189,50 @@ export default function ResultsPage() {
         </p>
       )}
 
-      <TaskCard n={1} title="Choose this cycle’s business goal" status={goalSet && !changing ? "done" : "now"}>
-        <div className="flex flex-wrap items-center gap-4">
-          <label className="flex flex-col gap-1">
-            <span className="sr-only">Business goal</span>
-            <select
-              value={metric || state?.goal?.metric_id || ""}
-              onChange={(e) => {
-                setMetric(e.target.value);
-                setAsking(false);
-              }}
-              className={`min-h-12 min-w-[280px] px-4 text-[1.0625rem] font-semibold ${goalSet ? "" : "border-2 border-brand"}`}
-            >
-              <option value="">Choose a metric…</option>
-              {state?.metrics.map((m) => (
-                <option key={m.metric_id} value={m.metric_id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {!goalSet && (
-            <Button variant="outline" busy={pending === "set_goal"} busyLabel="Setting goal…" onClick={() => run("set_goal", { metric_id: metric || null })}>
-              Set goal
-            </Button>
-          )}
-          {state?.goal && !changing && (
+      <TaskCard n={1} title="Choose this cycle’s business goal" status={goalSet && !editing ? "done" : "now"}>
+        {state?.goal && !editing ? (
+          // Set: show the goal plainly, with one obvious way to change it.
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <p className="text-[1.25rem] font-semibold">{state.goal.label}</p>
             <p className="text-[1.0625rem]">
               Starting value <span className="font-bold">{state.goal.baseline ?? "—"}</span>
             </p>
-          )}
-          {changing && !asking && (
-            <Button variant="outline" onClick={() => setAsking(true)}>
+            <Button variant="outline" onClick={() => setEditing(true)}>
               Change goal
             </Button>
-          )}
-          {changing && (
-            <button
-              type="button"
-              onClick={() => {
-                setMetric("");
-                setAsking(false);
-              }}
-              className="t-small cursor-pointer text-muted underline hover:text-ink"
-            >
-              Keep {state?.goal?.label.toLowerCase()}
-            </button>
-          )}
-        </div>
-        {asking && (
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex flex-col gap-1">
+              <span className="sr-only">Business goal</span>
+              <select
+                autoFocus={editing}
+                value={metric || state?.goal?.metric_id || ""}
+                onChange={(e) => setMetric(e.target.value)}
+                className="min-h-12 min-w-[280px] border-2 border-brand px-4 text-[1.0625rem] font-semibold"
+              >
+                <option value="">Choose a metric…</option>
+                {state?.metrics.map((m) => (
+                  <option key={m.metric_id} value={m.metric_id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!goalSet && (
+              <Button variant="outline" busy={pending === "set_goal"} busyLabel="Setting goal…" onClick={() => run("set_goal", { metric_id: metric || null })}>
+                Set goal
+              </Button>
+            )}
+            {editing && (
+              <button type="button" onClick={stopEditing} className="cursor-pointer text-muted underline hover:text-ink">
+                Cancel, keep {state?.goal?.label.toLowerCase()}
+              </button>
+            )}
+          </div>
+        )}
+        {editing && !changing && <p className="t-small mt-3 text-muted">Pick a different metric.</p>}
+        {changing && (
           <div className="settle mt-4 rounded-lg border border-line bg-soft p-4" role="group" aria-label="Change goal">
             <p>{m("SAME_DISCUSSION_QUESTION")}</p>
             <div className="mt-3 flex flex-wrap gap-3">
@@ -249,10 +245,7 @@ export default function ResultsPage() {
             </div>
           </div>
         )}
-        <Note>
-          The goal gives context. It doesn’t change which items are picked.
-          {goalSet && !changing && " To change it, pick another metric."}
-        </Note>
+        <Note>The goal gives context. It doesn’t change which items are picked.</Note>
         {feedback}
       </TaskCard>
 

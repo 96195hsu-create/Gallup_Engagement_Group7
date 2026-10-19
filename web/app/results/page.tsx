@@ -12,20 +12,24 @@ const roleName = (c: CardRow) => (c.role === "strength" ? "Strength" : "Opportun
 
 function RolePill({ card }: { card: CardRow }) {
   return (
-    <span className={`t-small inline-flex shrink-0 rounded-full px-2.5 py-0.5 font-semibold ${card.decline ? "bg-flag-bar text-white" : "bg-chip text-ink"}`}>
+    <span
+      className={`t-small inline-flex shrink-0 rounded-full px-2.5 py-0.5 font-semibold ${
+        card.decline ? "bg-flag-bar text-white" : card.role === "strength" ? "bg-brand text-white" : "bg-chip text-ink"
+      }`}
+    >
       {roleName(card)}
     </span>
   );
 }
 
-/** One picked item. Grey top edge; the flagged opportunity gets a full red border (rule N). */
+/** One picked item. The strength gets a green frame, the flagged opportunity a red one; the rest a grey top edge. */
 function PickCard({ card }: { card: CardRow }) {
   const [pct, band] = splitPercentile(card.percentile_text);
+  const strength = card.role === "strength";
+  const frame = card.decline ? "border-2 border-flag-bar bg-flag-row" : strength ? "border-2 border-brand bg-rise-bg/40" : "border border-line bg-surface";
   return (
-    <article
-      className={`flex flex-col overflow-hidden rounded-[10px] ${card.decline ? "border-2 border-flag-bar bg-flag-row" : "border border-line bg-surface"}`}
-    >
-      <span className={`h-1.5 ${card.decline ? "bg-flag-bar" : "bg-[#a3a5a3]"}`} aria-hidden />
+    <article className={`flex flex-col overflow-hidden rounded-[10px] ${frame}`}>
+      <span className={`h-1.5 ${card.decline ? "bg-flag-bar" : strength ? "bg-brand" : "bg-[#a3a5a3]"}`} aria-hidden />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-2">
           <RolePill card={card} />
@@ -66,16 +70,15 @@ function WhyThese({ cards }: { cards: CardRow[] }) {
         <ChevronIcon />
         Why these three?
       </summary>
-      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-lg bg-soft px-4 py-3">
-        <span className="mr-2 font-semibold">How they are picked</span>
+      <p className="t-caption mt-2 flex flex-wrap items-center gap-x-1.5 text-muted">
+        <span className="font-semibold">How they are picked:</span>
         {STEPS.map((s, i) => (
-          <span key={s} className="flex items-center gap-2">
-            <span className="t-caption flex h-5 w-5 items-center justify-center rounded-full bg-chip font-semibold">{i + 1}</span>
-            {s}
-            {i < STEPS.length - 1 && <span className="text-muted" aria-hidden>→</span>}
+          <span key={s}>
+            {i + 1}. {s}
+            {i < STEPS.length - 1 && <span aria-hidden> →</span>}
           </span>
         ))}
-      </div>
+      </p>
       <ul>
         {cards.map((c, i) => (
           <li key={c.item_id} className="grid gap-2 border-b border-line py-3 md:grid-cols-[130px_1fr_1.4fr]">

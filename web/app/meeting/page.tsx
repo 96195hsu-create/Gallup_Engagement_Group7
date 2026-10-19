@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DateField } from "@/components/DateField";
 import { ActionBar, Button, CheckIcon, Note, Page, PageHeader, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api } from "@/lib/api";
@@ -188,10 +189,10 @@ export default function MeetingPage() {
                   </p>
                 )}
 
-                <label className="mt-5 flex items-center gap-3 text-muted">
+                <div className="mt-5 flex items-center gap-3 text-muted">
                   Meeting date
-                  <input type="date" value={meetingOn} onChange={(e) => setMeetingDate(e.target.value)} className="px-3 text-ink" />
-                </label>
+                  <DateField label="Meeting date" value={meetingOn} onChange={setMeetingDate} className="text-ink" />
+                </div>
                 <textarea
                   value={notes}
                   onChange={(e) => typeNotes(e.target.value)}
@@ -266,7 +267,7 @@ export default function MeetingPage() {
                           />
                         </td>
                         <td className="py-3 pr-3">
-                          <input type="date" value={r.due} onChange={(e) => update(i, { due: e.target.value })} aria-label="Due date" className="px-2" />
+                          <DateField label="Due date" value={r.due} onChange={(d) => update(i, { due: d })} placeholder="Due date" className="w-40" />
                         </td>
                         <td className="py-3 text-right">
                           <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="t-small cursor-pointer text-muted underline hover:text-ink">
@@ -286,10 +287,10 @@ export default function MeetingPage() {
                 >
                   + Add a commitment
                 </button>
-                <label className="ml-auto flex items-center gap-3 font-semibold">
+                <div className="ml-auto flex items-center gap-3 font-semibold">
                   First review
-                  <input type="date" value={reviewDate} onChange={(e) => setReviewDate(e.target.value)} className="min-h-11 px-3 font-semibold" />
-                </label>
+                  <DateField label="First review" value={reviewDate} onChange={setReviewDate} placeholder="30 days after" className="min-h-11 w-44 font-semibold" />
+                </div>
               </div>
               <Note>The plan check (owners, due dates, how much you own yourself) runs when you save or confirm. If you leave the review date empty, it is set 30 days after the meeting.</Note>
               {feedback}

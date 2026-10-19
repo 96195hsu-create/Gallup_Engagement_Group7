@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DateField } from "@/components/DateField";
 import { ActionBar, Button, ButtonLink, Card, CheckIcon, Empty, Note, Page, PageHeader, QPill } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow } from "@/lib/api";
@@ -213,7 +214,7 @@ export default function KitPage() {
                     />
                     <span>
                       <span className="flex items-center gap-2">
-                        <QPill id={c.item_id} decline={c.decline} />
+                        <QPill id={c.item_id} decline={c.decline} rise={c.role === "strength"} />
                         <span className="t-small text-muted">{c.role === "strength" ? "Strength" : "Opportunity"}</span>
                       </span>
                       <span className="voice mt-2 block text-[1.0625rem] leading-snug">{c.text}</span>
@@ -284,7 +285,7 @@ export default function KitPage() {
               toggle={() => setReady((r) => ({ ...r, date: !r.date }))}
               title="Pick the meeting date"
               text="Used as the date of the meeting record."
-              aside={<input type="date" value={meetingDate} onChange={(e) => pickDate(e.target.value)} aria-label="Meeting date" className="min-h-11 px-3" />}
+              aside={<DateField label="Meeting date" value={meetingDate} onChange={pickDate} className="min-h-11" />}
             />
             <ReadyCheck
               on={Boolean(ready.print)}

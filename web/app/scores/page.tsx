@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MiniBar } from "@/components/charts";
-import { BizChip, Button, Card, ChangeChip, ChangeLegend, ChevronIcon, Empty, Fold, KIND_BAR, QPill, Sparkline, Tag } from "@/components/ui";
+import { BIZ_TEXT, BizChip, Button, Card, ChangeChip, ChangeLegend, ChevronIcon, Empty, Fold, KIND_BAR, QPill, Sparkline, Tag } from "@/components/ui";
 import { api, type Scores } from "@/lib/api";
 import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -176,10 +176,10 @@ export default function ScoresPage() {
           <p className="t-small mt-2 text-muted">{splitPercentile(latest.overall_percentile_text)[0]} percentile, Synthetic Benchmark.</p>
         </Card>
         {rise && (
-          <Card className="p-5">
-            <p className="t-small font-semibold">Biggest change up</p>
+          <Card className="!border-2 !border-brand p-5">
+            <p className="t-small font-semibold text-action">Biggest change up</p>
             <p className="mt-2 flex items-center gap-2">
-              <QPill id={rise.item_id} />
+              <QPill id={rise.item_id} rise />
               <span className="t-figure">{cur(rise.item_id)?.mean}</span>
               <ChangeChip change={cur(rise.item_id)?.change} large />
             </p>
@@ -301,7 +301,7 @@ export default function ScoresPage() {
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-baseline gap-3 px-5 pb-3 pt-5">
           <h2 className="t-section mr-auto">Business results</h2>
-          <p className="t-small text-muted">Green when better, yellow when worse. {scores.evidence_note}</p>
+          <p className="t-small text-muted">Green when better than the year before, yellow when unchanged, red when worse. {scores.evidence_note}</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -327,7 +327,10 @@ export default function ScoresPage() {
                       <span className="t-small block text-muted">better when {k.better}</span>
                     </th>
                     {k.values.map((v, i) => (
-                      <td key={v.period_id} className={`py-3 pr-5 text-right ${i === k.values.length - 1 ? "text-[1.125rem] font-bold" : "text-muted"}`}>
+                      <td
+                        key={v.period_id}
+                        className={`py-3 pr-5 text-right ${i === k.values.length - 1 ? `text-[1.125rem] font-bold ${BIZ_TEXT[v.verdict ?? ""] ?? ""}` : "text-muted"}`}
+                      >
                         {v.value}
                       </td>
                     ))}

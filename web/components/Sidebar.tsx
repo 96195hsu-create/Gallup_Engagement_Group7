@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DateField } from "./DateField";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -180,21 +181,21 @@ export function Sidebar() {
 
       <div className="mt-auto px-3 pt-6">
         {state && (
-          <label className="t-caption mb-4 block text-muted">
-            Demo date
+          <div className="t-caption mb-4 text-muted">
+            <p className="mb-1">Demo date</p>
             {/* SPEC 2.3: in demo mode the presenter can move the date forward only */}
-            <input
-              type="date"
+            <DateField
+              label="Demo date"
               value={state.demo_today}
               min={state.demo_today}
-              onChange={async (e) => {
-                if (!e.target.value || e.target.value < state.demo_today) return;
-                await api.setDemoToday(e.target.value).catch(() => undefined);
+              onChange={async (d) => {
+                if (d < state.demo_today) return;
+                await api.setDemoToday(d).catch(() => undefined);
                 await refresh();
               }}
-              className="t-small mt-1 block w-full px-2 text-ink"
+              className="t-small w-full text-ink"
             />
-          </label>
+          </div>
         )}
         <p className="t-small text-muted">Synthetic demo data</p>
       </div>

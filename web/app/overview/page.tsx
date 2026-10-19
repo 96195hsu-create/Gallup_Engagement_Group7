@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DivergingBars, DotPair, TrendChart } from "@/components/charts";
-import { BizChip, Card, ChangeChip, ChangeLegend, Empty, KIND_BAR, Note, QPill, Sparkline, Tag } from "@/components/ui";
+import { BIZ_TEXT, BizChip, Card, ChangeChip, ChangeLegend, Empty, KIND_BAR, Note, QPill, Sparkline, Tag } from "@/components/ui";
 import { api, type ItemRow, type Scores } from "@/lib/api";
 import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, unsigned, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -147,9 +147,9 @@ function SelectedCard({ item, years, idx, picked }: { item: ItemRow; years: Scor
   const kind = changeKind(y.change, y.decline);
   const [pct] = splitPercentile(y.percentile_text);
   return (
-    <Card className={`flex flex-col p-5 ${y.decline ? "!border-2 !border-flag-bar" : ""}`}>
+    <Card className={`flex flex-col p-5 ${y.decline ? "!border-2 !border-flag-bar" : kind === "rise" ? "!border-2 !border-brand" : ""}`}>
       <div className="flex items-start gap-2">
-        <QPill id={item.item_id} decline={y.decline} />
+        <QPill id={item.item_id} decline={y.decline} rise={kind === "rise"} />
         <span className="t-caption flex-1 text-muted">{item.level ? LEVEL_NAME[item.level] : "Overall satisfaction"}</span>
         {picked && <span className="t-caption max-w-[45%] text-right font-semibold">Picked this cycle · {picked}</span>}
       </div>
@@ -441,7 +441,7 @@ export default function OverviewPage() {
       {/* 5. Business results */}
       <Card className="p-6">
         <h2 className="t-section">Business results</h2>
-        <p className="t-small mt-1 text-muted">Change since the year before: green when better, yellow when worse. {scores.evidence_note}</p>
+        <p className="t-small mt-1 text-muted">Change since the year before: green when better, yellow when unchanged, red when worse. {scores.evidence_note}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {scores.kpis.map((k) => {
             const v = k.values.find((x) => x.period_id === cur.survey_id) ?? k.values[k.values.length - 1];
@@ -457,7 +457,7 @@ export default function OverviewPage() {
                   )}
                 </div>
                 <div className="mt-1 flex items-end gap-2">
-                  <span className="text-[1.625rem] font-semibold">{v.value}</span>
+                  <span className={`text-[1.625rem] font-semibold ${BIZ_TEXT[v.verdict ?? ""] ?? ""}`}>{v.value}</span>
                   <span className="ml-auto">
                     <Sparkline values={upto.map((x) => x.raw)} width={70} height={24} />
                   </span>

@@ -237,25 +237,28 @@ export function ChangeChip({ change, decline = false, large = false }: { change:
   );
 }
 
-/** Business results: green when better, yellow when worse, never red (no threshold in SPEC). */
+/** Business results against the year before (team decision 2026-10-19): green better, yellow no change, red worse.
+ *  The verdict comes from the backend; the chip always says it in words too. */
+const BIZ_KIND: Record<string, ChangeKind> = { better: "rise", same: "fall", worse: "flag" };
+export const BIZ_TEXT: Record<string, string> = { better: "text-rise", same: "text-fall", worse: "text-flag" };
+
 export function BizChip({ change, verdict }: { change: string | null | undefined; verdict: string | null | undefined }) {
   if (!change || !verdict) return <span className="t-small text-muted">—</span>;
-  if (verdict === "same") return <span className="t-small text-muted">no change</span>;
-  const better = verdict === "better";
+  const arrow = verdict === "same" ? "■" : change.startsWith("+") ? "▲" : "▼";
   return (
-    <span className={`t-small inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${better ? KIND_STYLE.rise : KIND_STYLE.fall}`}>
-      <span aria-hidden>{change.startsWith("+") ? "▲" : "▼"}</span>
-      {unsigned(change)} {verdict}
+    <span className={`t-small inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${KIND_STYLE[BIZ_KIND[verdict]]}`}>
+      <span aria-hidden>{arrow}</span>
+      {verdict === "same" ? "no change" : `${unsigned(change)} ${verdict}`}
     </span>
   );
 }
 
-/** Q item pill: neutral, red only for a decline-flag item (rule N). */
-export function QPill({ id, decline = false, size = "md" }: { id: string; decline?: boolean; size?: "sm" | "md" }) {
+/** Q item pill: neutral; red for a decline-flag item, green for a strength or a rise (team request 2026-10-19). */
+export function QPill({ id, decline = false, rise = false, size = "md" }: { id: string; decline?: boolean; rise?: boolean; size?: "sm" | "md" }) {
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-full font-bold ${size === "sm" ? "t-caption px-2 py-0.5" : "t-small px-2.5 py-0.5"} ${
-        decline ? "bg-flag-bar text-white" : "bg-chip text-ink"
+        decline ? "bg-flag-bar text-white" : rise ? "bg-brand text-white" : "bg-chip text-ink"
       }`}
     >
       {id}

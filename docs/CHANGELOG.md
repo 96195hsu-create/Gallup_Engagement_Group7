@@ -3,6 +3,21 @@
 Each entry: which team document changed, what it decided, and how the repo follows it. Newest first.
 The full SPEC map is `docs/SPEC_CONFORMANCE.md`; open questions are in `docs/OPEN_ITEMS.md`.
 
+## 2026-10-19 · UI feedback round (team)
+
+No new team document; changes asked for directly. Two of them differ from ui_reference and are listed in OPEN_ITEMS #17–18.
+
+- Results: "How they are picked" is one small caption line.
+- Dates: the browser's date input follows the OS language (年/月/日), so every date field uses a small English
+  picker (`components/DateField.tsx`, "Oct 14, 2026"); values stay ISO. The current time is read only on click
+  (Next.js forbids it during prerender).
+- Green for strengths and rises: strength pick card framed green with a green pill (Results, Kit); rising items framed
+  green in Survey overview; "Biggest change up" framed green in Score record. `QPill` gains `rise`.
+- Business results: green better, yellow no change, red worse, on the chip and on the latest-year value.
+- Decision history: compact timeline (thinner bars, smaller labels); the `[` `]` keyboard jump and its hint removed;
+  cycle card shows the current goal first and earlier goals small; each earlier decision leads with "What they tried",
+  then a shaded "What happened", with follow-ups and "Why this item was chosen" folded.
+
 ## 2026-10-19 · Change goal built (SPEC 5.2)
 
 No new team document. Fixes a usability gap: after Set goal the dropdown could be changed but nothing applied it.

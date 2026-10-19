@@ -20,6 +20,8 @@ The section → code → status map is `docs/SPEC_CONFORMANCE.md`.
 | 11 | explain_card inputs | Code passes the item view directly instead of letting the model call tools (SPEC 7.2 lists tools). Same information, fewer model round trips | This build |
 | 13 | Assistant layout | ui_reference v2 puts the assistant in a drawer (no right-hand panel); SPEC 6.1 says "the chat box is on every screen": the drawer button is on every screen | ui_reference v2 |
 | 12 | Output guard quote rule | Trailing punctuation inside quotes (`"…right,"`) is ignored when matching a source | `guard/output.py` |
+| 17 | Business results colours | Green = better than the year before, yellow = no change, red = worse (verdict from the API). ui_reference D said green/yellow only, "no red"; changed at the team's request 2026-10-19 | Team request 2026-10-19 |
+| 18 | Strengths and rises in green | The strength card, its pill and items that rose get a green frame or pill. ui_reference N kept them neutral; changed at the team's request 2026-10-19 | Team request 2026-10-19 |
 | 15 | Survey overview favourite | Kept in the browser for the single demo user; SPEC table `user_preferences(user_id, overview_items, saved_at)` still to confirm | ui_reference G |
 | 16 | Several cycles at once | Demo 1 concept only (ui_reference Q, `docs/design/screens/20_*`, `21_*`). Demo 0 keeps one active cycle per team | ui_reference Q |
 

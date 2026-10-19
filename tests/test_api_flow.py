@@ -89,3 +89,16 @@ def test_scores_kpi_change_and_verdict(app_db):
     assert kpis["turnover_rate"][0]["change"] is None and kpis["turnover_rate"][0]["verdict"] is None
     assert [(v["change"], v["verdict"]) for v in kpis["turnover_rate"][1:]] == [("−2.4 pts", "better"), ("−4.9 pts", "better")]
     assert [(v["change"], v["verdict"]) for v in kpis["customer_experience_score"][1:]] == [("+5.4", "better"), ("−2.4", "worse")]
+
+
+def test_history_reason_is_structured_with_a_gap(app_db):
+    """A decision whose summary compares the team with the organization average comes with the numbers and the
+    gap as display strings (computed by the backend); other wording comes with reason None."""
+    from api.views import _reason
+
+    text = ("2025-Annual results: Q07 (Opinions count) was one of the items where the team was furthest below the "
+            "organization average (team 3.08 vs organization 3.47, from 53 responses). Discussed with the team.")
+    assert _reason(text) == {"survey": "2025", "team": "3.08", "org": "3.47", "gap": "\u22120.39", "n": 53}
+    assert _reason("New hires said they felt isolated in their first months.") is None
+    past = client.get("/api/teams/T006/history").json()["past_decisions"]
+    assert all("reason" in d for d in past) and any(d["reason"] for d in past)

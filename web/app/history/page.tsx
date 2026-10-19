@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Card, Empty, Note, QPill, Ring, Tag } from "@/components/ui";
+import { StatusDonut } from "@/components/charts";
+import { Card, Empty, Note, QPill, Tag } from "@/components/ui";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -12,30 +13,33 @@ const STATUS: Record<string, { label: string; tone: "green" | "fall" | "neutral"
   in_progress: { label: "In progress", tone: "fall" },
 };
 
-/** The dataset's reason text usually reads "2025-Annual results: Qxx (…) was one of the items where the team was
- *  furthest below the organization average (team 3.08 vs organization 3.47, from 53 responses). …".
- *  That sentence is shown as a small comparison; any other wording is shown as written, in small text. */
-const REASON = /^(\d{4})-Annual results: .*furthest below the organization average \(team ([\d.]+) vs organization ([\d.]+), from (\d+) responses\)/;
-
-function Reason({ text }: { text: string }) {
-  const m = REASON.exec(text);
-  if (!m) return <span className="t-small text-muted">{text}</span>;
-  const [, yr, team, org, n] = m;
-  const box = (label: string, value: string, team: boolean) => (
-    <span className={`flex flex-col rounded-md px-3 py-1 leading-tight ${team ? "bg-flag-bg" : "bg-chip"}`}>
-      <span className="t-caption text-muted">{label}</span>
-      <span className={`text-[1.125rem] font-bold tabular-nums ${team ? "text-flag" : "text-ink"}`}>{value}</span>
-    </span>
-  );
+/** Why chosen, as a tiny table: this team, the organization average and the gap (all from the API). */
+function Reason({ d }: { d: Past }) {
+  const r = d.reason;
+  if (!r) return <span className="t-small text-muted">{d.summary}</span>;
+  const head = "t-caption px-3 pb-1 text-right font-semibold uppercase tracking-wide text-muted";
+  const cell = "px-3 py-1.5 text-right text-[1.0625rem] tabular-nums";
   return (
-    <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      {box("This team", team, true)}
-      <span className="t-small font-semibold text-flag">below</span>
-      {box("Org. average", org, false)}
-      <span className="t-caption text-muted">
-        {yr} survey · {n} responses
-      </span>
-    </span>
+    <table className="border-collapse">
+      <thead>
+        <tr>
+          <th className="t-caption pb-1 pr-3 text-left font-normal text-muted" />
+          <th className={head}>This team</th>
+          <th className={head}>Org. average</th>
+          <th className={head}>Gap</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td className="t-small pr-3 text-muted">
+            {r.survey} survey · {r.n} responses
+          </td>
+          <td className={`${cell} font-semibold`}>{r.team}</td>
+          <td className={`${cell} bg-soft`}>{r.org}</td>
+          <td className={`${cell} bg-flag-bg font-semibold text-flag`}>{r.gap}</td>
+        </tr>
+      </tbody>
+    </table>
   );
 }
 
@@ -121,6 +125,7 @@ export default function HistoryPage() {
   const actions = history.past_decisions.map((d) => d.action).filter(Boolean) as NonNullable<Past["action"]>[];
   const done = actions.filter((a) => a.status === "complete").length;
   const inProgress = actions.filter((a) => a.status === "in_progress").length;
+  const notStarted = actions.length - done - inProgress;
   const reviews = history.past_decisions.reduce((n, d) => n + (d.followups?.length ?? 0), 0);
   const active = history.cycles.find((c) => c.status === "active");
   const repeated = items.filter((i) => history.past_decisions.filter((d) => d.issue_focus === i).length > 1);
@@ -166,7 +171,7 @@ export default function HistoryPage() {
       </Card>
 
       {/* Summary tiles */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-5">
           <p className="t-small text-muted">Cycles in this app</p>
           <p className="t-figure mt-1">{history.cycles.length}</p>
@@ -181,23 +186,25 @@ export default function HistoryPage() {
           </p>
           {repeated.length > 0 && <p className="t-small mt-2 text-muted">{repeated.join(", ")} more than once</p>}
         </Card>
-        <Card className="flex items-center gap-4 p-5">
-          <Ring done={done} partly={inProgress} total={actions.length} size={64} />
-          <div>
-            <p className="t-small text-muted">Earlier actions</p>
-            <p className="text-[1.25rem] font-semibold">
-              {done} of {actions.length} done
-            </p>
-            <p className="t-small text-muted">{inProgress} in progress</p>
-          </div>
-        </Card>
         <Card className="p-5">
           <p className="t-small text-muted">Follow-up reviews</p>
           <p className="t-figure mt-1">{reviews}</p>
           <p className="t-small mt-1 text-muted">{active?.next_review_date ? `Next one due ${active.next_review_date}` : "Next one is set with the meeting record"}</p>
         </Card>
       </div>
-      <Note className="!mt-2">The ring counts actions only. It shows what was done, not whether it worked.</Note>
+      {/* Action tracking: counts by status, donut + list */}
+      <Card className="p-6">
+        <h2 className="t-section">Action tracking</h2>
+        <p className="t-small mb-4 text-muted">Earlier actions by status · what was done, not whether it worked</p>
+        <StatusDonut
+          label="Earlier actions"
+          segments={[
+            { label: "Done", count: done, color: "var(--brand)" },
+            { label: "In progress", count: inProgress, color: "var(--fall-bar)", dark: true },
+            { label: "Not started", count: notStarted, color: "#a3a5a3" },
+          ]}
+        />
+      </Card>
 
       {/* Timeline */}
       <Card className="px-6 py-4">
@@ -309,7 +316,7 @@ export default function HistoryPage() {
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3">
               <span className="t-caption font-semibold uppercase tracking-wide text-muted">Why chosen</span>
-              <Reason text={d.summary} />
+              <Reason d={d} />
             </div>
           </Card>
         );

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -172,11 +173,28 @@ def _kpi_change(metric_id: str, value: Decimal, prev: Decimal) -> dict:
     return {"change": text, "verdict": verdict}
 
 
+# Dataset decision text: "2025-Annual results: Q07 (…) was one of the items where the team was furthest below the
+# organization average (team 3.08 vs organization 3.47, from 53 responses). …"
+_REASON = re.compile(r"^(\d{4})-Annual results: .*furthest below the organization average "
+                     r"\(team (\d+\.\d+) vs organization (\d+\.\d+), from (\d+) responses\)")
+
+
+def _reason(summary: str | None) -> dict | None:
+    """The comparison in a decision's summary as display strings, with the gap computed here (Decimal),
+    so the UI never computes it. None when the summary has another wording."""
+    m = _REASON.match(summary or "")
+    if not m:
+        return None
+    team, org = Decimal(m[2]), Decimal(m[3])
+    return {"survey": m[1], "team": m[2], "org": m[3], "gap": fmt_change(team - org), "n": int(m[4])}
+
+
 def history(con: sqlite3.Connection, team_id: str) -> dict:
     """Decision History: this app's confirmed records plus the dataset's past decisions (shown as text)."""
     past = []
     for d in con.execute("SELECT * FROM hist_decisions WHERE team_id=? ORDER BY decision_date DESC", (team_id,)):
         entry = dict(d)
+        entry["reason"] = _reason(d["summary"])
         if d["action_id"]:
             a = con.execute("SELECT * FROM hist_actions WHERE action_id=?", (d["action_id"],)).fetchone()
             entry["action"] = dict(a) if a else None

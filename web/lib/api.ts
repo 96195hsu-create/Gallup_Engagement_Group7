@@ -106,6 +106,7 @@ export interface History {
     notes: string;
     action?: { action_title: string; owner: string; status: string; due_date: string } | null;
     followups?: { followup_date: string; outcome_status: string; qualitative_feedback: string }[];
+    reason: { survey: string; team: string; org: string; gap: string; n: number } | null;
   }[];
 }
 

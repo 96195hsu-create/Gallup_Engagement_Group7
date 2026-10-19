@@ -19,12 +19,22 @@ const REASON = /^(\d{4})-Annual results: .*furthest below the organization avera
 
 function Reason({ text }: { text: string }) {
   const m = REASON.exec(text);
-  if (!m) return <span className="text-muted">{text}</span>;
+  if (!m) return <span className="t-small text-muted">{text}</span>;
   const [, yr, team, org, n] = m;
+  const box = (label: string, value: string, team: boolean) => (
+    <span className={`flex flex-col rounded-md px-3 py-1 leading-tight ${team ? "bg-flag-bg" : "bg-chip"}`}>
+      <span className="t-caption text-muted">{label}</span>
+      <span className={`text-[1.125rem] font-bold tabular-nums ${team ? "text-flag" : "text-ink"}`}>{value}</span>
+    </span>
+  );
   return (
-    <span className="text-muted">
-      {yr} survey: this team <span className="text-[0.875rem] font-bold text-flag">{team}</span> vs organization average{" "}
-      <span className="text-[0.875rem] font-bold text-ink">{org}</span> · {n} responses
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      {box("This team", team, true)}
+      <span className="t-small font-semibold text-flag">below</span>
+      {box("Org. average", org, false)}
+      <span className="t-caption text-muted">
+        {yr} survey · {n} responses
+      </span>
     </span>
   );
 }
@@ -297,8 +307,8 @@ export default function HistoryPage() {
               </div>
             </div>
 
-            <div className="t-caption flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-5 py-2.5">
-              <span className="font-semibold uppercase tracking-wide text-muted">Why chosen</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3">
+              <span className="t-caption font-semibold uppercase tracking-wide text-muted">Why chosen</span>
               <Reason text={d.summary} />
             </div>
           </Card>

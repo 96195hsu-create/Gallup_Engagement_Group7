@@ -1,7 +1,7 @@
 "use client";
 
 import { TrendChart } from "@/components/charts";
-import { ButtonLink, Card, ChangeChip, Empty, Note, QPill, TextLink } from "@/components/ui";
+import { ButtonLink, Card, Empty, Note, QPill, TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { changeKind, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -25,6 +25,8 @@ function Arrow() {
     </svg>
   );
 }
+
+const VALUE = "text-[1.125rem] font-semibold leading-snug";
 
 function GlanceTile({ label, children, tone = "plain" }: { label: string; children: React.ReactNode; tone?: "plain" | "flag" | "green" }) {
   const style = { plain: "bg-soft", flag: "border-2 border-flag-bar bg-flag-row", green: "bg-tint" }[tone];
@@ -75,52 +77,29 @@ export default function Home() {
       <Card className="p-6">
         <h2 className="t-section mb-4">This cycle at a glance</h2>
         <div className="flex flex-col gap-3 md:flex-row">
-          <GlanceTile label="Business goal">
-            {state?.goal ? (
-              <>
-                <p className="text-[1.25rem] font-semibold">{state.goal.label}</p>
-                <p className="t-small">Starting at {state.goal.baseline ?? "—"}</p>
-              </>
-            ) : (
-              <>
-                <p className="text-[1.25rem] font-semibold">Not set</p>
-                <p className="t-small text-muted">Set it in step 1.</p>
-              </>
-            )}
+          <GlanceTile label="Goal">
+            <p className={VALUE}>{state?.goal?.label ?? "Not set"}</p>
+            {state?.goal?.baseline && <p className="t-small text-muted">from {state.goal.baseline}</p>}
           </GlanceTile>
           <Arrow />
-          <GlanceTile label="Linked Q12 items, picked from the results" tone={flagged ? "flag" : "plain"}>
+          <GlanceTile label="Focus items">
             {cards.length ? (
-              <>
-                <div className="flex flex-wrap gap-1.5">
-                  {cards.map((c) => (
-                    <QPill key={c.item_id} id={c.item_id} decline={c.decline} />
-                  ))}
-                </div>
-                {flagged ? (
-                  <>
-                    <p className="voice mt-2 text-[1.0625rem] leading-snug">{flagged.text}</p>
-                    <p className="t-small mt-1 flex items-center gap-2">
-                      {flagged.mean} <ChangeChip change={flagged.change} decline /> since the last survey
-                    </p>
-                  </>
-                ) : (
-                  <p className="t-small mt-2">The team picks one in the meeting.</p>
-                )}
-              </>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {cards.map((c) => (
+                  <QPill key={c.item_id} id={c.item_id} decline={c.decline} rise={c.role === "strength"} />
+                ))}
+              </div>
             ) : (
-              <p className="t-small text-muted">Appear after you set the goal.</p>
+              <p className={VALUE}>Not yet</p>
             )}
           </GlanceTile>
           <Arrow />
           <GlanceTile label="Commitments">
-            <p className="text-[1.25rem] font-semibold">{step >= 4 ? "Agreed" : "None yet"}</p>
-            <p className="t-small text-muted">{step >= 4 ? "See them in the tracker." : "Agreed in the team meeting."}</p>
+            <p className={VALUE}>{step >= 4 ? "Agreed" : "None yet"}</p>
           </GlanceTile>
           <Arrow />
           <GlanceTile label="Review" tone={state?.cycle.next_review_date ? "green" : "plain"}>
-            <p className="text-[1.25rem] font-semibold">{state?.cycle.next_review_date ?? "Not scheduled"}</p>
-            <p className="t-small text-muted">{state?.cycle.next_review_date ? "With the team" : "Set when you confirm the meeting."}</p>
+            <p className={VALUE}>{state?.cycle.next_review_date ?? "Not set"}</p>
           </GlanceTile>
         </div>
       </Card>

@@ -1,0 +1,25 @@
+flowchart LR
+    subgraph PROMPT["System prompt"]
+        direction TB
+        sr["spec/prompts/shared_rules.md<br/>rules for every AI call"]
+        mp["spec/prompts/agent/mode.md<br/>the one job"]
+    end
+    subgraph INPUT["Input"]
+        direction TB
+        db[("data/app.db")] -->|"fixed SQL, run by code<br/>backend/core/dispatch.py"| payload["JSON input<br/>placeholders, no raw numbers"]
+        pdf[("Gallup PDFs<br/>backend/rag/sources/")] -->|"RAG, not built yet<br/>backend/rag/retriever.py"| chunks["quoted passages"]
+    end
+    PROMPT --> model["GW Azure OpenAI<br/>backend/llm/client.py"]
+    INPUT --> model
+    model --> guard["output check<br/>backend/guard/output.py"]
+    guard --> fill["real numbers filled in<br/>backend/tools/placeholders.py"]
+    fill --> screen(["on screen"])
+
+    classDef team fill:#E8F5EE,stroke:#2E7D57,stroke-width:1.5px,color:#14301F
+    classDef code fill:#F4F5F7,stroke:#9AA3AF,color:#1F2933
+    classDef model fill:#EEF2FF,stroke:#4F5BD5,stroke-width:1.5px,color:#1E2457
+    classDef btn fill:#FFFFFF,stroke:#C9D1DB,color:#1F2933
+    class sr,mp team
+    class db,payload,pdf,chunks,guard,fill code
+    class model model
+    class screen btn

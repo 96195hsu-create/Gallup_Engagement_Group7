@@ -13,6 +13,27 @@ How we work: [WORKFLOW.md](WORKFLOW.md) · What the team edits: [spec/](spec/) �
 agent writes the tests and code, a teammate reviews and merges. **Everything the team edits is in [`spec/`](spec/)**;
 nothing outside it needs a teammate's hands.
 
+## Where is …?
+
+How one AI answer is put together, and where each part lives:
+
+![How one AI answer is put together](docs/diagrams/ai-answer.svg)
+
+| question | where | status |
+| --- | --- | --- |
+| **System prompt** | Two files sent together as the model's instructions: `spec/prompts/shared_rules.md` (rules for every AI call) + `spec/prompts/<agent>/<mode>.md` (one job). `backend/llm/prompt_loader.py` joins them; `backend/llm/client.py` sends them. Which button runs which prompt: [spec/prompts/README.md](spec/prompts/README.md) | 3 job prompts in use; `shared_rules.md` still to be written by the team |
+| **What the AI is given** (the input) | A JSON message built by code from the database in `backend/core/dispatch.py`. It holds placeholders such as `{{Q02.mean}}`, never raw numbers | in use |
+| **RAG** | The four Gallup PDFs in `backend/rag/sources/` (git-ignored; copy them from the team drive). Search: `backend/rag/retriever.py`, BM25 as in `spec/SPEC/10_model_and_rag.md`. Used by Gallup questions in chat and by the meeting kit | **not built yet** (phase P5): search returns nothing, so a Gallup question gets the fixed reply "The Gallup materials I have don't cover that." |
+| **SQL** | Tables of the app database: `backend/pipeline/app_schema.sql`, explained in `backend/pipeline/data_dictionary.md`. Data cleaning: `backend/pipeline/02–05_*.sql`. Queries the app runs: fixed SQL inside the Python in `backend/core/` and `backend/api/views.py` | **The AI never writes or runs SQL** (no text-to-SQL): only code reads the database |
+| **The database** | `data/app.db` on your computer, built by `backend/pipeline/build_app_db.py` | in use |
+| **Model, endpoint, key** | Key in `.env` (repo root). Deployment (`gpt-5.4`), API version, reasoning effort: `backend/config.py`. The call itself: `backend/llm/client.py` | in use |
+| **Agents and the orchestrator** | Five agents in `backend/agents/`; the chat router (LangGraph) in `backend/core/router.py` | Orchestrator and Results Analysis in use; the other three later |
+| **Guardrails** | Code: `backend/guard/`. Word lists: `spec/word_lists/` | in use; word lists still to be written by the team |
+| **Log of every AI call** | Table `agent_calls` in `data/app.db` (never holds the key) | in use |
+| **AI without a key** (tests, offline demo) | `backend/llm/fake_responses.py`, turned on by `LLM_MODE=fake` | in use |
+| **Embeddings** | Not used in Demo 0 (optional in `spec/SPEC/10_model_and_rag.md`) | — |
+| **Screens** | `frontend/app/<screen>/page.tsx`; what each shows: `spec/ui_reference.md` | in use |
+
 ## Where things are
 
 Every folder has its own `README.md` that lists what each file in it is for.

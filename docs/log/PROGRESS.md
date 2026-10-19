@@ -100,3 +100,17 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Changes: `spec/` (spec, UI rules, designs, data design, open items, prompts, word lists, tasks) with its README;
   `team.code-workspace` removed; config paths, READMEs, AGENTS.md, WORKFLOW.md and two diagrams updated.
 - Test: `cd backend && uv run pytest -q` → 91 passed; `npm run check` and `npm run diagrams:check` pass.
+
+### 2026-10-19 · SPEC split, "Where is …?"
+- Plan: smaller SPEC files without changing the spec; one clear answer to "where is the RAG / SQL / system prompt?".
+- Changes: `spec/SPEC/` (11 files + index), README "Where is …?" with `ai-answer` diagram, links from WORKFLOW.md and
+  `spec/README.md`, references updated, AGENTS.md rules for both.
+- Test: split verified line for line against the original; `cd backend && uv run pytest -q` → 91 passed;
+  `npm run check` and `npm run diagrams:check` pass.
+
+### 2026-10-19 · spec/ in plain English
+- Plan: make `spec/` readable for non-programmers without changing any requirement.
+- Changes: humanizer skill installed; 14 files rewritten (six parallel agents); AGENTS.md writing rule.
+- Test: a checker compared each file with its committed version (code spans, numbers, headings, list numbers,
+  protected message and Q12 rows): all OK. Spot-checked the ranking, goal view and test 12 wording against the
+  original. `cd backend && uv run pytest -q` → 91 passed.

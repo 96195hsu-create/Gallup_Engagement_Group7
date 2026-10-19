@@ -37,6 +37,19 @@
       "problemMatcher": []
     },
     {
+      "label": "Check before release",
+      "dependsOn": ["Run tests", "Frontend check"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend check",
+      "type": "shell",
+      "command": "npm run check",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "problemMatcher": []
+    },
+    {
       "label": "Reset demo data",
       "type": "shell",
       "command": "uv run python pipeline/build_app_db.py",

@@ -4,6 +4,14 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-19 · Team workflow view
+
+- Decided: teammates work through the surface only (docs, tests, screens, prompts, word lists, messages, settings);
+  the internals keep the current design. Every change goes doc → test → code → check → pull request.
+- Added: `team.code-workspace` (VS Code view that hides the internals), README "Team workflow" (five steps and a
+  change → doc / test / code table), `docs/tasks/TEMPLATE.md`, `npm run check` (typecheck + lint), VS Code task
+  "Check before release", and a frontend job in CI. AGENTS.md "Team workflow" makes the order binding for agents.
+
 ## 2026-10-19 · Workspace layout (team decision)
 
 - Decided: group the repo by what each part is. Root keeps only `README.md`, `AGENTS.md`, `CLAUDE.md`, `SPEC.md`.

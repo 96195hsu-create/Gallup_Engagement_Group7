@@ -1,0 +1,43 @@
+{
+  // Team view: open this file in VS Code (File → Open Workspace from File…).
+  // It shows only what the team edits: docs, tests, screens, prompts, word lists, messages and settings.
+  // Everything else is still there (the coding agent and the app use it); it is only hidden from this view.
+  "folders": [{ "path": "." }],
+  "settings": {
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/.DS_Store": true,
+      ".claude": true,
+      ".github": true,
+      ".pytest_cache": true,
+      "CLAUDE.md": true,
+      "data": true,
+      "backend/.venv": true,
+      "backend/.python-version": true,
+      "backend/pyproject.toml": true,
+      "backend/uv.lock": true,
+      "backend/api": true,
+      "backend/agents": true,
+      "backend/tools": true,
+      "backend/llm": true,
+      "backend/rag": true,
+      "backend/pipeline": true,
+      "backend/scripts": true,
+      "backend/guard/*.py": true,
+      "backend/core/{__init__,agent_runner,clock,db,dispatch,records,results,router,state_machine}.py": true,
+      "backend/tests/{__init__,conftest}.py": true,
+      "frontend/.next": true,
+      "frontend/node_modules": true,
+      "frontend/lib": true,
+      "frontend/AGENTS.md": true,
+      "frontend/next-env.d.ts": true,
+      "frontend/next.config.ts": true,
+      "frontend/tsconfig.json": true,
+      "frontend/tsconfig.tsbuildinfo": true,
+      "frontend/eslint.config.mjs": true,
+      "frontend/package-lock.json": true,
+      "frontend/.gitignore": true,
+      "frontend/app/favicon.ico": true
+    }
+  }
+}

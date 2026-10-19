@@ -50,6 +50,21 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 3. Never claim something works unless you ran it. Unfinished work is listed in `docs/log/PROGRESS.md` and the task's summary file.
 4. Before any task, check the "Setup" table in `README.md`. If `data/raw/data/`, `backend/rag/sources/*.pdf`, `.env` or `data/app.db` is missing, tell the human exactly which item is missing and how to add it. Never fabricate the dataset, the PDFs or a key.
 
+## Team workflow
+
+Teammates change the app through its surface; the internals follow this file and change only when a task needs it.
+
+- Order for every change: **doc → test → code → check → pull request**. Update the document first (task file from
+  `docs/tasks/TEMPLATE.md`, SPEC, ui_reference, a prompt or a word list), then write or change the test so it fails,
+  then the code, then run `cd backend && uv run pytest -q` and `cd frontend && npm run check` (VS Code task
+  "Check before release"). CI runs the same two checks.
+- Team surface (what teammates edit by hand): `docs/`, `SPEC.md`, `backend/tests/`, `backend/prompts/`,
+  `backend/guard/*.txt`, `backend/core/messages.py`, `backend/config.py`, `frontend/app/`, `frontend/components/`.
+  Everything else is internal: change it only as the task requires, under the rules below.
+- `team.code-workspace` hides the internals from the teammates' VS Code view. A new internal folder or file is added
+  to its `files.exclude`; a new team-facing file must not be hidden. The README table "Team workflow" maps each kind
+  of change to its doc, test and code; keep it true.
+
 ## Repository layout
 
 ```

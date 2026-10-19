@@ -1,5 +1,5 @@
 name: tests
-# Runs pytest on every push. Never calls the model (FakeLLM only); tests that need the
+# Runs on every push: backend pytest and the frontend check (typecheck + lint). Never calls the model (FakeLLM only); tests that need the
 # git-ignored data/raw/ skip themselves.
 on: [push, pull_request]
 jobs:
@@ -15,3 +15,15 @@ jobs:
       - run: uv run pytest -q
         env:
           LLM_MODE: fake
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run check

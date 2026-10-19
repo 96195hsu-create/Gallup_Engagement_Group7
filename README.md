@@ -7,6 +7,27 @@ and regular check-ins. Code computes every number; the language model only under
 
 Spec: [SPEC.md](SPEC.md) · Rules for coding agents: [AGENTS.md](AGENTS.md) · Status: [docs/log/PROGRESS.md](docs/log/PROGRESS.md)
 
+## Team workflow
+
+Open **`team.code-workspace`** in VS Code (File → Open Workspace from File…). It shows only what the team edits; the
+rest of the app is still there, just hidden from that view. Every change goes the same way:
+
+1. **Doc** — write what should change. Copy `docs/tasks/TEMPLATE.md`, and update the document it names (table below).
+2. **Test** — add or change the test that proves it, in `backend/tests/`. It should fail now.
+3. **Code** — change the file in the table, or tell your coding agent: "Read AGENTS.md, then do docs/tasks/<file>".
+4. **Check** — run the VS Code task **Check before release** (backend tests + frontend typecheck and lint). All green.
+5. **Release** — new branch, commit, push, open a pull request. CI runs the same checks; a teammate reviews; merging
+   into `main` is the new version.
+
+| you want to change | 1 · doc | 2 · test | 3 · code |
+| --- | --- | --- | --- |
+| how a screen looks or reads | `docs/reference/ui_reference.md`, `docs/design/` | screen check by eye | `frontend/app/<screen>/page.tsx`, `frontend/components/` |
+| a fixed chat reply, notice or error | `SPEC.md` section 6.3 | the test in `backend/tests/` that triggers it | `backend/core/messages.py` |
+| what the AI writes | the prompt itself: `backend/prompts/<agent>/<mode>.md` | `backend/tests/test_agent_modes.py` (output rules); the wording itself: try it in the app | — |
+| blocked words, injection patterns | `backend/guard/*.txt` | `backend/tests/test_guards.py` | — |
+| a threshold or `# TBD` value | `docs/log/OPEN_ITEMS.md` | the test that uses it | `backend/config.py` |
+| a rule, step or number the app computes | task file (+ `SPEC.md` if a rule changes) | `backend/tests/` | coding agent (it follows `AGENTS.md`) |
+
 ## Where things are
 
 Every folder has its own `README.md` that lists what each file in it is for.
@@ -17,12 +38,12 @@ Every folder has its own `README.md` that lists what each file in it is for.
 | [`frontend/`](frontend/) | Next.js web app; shows what the backend formatted |
 | [`data/`](data/) | Local data, git-ignored: the dataset you add, the cleaned layer and `app.db` |
 | [`docs/`](docs/) | Task files, received references, screen designs, data design and project logs |
-| `.github/` | CI: runs the backend tests on every push |
+| `.github/` | CI: backend tests and frontend check on every push and pull request |
 | `.claude/` | Claude Code settings: preview servers (`launch.json`) and installed skills |
-| `.vscode/` | VS Code tasks (Start app, Run tests, Reset demo data) |
+| `.vscode/` | VS Code tasks (Start app, Check before release, Run tests, Reset demo data) |
 
 Root files: `SPEC.md` (team build spec v1.3), `AGENTS.md` (binding rules for coding agents), `CLAUDE.md` (points Claude
-Code to `AGENTS.md`), `.env.example` (template for your `.env`).
+Code to `AGENTS.md`), `.env.example` (template for your `.env`), `team.code-workspace` (the team's VS Code view).
 
 ## Setup (once, after cloning)
 
@@ -48,8 +69,8 @@ Without step 3 the app still runs, but every model answer uses its fallback. Wit
 ## Run
 
 In VS Code, open this folder and press **Cmd+Shift+B** (Windows/Linux: Ctrl+Shift+B). The "Start app" task starts the
-backend and the frontend in two terminals; then open http://localhost:3000. "Run tests" and "Reset demo data" are under
-Terminal → Run Task….
+backend and the frontend in two terminals; then open http://localhost:3000. "Check before release", "Run tests"
+and "Reset demo data" are under Terminal → Run Task….
 
 Without VS Code, start the backend and the frontend in two terminals, then open http://localhost:3000.
 

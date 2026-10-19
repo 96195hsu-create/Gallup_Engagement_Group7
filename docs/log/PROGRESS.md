@@ -78,3 +78,10 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
   `pipeline/01_clean.py` run from `backend/`; `cd frontend && npx tsc --noEmit && npm run lint && npm run build` clean;
   both servers start from `.claude/launch.json` and `/results` loads data with no console errors.
 - Next: teammates move their local `Dataset/` and PDFs once (README "Moving from the old layout").
+
+### 2026-10-19 · Team workflow view
+- Plan: give teammates one view with only what they edit and one workflow (doc → test → code → check → PR).
+- Changes: `team.code-workspace`, README "Team workflow", `docs/tasks/TEMPLATE.md`, `frontend` `check` script,
+  VS Code "Check before release", CI frontend job, AGENTS.md "Team workflow".
+- Test: `cd backend && uv run pytest -q` → 91 passed; `cd frontend && npm run check` passes, also without the
+  generated `next-env.d.ts` and `.next/` (as in CI).

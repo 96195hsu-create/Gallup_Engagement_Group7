@@ -6,52 +6,9 @@ the text. Everything below that line is sent to the model as written, so notes f
 
 ## Where each prompt is used
 
-```mermaid
-flowchart TB
-    subgraph STEPS["Buttons on the steps"]
-        direction LR
-        subgraph S1["Step 1 · Results"]
-            direction TB
-            b1(["Set goal"]) --> cr["results_analysis/<br/>card_rationales"]
-        end
-        subgraph S2["Step 2 · Plan"]
-            direction TB
-            b2(["Create the kit"]) --> gk["coach/<br/>generate_kit"]
-        end
-        subgraph S5["Step 5 · Record"]
-            direction TB
-            b5(["Organize notes"]) --> en["plan_followup/<br/>extract_notes"]
-        end
-        subgraph S7["Step 7 · Review"]
-            direction TB
-            b7(["Draft review summary"]) --> rs["plan_followup/<br/>review_summary"]
-        end
-        S1 ~~~ S2 ~~~ S5 ~~~ S7
-    end
-    subgraph AS["Ask the assistant"]
-        direction LR
-        m(["a chat message,<br/>any screen"]) --> cl["orchestrator/<br/>classify"]
-        cl -->|"about a Q12 item"| ec["results_analysis/<br/>explain_card"]
-        cl -->|"about Gallup"| gq["coach/<br/>gallup_qa"]
-        cl -->|"go to a screen"| sa["interface/<br/>screen_action"]
-    end
-    STEPS ~~~ AS
+![Where each prompt runs](../../docs/diagrams/prompt-map.svg)
 
-    classDef built fill:#E8F5EE,stroke:#2E7D57,stroke-width:1.5px,color:#14301F
-    classDef later fill:#F4F5F7,stroke:#9AA3AF,stroke-dasharray:4 3,color:#4B5563
-    classDef btn fill:#FFFFFF,stroke:#C9D1DB,color:#1F2933
-    class cr,ec,cl built
-    class gk,en,rs,gq,sa later
-    class b1,b2,b5,b7,m btn
-    style STEPS fill:#FFFFFF,stroke:#E3E7EC
-    style S1 fill:#FAFBFC,stroke:#D5DAE1
-    style S2 fill:#FAFBFC,stroke:#D5DAE1
-    style S5 fill:#FAFBFC,stroke:#D5DAE1
-    style S7 fill:#FAFBFC,stroke:#D5DAE1
-    style AS fill:#F7F8FF,stroke:#C3C8F0
-```
-
-Green: in use now. Grey dashed: written later (Demo 0 shows a fixed fallback text there).
+Green: in use now. Grey: written later (Demo 0 shows a fixed fallback text there).
 
 | prompt | used where | what it writes | status |
 | --- | --- | --- | --- |

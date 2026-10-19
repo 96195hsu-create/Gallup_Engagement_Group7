@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 386.776 658.4000000000001" width="386.776" height="658.4000000000001" style="--bg:#FFFFFF;--fg:#27272A;background:var(--bg)">
+<style>
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="arrowhead" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="arrowhead-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="docs" data-to="tasks" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="115.295,329.2 133.29500000000002,329.2 133.29500000000002,66.9 151.29500000000002,66.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="docs" data-to="ref" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="115.295,329.2 133.29500000000002,329.2 133.29500000000002,157.15 151.29500000000002,157.15" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="docs" data-to="design" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="115.295,329.2 133.29500000000002,329.2 133.29500000000002,247.4 151.29500000000002,247.4" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="docs" data-to="data" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="115.295,329.2 133.29500000000002,329.2 133.29500000000002,329.20000000000005 151.29500000000002,329.20000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="docs" data-to="arch" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="115.295,329.2 133.29500000000002,329.2 133.29500000000002,411 151.29500000000002,411" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="docs" data-to="diagrams" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="115.295,329.2 133.29500000000002,329.2 133.29500000000002,492.80000000000007 151.29500000000002,492.80000000000007" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="docs" data-to="log" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="115.295,329.2 133.29500000000002,329.2 133.29500000000002,583.0500000000001 151.29500000000002,583.0500000000001" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<g class="node" data-id="docs" data-label="docs/" data-shape="stadium">
+  <rect x="40" y="310.75" width="75.295" height="36.900000000000006" rx="18.450000000000003" ry="18.450000000000003" fill="#FFFFFF" stroke="#2E7D57" stroke-width="2px" />
+  <text x="77.64750000000001" y="329.2" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F" dy="4.55">docs/</text>
+</g>
+<g class="node" data-id="tasks" data-label="tasks/
+what to build next" data-shape="rectangle">
+  <rect x="151.29500000000002" y="40" width="139.02100000000002" height="53.800000000000004" rx="0" ry="0" fill="#E8F5EE" stroke="#2E7D57" stroke-width="1.5px" />
+  <text x="220.80550000000002" y="66.9" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F"><tspan x="220.80550000000002" dy="-3.9000000000000012">tasks/</tspan><tspan x="220.80550000000002" dy="16.900000000000002">what to build next</tspan></text>
+</g>
+<g class="node" data-id="ref" data-label="reference/
+UI rules, build manual,
+instructor facts" data-shape="rectangle">
+  <rect x="151.29500000000002" y="121.80000000000001" width="167.17899999999997" height="70.7" rx="0" ry="0" fill="#E8F5EE" stroke="#2E7D57" stroke-width="1.5px" />
+  <text x="234.8845" y="157.15" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F"><tspan x="234.8845" dy="-12.350000000000001">reference/</tspan><tspan x="234.8845" dy="16.900000000000002">UI rules, build manual,</tspan><tspan x="234.8845" dy="16.900000000000002">instructor facts</tspan></text>
+</g>
+<g class="node" data-id="design" data-label="design/
+every screen as images" data-shape="rectangle">
+  <rect x="151.29500000000002" y="220.5" width="183.481" height="53.800000000000004" rx="0" ry="0" fill="#E8F5EE" stroke="#2E7D57" stroke-width="1.5px" />
+  <text x="243.0355" y="247.4" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F"><tspan x="243.0355" dy="-3.9000000000000012">design/</tspan><tspan x="243.0355" dy="16.900000000000002">every screen as images</tspan></text>
+</g>
+<g class="node" data-id="data" data-label="data/
+how the data is cleaned" data-shape="rectangle">
+  <rect x="151.29500000000002" y="302.30000000000007" width="175.32999999999998" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="238.96" y="329.20000000000005" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="238.96" dy="-3.9000000000000012">data/</tspan><tspan x="238.96" dy="16.900000000000002">how the data is cleaned</tspan></text>
+</g>
+<g class="node" data-id="arch" data-label="ARCHITECTURE.md
+how the app works" data-shape="rectangle">
+  <rect x="151.29500000000002" y="384.1" width="161.99199999999996" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="232.291" y="411" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="232.291" dy="-3.9000000000000012">ARCHITECTURE.md</tspan><tspan x="232.291" dy="16.900000000000002">how the app works</tspan></text>
+</g>
+<g class="node" data-id="diagrams" data-label="diagrams/
+the pictures in these docs" data-shape="rectangle">
+  <rect x="151.29500000000002" y="465.9000000000001" width="190.15" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="246.37" y="492.80000000000007" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="246.37" dy="-3.9000000000000012">diagrams/</tspan><tspan x="246.37" dy="16.900000000000002">the pictures in these docs</tspan></text>
+</g>
+<g class="node" data-id="log" data-label="log/
+progress, changes,
+open questions" data-shape="rectangle">
+  <rect x="151.29500000000002" y="547.7" width="158.287" height="70.7" rx="0" ry="0" fill="#FFF7E6" stroke="#C98A12" stroke-width="0.75" />
+  <text x="230.43850000000003" y="583.0500000000001" text-anchor="middle" font-size="13" font-weight="500" fill="#4A3305"><tspan x="230.43850000000003" dy="-12.350000000000001">log/</tspan><tspan x="230.43850000000003" dy="16.900000000000002">progress, changes,</tspan><tspan x="230.43850000000003" dy="16.900000000000002">open questions</tspan></text>
+</g>
+</svg>

@@ -1,0 +1,22 @@
+flowchart TB
+    subgraph STEPS["Buttons on the steps"]
+        direction LR
+        b1(["Step 1 · Set goal"]) --> cr["results_analysis/<br/>card_rationales"]
+        b2(["Step 2 · Create the kit"]) --> gk["coach/<br/>generate_kit"]
+        b5(["Step 5 · Organize notes"]) --> en["plan_followup/<br/>extract_notes"]
+        b7(["Step 7 · Draft review summary"]) --> rs["plan_followup/<br/>review_summary"]
+    end
+    subgraph AS["Ask the assistant · any screen"]
+        direction LR
+        m(["a chat message"]) --> cl["orchestrator/<br/>classify"]
+        cl -->|"about a Q12 item"| ec["results_analysis/<br/>explain_card"]
+        cl -->|"about Gallup"| gq["coach/<br/>gallup_qa"]
+        cl -->|"go to a screen"| sa["interface/<br/>screen_action"]
+    end
+
+    classDef built fill:#E8F5EE,stroke:#2E7D57,stroke-width:1.5px,color:#14301F
+    classDef later fill:#F4F5F7,stroke:#9AA3AF,stroke-dasharray:4 3,color:#4B5563
+    classDef btn fill:#FFFFFF,stroke:#C9D1DB,color:#1F2933
+    class cr,ec,cl built
+    class gk,en,rs,gq,sa later
+    class b1,b2,b5,b7,m btn

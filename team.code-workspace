@@ -1,9 +1,8 @@
 {
   // Team view: open this file in VS Code (File → Open Workspace from File…).
   // It shows only the documents and the AI prompts. Everything else is still there (the coding agent and the app
-  // use it); it is only hidden from this view. Install the recommended extension to see the diagrams.
+  // use it); it is only hidden from this view.
   "folders": [{ "path": "." }],
-  "extensions": { "recommendations": ["bierner.markdown-mermaid"] },
   "settings": {
     "workbench.startupEditor": "readme",
     "files.exclude": {

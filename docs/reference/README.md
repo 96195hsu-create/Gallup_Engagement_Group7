@@ -8,6 +8,5 @@ Documents we received from the instructor or the team. Kept as written; do not e
 | `ui_reference.md` | The team's screen design rules (v2) |
 | `build_manual.md` | Summary of the team's build manual (the PDF is not committed) |
 | `AGENTS.team-original.md` | The team's original AGENTS.md, verbatim |
-| `SETUP_zh.md` | Setup notes in Chinese for teammates |
 | `codex-config/` | Codex CLI settings for the GW Azure endpoint |
-| `originals/` | Local copies of received files (git-ignored) |
+| `originals/` | Local copies of received files, including the Chinese originals (git-ignored) |

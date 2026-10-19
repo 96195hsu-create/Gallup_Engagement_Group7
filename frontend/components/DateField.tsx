@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// The browser's own date input follows the operating system's language (e.g. 年/月/日), so the app uses this
+// The browser's own date input follows the operating system's language (e.g. a Chinese or Japanese day/month/year order), so the app uses this
 // small English picker instead. Values stay ISO "YYYY-MM-DD"; only the display is English.
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

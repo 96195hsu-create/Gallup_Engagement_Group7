@@ -87,3 +87,10 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Test: `cd backend && uv run pytest -q` → 91 passed; `cd frontend && npm run check` passes, also without the
   generated `next-env.d.ts` and `.next/` (as in CI); all six Mermaid diagrams render with mermaid 11 (checked in a
   browser), no syntax errors.
+
+### 2026-10-19 · WORKFLOW.md, English only, drawn diagrams
+- Plan: one place for the actual work; no Chinese in the repo; nicer diagrams (team chose beautiful-mermaid, style A).
+- Changes: `WORKFLOW.md`; English `cleaned_layer_v1.0.md` and `build_manual.md`; `SETUP_zh.md` removed;
+  `docs/diagrams/` (6 `.mmd` + `.svg`), `frontend/scripts/render-diagrams.mjs`, `npm run diagrams[:check]`, CI step.
+- Test: `cd backend && uv run pytest -q` → 91 passed; `cd frontend && npm run check` and `npm run diagrams:check` pass;
+  every SVG checked by eye in Chrome; no Chinese characters in any tracked file.

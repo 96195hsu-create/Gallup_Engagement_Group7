@@ -5,63 +5,13 @@
 A manager-facing web app that turns one team's Gallup Q12 results into a team conversation, a few owned commitments
 and regular check-ins. Code computes every number; the language model only understands requests and writes wording.
 
-Spec: [SPEC.md](SPEC.md) · Rules for coding agents: [AGENTS.md](AGENTS.md) · Status: [docs/log/PROGRESS.md](docs/log/PROGRESS.md)
+How we work: [WORKFLOW.md](WORKFLOW.md) · Spec: [SPEC.md](SPEC.md) · Rules for coding agents: [AGENTS.md](AGENTS.md) · Status: [docs/log/PROGRESS.md](docs/log/PROGRESS.md)
 
-## Team workflow
+## How we work
 
-Open **`team.code-workspace`** in VS Code (File → Open Workspace from File…). It shows only the documents and the AI
-prompts; the rest of the app is still there, just hidden. Accept the suggested Mermaid extension to see the diagrams.
-
-You change the app by changing a document. The coding agent turns it into tests and code.
-
-```mermaid
-flowchart TB
-    subgraph YOU["You"]
-        direction LR
-        a["1 · Edit the document<br/>or the prompt"] --> b["2 · Copy docs/tasks/TEMPLATE.md<br/>say what changes"]
-    end
-    subgraph AGENT["Coding agent"]
-        direction LR
-        c["3 · Tests first"] --> d["4 · Code"] --> e["5 · All checks green"]
-    end
-    subgraph TEAM["Team"]
-        direction LR
-        f["6 · Pull request<br/>CI checks again"] --> g["7 · Review and merge<br/>= new version"]
-    end
-    YOU -->|"Read AGENTS.md, then do docs/tasks/your file"| AGENT
-    AGENT --> TEAM
-
-    style YOU fill:#F6FBF8,stroke:#B9DCC6
-    style AGENT fill:#F7F8FF,stroke:#C3C8F0
-    style TEAM fill:#FFFCF5,stroke:#EBD3A0
-
-    classDef you fill:#E8F5EE,stroke:#2E7D57,stroke-width:1.5px,color:#14301F
-    classDef agent fill:#EEF2FF,stroke:#4F5BD5,stroke-width:1.5px,color:#1E2457
-    classDef team fill:#FFF7E6,stroke:#C98A12,stroke-width:1.5px,color:#4A3305
-    class a,b you
-    class c,d,e agent
-    class f,g team
-```
-
-**Which document?**
-
-```mermaid
-flowchart LR
-    q{"What do you<br/>want to change?"}
-    q -->|"how a screen looks or reads"| ui["docs/reference/ui_reference.md<br/>docs/design/"]
-    q -->|"a rule, a step, a number,<br/>a fixed message"| sp["SPEC.md"]
-    q -->|"what the AI writes"| pr["backend/prompts/<br/>its README shows where each runs"]
-    q -->|"a threshold or open question"| oi["docs/log/OPEN_ITEMS.md"]
-    q -->|"how the data is cleaned"| dd["docs/data/cleaned_layer_v1.0.md"]
-    q -->|"something new"| tt["docs/tasks/TEMPLATE.md"]
-
-    classDef ask fill:#FFFFFF,stroke:#2E7D57,stroke-width:2px,color:#14301F
-    classDef doc fill:#F4F5F7,stroke:#9AA3AF,color:#1F2933
-    class q ask
-    class ui,sp,pr,oi,dd,tt doc
-```
-
-How the app works, in pictures: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Map of all documents: [docs/README.md](docs/README.md).
+**[WORKFLOW.md](WORKFLOW.md)** — the one place that says how a change gets into the app: you edit a document, a coding
+agent writes the tests and code, a teammate reviews and merges. Teammates open `team.code-workspace` in VS Code to see
+only the documents and prompts.
 
 ## Where things are
 
@@ -77,7 +27,7 @@ Every folder has its own `README.md` that lists what each file in it is for.
 | `.claude/` | Claude Code settings: preview servers (`launch.json`) and installed skills |
 | `.vscode/` | VS Code tasks (Start app, Check before release, Run tests, Reset demo data) |
 
-Root files: `SPEC.md` (team build spec v1.3), `AGENTS.md` (binding rules for coding agents), `CLAUDE.md` (points Claude
+Root files: `WORKFLOW.md` (how we work), `SPEC.md` (team build spec v1.3), `AGENTS.md` (binding rules for coding agents), `CLAUDE.md` (points Claude
 Code to `AGENTS.md`), `.env.example` (template for your `.env`), `team.code-workspace` (the team's VS Code view).
 
 ## Setup (once, after cloning)

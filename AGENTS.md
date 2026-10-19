@@ -22,7 +22,7 @@ commitments and regular check-ins. Code computes every number, ranking and workf
 
 Every team-document update and the code change it caused is logged in `docs/log/CHANGELOG.md`.
 
-- The team's framework doc and Chinese design doc explain the reasoning. They are not build instructions and are not in this repo. If anything you have seen elsewhere disagrees with SPEC.md, follow SPEC.md. Task files and `docs/reference/SETUP_zh.md` say `docs/SPEC.md`; it is the root `SPEC.md`. Their other paths are from the old layout; see "Repository layout" below.
+- The team's framework doc and Chinese design doc explain the reasoning. They are not build instructions and are not in this repo. If anything you have seen elsewhere disagrees with SPEC.md, follow SPEC.md. Task files say `docs/SPEC.md`; it is the root `SPEC.md`. Their other paths are from the old layout; see "Repository layout" below.
 - If SPEC.md marks something TBD, use its stated default, keep it as a named constant in `config.py` with a `# TBD` comment, list it in `docs/log/OPEN_ITEMS.md` and in your PR description. Do not invent values.
 - If SPEC.md does not cover something you need, stop and ask in the PR or issue (write the question in `docs/log/OPEN_ITEMS.md`, choose the most conservative option: show less data, give the model less freedom). Do not guess.
 - **Never invent sponsor facts, requirements, Gallup content, numbers, people or deployment names.**
@@ -52,19 +52,20 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 
 ## Team workflow
 
-Teammates change the app only by changing documents; coding agents do everything else.
+`WORKFLOW.md` is the teammates' process and the single place it is written down; keep it true when the process changes.
 
-- Teammates edit `SPEC.md`, `docs/` and, at most, `backend/prompts/`. They do not write tests or code.
-- A change arrives as an edited document plus a task file from `docs/tasks/TEMPLATE.md`. The agent then works in this
-  order: fill in the task's tests section → write the tests so they fail → change the code → run
-  `cd backend && uv run pytest -q` and `cd frontend && npm run check` (VS Code task "Check before release") → open a
-  pull request. CI runs the same checks; a teammate reviews.
-- `team.code-workspace` shows teammates only `README.md`, `SPEC.md`, `docs/` and `backend/prompts/`. Keep it that way:
-  a new top-level file or folder, or a new folder in `backend/`, is added to its `files.exclude` unless it is a
-  document.
-- Keep the Mermaid diagrams true in the same change: README "Team workflow" (workflow, which document),
-  `backend/prompts/README.md` (where each prompt runs; update it when a prompt is added or starts being used),
-  `docs/README.md` and `docs/ARCHITECTURE.md` (data and request flow). Use the existing colour classes.
+- Teammates change the app only by editing `SPEC.md`, `docs/` and, at most, `backend/prompts/`, plus a task file from
+  `docs/tasks/TEMPLATE.md`. They never edit tests or code.
+- On a task, work in this order: fill in the task's agent section → write the tests so they fail → change the code →
+  run `cd backend && uv run pytest -q` and `cd frontend && npm run check` (VS Code task "Check before release") → open
+  a pull request. Never change what a document means; ask in the pull request instead.
+- `team.code-workspace` shows teammates only the root documents (`README.md`, `WORKFLOW.md`, `SPEC.md`), `docs/` and
+  `backend/prompts/`. A new top-level file or folder, or a new folder in `backend/`, is added to its `files.exclude`
+  unless it is a document.
+- Keep every diagram true in the same change. Diagrams live only in `docs/diagrams/`: edit the `.mmd`, run
+  `cd frontend && npm run diagrams`, commit both; documents embed the `.svg`. CI fails on an out-of-date `.svg`.
+  Use the colour classes already in the `.mmd` files (see `docs/diagrams/README.md`).
+- Every file in the repo is in English.
 
 ## Repository layout
 
@@ -80,7 +81,7 @@ frontend/      Next.js app (SPEC's app/)
 data/          git-ignored local data: raw/ (dataset v3.4), cleaned/, app.db
 docs/
   tasks/         task files
-  reference/     received documents: instructor facts, UI reference, build manual, original AGENTS, SETUP_zh, codex-config
+  reference/     received documents: instructor facts, UI reference, build manual, original AGENTS, codex-config
   design/        screen designs (PNG + canvas HTML)
   data/          cleaned layer design (final)
   log/           PLAN, PROGRESS, CHANGELOG, OPEN_ITEMS, SPEC_CONFORMANCE
@@ -110,7 +111,7 @@ subfolder. Keep them true:
 | `data/app.db` | `data/app.db` (unchanged) |
 | `rag/sources/` | `backend/rag/sources/` |
 | `docs/PLAN.md`, `PROGRESS.md`, `CHANGELOG.md`, `OPEN_ITEMS.md`, `SPEC_CONFORMANCE.md` | `docs/log/` |
-| `AGENTS.team-original.md`, `SETUP_zh.md`, `codex-config/` | `docs/reference/` |
+| `AGENTS.team-original.md`, `codex-config/` | `docs/reference/` (`SETUP_zh.md` removed; README Setup replaces it) |
 | `docs/SPEC.md` | `SPEC.md` (root) |
 
 ## Hard rules (team's AGENTS.md; all apply)
@@ -126,7 +127,7 @@ subfolder. Keep them true:
 9. Q12 item text is verbatim. Authority: `rag/sources/01_Gallup_Employee_Engagement_Hierarchy.pdf` (Q05 "My supervisor, or someone at work, seems to care about me as a person."; Q09 "My associates or fellow employees are committed to doing quality work."). SPEC 2.1 has two wrong items; follow the task file. Never paraphrase item text in code, prompts, UI or tests. (Repo is public: the text lives in `data/raw/` and `data/app.db`, not in source.)
 10. No individual-level data anywhere. Survey data is team-level answer counts only. No splits by people, no cross-team comparison on screen.
 11. Secrets come from the environment or the git-ignored `.env` only (team decision 2026-10-14; the instructor's guide prefers the shell, see `docs/log/OPEN_ITEMS.md`). Never commit `.env`. Never print or log keys; the key never appears in code, prompts, tests, logs, `agent_calls` or the UI.
-12. Allowed dependencies — backend: fastapi, uvicorn, langgraph, pydantic, pandas, numpy, pypdf, rank-bm25, openai, python-dotenv; dev: pytest, httpx. Frontend: next, react, react-dom, tailwindcss. (Stack change replaces streamlit and altair.) Ask before adding anything else.
+12. Allowed dependencies — backend: fastapi, uvicorn, langgraph, pydantic, pandas, numpy, pypdf, rank-bm25, openai, python-dotenv; dev: pytest, httpx. Frontend: next, react, react-dom, tailwindcss; dev: beautiful-mermaid (draws the doc diagrams; approved 2026-10-19). (Stack change replaces streamlit and altair.) Ask before adding anything else.
 13. Every change to `backend/tools/`, `backend/core/`, `backend/guard/` or `backend/llm/` comes with tests. The acceptance tests in SPEC 13 must pass. Never weaken, skip or delete a test to make it pass.
 14. All user-facing text is English. Every code-generated chat reply, notice and error comes from SPEC 6.3 (`backend/core/messages.py`), word for word, with the task's Demo Profile changes (agent replies that passed the output guard are shown as written). To add one, add it to SPEC 6.3 in the same PR. Ordinary labels, headers and button names are free.
 15. The Business Goal never affects ranking or tie-breaks. Percentiles are always labelled Synthetic Benchmark.

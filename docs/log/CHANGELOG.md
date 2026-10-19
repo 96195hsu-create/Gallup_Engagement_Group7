@@ -4,6 +4,17 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-19 · WORKFLOW.md, English only, drawn diagrams
+
+- Decided: one file, `WORKFLOW.md`, says how work gets done (who does what, each step, review, examples). README and
+  AGENTS.md point to it.
+- Decided: every file is in English. `docs/data/cleaned_layer_v1.0.md` is now an English translation of the team's
+  original, and `docs/reference/build_manual.md` (our summary) is in English; the Chinese originals are kept locally in
+  `docs/reference/originals/` (git-ignored). `docs/reference/SETUP_zh.md` removed (README Setup replaces it).
+- Decided: diagrams are drawn by beautiful-mermaid (MIT; frontend dev dependency, approved by the team) in our colours.
+  Sources and SVGs live in `docs/diagrams/`; documents embed the SVGs, so they show in GitHub and in VS Code without an
+  extension. `npm run diagrams` redraws them; CI runs `npm run diagrams:check`.
+
 ## 2026-10-19 · Team workflow view
 
 - Decided: teammates change the app only through documents (`SPEC.md`, `docs/`) and, at most, the AI prompts. They do
@@ -34,7 +45,7 @@ Paths in older entries are from the layout of their date; `AGENTS.md` ("Reposito
 No new team document; changes asked for directly. Two of them differ from ui_reference and are listed in OPEN_ITEMS #17–18.
 
 - Results: "How they are picked" is one small caption line.
-- Dates: the browser's date input follows the OS language (年/月/日), so every date field uses a small English
+- Dates: the browser's date input follows the OS language (for example a Chinese date order), so every date field uses a small English
   picker (`components/DateField.tsx`, "Oct 14, 2026"); values stay ISO. The current time is read only on click
   (Next.js forbids it during prerender).
 - Green for strengths and rises: strength pick card framed green with a green pill (Results, Kit); rising items framed
@@ -136,9 +147,9 @@ carry-over card (I), review statuses. Those screens show their layout with empty
 
 | document | where in the repo | status |
 | --- | --- | --- |
-| `Cleaned 層設計 v1.0（定案）.md` (@Jessie) | `docs/data/cleaned_layer_v1.0.md` (verbatim) | final; supersedes "Cleaned Layer 設計與清理守則 v0.1" and "Star Schema 與 SQL 概念 v0.2" |
+| Cleaned layer design v1.0, final (@Jessie) | `docs/data/cleaned_layer_v1.0.md` (verbatim; translated to English 2026-10-19) | final; supersedes "Cleaned Layer Design and Cleaning Rules v0.1" and "Star Schema and SQL Concepts v0.2" |
 | `ui_reference.md` v2 (team design canvas) | `docs/reference/ui_reference.md` (replaced) | the only file that changed in `gallup-codex-starter` (3) / `.zip` (2) |
-| `Team Agent Demo 建置手冊.pdf` (13 p.) | `docs/reference/build_manual.md` (summary) | PDF not committed: 11.6 MB, and the manual warns its screenshots may contain the key |
+| Team Agent Demo build manual, PDF (13 p.) | `docs/reference/build_manual.md` (summary) | PDF not committed: 11.6 MB, and the manual warns its screenshots may contain the key |
 
 ### Code changes that follow them
 

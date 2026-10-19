@@ -226,59 +226,66 @@ export default function HistoryPage() {
       {past.length === 0 && <Empty title="No earlier decisions for this item." />}
       {past.map((d) => {
         const status = d.action ? STATUS[d.action.status] : null;
+        const reviews = d.followups ?? [];
         return (
           <Card key={d.decision_id} id={`past-${d.decision_id}`} className="scroll-mt-24 overflow-hidden">
-            <div className="p-6">
-              <div className="flex flex-wrap items-center gap-2">
-                <QPill id={d.issue_focus} />
-                <span className="font-semibold">{labels[d.issue_focus] ?? ""}</span>
-                <span className="t-small text-muted">· decided {d.decision_date}</span>
-                {d.action && (
-                  <span className="ml-auto">
-                    <Tag tone={status?.tone ?? "neutral"}>{status?.label ?? d.action.status.replace("_", " ")}</Tag>
-                  </span>
-                )}
-              </div>
-
-              <p className="t-caption mt-4 font-semibold uppercase tracking-wide text-muted">What they tried</p>
-              <p className="mt-1 text-[1.1875rem] font-semibold leading-snug">{d.intervention}</p>
+            {/* Header: which item, when, and where the action stands */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-soft px-5 py-3">
+              <QPill id={d.issue_focus} />
+              <span className="font-semibold">{labels[d.issue_focus] ?? ""}</span>
+              <span className="t-small text-muted">Decided {d.decision_date}</span>
               {d.action && (
-                <p className="t-small mt-1 text-muted">
-                  Owned by {d.action.owner.toLowerCase()} · due {d.action.due_date}
-                </p>
-              )}
-
-              {d.notes && (
-                <div className="mt-4 rounded-lg bg-soft px-4 py-3">
-                  <p className="t-caption font-semibold uppercase tracking-wide text-muted">What happened</p>
-                  <p className="mt-1">{d.notes}</p>
-                  <p className="t-small mt-1 text-muted">Team’s assessment: {d.outcome_assessment}</p>
-                </div>
+                <span className="ml-auto">
+                  <Tag tone={status?.tone ?? "neutral"}>{status?.label ?? d.action.status.replace("_", " ")}</Tag>
+                </span>
               )}
             </div>
 
-            {d.followups && d.followups.length > 0 && (
-              <details className="border-t border-line">
-                <summary className="flex items-center gap-2 px-6 py-3 font-semibold">
-                  <ChevronIcon />
-                  Follow-up reviews ({d.followups.length})
-                </summary>
-                <ul className="space-y-2 px-6 pb-4">
-                  {d.followups.map((f) => (
-                    <li key={f.followup_date} className="t-small grid grid-cols-[96px_1fr] gap-3">
-                      <span className="font-semibold">{f.followup_date}</span>
-                      <span className="text-muted">{f.qualitative_feedback}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
+            <div className="grid md:grid-cols-[1.2fr_1fr]">
+              {/* Left: the action itself, the one thing to read first */}
+              <div className="border-line p-5 md:border-r">
+                <p className="t-caption font-semibold uppercase tracking-wide text-muted">What they tried</p>
+                <p className="mt-1.5 max-w-[46ch] text-[1.125rem] font-semibold leading-snug">{d.intervention}</p>
+                {d.action && (
+                  <p className="t-small mt-2 text-muted">
+                    {d.action.owner} · due {d.action.due_date}
+                  </p>
+                )}
+              </div>
+
+              {/* Right: what the team said at each follow-up, newest last, as a short timeline */}
+              <div className="p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="t-caption font-semibold uppercase tracking-wide text-muted">Follow-ups</p>
+                  <span className="t-caption ml-auto text-muted">Team’s view: {d.outcome_assessment}</span>
+                </div>
+                {reviews.length ? (
+                  <ol className="relative mt-2 space-y-3 border-l border-line pl-4">
+                    {reviews.map((f, i) => (
+                      <li key={f.followup_date} className="relative">
+                        <span
+                          className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ${i === reviews.length - 1 ? "bg-ink" : "border-2 border-muted bg-surface"}`}
+                          aria-hidden
+                        />
+                        <p className="t-caption text-muted">
+                          {f.followup_date} · {f.outcome_status}
+                        </p>
+                        <p className={`t-small max-w-[52ch] ${i === reviews.length - 1 ? "text-ink" : "text-muted"}`}>{f.qualitative_feedback}</p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="t-small mt-2 max-w-[52ch] text-muted">{d.notes || "No follow-up recorded."}</p>
+                )}
+              </div>
+            </div>
+
             <details className="border-t border-line">
-              <summary className="flex items-center gap-2 px-6 py-3 font-semibold">
+              <summary className="t-small flex items-center gap-2 px-5 py-2.5 text-muted hover:text-ink">
                 <ChevronIcon />
                 Why this item was chosen
               </summary>
-              <p className="voice px-6 pb-4 text-[1.0625rem] leading-snug text-muted">{d.summary}</p>
+              <p className="t-small max-w-[80ch] px-5 pb-4 text-muted">{d.summary}</p>
             </details>
           </Card>
         );

@@ -36,8 +36,8 @@ function GlanceTile({ label, children, tone = "plain" }: { label: string; childr
   );
 }
 
-/** Dashboard: your next step, this cycle at a glance, one trend. Read-only; no model call. */
-export default function Dashboard() {
+/** Home (was "Dashboard"): your next step, this cycle at a glance, one trend. Read-only; no model call. */
+export default function Home() {
   const { state } = useTeam();
   const results = useData(api.results);
   const scores = useData(api.scores);

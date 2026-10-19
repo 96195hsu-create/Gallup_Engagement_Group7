@@ -170,5 +170,5 @@ export const SCREENS: Record<string, { href: string; name: string }> = {
   "3": { href: "/meeting", name: "After the Meeting" },
   "4": { href: "/review", name: "Review" },
   history: { href: "/history", name: "Decision History" },
-  metrics: { href: "/", name: "Dashboard" },
+  metrics: { href: "/", name: "Home" },
 };

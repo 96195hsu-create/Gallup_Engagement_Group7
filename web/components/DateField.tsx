@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const POP_W = 264; // calendar width in px
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
@@ -38,7 +39,22 @@ export function DateField({
 }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<[number, number]>([2026, 0]); // set to the right month when the calendar opens
+  const [pos, setPos] = useState({ top: 0, left: 0 });
   const ref = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const height = useRef(300);
+
+  /** Below the field, or above it when there is no room; never past the screen edges. */
+  const place = () => {
+    const r = button.current?.getBoundingClientRect();
+    if (!r) return;
+    const h = height.current;
+    const below = r.bottom + 4 + h <= window.innerHeight - 8;
+    setPos({
+      top: below ? r.bottom + 4 : Math.max(8, r.top - 4 - h),
+      left: Math.min(Math.max(8, r.left), window.innerWidth - POP_W - 8),
+    });
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -46,9 +62,13 @@ export function DateField({
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", place, true); // the calendar is fixed to the screen, so it follows the field
+    window.addEventListener("resize", place);
     return () => {
       document.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
     };
   }, [open]);
 
@@ -61,6 +81,7 @@ export function DateField({
   return (
     <div ref={ref} className="relative inline-block">
       <button
+        ref={button}
         type="button"
         aria-label={`${label}: ${value ? formatDate(value) : "not set"}`}
         aria-haspopup="dialog"
@@ -70,6 +91,9 @@ export function DateField({
           const now = new Date();
           const p = parts(value) ?? parts(min ?? "") ?? [now.getFullYear(), now.getMonth(), 1];
           setView([p[0], p[1]]);
+          const rows = Math.ceil((new Date(Date.UTC(p[0], p[1], 1)).getUTCDay() + new Date(Date.UTC(p[0], p[1] + 1, 0)).getUTCDate()) / 7);
+          height.current = 96 + rows * 34;
+          place();
           setOpen(!open);
         }}
         className={`press flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 text-left hover:border-muted ${className}`}
@@ -81,7 +105,12 @@ export function DateField({
         </svg>
       </button>
       {open && (
-        <div role="dialog" aria-label={label} className="absolute left-0 top-full z-30 mt-1 w-[264px] rounded-[10px] border border-line bg-surface p-3 shadow-lg">
+        <div
+          role="dialog"
+          aria-label={label}
+          style={{ top: pos.top, left: pos.left, width: POP_W }}
+          className="fixed z-50 rounded-[10px] border border-line bg-surface p-3 shadow-lg"
+        >
           <div className="mb-2 flex items-center">
             <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className="cursor-pointer rounded-md px-2 py-1 hover:bg-soft">
               ‹

@@ -27,7 +27,7 @@ const PHASES: { n: number; name: string; hint: string; steps: Step[] }[] = [
   },
 ];
 const TOP = [
-  { href: "/", name: "Dashboard" },
+  { href: "/", name: "Home" },
   { href: "/overview", name: "Survey overview" },
 ];
 const RECORDS = [

@@ -1,61 +1,77 @@
 import Link from "next/link";
-import type { Band } from "@/lib/api";
+import { changeKind, unsigned, type ChangeKind } from "@/lib/format";
 
-const BAND_STYLE: Record<string, string> = {
-  High: "bg-high-bg text-high",
-  Middle: "bg-mid-bg text-mid",
-  Low: "bg-low-bg text-low",
-};
+/* ------------------------------------------------------------------ cards */
 
-/** Percentile with its band. Colour never carries meaning alone: the text always shows both. */
-export function BandPill({ text, band }: { text: string; band: Band }) {
+/** White card, radius 10, hairline border. `current` = the task to do now (2 px green border, soft halo). */
+export function Card({ children, className = "", current = false, id }: { children: React.ReactNode; className?: string; current?: boolean; id?: string }) {
   return (
-    <span className={`t-caption inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 font-semibold ${band ? BAND_STYLE[band] : "bg-page text-muted"}`}>
-      {text}
-    </span>
-  );
-}
-
-/** Decline Indicator: always says how much it dropped (design system). `change` is e.g. "−0.17". */
-export function DeclineBadge({ change }: { change: string }) {
-  return (
-    <span className="t-caption inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-low-bg px-2 py-0.5 font-semibold text-low">
-      <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden>
-        <path d="M4 7L0.5 1.5h7z" fill="var(--low-mark)" />
-      </svg>
-      Dropped {change.replace("−", "")}
-    </span>
-  );
-}
-
-/** A change value; red only when the Decline Indicator flags it. */
-export function Change({ value, decline = false }: { value: string | null; decline?: boolean }) {
-  return <span className={decline ? "font-semibold text-low" : ""}>{value ?? "—"}</span>;
-}
-
-export function Panel({ title, aside, children, className = "" }: { title?: string; aside?: React.ReactNode; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={`rounded-xl border border-line bg-surface p-6 ${className}`}>
-      {(title || aside) && (
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          {title && <h2 className="t-panel">{title}</h2>}
-          {aside && <div className="ml-auto">{aside}</div>}
-        </div>
-      )}
+    <section
+      id={id}
+      className={`rounded-[10px] bg-surface ${current ? "border-2 border-brand shadow-[0_0_0_4px_var(--tint)]" : "border border-line"} ${className}`}
+    >
       {children}
     </section>
   );
 }
 
-/** Folded section, closed by default (ui_reference rule 3). */
-export function Fold({ title, hint, children, open = false }: { title: string; hint?: string; children: React.ReactNode; open?: boolean }) {
+export function Panel({ title, aside, children, className = "" }: { title?: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <details open={open} className="rounded-xl border border-line bg-surface">
+    <Card className={`p-6 ${className}`}>
+      {(title || aside) && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          {title && <h2 className="t-section">{title}</h2>}
+          {aside && <div className="ml-auto">{aside}</div>}
+        </div>
+      )}
+      {children}
+    </Card>
+  );
+}
+
+/** Numbered task inside a workflow page: dark circle with its number, a green check when done,
+ *  and "Do this now" on the task to do now (ui_reference, type and layout details). */
+export function TaskCard({
+  n,
+  title,
+  status = "todo",
+  aside,
+  children,
+}: {
+  n: number;
+  title: React.ReactNode;
+  status?: "todo" | "now" | "done";
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card current={status === "now"} className="p-6">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <span
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.875rem] font-semibold text-white ${status === "done" ? "bg-brand" : "bg-ink"}`}
+          aria-hidden
+        >
+          {status === "done" ? <CheckIcon /> : n}
+        </span>
+        <h2 className="t-section">{title}</h2>
+        <div className="ml-auto flex items-center gap-3">
+          {aside}
+          {status === "now" && <span className="t-small rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">Do this now</span>}
+          {status === "done" && <span className="t-small font-semibold text-action">Done</span>}
+        </div>
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+/** Folded secondary content, closed by default. */
+export function Fold({ title, hint, children, open = false, id }: { title: React.ReactNode; hint?: React.ReactNode; children: React.ReactNode; open?: boolean; id?: string }) {
+  return (
+    <details open={open} id={id} className="rounded-[10px] border border-line bg-surface">
       <summary className="flex items-center gap-3 px-6 py-4">
-        <svg className="chev text-muted transition-transform" width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-          <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <span className="t-panel">{title}</span>
+        <ChevronIcon />
+        <span className="t-panel text-action">{title}</span>
         {hint && <span className="t-small ml-auto text-muted">{hint}</span>}
       </summary>
       <div className="border-t border-line px-6 py-5">{children}</div>
@@ -63,90 +79,314 @@ export function Fold({ title, hint, children, open = false }: { title: string; h
   );
 }
 
-/** "STEP N OF 4", a task title and one sentence saying what to do (ui_reference rule 1). */
-export function StepHeader({ step, title, children }: { step?: number; title: string; children?: React.ReactNode }) {
+/* ------------------------------------------------------------------ page frame */
+
+const PHASE_OF_STEP: Record<number, string> = { 1: "Learn", 2: "Meet", 3: "Meet", 4: "Meet", 5: "Commit", 6: "Fulfill", 7: "Fulfill" };
+
+export function StepPill({ step }: { step: number }) {
   return (
-    <header className="mb-8">
-      {step && <p className="t-step">Step {step} of 4</p>}
-      <h1 className="t-title mt-1">{title}</h1>
-      {children && <p className="mt-2 max-w-[640px] text-muted">{children}</p>}
+    <span className="t-small inline-flex rounded-full bg-tint px-3 py-1 font-semibold text-action">
+      Step {step} of 7 · {PHASE_OF_STEP[step]}
+    </span>
+  );
+}
+
+/** Green "Step N of 7 · Phase" pill, a bold title and one sentence. */
+export function PageHeader({
+  step,
+  title,
+  children,
+  aside,
+  pills,
+}: {
+  step?: number;
+  title: string;
+  children?: React.ReactNode;
+  aside?: React.ReactNode;
+  pills?: React.ReactNode;
+}) {
+  return (
+    <header className="mb-6 flex flex-wrap items-end gap-4">
+      <div className="min-w-0 flex-1">
+        {(step || pills) && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {step && <StepPill step={step} />}
+            {pills}
+          </div>
+        )}
+        <h1 className="t-title">{title}</h1>
+        {children && <p className="mt-2 max-w-[720px] text-[1.0625rem] text-muted">{children}</p>}
+      </div>
+      {aside}
     </header>
   );
 }
 
-/** Sticky bottom bar: what happens next on the left, one primary action on the right (rule 2). */
-export function BottomBar({ next, children }: { next: React.ReactNode; children: React.ReactNode }) {
+/** Page column. Workflow pages pass `bar` (an ActionBar), which spans the whole content area at the bottom. */
+export function Page({ children, bar, wide = false }: { children: React.ReactNode; bar?: React.ReactNode; wide?: boolean }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-10 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:-mx-10 md:px-10">
-      <div className="mx-auto flex max-w-[980px] flex-wrap items-center gap-3">
-        <p className="t-small mr-auto text-muted">{next}</p>
+    <>
+      <div className={`mx-auto w-full flex-1 space-y-6 pb-12 ${wide ? "max-w-[1040px]" : "max-w-[920px]"}`}>{children}</div>
+      {bar}
+    </>
+  );
+}
+
+/** Fixed charcoal bar: "Next step" + one sentence on the left, one large green button on the right. */
+export function ActionBar({ next, children }: { next: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="no-print sticky bottom-0 z-10 -mx-4 bg-bar px-4 py-4 text-white md:-mx-10 md:px-10">
+      <div className="mx-auto flex max-w-[920px] flex-wrap items-center gap-3">
+        <div className="mr-auto">
+          <p className="t-small text-white/70">Next step</p>
+          <p className="font-semibold">{next}</p>
+        </div>
         {children}
       </div>
     </div>
   );
 }
 
-export function Note({ children }: { children: React.ReactNode }) {
-  return <p className="t-small mt-3 text-muted">{children}</p>;
-}
+/* ------------------------------------------------------------------ buttons (rule L) */
 
-export function DraftLabel() {
-  return <span className="t-caption rounded-full bg-page px-2 py-0.5 text-muted">AI draft</span>;
-}
+type Variant = "primary" | "outline" | "secondary" | "dark";
 
-export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-dashed border-line bg-surface px-6 py-10 text-center">
-      <p className="t-panel font-normal">{title}</p>
-      {children && <div className="t-small mx-auto mt-3 max-w-md text-muted">{children}</div>}
-    </div>
-  );
-}
-
-const BUTTON = {
-  primary: "bg-action text-white hover:bg-action-hover min-h-11",
-  secondary: "border border-line bg-surface text-ink hover:bg-page min-h-10",
+const VARIANT: Record<Variant, string> = {
+  // exactly one per screen: the forward action in the action bar
+  primary: "bg-brand text-white hover:bg-action-hover min-h-12 px-6 text-[1.1875rem] font-bold",
+  // recommended action inside a card
+  outline: "border border-action bg-surface text-action hover:bg-tint min-h-10 px-4 font-semibold",
+  secondary: "border border-line bg-surface text-ink hover:bg-soft min-h-10 px-4",
+  // secondary inside the charcoal bar
+  dark: "border border-white/30 bg-transparent text-white hover:bg-white/10 min-h-12 px-5",
 };
 
 export function Button({
   children,
   onClick,
-  primary = false,
+  variant = "secondary",
+  icon,
   busy = false,
   busyLabel,
+  type = "button",
 }: {
   children: React.ReactNode;
   onClick?: () => void;
-  primary?: boolean;
+  variant?: Variant;
+  icon?: "arrow" | "check";
   busy?: boolean;
   busyLabel?: string;
+  type?: "button" | "submit";
 }) {
   // Never disabled or greyed (SPEC 5.3.2). While its request runs: spinner + "…ing" label; useAction ignores repeats.
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-busy={busy}
-      className={`press inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 font-semibold ${primary ? BUTTON.primary : BUTTON.secondary}`}
-    >
+    <button type={type} onClick={onClick} aria-busy={busy} className={`press inline-flex cursor-pointer items-center gap-2 rounded-lg ${VARIANT[variant]}`}>
       {busy && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
       {busy && busyLabel ? busyLabel : children}
+      {!busy && icon === "arrow" && <ArrowIcon />}
+      {!busy && icon === "check" && <CheckIcon size={16} />}
     </button>
   );
 }
 
-export function ButtonLink({ href, children, primary = false }: { href: string; children: React.ReactNode; primary?: boolean }) {
+export function ButtonLink({ href, children, variant = "secondary", icon }: { href: string; children: React.ReactNode; variant?: Variant; icon?: "arrow" }) {
   return (
-    <Link href={href} className={`press inline-flex items-center rounded-lg px-4 font-semibold ${primary ? BUTTON.primary : BUTTON.secondary}`}>
+    <Link href={href} className={`press inline-flex items-center gap-2 rounded-lg ${VARIANT[variant]}`}>
+      {children}
+      {icon === "arrow" && <ArrowIcon />}
+    </Link>
+  );
+}
+
+export function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="font-semibold text-action underline underline-offset-2 hover:text-action-hover">
       {children}
     </Link>
   );
 }
 
-export function CheckIcon({ className = "" }: { className?: string }) {
+/* ------------------------------------------------------------------ change and items */
+
+const KIND_STYLE: Record<ChangeKind, string> = {
+  rise: "bg-rise-bg text-rise",
+  fall: "bg-fall-bg text-fall",
+  flag: "bg-flag-bg text-flag",
+  none: "bg-chip text-muted",
+};
+export const KIND_BAR: Record<ChangeKind, string> = {
+  rise: "var(--rise-bar)",
+  fall: "var(--fall-bar)",
+  flag: "var(--flag-bar)",
+  none: "var(--muted)",
+};
+
+/** Arrow + absolute value on a tinted background. Colour is never the only signal. */
+export function ChangeChip({ change, decline = false, large = false }: { change: string | null | undefined; decline?: boolean; large?: boolean }) {
+  const kind = changeKind(change, decline);
+  if (kind === "none") return <span className="t-small text-muted">{change === "0.00" ? "no change" : "—"}</span>;
+  const label = `${kind === "rise" ? "rose" : "fell"} ${unsigned(change!)}${kind === "flag" ? ", decline flag" : ""}`;
   return (
-    <svg className={className} width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+    <span
+      aria-label={label}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${large ? "text-[1.0625rem]" : "t-small"} ${KIND_STYLE[kind]}`}
+    >
+      <span aria-hidden>{kind === "rise" ? "▲" : "▼"}</span>
+      {unsigned(change!)}
+    </span>
+  );
+}
+
+/** Business results: green when better, yellow when worse, never red (no threshold in SPEC). */
+export function BizChip({ change, verdict }: { change: string | null | undefined; verdict: string | null | undefined }) {
+  if (!change || !verdict) return <span className="t-small text-muted">—</span>;
+  if (verdict === "same") return <span className="t-small text-muted">no change</span>;
+  const better = verdict === "better";
+  return (
+    <span className={`t-small inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${better ? KIND_STYLE.rise : KIND_STYLE.fall}`}>
+      <span aria-hidden>{change.startsWith("+") ? "▲" : "▼"}</span>
+      {unsigned(change)} {verdict}
+    </span>
+  );
+}
+
+/** Q item pill: neutral, red only for a decline-flag item (rule N). */
+export function QPill({ id, decline = false, size = "md" }: { id: string; decline?: boolean; size?: "sm" | "md" }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center rounded-full font-bold ${size === "sm" ? "t-caption px-2 py-0.5" : "t-small px-2.5 py-0.5"} ${
+        decline ? "bg-flag-bar text-white" : "bg-chip text-ink"
+      }`}
+    >
+      {id}
+    </span>
+  );
+}
+
+export function ChangeLegend({ className = "" }: { className?: string }) {
+  const dot = (c: string) => <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} aria-hidden />;
+  return (
+    <p className={`t-small flex flex-wrap items-center gap-x-4 gap-y-1 text-muted ${className}`}>
+      <span className="flex items-center gap-1.5">{dot(KIND_BAR.rise)} Rose</span>
+      <span className="flex items-center gap-1.5">{dot(KIND_BAR.fall)} Fell less than 0.15, or no change</span>
+      <span className="flex items-center gap-1.5">{dot(KIND_BAR.flag)} Decline flag: fell 0.15 or more</span>
+    </p>
+  );
+}
+
+/** Small line through formatted values (display only). Hidden years leave a gap. */
+export function Sparkline({ values, color = "var(--muted)", width = 90, height = 26, labels = false }: { values: (string | null)[]; color?: string; width?: number; height?: number; labels?: boolean }) {
+  const nums = values.map((v) => (v == null || v === "—" ? null : Number(v.replace("%", ""))));
+  const shown = nums.filter((v): v is number => v != null);
+  if (shown.length < 2) return <span className="t-caption text-muted">—</span>;
+  const lo = Math.min(...shown), hi = Math.max(...shown);
+  const pad = labels ? 14 : 3;
+  const x = (i: number) => 4 + (i * (width - 8)) / Math.max(1, values.length - 1);
+  const y = (v: number) => pad + ((hi - v) * (height - pad - 4)) / (hi - lo || 1);
+  const pts = nums.map((v, i) => (v == null ? null : ([x(i), y(v)] as const)));
+  const d = pts.filter(Boolean).map((p, i) => `${i ? "L" : "M"}${p![0]},${p![1]}`).join(" ");
+  const last = pts[pts.length - 1];
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="overflow-visible">
+      <path d={d} fill="none" stroke={color} strokeWidth="1.8" />
+      {labels &&
+        pts.map((p, i) =>
+          p ? (
+            <g key={i}>
+              <circle cx={p[0]} cy={p[1]} r="3.5" fill={i === pts.length - 1 ? color : "var(--surface)"} stroke={color} strokeWidth="1.6" />
+              <text x={p[0]} y={p[1] - 7} textAnchor="middle" className="fill-[var(--ink)] text-[11px]">{values[i]}</text>
+            </g>
+          ) : null,
+        )}
+      {!labels && last && <circle cx={last[0]} cy={last[1]} r="2.6" fill={color} />}
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ completion ring (rule B) */
+
+/** Segmented ring of commitment COUNTS: green done, ochre partly/in progress, grey track for the rest.
+ *  Never a score or a percentage of improvement. */
+export function Ring({ done, partly = 0, total, size = 64 }: { done: number; partly?: number; total: number; size?: number }) {
+  const r = size / 2 - 6;
+  const c = 2 * Math.PI * r;
+  const seg = (n: number) => (total ? (n / total) * c : 0);
+  const label = `${done} of ${total} commitments done${partly ? `, ${partly} partly` : ""}`;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="shrink-0">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--chip)" strokeWidth="8" />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="var(--fall-bar)"
+        strokeWidth="8"
+        strokeDasharray={`${seg(partly)} ${c}`}
+        strokeDashoffset={-seg(done)}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="var(--brand)"
+        strokeWidth="8"
+        strokeDasharray={`${seg(done)} ${c}`}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="fill-[var(--ink)] font-semibold" style={{ fontSize: size / 4.2 }}>
+        {done}/{total}
+      </text>
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ small pieces */
+
+export function Note({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <p className={`t-small mt-3 text-muted ${className}`}>{children}</p>;
+}
+
+export function DraftLabel() {
+  return <span className="t-caption rounded-full bg-chip px-2 py-0.5 text-muted">AI draft</span>;
+}
+
+export function Tag({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "green" | "flag" | "fall" }) {
+  const style = { neutral: "bg-chip text-muted", green: "bg-tint text-action", flag: "bg-flag-bg text-flag", fall: "bg-fall-bg text-fall" }[tone];
+  return <span className={`t-caption inline-flex whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${style}`}>{children}</span>;
+}
+
+export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="rounded-[10px] border border-dashed border-line bg-soft px-6 py-8 text-center">
+      <p className="t-panel font-normal">{title}</p>
+      {children && <div className="t-small mx-auto mt-2 max-w-md text-muted">{children}</div>}
+    </div>
+  );
+}
+
+export function CheckIcon({ className = "", size = 12 }: { className?: string; size?: number }) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 12 12" aria-hidden>
       <path d="M2.5 6.2l2.3 2.3 4.7-5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ArrowIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
+      <path d="M3 9h11M10 4.5L14.5 9 10 13.5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ChevronIcon({ className = "chev" }: { className?: string }) {
+  return (
+    <svg className={`${className} shrink-0 text-muted transition-transform`} width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+      <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

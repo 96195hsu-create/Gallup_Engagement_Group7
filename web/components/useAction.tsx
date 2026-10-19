@@ -33,7 +33,7 @@ export function useAction() {
   const element = feedback && (
     <div
       role="status"
-      className={`settle t-small mt-4 flex items-center gap-3 rounded-lg px-4 py-3 ${feedback.kind === "status" ? "bg-page text-ink" : "bg-mid-bg text-ink"}`}
+      className={`settle t-small mt-4 flex items-center gap-3 rounded-lg px-4 py-3 ${feedback.kind === "status" ? "bg-soft text-ink" : "bg-fall-bg text-ink"}`}
     >
       <span>{feedback.text}</span>
       {feedback.screen ? (

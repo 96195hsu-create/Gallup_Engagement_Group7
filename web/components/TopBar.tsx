@@ -1,17 +1,31 @@
 "use client";
 
-import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 
-// SPEC 5.1 step names; the page itself says "Step N of 4" for its screen
-const STEP_NAMES = ["Set business goal", "Understand results", "Prepare conversation", "Capture decisions", "Review progress", "Recalibrate"];
-
+/** Team picker, one line of context for the page, and the assistant on the right. */
 export function TopBar({ onAsk }: { onAsk: () => void }) {
   const { teams, teamId, setTeamId, state, error } = useTeam();
-  const context = state?.goal ? `Goal: ${state.goal.label.toLowerCase()}` : state ? `${state.survey.survey_id.replace("-Annual", "")} survey` : "";
+  const path = usePathname();
+
+  let context = "";
+  if (state) {
+    const survey = `${year(state.survey.survey_id)} survey`;
+    const goal = state.goal ? `Goal: ${state.goal.label.toLowerCase()}` : survey;
+    context =
+      {
+        "/": `Cycle ${state.cycle.cycle_number}, ${survey}`,
+        "/overview": `${survey} · ${state.survey.n} responses`,
+        "/results": `${survey}, ${state.survey.n} of ${state.survey.eligible} responded`,
+        "/track": `Today ${state.demo_today}`,
+        "/history": `Cycle ${state.cycle.cycle_number} in progress`,
+        "/scores": `Every survey for this team`,
+      }[path] ?? goal;
+  }
 
   return (
-    <header className="border-b border-line bg-surface">
+    <header className="no-print border-b border-line bg-surface">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-10">
         <label className="flex items-center gap-2">
           <span className="sr-only">Team</span>
@@ -23,26 +37,20 @@ export function TopBar({ onAsk }: { onAsk: () => void }) {
             ))}
           </select>
         </label>
-        <span className="t-small text-muted">
-          {context}
-          {state && <span className="ml-3">Now: {STEP_NAMES[state.cycle.step].toLowerCase()}</span>}
-        </span>
-        <span className="t-caption hidden text-muted md:inline">Demo mode: all teams</span>
+        <span className="text-muted">{context}</span>
 
-        <div className="flex items-center gap-3 md:ml-auto">
-          <Link href="/history" className="t-small hidden font-semibold text-action hover:underline md:inline">
-            Decision history
-          </Link>
-          <button type="button" onClick={onAsk} className="press inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 font-semibold hover:bg-page">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-              <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round" />
-            </svg>
-            Ask<span className="hidden sm:inline"> the assistant</span>
-          </button>
-          <span className="t-caption rounded-full bg-mid-bg px-2.5 py-1 font-semibold text-mid">Synthetic demo data</span>
-        </div>
+        <button
+          type="button"
+          onClick={onAsk}
+          className="press ml-auto inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-4 hover:bg-soft"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="text-action">
+            <path d="M8 2.5a5.5 5.5 0 1 1-2.6 10.35L2.5 13.5l.75-2.6A5.5 5.5 0 0 1 8 2.5z" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round" />
+          </svg>
+          Ask<span className="hidden sm:inline"> the assistant</span>
+        </button>
       </div>
-      {error && <div className="t-small bg-low-bg px-4 py-2 text-low md:px-10" role="status">{error}</div>}
+      {error && <div className="t-small bg-flag-bg px-4 py-2 text-flag md:px-10" role="status">{error}</div>}
     </header>
   );
 }

@@ -1,111 +1,308 @@
 "use client";
 
-import { useState } from "react";
-import { BottomBar, Button, Fold, Note, Panel, StepHeader } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { ActionBar, Button, CheckIcon, Note, Page, PageHeader, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
+import { api } from "@/lib/api";
 import { useTeam } from "@/lib/team";
+import { useData } from "@/lib/useData";
 
 interface Row {
+  item: string;
   text: string;
   owner: string;
   due: string;
 }
 
-/** Step 3 of 4: AI output is a draft; only Confirm writes a record. */
+const DRAFT_KEY = (team: string) => `sota.notes.${team}`;
+
+function readDraft(team: string): string {
+  try {
+    return localStorage.getItem(DRAFT_KEY(team)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** The two parts of step 5 share one heading (ui_reference H). */
+function Tabs({ tab, setTab, notesDone }: { tab: 1 | 2; setTab: (t: 1 | 2) => void; notesDone: boolean }) {
+  const tabs = [
+    { n: 1 as const, name: "Meeting notes", hint: "Type, paste or upload a document" },
+    { n: 2 as const, name: "Commitments", hint: "Who does what by when" },
+  ];
+  return (
+    <div role="tablist" className="grid gap-3 md:grid-cols-2">
+      {tabs.map((t) => {
+        const active = tab === t.n;
+        const done = t.n === 1 && notesDone && !active;
+        return (
+          <button
+            key={t.n}
+            role="tab"
+            aria-selected={active}
+            type="button"
+            onClick={() => setTab(t.n)}
+            className={`press flex cursor-pointer items-center gap-3 rounded-[10px] px-5 py-3.5 text-left ${
+              active ? "border-2 border-brand bg-surface" : "border border-line bg-soft text-muted hover:bg-surface"
+            }`}
+          >
+            <span
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.875rem] font-semibold ${
+                done ? "bg-brand text-white" : active ? "bg-ink text-white" : "bg-chip text-muted"
+              }`}
+              aria-hidden
+            >
+              {done ? <CheckIcon /> : t.n}
+            </span>
+            <span className="leading-tight">
+              <span className={`block text-[1.0625rem] font-semibold ${active ? "text-ink" : ""}`}>{t.name}</span>
+              <span className="t-small">{t.hint}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SourceOption({ checked, onSelect, title, hint, icon }: { checked: boolean; onSelect: () => void; title: string; hint: string; icon: React.ReactNode }) {
+  return (
+    <label className={`flex flex-1 cursor-pointer items-center gap-4 rounded-[10px] px-5 py-3.5 ${checked ? "border-2 border-brand bg-tint/50" : "border border-line"}`}>
+      <input type="radio" checked={checked} onChange={onSelect} className="h-5 min-h-0 w-5 accent-[var(--brand)]" />
+      <span className="text-ink" aria-hidden>
+        {icon}
+      </span>
+      <span className="leading-tight">
+        <span className="block font-semibold">{title}</span>
+        <span className="t-small text-muted">{hint}</span>
+      </span>
+    </label>
+  );
+}
+
+/** Step 5 of 7: AI output is a draft; only Confirm writes a record. */
 export default function MeetingPage() {
-  const { state, m } = useTeam();
+  const { state, teamId, m } = useTeam();
+  const results = useData(api.results);
   const { run, feedback, pending } = useAction();
+  const cards = (state?.cycle.step ?? 0) >= 1 ? results?.cards ?? [] : [];
+  const [tab, setTab] = useState<1 | 2>(1);
+  const [source, setSource] = useState<"type" | "upload">("type");
   const [notes, setNotes] = useState("");
+  const [uploadMsg, setUploadMsg] = useState("");
   const [meetingDate, setMeetingDate] = useState("");
   const [reviewDate, setReviewDate] = useState("");
-  const [rows, setRows] = useState<Row[]>([{ text: "", owner: "", due: "" }]);
+  const [rows, setRows] = useState<Row[]>([{ item: "", text: "", owner: "", due: "" }]);
   const meetingOn = meetingDate || state?.demo_today || "";
+
+  // Notes are kept in this browser as you type (a per-viewer draft; nothing is a record until Confirm).
+  // Read after mount (localStorage is not available while the page is pre-rendered).
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setNotes(readDraft(teamId)));
+    return () => cancelAnimationFrame(id);
+  }, [teamId]);
+  const typeNotes = (v: string) => {
+    setNotes(v);
+    try {
+      localStorage.setItem(DRAFT_KEY(teamId), v);
+    } catch {}
+  };
+
   const body = () => ({
     meeting_date: meetingOn,
     notes,
-    first_review_date: reviewDate || null, // default (meeting date + 30 days) is set by the server when built
-    commitments: rows.filter((r) => r.text.trim()).map((r) => ({ text: r.text, owner_name: r.owner, due_date: r.due || null })),
+    first_review_date: reviewDate || null, // default (meeting date + 30 days) is set by the server
+    commitments: rows
+      .filter((r) => r.text.trim())
+      .map((r) => ({ item_id: r.item || null, text: r.text, owner_name: r.owner, due_date: r.due || null })),
   });
   const update = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
-  return (
-    <div className="mx-auto max-w-[980px] space-y-6">
-      <StepHeader step={3} title="Record what the team decided">
-        Paste your notes, check the commitments, then confirm. Nothing is saved as a record until you confirm.
-      </StepHeader>
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    if (file.name.toLowerCase().endsWith(".txt")) {
+      typeNotes(await file.text());
+      setSource("type");
+      setUploadMsg(`Read ${file.name}. Its text is in the notes box, handled exactly like pasted notes.`);
+    } else {
+      setUploadMsg("Word and PDF files are read once the notes organizer is built. For now, open the file and paste its text.");
+    }
+  }
 
-      <Panel
-        title="1  Paste your notes"
-        aside={
-          <label className="t-small flex items-center gap-2 text-muted">
-            Meeting date
-            <input type="date" value={meetingOn} onChange={(e) => setMeetingDate(e.target.value)} className="px-2 text-ink" />
-          </label>
-        }
-      >
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          rows={9}
-          placeholder={m("EMPTY_SCREEN_3")}
-          aria-label="Meeting notes"
-          className="voice w-full resize-y p-4 text-[1.05rem] leading-relaxed"
-        />
-        <div className="mt-3">
-          <Button busy={pending === "organize_notes"} busyLabel="Organizing…" onClick={() => run("organize_notes", body())}>
-            Organize notes
-          </Button>
-        </div>
-        {feedback}
-      </Panel>
-
-      <Panel title="2  Check the commitments">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="t-caption text-left text-muted">
-              <tr>
-                <th className="pb-2 font-normal">Action</th>
-                <th className="pb-2 font-normal">Owner</th>
-                <th className="pb-2 font-normal">Due</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i} className="border-t border-line">
-                  <td className="py-2 pr-2"><input value={r.text} onChange={(e) => update(i, { text: e.target.value })} aria-label="Action" className="w-full px-3" /></td>
-                  <td className="py-2 pr-2"><input value={r.owner} onChange={(e) => update(i, { owner: e.target.value })} aria-label="Owner" className="w-36 px-3" /></td>
-                  <td className="py-2 pr-2"><input type="date" value={r.due} onChange={(e) => update(i, { due: e.target.value })} aria-label="Due date" className="px-2" /></td>
-                  <td className="py-2 text-right">
-                    <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="t-small cursor-pointer text-muted underline hover:text-ink">Remove</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-4">
-          <button type="button" onClick={() => setRows([...rows, { text: "", owner: "", due: "" }])} className="t-small cursor-pointer font-semibold text-action underline">
-            Add a commitment
-          </button>
-          <label className="t-small ml-auto flex items-center gap-2 text-muted">
-            First review
-            <input type="date" value={reviewDate} onChange={(e) => setReviewDate(e.target.value)} className="px-2 text-ink" />
-          </label>
-        </div>
-        <Note>The plan check (owners, due dates, how much you own yourself) runs when you save or confirm.</Note>
-      </Panel>
-
-      <Fold title="What the team said">
-        <p className="text-muted">The team’s reasons appear here in their own words after you organize the notes. Nothing is added that isn’t in your notes.</p>
-      </Fold>
-
-      <BottomBar next="Confirming saves the plan and schedules the first review.">
-        <Button busy={pending === "save_meeting_draft"} busyLabel="Saving…" onClick={() => run("save_meeting_draft", body())}>Save draft</Button>
-        <Button primary busy={pending === "confirm_meeting"} busyLabel="Confirming…" onClick={() => run("confirm_meeting", body())}>
+  const bar =
+    tab === 1 ? (
+      <ActionBar next="Then check who does what by when">
+        <Button variant="primary" icon="arrow" onClick={() => setTab(2)}>
+          Check the commitments
+        </Button>
+      </ActionBar>
+    ) : (
+      <ActionBar next={`Saves the plan and schedules the first review${reviewDate ? ` on ${reviewDate}` : ""}`}>
+        <Button variant="dark" busy={pending === "save_meeting_draft"} busyLabel="Saving…" onClick={() => run("save_meeting_draft", body())}>
+          Save draft
+        </Button>
+        <Button variant="primary" icon="arrow" busy={pending === "confirm_meeting"} busyLabel="Confirming…" onClick={() => run("confirm_meeting", body())}>
           Confirm meeting record
         </Button>
-      </BottomBar>
-    </div>
+      </ActionBar>
+    );
+
+  return (
+    <Page bar={bar}>
+      <PageHeader step={5} title="Record what the team decided">
+        {tab === 1 ? "First the notes, then the commitments." : "Who does what by when."} Nothing is saved as a record until you confirm.
+      </PageHeader>
+
+      <Tabs tab={tab} setTab={setTab} notesDone={notes.trim().length > 0} />
+
+      {tab === 1 && (
+        <>
+          <TaskCard n={1} title="Add the meeting" status={notes.trim() ? "done" : "now"}>
+            <div className="flex flex-col gap-3 md:flex-row">
+              <SourceOption
+                checked={source === "type"}
+                onSelect={() => setSource("type")}
+                title="Type or paste notes"
+                hint="Write during or after the meeting"
+                icon={
+                  <svg width="20" height="20" viewBox="0 0 20 20">
+                    <path d="M13.5 3.5l3 3L7 16H4v-3z" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinejoin="round" />
+                  </svg>
+                }
+              />
+              <SourceOption
+                checked={source === "upload"}
+                onSelect={() => setSource("upload")}
+                title="Upload a document"
+                hint="Word, PDF or text file"
+                icon={
+                  <svg width="20" height="20" viewBox="0 0 20 20">
+                    <path d="M10 13V3.5M6 7l4-4 4 4M3.5 13v3.5h13V13" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                }
+              />
+            </div>
+
+            {source === "upload" && (
+              <label className="mt-4 flex cursor-pointer flex-col items-center gap-1 rounded-[10px] border-2 border-dashed border-line bg-soft px-6 py-8 text-center">
+                <span className="font-semibold">Drop a file here or choose one</span>
+                <span className="t-small text-muted">.docx, .pdf or .txt</span>
+                <input type="file" accept=".docx,.pdf,.txt" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
+              </label>
+            )}
+            {uploadMsg && (
+              <p className="t-small mt-3 rounded-lg bg-soft px-4 py-2.5" role="status">
+                {uploadMsg}
+              </p>
+            )}
+
+            <label className="mt-5 flex items-center gap-3 text-muted">
+              Meeting date
+              <input type="date" value={meetingOn} onChange={(e) => setMeetingDate(e.target.value)} className="px-3 text-ink" />
+            </label>
+            <textarea
+              value={notes}
+              onChange={(e) => typeNotes(e.target.value)}
+              rows={6}
+              placeholder={m("EMPTY_SCREEN_3")}
+              aria-label="Meeting notes"
+              className="voice mt-3 w-full resize-y bg-[#fcfcfb] p-4 text-[1.0625rem] leading-relaxed"
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Button variant="outline" busy={pending === "organize_notes"} busyLabel="Organizing…" onClick={() => run("organize_notes", body())}>
+                Organize notes
+              </Button>
+              <span className="t-small text-muted">Only what is in your notes is used. Kept in this browser as you type.</span>
+            </div>
+            {feedback}
+          </TaskCard>
+
+          <TaskCard n={2} title="Check what the AI pulled out" status={notes.trim() ? "now" : "todo"}>
+            <div className="grid gap-6 md:grid-cols-2">
+              <div>
+                <h3 className="font-semibold">Key points</h3>
+                <p className="t-small mt-2 text-muted">Three to five points from your notes appear here after you organize them.</p>
+              </div>
+              <div>
+                <h3 className="font-semibold">
+                  What the team said <span className="font-normal text-muted">· word for word</span>
+                </h3>
+                <p className="t-small mt-2 text-muted">Quotes are copied word for word from your notes. Names are replaced with “Team member”.</p>
+              </div>
+            </div>
+            <Note>AI draft. Edit anything before you confirm.</Note>
+          </TaskCard>
+        </>
+      )}
+
+      {tab === 2 && (
+        <TaskCard n={1} title="Check the commitments" status="now">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="t-small text-left text-muted">
+                <tr className="border-b border-line">
+                  <th className="pb-2 pr-3 font-normal">Item</th>
+                  <th className="pb-2 pr-3 font-normal">Action</th>
+                  <th className="pb-2 pr-3 font-normal">Owner</th>
+                  <th className="pb-2 pr-3 font-normal">Due</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i} className="border-b border-line">
+                    <td className="py-3 pr-3">
+                      <select value={r.item} onChange={(e) => update(i, { item: e.target.value })} aria-label="Q12 item" className="px-2 font-semibold">
+                        <option value="">Item…</option>
+                        {cards.map((c) => (
+                          <option key={c.item_id} value={c.item_id}>
+                            {c.item_id}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="w-full py-3 pr-3">
+                      <input value={r.text} onChange={(e) => update(i, { text: e.target.value })} aria-label="Action" placeholder="What will be done" className="w-full px-3 font-semibold" />
+                    </td>
+                    <td className="py-3 pr-3">
+                      <input
+                        value={r.owner}
+                        onChange={(e) => update(i, { owner: e.target.value })}
+                        aria-label="Owner"
+                        placeholder="You or a name"
+                        className={`w-36 px-3 font-semibold ${r.owner.trim() && r.owner.trim().toLowerCase() !== "you" ? "bg-tint text-action" : "bg-soft"}`}
+                      />
+                    </td>
+                    <td className="py-3 pr-3">
+                      <input type="date" value={r.due} onChange={(e) => update(i, { due: e.target.value })} aria-label="Due date" className="px-2" />
+                    </td>
+                    <td className="py-3 text-right">
+                      <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="t-small cursor-pointer text-muted underline hover:text-ink">
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setRows([...rows, { item: "", text: "", owner: "", due: "" }])}
+              className="press min-h-10 cursor-pointer rounded-lg border border-dashed border-[#9a9c99] px-4 hover:bg-soft"
+            >
+              + Add a commitment
+            </button>
+            <label className="ml-auto flex items-center gap-3 font-semibold">
+              First review
+              <input type="date" value={reviewDate} onChange={(e) => setReviewDate(e.target.value)} className="min-h-11 px-3 font-semibold" />
+            </label>
+          </div>
+          <Note>The plan check (owners, due dates, how much you own yourself) runs when you save or confirm. If you leave the review date empty, it is set 30 days after the meeting.</Note>
+          {feedback}
+        </TaskCard>
+      )}
+    </Page>
   );
 }

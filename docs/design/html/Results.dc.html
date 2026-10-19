@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Read your results</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2F3F1}
+a{color:#007A3D}a:hover{color:#005F2F}
+:focus-visible{outline:3px solid #007A3D;outline-offset:2px}
+button,select,summary,label:has(input){cursor:pointer}
+button,a,summary{transition:background-color .2s,color .2s,border-color .2s}
+button:hover{filter:brightness(0.95)}
+nav a:hover{background:#F2F3F1;color:#242729}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+.skip{position:absolute;left:-9999px;top:12px;z-index:10;padding:10px 14px;border-radius:6px;background:#FFFFFF;color:#242729}
+.skip:focus{left:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.ph>summary{list-style:none}.ph>summary::-webkit-details-marker{display:none}.ph>summary:hover{background:#F2F3F1}.ph[open] .phchev{transform:rotate(90deg)}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F2F3F1; color: #242729; font-family: 'Source Sans 3', sans-serif; font-size: 16px; font-variant-numeric: tabular-nums">
+<a class="skip" href="#main">Skip to main content</a>
+
+<nav aria-label="Main" style="flex: 1 1 248px; max-width: 100%; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E2E3E0; padding: 28px 14px; display: flex; flex-direction: column; gap: 2px">
+<div style="padding: 0 12px 22px; font-size: 20px; font-weight: 300; color: #242729">State of the <b style="font-weight: 700">Team</b></div>
+<a href="Dashboard.dc.html" style="padding: 10px 12px; border-radius: 8px; color: #3E4245; text-decoration: none">Dashboard</a>
+<a href="Overview.dc.html" style="padding: 10px 12px; border-radius: 8px; color: #3E4245; text-decoration: none">Survey overview</a>
+<div style="padding: 18px 8px 10px 12px; display: flex; justify-content: space-between; align-items: center"><span style="font-size: 13px; color: #6A6E71">This cycle</span><button style="white-space: nowrap; font: inherit; font-size: 12px; min-height: 28px; padding: 0 8px; border: 1px solid #CDCFCC; border-radius: 6px; background: #FFFFFF; color: #3E4245">Open all</button></div>
+<ol style="margin: 0; padding: 0 0 0 4px; list-style: none; display: flex; flex-direction: column; gap: 4px">
+<li><details class="ph" open>
+<summary style="display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer"><span style="flex: none; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #242729; color: #FFFFFF">1</span><span style="flex: 1; display: flex; flex-direction: column; line-height: 1.2"><b style="font-size: 16px; color: #242729">Learn</b><span style="font-size: 12px; color: #6A6E71">Survey results</span></span><svg class="phchev" aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; transition: transform .2s" fill="none" stroke="#6A6E71" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></summary>
+<ol style="position: relative; margin: 0 0 4px 21px; padding: 2px 0 2px 0; list-style: none; display: flex; flex-direction: column; gap: 2px; border-left: 2px solid #E2E3E0">
+<li style="margin-left: -11px"><a href="Results.dc.html" aria-current="step" style="background: #E5F4EB; display: flex; gap: 8px; align-items: center; padding: 7px 8px 7px 0; border-radius: 0 8px 8px 0; color: #242729; font-weight: 700; text-decoration: none; font-size: 14px"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; box-sizing: border-box; position: relative; z-index: 1; background: #FFFFFF; border: 2px solid #009C4E; color: #005F2F; box-shadow: 0 0 0 3px #E5F4EB">1</span><span style="flex: 1">Read the results</span></a></li>
+</ol></details></li>
+<li><details class="ph">
+<summary style="display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer"><span style="flex: none; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #EEEFEC; color: #5F6366">2</span><span style="flex: 1; display: flex; flex-direction: column; line-height: 1.2"><b style="font-size: 16px; color: #5F6366">Meet</b><span style="font-size: 12px; color: #6A6E71">With the team</span></span><span style="font-size: 12px; color: #6A6E71">3 steps</span><svg class="phchev" aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; transition: transform .2s" fill="none" stroke="#6A6E71" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></summary>
+<ol style="position: relative; margin: 0 0 4px 21px; padding: 2px 0 2px 0; list-style: none; display: flex; flex-direction: column; gap: 2px; border-left: 2px solid #E2E3E0">
+<li style="margin-left: -11px"><a href="Kit.dc.html" style="display: flex; gap: 8px; align-items: center; padding: 7px 8px 7px 0; border-radius: 0 8px 8px 0; color: #5F6366; font-weight: 400; text-decoration: none; font-size: 14px"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; box-sizing: border-box; position: relative; z-index: 1; background: #FFFFFF; border: 1.5px solid #A3A6A3; color: #5F6366">2</span><span style="flex: 1">Plan the meeting</span></a></li>
+<li style="display: flex; gap: 8px; align-items: center; margin-left: -11px; padding: 7px 8px 7px 0"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; box-sizing: border-box; position: relative; z-index: 1; background: #FFFFFF; border: 1.5px dashed #A3A6A3; color: #8C9093">3</span><span style="flex: 1; font-size: 14px; color: #8C9093">Invite the team</span><span style="font-size: 12px; font-weight: 700; color: #5F6366; background: #EEEFEC; padding: 1px 7px; border-radius: 999px; white-space: nowrap" title="Coming in Demo 1">Soon</span></li>
+<li style="display: flex; gap: 8px; align-items: center; margin-left: -11px; padding: 7px 8px 7px 0"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; box-sizing: border-box; position: relative; z-index: 1; background: #FFFFFF; border: 1.5px dashed #A3A6A3; color: #8C9093">4</span><span style="flex: 1; font-size: 14px; color: #8C9093">Gather input</span><span style="font-size: 12px; font-weight: 700; color: #5F6366; background: #EEEFEC; padding: 1px 7px; border-radius: 999px; white-space: nowrap" title="Coming in Demo 1">Soon</span></li>
+</ol></details></li>
+<li><details class="ph">
+<summary style="display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer"><span style="flex: none; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #EEEFEC; color: #5F6366">3</span><span style="flex: 1; display: flex; flex-direction: column; line-height: 1.2"><b style="font-size: 16px; color: #5F6366">Commit</b><span style="font-size: 12px; color: #6A6E71">Agree on actions</span></span><span style="font-size: 12px; color: #6A6E71">1 step</span><svg class="phchev" aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; transition: transform .2s" fill="none" stroke="#6A6E71" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></summary>
+<ol style="position: relative; margin: 0 0 4px 21px; padding: 2px 0 2px 0; list-style: none; display: flex; flex-direction: column; gap: 2px; border-left: 2px solid #E2E3E0">
+<li style="margin-left: -11px"><a href="Meeting.dc.html" style="display: flex; gap: 8px; align-items: center; padding: 7px 8px 7px 0; border-radius: 0 8px 8px 0; color: #5F6366; font-weight: 400; text-decoration: none; font-size: 14px"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; box-sizing: border-box; position: relative; z-index: 1; background: #FFFFFF; border: 1.5px solid #A3A6A3; color: #5F6366">5</span><span style="flex: 1">Record what was agreed</span></a></li>
+</ol></details></li>
+<li><details class="ph">
+<summary style="display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer"><span style="flex: none; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #EEEFEC; color: #5F6366">4</span><span style="flex: 1; display: flex; flex-direction: column; line-height: 1.2"><b style="font-size: 16px; color: #5F6366">Fulfill</b><span style="font-size: 12px; color: #6A6E71">Follow through</span></span><span style="font-size: 12px; color: #6A6E71">2 steps</span><svg class="phchev" aria-hidden="true" viewBox="0 0 24 24" style="width: 14px; height: 14px; transition: transform .2s" fill="none" stroke="#6A6E71" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></summary>
+<ol style="position: relative; margin: 0 0 4px 21px; padding: 2px 0 2px 0; list-style: none; display: flex; flex-direction: column; gap: 2px; border-left: 2px solid #E2E3E0">
+<li style="margin-left: -11px"><a href="Track.dc.html" style="display: flex; gap: 8px; align-items: center; padding: 7px 8px 7px 0; border-radius: 0 8px 8px 0; color: #5F6366; font-weight: 400; text-decoration: none; font-size: 14px"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; box-sizing: border-box; position: relative; z-index: 1; background: #FFFFFF; border: 1.5px solid #A3A6A3; color: #5F6366">6</span><span style="flex: 1">Track actions</span></a></li>
+<li style="margin-left: -11px"><a href="Review.dc.html" style="display: flex; gap: 8px; align-items: center; padding: 7px 8px 7px 0; border-radius: 0 8px 8px 0; color: #5F6366; font-weight: 400; text-decoration: none; font-size: 14px"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; box-sizing: border-box; position: relative; z-index: 1; background: #FFFFFF; border: 1.5px solid #A3A6A3; color: #5F6366">7</span><span style="flex: 1">Review and decide</span></a></li>
+</ol></details></li>
+</ol>
+<div style="padding: 18px 12px 8px; font-size: 13px; color: #6A6E71">Records</div>
+<a href="Scores.dc.html" style="padding: 10px 12px; border-radius: 8px; color: #3E4245; text-decoration: none">Score record</a>
+<a href="History.dc.html" style="padding: 10px 12px; border-radius: 8px; color: #3E4245; text-decoration: none">Decision history</a>
+<div style="margin-top: auto; padding: 16px 12px 0; font-size: 13px; color: #6A6E71">Synthetic demo data</div>
+</nav>
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; gap: 12px; align-items: center; padding: 12px 40px; background: #FFFFFF; border-bottom: 1px solid #E2E3E0">
+<label for="team" style="position: absolute; left: -9999px">Team</label>
+<select id="team" style="font: inherit; font-weight: 600; min-height: 40px; padding: 0 10px; border: 1px solid #CDCFCC; border-radius: 8px; background: #FFFFFF; color: #242729"><option>Team Juniper</option><option>Team Meridian</option><option>Team Tamarack</option></select>
+<span style="color: #5F6366">2026 survey, 18 of 21 responded</span>
+<button style="margin-left: auto; font: inherit; min-height: 40px; padding: 0 14px; border: 1px solid #CDCFCC; border-radius: 8px; background: #FFFFFF; color: #242729; display: inline-flex; gap: 8px; align-items: center"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px" fill="none" stroke="#007A3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>Ask the assistant</button>
+</header>
+
+<main id="main" style="flex: 1; width: 100%; max-width: 1000px; margin: 0 auto; box-sizing: border-box; padding: 36px 40px 40px; display: flex; flex-direction: column; gap: 22px">
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="align-self: flex-start; font-size: 14px; font-weight: 700; color: #005F2F; background: #E5F4EB; padding: 5px 12px; border-radius: 999px">Step 1 of 7 · Learn</span>
+<h1 style="margin: 0; font-size: 36px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em">Read your results</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.5; color: #3E4245">Two things to do here, then move on.</p>
+</div>
+
+<section aria-labelledby="carry" style="background: #FFFFFF; border: 1px solid #E2E3E0; border-left: 6px solid #C9A227; border-radius: 10px; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between">
+<h2 id="carry" style="margin: 0; font-size: 18px; display: flex; gap: 10px; align-items: center"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px" fill="none" stroke="#8A6A00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"></path><path d="M18 3v4h-4M6 21v-4h4"></path></svg>Still open from Cycle 1</h2>
+<span style="font-size: 14px; color: #5F6366">Cycle 1 closed on 2026-10-01 with New focus</span>
+</div>
+<div style="display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 8px; background: #FFFBEF">
+<span style="font-size: 13px; font-weight: 700; color: #FFFFFF; background: #B3261E; padding: 2px 9px; border-radius: 999px">Q02</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Simplify the supply request form</b><span style="font-size: 14px; color: #3E4245">Jordan · was due 2026-03-31 · <span style="font-weight: 700; color: #6B4E00">Open</span> · team said: <span style="font-family: 'Newsreader', serif">“the request form is the remaining problem”</span></span></span>
+<span style="font-size: 13px; font-weight: 700; color: #8A1C16; background: #FBE3E0; padding: 2px 8px; border-radius: 999px">Q02 fell again in 2026</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<span style="font-size: 14px; font-weight: 600">What should happen to it?</span>
+<button style="font: inherit; font-size: 14px; min-height: 38px; padding: 0 14px; border: 1px solid #007A3D; border-radius: 8px; background: #FFFFFF; color: #007A3D; font-weight: 700">Bring it to this meeting</button>
+<button style="font: inherit; font-size: 14px; min-height: 38px; padding: 0 14px; border: 1px solid #CDCFCC; border-radius: 8px; background: #FFFFFF; color: #242729">Close it with a reason</button>
+<button style="font: inherit; font-size: 14px; min-height: 38px; padding: 0 14px; border: 0; background: transparent; color: #5F6366; text-decoration: underline">Decide later</button>
+</div>
+<span style="font-size: 13px; color: #5F6366">If you bring it, it appears in the meeting kit under "Last time on Q02" and as a draft commitment you can keep, change or drop with the team. Nothing changes until you choose.</span>
+</section>
+
+<section aria-labelledby="t1" style="background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="t1" style="margin: 0; font-size: 20px; display: flex; gap: 12px; align-items: center"><span style="width: 28px; height: 28px; border-radius: 50%; background: #242729; color: #FFFFFF; font-size: 15px; display: inline-flex; align-items: center; justify-content: center">1</span>Choose this cycle's business goal</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center">
+<label for="goal" style="position: absolute; left: -9999px">Business goal</label>
+<select id="goal" style="font: inherit; font-size: 17px; font-weight: 600; min-height: 46px; min-width: 280px; padding: 0 12px; border: 2px solid #009C4E; border-radius: 8px; background: #FFFFFF; color: #242729"><option>Turnover rate</option><option>Absenteeism rate</option><option>Customer experience score</option><option>Quality score</option></select>
+<span style="font-size: 17px">Starting value <b>12.4%</b></span>
+<span style="font-size: 14px; color: #5F6366">The goal gives context. It doesn't change which items are picked.</span>
+</div>
+</section>
+
+<section aria-labelledby="t2" style="background: #FFFFFF; border: 1px solid #E2E3E0; border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+<h2 id="t2" style="margin: 0; font-size: 20px; display: flex; gap: 12px; align-items: center"><span style="width: 28px; height: 28px; border-radius: 50%; background: #242729; color: #FFFFFF; font-size: 15px; display: inline-flex; align-items: center; justify-content: center">2</span>Read the three items to talk about</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+<article style="border: 1px solid #E2E3E0; border-top: 6px solid #A3A6A3; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 12px; background: #FFFFFF">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 14px; font-weight: 700; color: #242729; background: #EEEFEC; padding: 3px 10px; border-radius: 999px">Strength</span><b>Q03</b></div>
+<p style="margin: 0; font-family: 'Newsreader', serif; font-size: 20px; line-height: 1.35">At work, I have the opportunity to do what I do best every day.</p>
+<div style="margin-top: auto; display: flex; align-items: baseline; gap: 12px; padding-top: 10px; border-top: 1px solid #EFEFEC"><span style="font-size: 32px; font-weight: 700; line-height: 1">4.57</span><span style="font-size: 14px"><span style="display: inline-flex; gap: 3px; align-items: center; font-size: 13px; font-weight: 700; color: #00663A; background: #E5F4EB; padding: 1px 8px; border-radius: 999px; white-space: nowrap">▲ 0.07</span><br>81st <b>High</b></span></div>
+</article>
+<article style="border: 2px solid #B3261E; border-top: 6px solid #B3261E; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 12px; background: #FFFBFA">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 14px; font-weight: 700; color: #FFFFFF; background: #B3261E; padding: 3px 10px; border-radius: 999px">Opportunity</span><b>Q02</b></div>
+<p style="margin: 0; font-family: 'Newsreader', serif; font-size: 20px; line-height: 1.35">I have the materials and equipment I need to do my work right.</p>
+<div style="margin-top: auto; display: flex; align-items: baseline; gap: 12px; padding-top: 10px; border-top: 1px solid #F3DCD9"><span style="font-size: 32px; font-weight: 700; line-height: 1">4.21</span><span style="font-size: 14px"><span style="display: inline-flex; gap: 3px; align-items: center; font-size: 13px; font-weight: 700; color: #8A1C16; background: #FBE3E0; padding: 1px 8px; border-radius: 999px; white-space: nowrap">▼ 0.17</span><br>55th <b>Middle</b></span></div>
+</article>
+<article style="border: 1px solid #E2E3E0; border-top: 6px solid #A3A6A3; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 12px; background: #FFFFFF">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 14px; font-weight: 700; color: #242729; background: #EEEFEC; padding: 3px 10px; border-radius: 999px">Opportunity</span><b>Q06</b></div>
+<p style="margin: 0; font-family: 'Newsreader', serif; font-size: 20px; line-height: 1.35">There is someone at work who encourages my development.</p>
+<div style="margin-top: auto; display: flex; align-items: baseline; gap: 12px; padding-top: 10px; border-top: 1px solid #EFEFEC"><span style="font-size: 32px; font-weight: 700; line-height: 1">4.39</span><span style="font-size: 14px"><span style="display: inline-flex; gap: 3px; align-items: center; font-size: 13px; font-weight: 700; color: #00663A; background: #E5F4EB; padding: 1px 8px; border-radius: 999px; white-space: nowrap">▲ 0.05</span><br>72nd <b>Middle</b></span></div>
+</article>
+</div>
+<details style="border-top: 1px solid #EFEFEC">
+<summary style="padding: 14px 0 2px; font-weight: 600; color: #007A3D">Why these three?</summary>
+<div style="padding: 10px 0 0; display: flex; flex-direction: column; gap: 8px; line-height: 1.55; color: #3E4245">
+<span><b style="color: #242729">Q03</b> has the best combined rank (mean and percentile, weighted equally). Tied with Q10; Q01 to Q06 come first.</span>
+<span><b style="color: #242729">Q02</b> has the lowest combined rank of the twelve.</span>
+<span><b style="color: #242729">Q06</b> is next, tied with Q09 and Q11; Q01 to Q06 come first. It depends on you as manager.</span>
+<span style="font-size: 13px; color: #6A6E71">AI draft, sample text</span>
+</div>
+</details>
+</section>
+
+<p style="margin: 0; font-size: 15px; color: #3E4245">Overall 4.47 <span style="display: inline-flex; gap: 3px; align-items: center; font-size: 13px; font-weight: 700; color: #00663A; background: #E5F4EB; padding: 1px 8px; border-radius: 999px; white-space: nowrap">▲ 0.08</span> · 70th percentile. <a href="Scores.dc.html" style="font-weight: 600">See all 12 items in the Score record</a></p>
+
+</main>
+
+<div style="position: sticky; bottom: 0; background: #242729; color: #FFFFFF">
+<div style="max-width: 1000px; margin: 0 auto; box-sizing: border-box; padding: 16px 40px; display: flex; gap: 16px; align-items: center">
+<div style="margin-right: auto; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #B5B8BA">Next step</span><span style="font-size: 17px; font-weight: 600">Get an agenda and questions for the team meeting</span></div>
+<a href="Kit.dc.html" style="display: inline-flex; gap: 10px; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 8px; background: #009C4E; color: #FFFFFF; font-size: 19px; font-weight: 700; text-decoration: none">Prepare the conversation<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

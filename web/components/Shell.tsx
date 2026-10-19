@@ -17,7 +17,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileNav />
         <TopBar onAsk={() => setAskOpen(true)} />
-        <main id="main" className="flex-1 px-4 pt-8 md:px-10">
+        <main id="main" className="flex flex-1 flex-col px-4 pt-8 md:px-10">
           {children}
         </main>
       </div>

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Libre_Franklin, Newsreader } from "next/font/google";
+import { Newsreader, Source_Sans_3 } from "next/font/google";
 import { Shell } from "@/components/Shell";
 import { TeamProvider } from "@/lib/team";
 import "./globals.css";
 
-const franklin = Libre_Franklin({ variable: "--font-franklin", subsets: ["latin"] });
+const source = Source_Sans_3({ variable: "--font-source", subsets: ["latin"] });
 const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${franklin.variable} ${newsreader.variable}`}>
+    <html lang="en" className={`${source.variable} ${newsreader.variable}`}>
       <body>
         <TeamProvider>
           <Shell>{children}</Shell>

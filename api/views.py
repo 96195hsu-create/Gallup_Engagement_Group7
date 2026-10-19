@@ -150,11 +150,25 @@ def scores(con: sqlite3.Connection, team_id: str) -> dict:
                            "WHERE team_id=? AND metric_id=? AND p.measured_to <= ? ORDER BY p.measured_to",
                            (team_id, metric_id, clock.today().isoformat())).fetchall()
         if rows:
+            vals = [Decimal(x["value"]) for x in rows]
             kpis.append({"metric_id": metric_id, "label": label, "better": better,
-                         "values": [{"period_id": x["period_id"], "value": fmt_kpi(metric_id, Decimal(x["value"])),
-                                     "raw": str(Decimal(x["value"]))} for x in rows]})
+                         "values": [{"period_id": x["period_id"], "value": fmt_kpi(metric_id, v), "raw": str(v),
+                                     **(_kpi_change(metric_id, v, vals[i - 1]) if i else {"change": None, "verdict": None})}
+                                    for i, (x, v) in enumerate(zip(rows, vals))]})
     return {"items": [{"item_id": i, "label": meta[i]["item_label"], "level": meta[i]["level"]} for i in config.ITEM_IDS],
             "years": years, "kpis": kpis, "evidence_note": msg("EVIDENCE_NOTE"), "hidden_message": msg("RESULTS_HIDDEN")}
+
+
+def _kpi_change(metric_id: str, value: Decimal, prev: Decimal) -> dict:
+    """Change since the previous period, in display units ("pts" for rates), and whether it is better.
+    Business results have no decline threshold (SPEC), so the verdict is only better / worse / same."""
+    _, better, display = config.KPIS[metric_id]
+    delta = (value - prev) * (100 if display == "pct1" else 1)
+    r = delta.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    unit = " pts" if display == "pct1" else ""
+    text = f"0.0{unit}" if r == 0 else f"+{r}{unit}" if r > 0 else f"−{abs(r)}{unit}"
+    verdict = "same" if r == 0 else "better" if (r < 0) == (better == "lower") else "worse"
+    return {"change": text, "verdict": verdict}
 
 
 def history(con: sqlite3.Connection, team_id: str) -> dict:

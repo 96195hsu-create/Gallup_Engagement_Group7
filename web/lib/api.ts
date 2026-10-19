@@ -77,7 +77,7 @@ export interface Scores {
     items: Record<string, { mean: string; change: string; decline: boolean; percentile: number | null; percentile_text: string; band: Band }>;
     levels: Record<string, string>;
   }[];
-  kpis: { metric_id: string; label: string; better: string; values: { period_id: string; value: string; raw: string }[] }[];
+  kpis: { metric_id: string; label: string; better: string; values: { period_id: string; value: string; raw: string; change: string | null; verdict: "better" | "worse" | "same" | null }[] }[];
   evidence_note: string;
   hidden_message: string;
 }
@@ -89,6 +89,8 @@ export interface History {
     step: number;
     status: string;
     started_on: string;
+    closed_on: string | null;
+    next_review_date: string | null;
     goals: { metric_id: string; label: string; set_on: string; replaced_on: string | null }[];
     records: { record_id: number; kind: string; version: number; confirmed_on: string }[];
   }[];

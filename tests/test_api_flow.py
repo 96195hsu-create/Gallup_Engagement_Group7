@@ -75,3 +75,12 @@ def test_demo_date_only_moves_forward(app_db):
     today = client.get("/api/demo/today").json()["today"]
     assert client.post("/api/demo/today", json={"date": "2020-01-01"}).status_code == 400
     assert client.get("/api/demo/today").json()["today"] == today
+
+
+def test_scores_kpi_change_and_verdict(app_db):
+    """Business results carry the change since the previous period, in display units, and better / worse
+    by the metric's direction (no red threshold: SPEC defines none for business results)."""
+    kpis = {k["metric_id"]: k["values"] for k in client.get("/api/teams/T006/scores").json()["kpis"]}
+    assert kpis["turnover_rate"][0]["change"] is None and kpis["turnover_rate"][0]["verdict"] is None
+    assert [(v["change"], v["verdict"]) for v in kpis["turnover_rate"][1:]] == [("−2.4 pts", "better"), ("−4.9 pts", "better")]
+    assert [(v["change"], v["verdict"]) for v in kpis["customer_experience_score"][1:]] == [("+5.4", "better"), ("−2.4", "worse")]

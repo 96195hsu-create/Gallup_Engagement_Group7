@@ -1,25 +1,24 @@
 "use client";
 
-import { Fragment, useState } from "react";
-import { BandPill, Button, Change, DeclineBadge, Note, Panel, StepHeader } from "@/components/ui";
+import { useState } from "react";
+import { MiniBar } from "@/components/charts";
+import { BizChip, Button, Card, ChangeChip, ChangeLegend, ChevronIcon, Empty, Fold, KIND_BAR, QPill, Sparkline, Tag } from "@/components/ui";
 import { api, type Scores } from "@/lib/api";
+import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
-const LEVELS: [string, string][] = [
-  ["basic", "Basic needs"],
-  ["individual", "Individual contribution"],
-  ["teamwork", "Teamwork"],
-  ["growth", "Growth"],
-];
-const year = (id: string) => id.replace("-Annual", "");
+type Mode = "summary" | "years" | "percentiles";
+type Year = Scores["years"][number];
 
-/** CSV of exactly what the table shows (strings formatted by the backend). */
+/** CSV of exactly what the record holds (strings formatted by the backend). */
 function downloadCsv(scores: Scores, team: string) {
-  const header = ["item", ...scores.years.flatMap((y) => [`${year(y.survey_id)} mean`, `${year(y.survey_id)} percentile`])];
+  const header = ["item", ...scores.years.flatMap((y) => [`${year(y.survey_id)} mean`, `${year(y.survey_id)} change`, `${year(y.survey_id)} percentile`])];
   const rows = scores.items.map((i) => [
     `${i.item_id} ${i.label}`,
-    ...scores.years.flatMap((y) => (y.hidden ? ["Results hidden", ""] : [y.items[i.item_id]?.mean ?? "", y.items[i.item_id]?.percentile_text ?? ""])),
+    ...scores.years.flatMap((y) =>
+      y.hidden ? ["Results hidden", "", ""] : [y.items[i.item_id]?.mean ?? "", y.items[i.item_id]?.change ?? "", y.items[i.item_id]?.percentile_text ?? ""],
+    ),
   ]);
   const csv = [header, ...rows].map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a");
@@ -28,155 +27,330 @@ function downloadCsv(scores: Scores, team: string) {
   a.click();
 }
 
-/** Score record: every survey and KPI year for this team, read-only. Years below 5 respondents stay hidden. */
+const num = (c: string | undefined) => (c && c !== "—" ? Number(c.replace("−", "-")) : null);
+
+/** Score record: every survey and business-result year for this team, read-only (ui_reference 5 and E). */
 export default function ScoresPage() {
   const { state, teamId } = useTeam();
   const scores = useData(api.scores);
   const results = useData(api.results);
-  const [mode, setMode] = useState<"means" | "percentiles">("means");
-  if (!scores) return null;
+  const [mode, setMode] = useState<Mode>("summary");
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  if (!scores || !results) return null;
+
   const years = scores.years;
   const latest = years[years.length - 1];
+  const prev = years[years.length - 2];
+  if (latest.hidden) return <Empty title={scores.hidden_message} />;
 
-  const cell = (y: (typeof years)[number], item: string) => {
-    if (y.hidden) return <span className="text-muted">Results hidden</span>;
-    const v = y.items[item];
-    if (!v) return "—";
-    return mode === "means" ? v.mean : <BandPill text={v.percentile_text} band={v.band} />;
+  const cards = (state?.cycle.step ?? 0) >= 1 ? results.cards ?? [] : [];
+  const picked = new Set(cards.map((c) => c.item_id));
+  const text = Object.fromEntries((results.items ?? []).map((i) => [i.item_id, i.text]));
+  const items = scores.items;
+  const cur = (id: string) => latest.items[id];
+  const q12 = items.filter((i) => i.level);
+  const flagged = q12.filter((i) => cur(i.item_id)?.decline);
+  const rise = [...q12].sort((a, b) => (num(cur(b.item_id)?.change) ?? -9) - (num(cur(a.item_id)?.change) ?? -9))[0];
+  const levelInfo = (l: string) => results.levels?.find((x) => x.level === l);
+  const levelItems = (l: string) => items.filter((i) => i.level === l);
+  const counts = (l: string) => {
+    const k = levelItems(l).map((i) => changeKind(cur(i.item_id)?.change, cur(i.item_id)?.decline));
+    const n = (kind: string) => k.filter((x) => x === kind).length;
+    return { flag: n("flag"), fall: n("fall"), rise: n("rise") };
   };
-  const row = (id: string, label: string) => (
-    <tr key={id} className="border-t border-line">
-      <th scope="row" className="py-2.5 pr-4 text-left font-normal">
-        <span className="t-small mr-2 font-semibold">{id}</span>{label}
-      </th>
-      {years.map((y) => <td key={y.survey_id} className="py-2.5 pr-5 text-right">{cell(y, id)}</td>)}
-      <td className="py-2.5 text-right">
-        {latest && !latest.hidden && latest.items[id] ? (
-          <span className="inline-flex items-center gap-2">
-            <Change value={latest.items[id].change} decline={latest.items[id].decline} />
-            {latest.items[id].decline && <DeclineBadge change={latest.items[id].change} />}
-          </span>
-        ) : "—"}
-      </td>
-    </tr>
-  );
+  const worst = (l: string) => {
+    const c = counts(l);
+    return c.flag ? "flag" : c.fall ? "fall" : "rise";
+  };
+  const isOpen = (l: string) => open[l] ?? counts(l).flag > 0;
+  const jump = (l: string) => {
+    setOpen((s) => ({ ...s, [l]: true }));
+    requestAnimationFrame(() => document.getElementById(`level-${l}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
+  const row = (id: string) => {
+    const v = cur(id);
+    const decline = Boolean(v?.decline);
+    const kind = changeKind(v?.change, decline);
+    return (
+      <tr key={id} className={`border-t border-line align-middle ${decline ? "bg-flag-row shadow-[inset_4px_0_0_var(--flag-bar)]" : ""}`}>
+        <th scope="row" className="py-3 pl-4 pr-3 text-left font-bold">{id}</th>
+        <td className="py-3 pr-4">
+          <span className="voice text-[1.0625rem]">{text[id]}</span>
+          {(decline || picked.has(id)) && (
+            <span className="mt-1 flex flex-wrap gap-1.5">
+              {decline && <Tag tone="flag">Decline</Tag>}
+              {picked.has(id) && <Tag tone={decline ? "flag" : "neutral"}>This cycle’s item</Tag>}
+            </span>
+          )}
+        </td>
+        {mode === "summary" && (
+          <>
+            <td className="py-3 pr-3 text-right text-[1.125rem] font-bold">{v?.mean ?? "—"}</td>
+            <td className="py-3 pr-3">
+              <span className="flex items-center justify-end gap-2">
+                <MiniBar change={v?.change ?? "—"} decline={decline} />
+                <ChangeChip change={v?.change} decline={decline} />
+              </span>
+            </td>
+            <td className="py-3 pr-3">
+              <Sparkline values={years.map((y: Year) => (y.hidden ? null : y.items[id]?.mean ?? null))} color={KIND_BAR[kind]} />
+            </td>
+            <td className="py-3 pr-4 text-right">{splitPercentile(v?.percentile_text)[0]}</td>
+          </>
+        )}
+        {mode === "years" &&
+          years.map((y, i) => (
+            <td key={y.survey_id} className={`py-3 pr-4 text-right ${i === years.length - 1 ? "text-[1.125rem] font-bold" : "text-muted"}`}>
+              {y.hidden ? "Results hidden" : y.items[id]?.mean ?? "—"}
+            </td>
+          ))}
+        {mode === "percentiles" &&
+          years.map((y, i) => (
+            <td key={y.survey_id} className={`py-3 pr-4 text-right ${i === years.length - 1 ? "font-bold" : "text-muted"}`}>
+              {y.hidden ? "Results hidden" : y.items[id]?.percentile_text ?? "—"}
+            </td>
+          ))}
+      </tr>
+    );
+  };
+
+  const cols =
+    mode === "summary"
+      ? [year(latest.survey_id), `Change since ${prev ? year(prev.survey_id) : "—"}`, `${year(years[0].survey_id)} to ${year(latest.survey_id)}`, "Percentile"]
+      : years.map((y) => year(y.survey_id));
+  const colCount = 2 + cols.length;
 
   return (
-    <div className="mx-auto max-w-[1220px] space-y-6 pb-12">
-      <StepHeader title="Score record">Every Q12 survey and business result this team has. Numbers only; the reasons come from team conversations.</StepHeader>
+    <div className="mx-auto w-full max-w-[1040px] space-y-6 pb-12">
+      <header className="flex flex-wrap items-end gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="t-title">Score record</h1>
+          <p className="mt-2 text-[1.0625rem] text-muted">
+            Every Q12 number this team has, {year(years[0].survey_id)} to {year(latest.survey_id)}. Start with the three cards, then open a level.
+          </p>
+        </div>
+        <Button onClick={() => downloadCsv(scores, teamId)}>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+            <path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Download CSV
+        </Button>
+      </header>
 
-      <Panel
-        aside={
-          <div className="flex items-center gap-3">
-            <div role="group" aria-label="Show" className="inline-flex rounded-lg border border-line p-0.5">
-              {(["means", "percentiles"] as const).map((m) => (
-                <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}
-                  className={`t-small min-h-9 cursor-pointer rounded-md px-3 ${mode === m ? "bg-tint font-semibold" : ""}`}>
-                  {m === "means" ? "Means" : "Percentiles"}
-                </button>
-              ))}
-            </div>
-            <Button onClick={() => downloadCsv(scores, teamId)}>Download CSV</Button>
+      {/* What to notice */}
+      <div className="grid gap-4 md:grid-cols-3">
+        {flagged.length ? (
+          <Card className="!border-2 !border-flag-bar p-5">
+            <p className="t-small flex items-center gap-1.5 font-semibold text-flag">
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+                <path d="M8 2L14.5 13.5h-13z" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinejoin="round" />
+                <path d="M8 6.5v3.2M8 11.4v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+              Needs attention
+            </p>
+            <p className="mt-2 flex items-center gap-2">
+              <QPill id={flagged[0].item_id} decline />
+              <span className="t-figure">{cur(flagged[0].item_id).mean}</span>
+              <ChangeChip change={cur(flagged[0].item_id).change} decline large />
+            </p>
+            <p className="voice mt-2 text-[1.0625rem] leading-snug">{text[flagged[0].item_id]}</p>
+            <p className="t-small mt-2 text-muted">
+              {LEVEL_NAME[flagged[0].level!]}.{flagged.length > 1 ? ` ${flagged.length - 1} more item${flagged.length > 2 ? "s" : ""} flagged.` : ""}
+              {picked.has(flagged[0].item_id) && " It is one of this cycle’s items."}
+            </p>
+          </Card>
+        ) : (
+          <Card className="p-5">
+            <p className="t-small font-semibold">Needs attention</p>
+            <p className="mt-2 text-[1.25rem] font-semibold">No decline flags</p>
+            <p className="t-small mt-2 text-muted">No item fell 0.15 or more since {prev ? year(prev.survey_id) : "the last survey"}.</p>
+          </Card>
+        )}
+        <Card className="p-5">
+          <p className="t-small font-semibold">Overall engagement, {year(latest.survey_id)}</p>
+          <p className="mt-2 flex items-center gap-2">
+            <span className="t-figure">{latest.overall}</span>
+            <ChangeChip change={latest.overall_change} large />
+          </p>
+          <p className="t-small mt-2 text-muted">{splitPercentile(latest.overall_percentile_text)[0]} percentile, Synthetic Benchmark.</p>
+        </Card>
+        {rise && (
+          <Card className="p-5">
+            <p className="t-small font-semibold">Biggest change up</p>
+            <p className="mt-2 flex items-center gap-2">
+              <QPill id={rise.item_id} />
+              <span className="t-figure">{cur(rise.item_id)?.mean}</span>
+              <ChangeChip change={cur(rise.item_id)?.change} large />
+            </p>
+            <p className="t-small mt-2 text-muted">
+              {LEVEL_NAME[rise.level!]}. {text[rise.item_id]}
+            </p>
+          </Card>
+        )}
+      </div>
+
+      {/* Items by need level */}
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center gap-3 px-5 pb-3 pt-5">
+          <h2 className="t-section mr-auto">
+            Items by need level, {year(latest.survey_id)} compared with {prev ? year(prev.survey_id) : "—"}
+          </h2>
+          <div className="flex rounded-lg bg-soft p-1" role="group" aria-label="Columns">
+            {(
+              [
+                ["summary", "Summary"],
+                ["years", "Every year"],
+                ["percentiles", "Percentiles"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={mode === k}
+                onClick={() => setMode(k)}
+                className={`press cursor-pointer rounded-md px-3.5 py-1.5 ${mode === k ? "bg-surface font-semibold shadow-sm" : ""}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-        }
-      >
+          <Button onClick={() => setOpen(Object.fromEntries(LEVEL_ORDER.map((l) => [l, true])))}>Open all</Button>
+          <Button onClick={() => setOpen(Object.fromEntries(LEVEL_ORDER.map((l) => [l, false])))}>Close all</Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 px-5 pb-4">
+          <span className="t-small text-muted">Jump to a level</span>
+          {LEVEL_ORDER.map((l) => (
+            <button key={l} type="button" onClick={() => jump(l)} className="press t-small inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 py-1 hover:bg-soft">
+              <span className="h-2 w-2 rounded-full" style={{ background: KIND_BAR[worst(l) as "flag"] }} aria-hidden />
+              <span className="font-semibold">{LEVEL_NAME[l]}</span>
+              <span className="text-muted">{LEVEL_RANGE[l]}</span>
+            </button>
+          ))}
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="t-caption text-left text-muted">
-              <tr>
-                <th className="pb-2 font-normal">Item</th>
-                {years.map((y) => (
-                  <th key={y.survey_id} className="pb-2 pr-5 text-right font-normal">
-                    <span className="t-small block font-semibold text-ink">{year(y.survey_id)}</span>n {y.n}
+            <thead className="t-small text-muted">
+              <tr className="border-t border-line">
+                <th className="py-2 pl-4 text-left font-semibold" colSpan={2}>
+                  Item
+                </th>
+                {cols.map((c, i) => (
+                  <th key={c} className={`py-2 pr-4 font-semibold ${mode === "summary" && i === 2 ? "text-left" : "text-right"}`}>
+                    {c}
                   </th>
                 ))}
-                <th className="pb-2 text-right font-normal">
-                  <span className="t-small block font-semibold text-ink">Change</span>
-                  since {years.length > 1 ? year(years[years.length - 2].survey_id) : "—"}
-                </th>
               </tr>
             </thead>
+            {LEVEL_ORDER.map((l) => {
+              const c = counts(l);
+              const info = levelInfo(l);
+              const flagLevel = c.flag > 0;
+              const parts = [
+                c.flag && <span key="f" className="font-semibold text-flag">{c.flag} decline flag{c.flag > 1 ? "s" : ""}</span>,
+                c.fall && <span key="s" className="font-semibold text-fall">{c.fall} small fall{c.fall > 1 ? "s" : ""}</span>,
+                c.rise && <span key="r" className="font-semibold text-rise">{c.rise} rose</span>,
+              ].filter(Boolean);
+              return (
+                <tbody key={l} id={`level-${l}`} className="scroll-mt-4">
+                  <tr className={`cursor-pointer border-t border-line ${flagLevel ? "shadow-[inset_4px_0_0_var(--flag-bar)]" : "shadow-[inset_4px_0_0_var(--line)]"}`} onClick={() => setOpen((s) => ({ ...s, [l]: !isOpen(l) }))}>
+                    <td colSpan={colCount} className="px-4 py-3.5">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button type="button" aria-expanded={isOpen(l)} aria-controls={`level-${l}`} className="cursor-pointer">
+                          <ChevronIcon className={isOpen(l) ? "rotate-90" : ""} />
+                          <span className="sr-only">{isOpen(l) ? "Close" : "Open"} {LEVEL_NAME[l]}</span>
+                        </button>
+                        <div>
+                          <p className="text-[1.125rem] font-semibold">{LEVEL_NAME[l]}</p>
+                          <p className="t-small text-muted">
+                            {LEVEL_RANGE[l].replace("–", " to Q")} · {levelItems(l).length} items
+                            {parts.map((p, i) => (
+                              <span key={i}> · {p}</span>
+                            ))}
+                          </p>
+                        </div>
+                        <span className="ml-auto flex items-center gap-2">
+                          <span className="t-small text-muted">Level mean</span>
+                          <span className="text-[1.25rem] font-semibold">{latest.levels[l]}</span>
+                          {info && <ChangeChip change={info.change} />}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                  {isOpen(l) && levelItems(l).map((i) => row(i.item_id))}
+                </tbody>
+              );
+            })}
             <tbody>
-              <tr className="border-t border-line font-semibold">
-                <th scope="row" className="py-2.5 text-left">Overall, Q01 to Q12</th>
-                {years.map((y) => (
-                  <td key={y.survey_id} className="py-2.5 pr-5 text-right">
-                    {y.hidden ? <span className="font-normal text-muted">Results hidden</span>
-                      : mode === "means" ? y.overall : <BandPill text={y.overall_percentile_text ?? ""} band={y.overall_band} />}
-                  </td>
-                ))}
-                <td className="py-2.5 text-right"><Change value={latest?.overall_change ?? null} /></td>
+              <tr className="border-t border-line">
+                <td colSpan={colCount} className="t-small px-4 pb-1 pt-4 font-semibold uppercase tracking-wide text-muted">
+                  Overall satisfaction · <span className="normal-case">not part of the Q12 levels</span>
+                </td>
               </tr>
-              {LEVELS.map(([lvl, name]) => (
-                <Fragment key={lvl}>
-                  <tr><td colSpan={years.length + 2} className="t-small pb-1 pt-5 font-semibold">{name}</td></tr>
-                  {scores.items.filter((i) => i.level === lvl).map((i) => row(i.item_id, i.label))}
-                </Fragment>
-              ))}
-              <tr><td colSpan={years.length + 2} className="t-small pb-1 pt-5 font-semibold">Overall satisfaction, not part of the Q12 levels</td></tr>
-              {row("Q00", "Overall satisfaction")}
+              {items.filter((i) => !i.level).map((i) => row(i.item_id))}
             </tbody>
           </table>
         </div>
-        <Note>
-          A survey year with fewer than 5 respondents shows “Results hidden” instead of numbers. Percentiles are a Synthetic Benchmark, not
-          Gallup’s official percentiles. High is 75th and above, Middle 50th to 74th, Low below 50th.
-        </Note>
-      </Panel>
+        <div className="border-t border-line px-5 py-3">
+          <ChangeLegend />
+        </div>
+      </Card>
 
-      {results?.levels && (
-        <Panel title={`Need levels, ${year(results.survey_id)}`}>
+      {/* Business results */}
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-baseline gap-3 px-5 pb-3 pt-5">
+          <h2 className="t-section mr-auto">Business results</h2>
+          <p className="t-small text-muted">Green when better, yellow when worse. {scores.evidence_note}</p>
+        </div>
+        <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="t-caption text-left text-muted">
-              <tr>
-                <th className="pb-2 font-normal">Level</th>
-                <th className="pb-2 pr-5 text-right font-normal">Score</th>
-                <th className="pb-2 pr-5 text-right font-normal">Change</th>
-                <th className="pb-2 text-right font-normal">Lowest item</th>
+            <thead className="t-small text-muted">
+              <tr className="border-t border-line">
+                <th className="py-2 pl-5 text-left font-semibold">Measure</th>
+                {scores.kpis[0]?.values.map((v) => (
+                  <th key={v.period_id} className="py-2 pr-5 text-right font-semibold">
+                    {year(v.period_id)}
+                  </th>
+                ))}
+                <th className="py-2 pr-5 text-right font-semibold">Since the year before</th>
               </tr>
             </thead>
             <tbody>
-              {results.levels.map((l) => (
-                <tr key={l.level} className="border-t border-line">
-                  <th scope="row" className="py-2.5 text-left font-normal">
-                    {l.name} <span className="t-small text-muted">{l.question}</span>
-                  </th>
-                  <td className="py-2.5 pr-5 text-right font-semibold">{l.mean}</td>
-                  <td className="py-2.5 pr-5 text-right"><Change value={l.change} /></td>
-                  <td className="py-2.5 text-right">{l.lowest_item}</td>
-                </tr>
-              ))}
+              {scores.kpis.map((k) => {
+                const last = k.values[k.values.length - 1];
+                return (
+                  <tr key={k.metric_id} className="border-t border-line">
+                    <th scope="row" className="py-3 pl-5 text-left font-normal">
+                      <span className="font-semibold">{k.label}</span>{" "}
+                      {state?.goal?.metric_id === k.metric_id && <Tag tone="green">This cycle’s goal</Tag>}
+                      <span className="t-small block text-muted">better when {k.better}</span>
+                    </th>
+                    {k.values.map((v, i) => (
+                      <td key={v.period_id} className={`py-3 pr-5 text-right ${i === k.values.length - 1 ? "text-[1.125rem] font-bold" : "text-muted"}`}>
+                        {v.value}
+                      </td>
+                    ))}
+                    <td className="py-3 pr-5 text-right">
+                      <BizChip change={last.change} verdict={last.verdict} />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
-          <Note>{results.levels_note}</Note>
-        </Panel>
-      )}
+        </div>
+      </Card>
 
-      <Panel title="Business results, by survey year">
-        <table className="w-full">
-          <thead className="t-caption text-left text-muted">
-            <tr>
-              <th className="pb-2 font-normal">Measure</th>
-              <th className="pb-2 font-normal">Better when</th>
-              {(scores.kpis[0]?.values ?? []).map((v) => <th key={v.period_id} className="pb-2 pr-5 text-right font-normal">{year(v.period_id)}</th>)}
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {scores.kpis.map((k) => (
-              <tr key={k.metric_id} className="border-t border-line">
-                <th scope="row" className="py-2.5 text-left font-normal">{k.label}</th>
-                <td className="py-2.5 text-muted">{k.better}</td>
-                {k.values.map((v) => <td key={v.period_id} className="py-2.5 pr-5 text-right">{v.value}</td>)}
-                <td className="py-2.5 text-right">
-                  {state?.goal?.metric_id === k.metric_id && <span className="t-caption rounded-full bg-tint px-2 py-0.5 font-semibold text-action">Goal</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <Note>Each year covers the 12 months ending at that survey. {scores.evidence_note}</Note>
-      </Panel>
+      <Fold title="How these numbers are made">
+        <ul className="t-small list-disc space-y-1.5 pl-5 text-muted">
+          <li>Means are team-level averages of the 1–5 answers, rounded half up to two decimals.</li>
+          <li>A decline flag means the item fell 0.15 or more since the previous survey.</li>
+          <li>{results.synthetic_benchmark_note}</li>
+          <li>Results for a survey with fewer than 5 responses are hidden.</li>
+          <li>Business results are for reference only; they are not evidence of cause.</li>
+        </ul>
+      </Fold>
     </div>
   );
 }

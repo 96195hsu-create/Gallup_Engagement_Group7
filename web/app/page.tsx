@@ -1,119 +1,165 @@
 "use client";
 
-import { BandPill, ButtonLink, Empty, Note } from "@/components/ui";
-import { api, type Scores } from "@/lib/api";
+import { TrendChart } from "@/components/charts";
+import { ButtonLink, Card, ChangeChip, Empty, Note, QPill, TextLink } from "@/components/ui";
+import { api } from "@/lib/api";
+import { changeKind, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
+import { KIND_BAR } from "@/components/ui";
 
+// The banner points to the step the cycle waits on (SPEC cycles.step 0–5). One green button.
 const NEXT = [
-  { title: "Read the results and set this cycle’s goal", href: "/results", cta: "Start step 1" },
-  { title: "Prepare the team conversation", href: "/kit", cta: "Start step 2" },
-  { title: "Prepare the team conversation", href: "/kit", cta: "Start step 2" },
-  { title: "Record what the team decided", href: "/meeting", cta: "Start step 3" },
-  { title: "Check in with the team", href: "/review", cta: "Start step 4" },
-  { title: "Choose the next step with your team", href: "/review", cta: "Open review" },
+  { title: "Read the results and set this cycle’s goal", text: "Choose a business goal, then read the three items to talk about.", href: "/results", cta: "Read the results" },
+  { title: "Prepare the team conversation", text: "Get an agenda and the questions to ask.", href: "/kit", cta: "Plan the meeting" },
+  { title: "Prepare the team conversation", text: "Check the agenda and the questions, then hold the meeting.", href: "/kit", cta: "Plan the meeting" },
+  { title: "Record what the team decided", text: "Add your meeting notes, then check the commitments.", href: "/meeting", cta: "Record the meeting" },
+  { title: "Keep the commitments moving", text: "Update statuses and nudge owners before the review.", href: "/track", cta: "Open the tracker" },
+  { title: "Choose the next step with your team", text: "Keep going, adjust the plan, or pick a new focus.", href: "/review", cta: "Open the review" },
 ];
 
-/** Overall mean by survey year, from the formatted values (display only). Numbers sit beside each point. */
-function TrendChart({ years }: { years: Scores["years"] }) {
-  const shown = years.filter((y) => !y.hidden && y.overall);
-  if (shown.length < 2) return <p className="t-small text-muted">Not enough surveys above the privacy threshold to draw a trend.</p>;
-  const vals = shown.map((y) => Number(y.overall));
-  const lo = Math.floor((Math.min(...vals) - 0.1) * 10) / 10;
-  const hi = Math.ceil((Math.max(...vals) + 0.1) * 10) / 10;
-  const W = 920, H = 170, PX = 48, PY = 28; // viewBox ~ rendered width, so text stays at its real size
-  const x = (i: number) => PX + (i * (W - 2 * PX)) / Math.max(1, years.length - 1);
-  const y = (v: number) => PY + ((hi - v) * (H - 2 * PY)) / (hi - lo || 1);
-  const pts = years.map((yr, i) => (!yr.hidden && yr.overall ? ([x(i), y(Number(yr.overall))] as const) : null));
-  const path = pts.filter(Boolean).map((p, i) => `${i ? "L" : "M"}${p![0]},${p![1]}`).join(" ");
+function Arrow() {
   return (
-    <svg viewBox={`0 0 ${W} ${H + 36}`} className="w-full" role="img" aria-label="Engagement, mean of Q01 to Q12, by survey year">
-      <path d={path} fill="none" stroke="var(--brand)" strokeWidth="2" />
-      {years.map((yr, i) => {
-        const p = pts[i];
-        return (
-          <g key={yr.survey_id}>
-            {p && (
-              <>
-                <circle cx={p[0]} cy={p[1]} r="4" fill="var(--surface)" stroke="var(--brand)" strokeWidth="2" />
-                <text x={p[0]} y={p[1] - 11} textAnchor="middle" className="fill-[var(--ink)] text-[13px] font-semibold">{yr.overall}</text>
-              </>
-            )}
-            <text x={x(i)} y={H + 14} textAnchor="middle" className="fill-[var(--ink)] text-[12px]">{yr.survey_id.replace("-Annual", "")}</text>
-            <text x={x(i)} y={H + 29} textAnchor="middle" className="fill-[var(--muted)] text-[11px]">{yr.hidden ? "Results hidden" : `${yr.n} responded`}</text>
-          </g>
-        );
-      })}
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden className="hidden shrink-0 self-center text-muted md:block">
+      <path d="M3 9h11M10 4.5L14.5 9 10 13.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function Stat({ label, value, children }: { label: string; value: React.ReactNode; children?: React.ReactNode }) {
+function GlanceTile({ label, children, tone = "plain" }: { label: string; children: React.ReactNode; tone?: "plain" | "flag" | "green" }) {
+  const style = { plain: "bg-soft", flag: "border-2 border-flag-bar bg-flag-row", green: "bg-tint" }[tone];
   return (
-    <div className="rounded-xl border border-line bg-surface p-5">
-      <p className="t-small text-muted">{label}</p>
-      <p className="t-figure mt-2">{value}</p>
-      {children && <div className="t-small mt-2 flex flex-wrap items-center gap-2 text-muted">{children}</div>}
+    <div className={`flex-1 rounded-lg p-4 ${style}`}>
+      <p className={`t-small ${tone === "green" ? "text-action" : "text-muted"}`}>{label}</p>
+      <div className="mt-1">{children}</div>
     </div>
   );
 }
 
-/** Dashboard: your next step, three numbers, one chart (ui_reference rule 7). Read-only; no model call. */
+/** Dashboard: your next step, this cycle at a glance, one trend. Read-only; no model call. */
 export default function Dashboard() {
   const { state } = useTeam();
   const results = useData(api.results);
   const scores = useData(api.scores);
-  const next = NEXT[state?.cycle.step ?? 0];
-  const kpi = scores?.kpis.find((k) => k.metric_id === state?.goal?.metric_id);
-  const latest = kpi?.values[kpi.values.length - 1];
-  const before = kpi?.values[kpi.values.length - 2];
+  const step = state?.cycle.step ?? 0;
+  const next = NEXT[step];
+  const cards = step >= 1 ? results?.cards ?? [] : [];
+  const flagged = cards.find((c) => c.decline);
+  const focusId = flagged?.item_id;
+
+  const trend = scores?.years.map((y) => ({
+    x: year(y.survey_id),
+    value: y.hidden ? null : focusId ? y.items[focusId]?.mean ?? null : y.overall,
+  }));
+  const nextSurvey = scores ? String(Number(year(scores.years[scores.years.length - 1].survey_id)) + 1) : undefined;
+  const focusChange = focusId ? results?.items?.find((i) => i.item_id === focusId) : null;
+  const trendColor = focusChange ? KIND_BAR[changeKind(focusChange.change, focusChange.decline)] : "var(--brand)";
 
   return (
-    <div className="mx-auto max-w-[980px] space-y-6 pb-12">
-      <section className="flex flex-wrap items-center gap-6 rounded-xl bg-ink px-8 py-7 text-white">
-        <div>
-          <p className="t-step text-[#7fd1a5]">Your next step</p>
-          <h1 className="t-title mt-1">{next.title}</h1>
+    <div className="mx-auto w-full max-w-[960px] space-y-6 pb-12">
+      <section className="relative flex flex-wrap items-center gap-6 overflow-hidden rounded-[10px] bg-bar px-8 py-8 text-white">
+        <span className="absolute inset-y-0 left-0 w-2 bg-brand" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <span className="t-small inline-flex rounded-full bg-[#7fd1a5] px-3 py-0.5 font-semibold text-ink">Your next step</span>
+          <h1 className="mt-3 text-[2rem] font-bold leading-tight">{next.title}</h1>
+          <p className="mt-2 text-white/80">
+            {next.text}
+            {state?.cycle.next_review_date && ` Review with the team on ${state.cycle.next_review_date}.`}
+          </p>
         </div>
-        <ButtonLink href={next.href} primary>
+        <ButtonLink href={next.href} variant="primary" icon="arrow">
           {next.cta}
         </ButtonLink>
       </section>
 
+      <Card className="p-6">
+        <h2 className="t-section mb-4">This cycle at a glance</h2>
+        <div className="flex flex-col gap-3 md:flex-row">
+          <GlanceTile label="Business goal">
+            {state?.goal ? (
+              <>
+                <p className="text-[1.25rem] font-semibold">{state.goal.label}</p>
+                <p className="t-small">Starting at {state.goal.baseline ?? "—"}</p>
+              </>
+            ) : (
+              <>
+                <p className="text-[1.25rem] font-semibold">Not set</p>
+                <p className="t-small text-muted">Set it in step 1.</p>
+              </>
+            )}
+          </GlanceTile>
+          <Arrow />
+          <GlanceTile label="Linked Q12 items, picked from the results" tone={flagged ? "flag" : "plain"}>
+            {cards.length ? (
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  {cards.map((c) => (
+                    <QPill key={c.item_id} id={c.item_id} decline={c.decline} />
+                  ))}
+                </div>
+                {flagged ? (
+                  <>
+                    <p className="voice mt-2 text-[1.0625rem] leading-snug">{flagged.text}</p>
+                    <p className="t-small mt-1 flex items-center gap-2">
+                      {flagged.mean} <ChangeChip change={flagged.change} decline /> since the last survey
+                    </p>
+                  </>
+                ) : (
+                  <p className="t-small mt-2">The team picks one in the meeting.</p>
+                )}
+              </>
+            ) : (
+              <p className="t-small text-muted">Appear after you set the goal.</p>
+            )}
+          </GlanceTile>
+          <Arrow />
+          <GlanceTile label="Commitments">
+            <p className="text-[1.25rem] font-semibold">{step >= 4 ? "Agreed" : "None yet"}</p>
+            <p className="t-small text-muted">{step >= 4 ? "See them in the tracker." : "Agreed in the team meeting."}</p>
+          </GlanceTile>
+          <Arrow />
+          <GlanceTile label="Review" tone={state?.cycle.next_review_date ? "green" : "plain"}>
+            <p className="text-[1.25rem] font-semibold">{state?.cycle.next_review_date ?? "Not scheduled"}</p>
+            <p className="t-small text-muted">{state?.cycle.next_review_date ? "With the team" : "Set when you confirm the meeting."}</p>
+          </GlanceTile>
+        </div>
+      </Card>
+
       {results?.hidden ? (
         <Empty title={results.hidden_message ?? ""} />
       ) : (
-        <div className="grid gap-4 md:grid-cols-3">
-          <Stat label="Engagement, Q01 to Q12" value={results?.overall?.mean ?? "…"}>
-            {results?.overall && (
-              <>
-                <span>{results.overall.change} since the last survey</span>
-                <BandPill text={results.overall.percentile_text} band={results.overall.band} />
-              </>
-            )}
-          </Stat>
-          <Stat label="People who responded" value={results ? `${results.n} of ${results.eligible}` : "…"}>
-            {results?.response_rate && <span>{results.response_rate}, enough to show results</span>}
-          </Stat>
-          <Stat label={kpi ? kpi.label : "Business goal"} value={latest ? latest.value : "Not set"}>
-            {kpi && before ? (
-              <span>
-                {before.value} in {before.period_id.replace("-Annual", "")}, {kpi.better} is better
-              </span>
-            ) : (
-              <span>Set it on Read results.</span>
-            )}
-          </Stat>
-        </div>
+        <Card className="grid gap-6 p-6 md:grid-cols-[1fr_1.1fr] md:items-center">
+          <div>
+            <h2 className="t-section flex items-center gap-2">
+              {focusId ? (
+                <>
+                  <QPill id={focusId} decline /> over time
+                </>
+              ) : (
+                "Engagement over time"
+              )}
+            </h2>
+            <p className="mt-2 text-muted">
+              {focusId
+                ? `The next ${focusId} value arrives with the ${nextSurvey} survey. Until then the review relies on what the team did and said.`
+                : `Mean of Q01 to Q12 for this team. The next value arrives with the ${nextSurvey ?? "next"} survey.`}
+            </p>
+            <p className="mt-3">
+              <TextLink href="/scores">All scores</TextLink>
+            </p>
+          </div>
+          {trend && (
+            <TrendChart
+              points={trend}
+              color={trendColor}
+              next={nextSurvey}
+              label={focusId ? `${focusId} mean by survey year` : "Engagement, mean of Q01 to Q12, by survey year"}
+            />
+          )}
+        </Card>
       )}
 
-      <section className="rounded-xl border border-line bg-surface p-6">
-        <h2 className="t-panel mb-2">Engagement over three surveys</h2>
-        {scores && <TrendChart years={scores.years} />}
-        <Note>
-          One team only. No comparisons with other teams and no splits by people. Percentiles are a Synthetic Benchmark.
-        </Note>
-      </section>
+      <Note>One team only. No comparisons with other teams and no splits by people.</Note>
     </div>
   );
 }

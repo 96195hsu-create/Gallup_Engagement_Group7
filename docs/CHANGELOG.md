@@ -3,6 +3,38 @@
 Each entry: which team document changed, what it decided, and how the repo follows it. Newest first.
 The full SPEC map is `docs/SPEC_CONFORMANCE.md`; open questions are in `docs/OPEN_ITEMS.md`.
 
+## 2026-10-18 · ui_reference (canvas export 2026-10-18) and screen designs
+
+### Documents received
+
+| document | where in the repo | status |
+| --- | --- | --- |
+| `ui_reference.md` (sections A–O, team decisions 2026-10-18) | `docs/reference/ui_reference.md` (replaced) | section O wins over everything else in the file |
+| Screen designs, 13 full-page PNGs + canvas HTML | `docs/design/` (verbatim, synthetic sample data) | layout and wording reference; SPEC wins on behaviour |
+
+### Code changes that follow them
+
+**UI (`web/`)**
+- Tokens: Source Sans 3 + Newsreader, page `#F2F3F1`, white cards (radius 10), one change rule (green rose, yellow small fall
+  or no change, red decline flag), neutral Q pills (red only for a decline flag), percentile bands as plain text.
+- Shared pieces in `components/ui.tsx`: `PageHeader` ("Step N of 7 · Phase" pill), numbered `TaskCard` ("Do this now" / Done),
+  fixed charcoal `ActionBar` with exactly one filled green button, `ChangeChip`, `BizChip`, `QPill`, `Ring` (counts only),
+  `Sparkline`; charts in `components/charts.tsx`.
+- Sidebar: two-level stepper, 4 phases / 7 steps; steps 3 and 4 shown with "Soon" and never linked (O.2).
+- Screens: Dashboard (next-step banner, "This cycle at a glance", item over time), new Survey overview (5 default panels,
+  item picker, favourite view), Results (two tasks, three cards, no 12-item table, O.4), Kit (linked items, agenda, team
+  questions slot), Meeting split into Meeting notes / Commitments tabs (H; .txt upload read in the browser), new Track (6),
+  Review without the tracker's content (M), Score record (what-to-notice cards, collapsible levels, jump row, E),
+  Decision history (summary tiles, timeline, jump bar with `[` `]`).
+- Favourite view is kept in the browser for the single demo user; the `user_preferences` table is a SPEC addition still to confirm.
+
+**API**
+- `/api/teams/{id}/scores` KPI values now carry `change` (display units, "pts" for rates) and `verdict`
+  (better / worse / same), computed with Decimal so the UI never computes it. Test: `test_scores_kpi_change_and_verdict`.
+
+**Not built (backend actions still `NotBuilt`)**: kit content, organized notes, commitments, Track statuses and reminders,
+carry-over card (I), review statuses. Those screens show their layout with empty states and never invent sample data.
+
 ## 2026-10-14 · Cleaned layer v1.0, ui_reference v2, build manual
 
 ### Documents received

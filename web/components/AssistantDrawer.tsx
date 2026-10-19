@@ -7,7 +7,7 @@ import { api, SCREENS } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 
 const SCREEN_OF_PATH: Record<string, string> = {
-  "/": "dashboard", "/results": "1", "/kit": "2", "/meeting": "3", "/review": "4", "/scores": "scores", "/history": "history",
+  "/": "dashboard", "/overview": "dashboard", "/results": "1", "/kit": "2", "/meeting": "3", "/track": "4", "/review": "4", "/scores": "scores", "/history": "history",
 };
 const SUGGESTIONS = ["Tell me about Q02", "Why did Q02 drop?", "Open the conversation kit"];
 

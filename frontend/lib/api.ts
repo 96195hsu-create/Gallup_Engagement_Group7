@@ -154,7 +154,7 @@ export interface FavouriteView {
 }
 
 export const api = {
-  messages: () => call<{ messages: Messages; screen_names: Record<string, string>; min_n: number }>("/messages"),
+  messages: () => call<{ messages: Messages; screen_names: Record<string, string>; min_n: number; line_max_items: number; max_charts: number }>("/messages"),
   demoToday: () => call<{ demo_mode: boolean; today: string }>("/demo/today"),
   setDemoToday: (date: string) => call<{ today: string }>("/demo/today", { method: "POST", body: JSON.stringify({ date }) }),
   teams: () => call<Team[]>("/teams"),

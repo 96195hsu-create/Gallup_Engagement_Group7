@@ -44,7 +44,7 @@ def messages() -> dict:
 
     return {"messages": MESSAGES, "screen_names": SCREEN_NAMES,
             "requirements": {k: v[0] for k, v in REQUIREMENTS.items()},
-            "min_n": config.MIN_N}  # the UI reads the threshold from here, never a literal (task 03 A1)
+            "min_n": config.MIN_N, "line_max_items": config.LINE_MAX_ITEMS, "max_charts": config.MAX_CHARTS}  # the UI reads the threshold from here, never a literal (task 03 A1)
 
 
 @app.get("/api/teams")

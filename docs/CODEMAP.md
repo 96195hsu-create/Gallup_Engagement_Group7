@@ -8,7 +8,7 @@ Written before the Part A edits, 2026-10-19. Task 03 names old-layout paths (`da
 | screen | file |
 | --- | --- |
 | Home (Dashboard) | `frontend/app/page.tsx` |
-| Survey overview | `frontend/app/overview/page.tsx` (charts: `frontend/components/MultiTrend.tsx`, `frontend/components/charts.tsx`) |
+| Survey overview | `frontend/app/overview/page.tsx` (charts: `frontend/components/ScoreHeatmap.tsx`, `frontend/components/charts.tsx`) |
 | Step 1 Read the results | `frontend/app/results/page.tsx` |
 | Step 2 Plan the meeting | `frontend/app/kit/page.tsx` |
 | Step 5 Record what was agreed | `frontend/app/meeting/page.tsx` |

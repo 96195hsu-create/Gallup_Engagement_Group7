@@ -39,6 +39,8 @@ interface TeamCtx {
   error: string | null;
   m: (key: string) => string; // SPEC 6.3 fixed message, word for word (from the backend)
   minN: number | null; // MIN_N from the backend (task 03 A1); null until loaded
+  lineMax: number; // most items a line chart may hold (backend LINE_MAX_ITEMS)
+  maxCharts: number; // most charts shown at once on Survey overview (backend MAX_CHARTS)
 }
 
 const Ctx = createContext<TeamCtx | null>(null);
@@ -51,6 +53,8 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<Messages>({});
   const [minN, setMinN] = useState<number | null>(null);
+  const [lineMax, setLineMax] = useState(5);
+  const [maxCharts, setMaxCharts] = useState(3);
 
   useEffect(() => {
     api.teams().then(setTeams).catch(() => setError(OFFLINE));
@@ -59,6 +63,8 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       .then((r) => {
         setMessages(r.messages);
         setMinN(r.min_n);
+        setLineMax(r.line_max_items);
+        setMaxCharts(r.max_charts);
       })
       .catch(() => undefined);
   }, []);
@@ -89,7 +95,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   };
 
-  return <Ctx.Provider value={{ teams, teamId, setTeamId, state, refresh, version, error, m, minN }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ teams, teamId, setTeamId, state, refresh, version, error, m, minN, lineMax, maxCharts }}>{children}</Ctx.Provider>;
 }
 
 export function useTeam(): TeamCtx {

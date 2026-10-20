@@ -64,7 +64,8 @@ export function TrendChart({
   );
 }
 
-/** Change by item, sorted by change, with a dashed line at the decline flag (−0.15). Only flagged items are red. */
+/** Change by item, sorted by change, with a dashed line at the decline flag (−0.15). Only flagged items are red.
+ *  Drawn with HTML boxes rather than a scaled SVG, so the text keeps its size however wide the card is. */
 export function DivergingBars({ rows }: { rows: { id: string; change: string; decline: boolean }[] }) {
   const data = rows
     .filter((r) => r.change && r.change !== "—")
@@ -72,42 +73,50 @@ export function DivergingBars({ rows }: { rows: { id: string; change: string; de
     .sort((a, b) => b.v - a.v);
   if (!data.length) return <p className="t-small text-muted">No earlier survey to compare with.</p>;
   const max = Math.max(0.2, ...data.map((d) => Math.abs(d.v)));
-  const W = 460, LABEL = 44, ROW = 26, TOP = 22;
-  const zero = LABEL + (W - LABEL) * (max / (2 * max)); // symmetric scale around 0
-  const sx = (v: number) => (v / max) * ((W - LABEL) / 2 - 40);
-  const flagX = zero + sx(-0.15);
-  const H = TOP + data.length * ROW + 6;
+  const pct = (v: number) => (Math.abs(v) / max) * 40; // % of the bar area per side; the rest leaves room for the number
+  const flag = 50 - pct(0.15);
+  const guides = (
+    <>
+      <span className="absolute inset-y-0 left-1/2 w-px bg-line" aria-hidden />
+      <span className="absolute inset-y-0 w-0 border-l border-dashed border-flag-bar" style={{ left: `${flag}%` }} aria-hidden />
+    </>
+  );
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Change since the previous survey for every item">
-      <line x1={zero} x2={zero} y1={TOP - 6} y2={H} stroke="var(--line)" />
-      <text x={zero} y={12} textAnchor="middle" className="fill-[var(--muted)] text-[11px]">0</text>
-      <line x1={flagX} x2={flagX} y1={TOP - 6} y2={H} stroke="var(--flag-bar)" strokeDasharray="3 3" />
-      <text x={flagX} y={12} textAnchor="middle" className="fill-[var(--flag-fg)] text-[11px]">Decline flag −0.15</text>
-      {data.map((d, i) => {
+    <div role="img" aria-label="Change since the previous survey for every item" className="t-caption">
+      <div className="grid grid-cols-[44px_1fr]">
+        <span />
+        <div className="relative h-5 text-muted">
+          <span className="absolute left-1/2 -translate-x-1/2">0</span>
+          <span className="absolute -translate-x-1/2 whitespace-nowrap text-flag" style={{ left: `${flag}%` }}>
+            Decline flag −0.15
+          </span>
+        </div>
+      </div>
+      {data.map((d) => {
         const kind = changeKind(d.change, d.decline);
-        const yy = TOP + i * ROW;
-        const w = Math.abs(sx(d.v));
-        const x0 = d.v >= 0 ? zero : zero - w;
-        const text = d.v >= 0 ? `+${unsigned(d.change)}` : `−${unsigned(d.change)}`;
+        const fg = kind === "flag" ? "text-flag" : kind === "fall" ? "text-fall" : "text-rise";
+        const w = Math.max(pct(d.v), 0.4);
         return (
-          <g key={d.id}>
-            <text x={4} y={yy + 14} className="text-[12px] font-semibold" style={{ fill: kind === "flag" ? "var(--flag-fg)" : kind === "fall" ? "var(--fall-fg)" : "var(--rise-fg)" }}>
-              {d.id}
-            </text>
-            <rect x={x0} y={yy + 3} width={Math.max(w, 2)} height={ROW - 10} rx="2" fill={KIND_BAR[kind]} />
-            <text
-              x={d.v >= 0 ? x0 + w + 5 : x0 - 5}
-              y={yy + 14}
-              textAnchor={d.v >= 0 ? "start" : "end"}
-              className="text-[11px]"
-              style={{ fill: kind === "flag" ? "var(--flag-fg)" : "var(--muted)" }}
-            >
-              {text}
-            </text>
-          </g>
+          <div key={d.id} className="grid grid-cols-[44px_1fr] items-center">
+            <span className={`font-semibold ${fg}`}>{d.id}</span>
+            <div className="relative h-[26px]">
+              {guides}
+              <span
+                className="absolute top-[5px] h-4 rounded-sm"
+                style={{ background: KIND_BAR[kind], width: `${w}%`, ...(d.v >= 0 ? { left: "50%" } : { right: "50%" }) }}
+                aria-hidden
+              />
+              <span
+                className={`absolute top-1 ${kind === "flag" ? "text-flag" : "text-muted"}`}
+                style={d.v >= 0 ? { left: `calc(${50 + w}% + 5px)` } : { right: `calc(${50 + w}% + 5px)` }}
+              >
+                {d.v >= 0 ? `+${unsigned(d.change)}` : `−${unsigned(d.change)}`}
+              </span>
+            </div>
+          </div>
         );
       })}
-    </svg>
+    </div>
   );
 }
 

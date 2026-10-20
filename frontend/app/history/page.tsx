@@ -8,9 +8,60 @@ import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
 type Past = History["past_decisions"][number];
-const STATUS: Record<string, { label: string; tone: "green" | "fall" | "neutral" }> = {
-  complete: { label: "Done", tone: "green" },
-  in_progress: { label: "In progress", tone: "fall" },
+// Where the action stands, as an icon pill (records from the team, not a judgement by the assistant).
+const STATUS: Record<string, { label: string; icon: string; cls: string }> = {
+  complete: { label: "Done", icon: "✓", cls: "bg-rise-bg text-rise" },
+  in_progress: { label: "Not finished", icon: "◐", cls: "bg-fall-bg text-fall" },
+  planned: { label: "Not started", icon: "○", cls: "bg-chip text-muted" },
+};
+
+/** The action's status as last recorded (an old record, so "as of" its last follow-up). */
+function StatusPill({ status, asOf }: { status: string; asOf?: string }) {
+  const s = STATUS[status] ?? { label: status.replace("_", " "), icon: "•", cls: "bg-chip text-muted" };
+  return (
+    <span className="flex items-center gap-2">
+      {asOf && status !== "complete" && <span className="t-caption text-muted">as of {asOf}</span>}
+      <span className={`t-small inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${s.cls}`}>
+        <span aria-hidden>{s.icon}</span>
+        {s.label}
+      </span>
+    </span>
+  );
+}
+
+// The team's own view of the result, shown on a three-step scale.
+const VIEWS = [
+  { key: "negative", label: "Negative", icon: "▼", on: "bg-flag-bg text-flag" },
+  { key: "neutral", label: "Neutral", icon: "●", on: "bg-chip text-ink" },
+  { key: "positive", label: "Positive", icon: "▲", on: "bg-rise-bg text-rise" },
+];
+
+function TeamView({ view }: { view: string }) {
+  return (
+    <span className="flex items-center gap-2" aria-label={`Team’s view: ${view}`}>
+      <span className="t-caption text-muted">Team’s view</span>
+      <span className="flex rounded-full border border-line p-0.5">
+        {VIEWS.map((v) => (
+          <span
+            key={v.key}
+            className={`t-caption flex items-center gap-1 rounded-full px-2 py-0.5 ${v.key === view ? `${v.on} font-semibold` : "text-muted/50"}`}
+            aria-hidden
+          >
+            <span className="text-[9px]">{v.icon}</span>
+            {v.key === view && v.label}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+// Each follow-up's result: coloured dot on the timeline and a matching tag.
+const OUTCOME: Record<string, { label: string; dot: string; tag: string }> = {
+  improved: { label: "▲ Improved", dot: "bg-rise-bar", tag: "bg-rise-bg text-rise" },
+  stable: { label: "● Stable", dot: "bg-muted", tag: "bg-chip text-ink" },
+  worsened: { label: "▼ Worsened", dot: "bg-flag-bar", tag: "bg-flag-bg text-flag" },
+  unclear: { label: "? Unclear", dot: "border-2 border-fall-bar bg-surface", tag: "bg-fall-bg text-fall" },
 };
 
 /** Why chosen, as a tiny table: this team, the organization average and the gap (all from the API). */
@@ -193,7 +244,7 @@ export default function HistoryPage() {
           <p className="t-small text-muted">Cycles in this app</p>
           <p className="t-figure mt-1">{history.cycles.length}</p>
           <p className="t-small mt-1 text-muted">
-            {history.cycles.filter((c) => c.status !== "active").length} closed, {active ? 1 : 0} in progress
+            {history.cycles.filter((c) => c.status !== "active").length} closed, {active ? 1 : 0} current
           </p>
         </Card>
         <Card className="p-5">
@@ -221,7 +272,7 @@ export default function HistoryPage() {
           segments={[
             { label: "Done", count: done, color: "var(--brand)", note: note("finished", itemsWith((s) => s === "complete")) },
             {
-              label: "In progress",
+              label: "Not finished",
               count: inProgress,
               color: "var(--fall-bar)",
               dark: true,
@@ -254,7 +305,7 @@ export default function HistoryPage() {
           <Card key={c.cycle_id} id={`cycle-${c.cycle_number}`} current={current} className="scroll-mt-24 overflow-hidden">
             <div className="flex flex-wrap items-center gap-3 p-6">
               <h2 className="text-[1.1875rem] font-semibold">Cycle {c.cycle_number}</h2>
-              {current ? <Tag tone="green">In progress</Tag> : <Tag>Closed</Tag>}
+              {current ? <Tag tone="green">Current cycle</Tag> : <Tag>Closed</Tag>}
               <span className="t-small text-muted">Started {c.started_on}</span>
             </div>
             <div className="grid border-t border-line md:grid-cols-3">
@@ -286,7 +337,6 @@ export default function HistoryPage() {
       <p className="t-small !mt-1 text-muted">These are the original records from the time. The organization average is for reference only.</p>
       {past.length === 0 && <Empty title="No earlier decisions for this item." />}
       {past.map((d) => {
-        const status = d.action ? STATUS[d.action.status] : null;
         const reviews = d.followups ?? [];
         return (
           <Card key={d.decision_id} id={`past-${d.decision_id}`} className="scroll-mt-24 overflow-hidden">
@@ -297,7 +347,7 @@ export default function HistoryPage() {
               <span className="t-small text-muted">Decided {d.decision_date}</span>
               {d.action && (
                 <span className="ml-auto">
-                  <Tag tone={status?.tone ?? "neutral"}>{status?.label ?? d.action.status.replace("_", " ")}</Tag>
+                  <StatusPill status={d.action.status} asOf={reviews[reviews.length - 1]?.followup_date} />
                 </span>
               )}
             </div>
@@ -318,22 +368,27 @@ export default function HistoryPage() {
               <div className="p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="t-caption font-semibold uppercase tracking-wide text-muted">Follow-ups</p>
-                  <span className="t-caption ml-auto text-muted">Team’s view: {d.outcome_assessment}</span>
+                  {d.outcome_assessment && (
+                    <span className="ml-auto">
+                      <TeamView view={d.outcome_assessment} />
+                    </span>
+                  )}
                 </div>
                 {reviews.length ? (
-                  <ol className="relative mt-2 space-y-3 border-l border-line pl-4">
-                    {reviews.map((f, i) => (
+                  <ol className="relative mt-3 space-y-3 border-l border-line pl-4">
+                    {reviews.map((f, i) => {
+                      const o = OUTCOME[f.outcome_status] ?? { label: f.outcome_status, dot: "bg-muted", tag: "bg-chip text-ink" };
+                      return (
                       <li key={f.followup_date} className="relative">
-                        <span
-                          className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ${i === reviews.length - 1 ? "bg-ink" : "border-2 border-muted bg-surface"}`}
-                          aria-hidden
-                        />
-                        <p className="t-caption text-muted">
-                          {f.followup_date} · {f.outcome_status}
+                        <span className={`absolute -left-[22px] top-1 h-3 w-3 rounded-full ring-2 ring-surface ${o.dot}`} aria-hidden />
+                        <p className="t-caption flex items-center gap-2 text-muted">
+                          {f.followup_date}
+                          <span className={`rounded-full px-2 py-px font-semibold ${o.tag}`}>{o.label}</span>
                         </p>
-                        <p className={`t-small max-w-[52ch] ${i === reviews.length - 1 ? "text-ink" : "text-muted"}`}>{f.qualitative_feedback}</p>
+                        <p className={`t-small mt-0.5 max-w-[52ch] ${i === reviews.length - 1 ? "text-ink" : "text-muted"}`}>{f.qualitative_feedback}</p>
                       </li>
-                    ))}
+                      );
+                    })}
                   </ol>
                 ) : (
                   <p className="t-small mt-2 max-w-[52ch] text-muted">{d.notes || "No follow-up recorded."}</p>

@@ -1,21 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DivergingBars, DotPair, TrendChart } from "@/components/charts";
-import { BIZ_TEXT, BizChip, BizLegend, Card, ChangeChip, ChangeLegend, Empty, KIND_BAR, Note, QPill, Sparkline, Tag } from "@/components/ui";
-import { api, type ItemRow, type Scores } from "@/lib/api";
+import { MultiTrend } from "@/components/MultiTrend";
+import { BIZ_TEXT, BizChip, BizLegend, Card, ChangeChip, ChangeLegend, Empty, KIND_BAR, Note, Sparkline, Tag } from "@/components/ui";
+import { api, type Scores } from "@/lib/api";
 import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, unsigned, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
-// Favourite view: item codes only, never data (ui_reference G). Demo 0 has one demo user, so it is kept in
+// Favorite view: item codes only, never data (ui_reference G). Demo 0 has one demo user, so it is kept in
 // this browser; the SPEC addition (user_preferences table) is still to confirm.
-const FAV_KEY = "sota.overview.favourite";
+const FAV_KEY = "sota.overview.favourite"; // storage key kept as is, so views saved before still open
 type Fav = { items: string[]; saved_at: string };
 
-function readFav(): Fav | null {
+const FAV_EVENT = "sota-favorite-change";
+
+// Read straight from storage on every render (no effect), so a saved favorite always opens after a reload.
+function readFavRaw(): string | null {
   try {
-    const raw = localStorage.getItem(FAV_KEY);
+    return localStorage.getItem(FAV_KEY);
+  } catch {
+    return null;
+  }
+}
+function subscribeFav(cb: () => void) {
+  window.addEventListener("storage", cb);
+  window.addEventListener(FAV_EVENT, cb);
+  return () => {
+    window.removeEventListener("storage", cb);
+    window.removeEventListener(FAV_EVENT, cb);
+  };
+}
+function parseFav(raw: string | null): Fav | null {
+  try {
     return raw ? (JSON.parse(raw) as Fav) : null;
   } catch {
     return null;
@@ -141,64 +159,26 @@ function ItemPicker({
   );
 }
 
-function SelectedCard({ item, years, idx, picked }: { item: ItemRow; years: Scores["years"]; idx: number; picked?: string }) {
-  const y = years[idx].items[item.item_id];
-  if (!y) return null;
-  const kind = changeKind(y.change, y.decline);
-  const [pct] = splitPercentile(y.percentile_text);
-  return (
-    <Card className={`flex flex-col p-5 ${y.decline ? "!border-2 !border-flag-bar" : kind === "rise" ? "!border-2 !border-brand" : ""}`}>
-      <div className="flex items-start gap-2">
-        <QPill id={item.item_id} decline={y.decline} rise={kind === "rise"} />
-        <span className="t-caption flex-1 text-muted">{item.level ? LEVEL_NAME[item.level] : "Overall satisfaction"}</span>
-        {picked && <span className="t-caption max-w-[45%] text-right font-semibold">Picked this cycle · {picked}</span>}
-      </div>
-      <p className="voice mt-3 text-[1.0625rem] leading-snug">{item.text}</p>
-      <div className="mt-3 flex items-center gap-2">
-        <span className="t-figure">{y.mean}</span>
-        <ChangeChip change={y.change} decline={y.decline} />
-        <span className="t-small ml-auto text-muted">{pct} percentile</span>
-      </div>
-      <div className="mt-3">
-        <Sparkline values={years.slice(0, idx + 1).map((yy) => (yy.hidden ? null : yy.items[item.item_id]?.mean ?? null))} color={KIND_BAR[kind]} width={260} height={64} labels />
-        <div className="t-caption flex justify-between px-1 text-muted">
-          {years.slice(0, idx + 1).map((yy) => (
-            <span key={yy.survey_id}>{year(yy.survey_id)}</span>
-          ))}
-        </div>
-      </div>
-    </Card>
-  );
-}
-
 /** Survey overview: a read-only analytics view of this team's survey. At most 5 panels by default. No model call. */
 export default function OverviewPage() {
   const { state } = useTeam();
   const results = useData(api.results);
   const scores = useData(api.scores);
   const [pair, setPair] = useState<number | null>(null);
-  const [selected, setSelected] = useState<string[] | null>(null);
-  const [view, setView] = useState<"default" | "favourite">("default");
-  const [fav, setFav] = useState<Fav | null>(null);
-  const [banner, setBanner] = useState(false);
+  // View: the default items, or the saved favorite. Until the user picks one, a saved favorite opens first.
+  // Changing items by hand makes an unsaved edit of that view.
+  const favRaw = useSyncExternalStore(subscribeFav, readFavRaw, () => null);
+  const fav = useMemo(() => parseFav(favRaw), [favRaw]);
+  const [chosen, setChosen] = useState<"default" | "favorite" | null>(null);
+  const mode = chosen ?? (fav ? "favorite" : "default");
+  const autoOpened = chosen === null && Boolean(fav);
+  const [edited, setEdited] = useState<string[] | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
 
   const cards = (state?.cycle.step ?? 0) >= 1 ? results?.cards ?? [] : [];
   const flaggedNow = results?.items?.filter((i) => i.decline).map((i) => i.item_id) ?? [];
   const defaultItems = cards.length ? cards.map((c) => c.item_id) : flaggedNow;
-
-  // After sign-in the page opens in the favourite view when one exists.
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const f = readFav();
-      if (!f) return;
-      setFav(f);
-      setView("favourite");
-      setSelected(f.items);
-      setBanner(true);
-    });
-    return () => cancelAnimationFrame(id);
-  }, []);
 
   if (!scores || !results) return null;
   if (results.hidden) return <Empty title={results.hidden_message ?? ""} />;
@@ -209,12 +189,11 @@ export default function OverviewPage() {
   const cur = years[idx];
   const prev = years[idx - 1];
   const isCurrent = idx === years.length - 1;
-  const items = selected ?? defaultItems;
+  const items = edited ?? (mode === "favorite" && fav ? fav.items : defaultItems);
   const itemRows = results.items ?? [];
   const byId = Object.fromEntries(itemRows.map((i) => [i.item_id, i]));
   const flagged = Q12.filter((id) => cur.items[id]?.decline).map((id) => ({ id, label: byId[id]?.label ?? id }));
-  const [pctNum, pctBand] = splitPercentile(cur.overall_percentile_text);
-  const isFavView = Boolean(fav) && view === "favourite" && JSON.stringify(fav!.items) === JSON.stringify(items);
+  const isSaved = Boolean(fav) && JSON.stringify(fav!.items) === JSON.stringify(items);
 
   const levels = LEVEL_ORDER.map((l) => {
     const r = results.levels?.find((x) => x.level === l);
@@ -224,14 +203,34 @@ export default function OverviewPage() {
   const lo = Math.floor(Math.min(...allMeans) * 10) / 10 - 0.1;
   const hi = Math.ceil(Math.max(...allMeans) * 10) / 10 + 0.1;
 
-  const saveFav = () => {
-    const f = { items, saved_at: state?.demo_today ?? "" };
-    try {
-      localStorage.setItem(FAV_KEY, JSON.stringify(f));
-    } catch {}
-    setFav(f);
-    setView("favourite");
+  const showDefault = () => {
+    setChosen("default");
+    setEdited(null);
+    setHint(null);
   };
+  const showFavorite = () => {
+    if (!fav) {
+      setHint("No favorite yet. Pick the items you want, then Save as favorite.");
+      return;
+    }
+    setChosen("favorite");
+    setEdited(null);
+    setHint(null);
+  };
+  const saveFav = () => {
+    try {
+      localStorage.setItem(FAV_KEY, JSON.stringify({ items, saved_at: state?.demo_today ?? "" }));
+    } catch {}
+    window.dispatchEvent(new Event(FAV_EVENT));
+    setChosen("favorite");
+    setEdited(null);
+    setHint(null);
+  };
+  const banner = autoOpened
+    ? { text: `Opened your favorite view: ${fav!.items.join(", ") || "no items"}, saved ${fav!.saved_at}.`, opened: true }
+    : hint
+      ? { text: hint, opened: false }
+      : null;
 
   return (
     <div className="mx-auto w-full max-w-[1040px] space-y-6 pb-12">
@@ -254,41 +253,45 @@ export default function OverviewPage() {
         )}
       </header>
 
-      {banner && fav && (
+      {banner && (
         <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-tint px-5 py-3" role="status">
-          <span>
-            Opened your favourite view. {fav.items.join(", ") || "No items"}, saved {fav.saved_at}.
+          <span>{banner.text}</span>
+          <span className="ml-auto flex gap-2">
+            {banner.opened && (
+              <button type="button" onClick={showDefault} className="press t-small cursor-pointer rounded-lg border border-action bg-surface px-3 py-1.5 font-semibold text-action">
+                Show default
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => (banner.opened ? setChosen("favorite") : setHint(null))}
+              className="cursor-pointer rounded-md px-2 text-muted hover:text-ink"
+            >
+              ×
+            </button>
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              setView("default");
-              setSelected(null);
-              setBanner(false);
-            }}
-            className="press t-small ml-auto cursor-pointer rounded-lg border border-action bg-surface px-3 py-1.5 font-semibold text-action"
-          >
-            Show default analysis
-          </button>
         </div>
       )}
 
       {/* One-row view bar */}
       <Card className="flex flex-wrap items-center gap-3 px-4 py-3">
         <div className="flex rounded-lg bg-soft p-1" role="group" aria-label="View">
-          {(["default", "favourite"] as const).map((v) => (
+          {(["default", "favorite"] as const).map((v) => (
             <button
               key={v}
               type="button"
-              aria-pressed={view === v}
-              onClick={() => {
-                if (v === "favourite" && fav) setSelected(fav.items);
-                if (v === "default") setSelected(null);
-                setView(v);
-              }}
-              className={`press cursor-pointer rounded-md px-4 py-1.5 ${view === v ? "bg-surface font-semibold shadow-sm" : "text-ink"}`}
+              aria-pressed={mode === v}
+              onClick={v === "default" ? showDefault : showFavorite}
+              className={`press cursor-pointer rounded-md px-4 py-1.5 ${mode === v ? "bg-surface font-semibold shadow-sm" : "text-ink"}`}
             >
-              {v === "default" ? "Default" : <><span className="text-fall-bar">★</span> Favourite</>}
+              {v === "default" ? (
+                "Default"
+              ) : (
+                <>
+                  <span className="text-fall-bar">★</span> Favorite
+                </>
+              )}
             </button>
           ))}
         </div>
@@ -299,7 +302,7 @@ export default function OverviewPage() {
             <span key={id} className="t-small inline-flex items-center gap-1.5 rounded-full bg-ink py-1 pl-3 pr-1.5 font-semibold text-white">
               <span className="h-2 w-2 rounded-full" style={{ background: KIND_BAR[changeKind(y?.change, y?.decline)] }} aria-hidden />
               {id}
-              <button type="button" aria-label={`Remove ${id}`} onClick={() => setSelected(items.filter((x) => x !== id))} className="cursor-pointer rounded-full px-1.5 hover:bg-white/20">
+              <button type="button" aria-label={`Remove ${id}`} onClick={() => setEdited(items.filter((x) => x !== id))} className="cursor-pointer rounded-full px-1.5 hover:bg-white/20">
                 ×
               </button>
             </span>
@@ -309,27 +312,26 @@ export default function OverviewPage() {
           <button type="button" onClick={() => setPicker(!picker)} aria-expanded={picker} className="press t-small cursor-pointer rounded-full border border-dashed border-action px-3 py-1.5 font-semibold text-action">
             + Add or change
           </button>
-          {picker && <ItemPicker selected={items} setSelected={setSelected} cards={cards.map((c) => c.item_id)} flagged={flagged.map((f) => f.id)} levelOf={Object.fromEntries(itemRows.map((i) => [i.item_id, i.level]))} onClose={() => setPicker(false)} />}
+          {picker && <ItemPicker selected={items} setSelected={setEdited} cards={cards.map((c) => c.item_id)} flagged={flagged.map((f) => f.id)} levelOf={Object.fromEntries(itemRows.map((i) => [i.item_id, i.level]))} onClose={() => setPicker(false)} />}
         </div>
         <div className="ml-auto flex gap-2">
-          <button type="button" onClick={saveFav} className="press t-small min-h-9 cursor-pointer rounded-lg border border-action px-3 font-semibold text-action hover:bg-tint">
-            {isFavView ? "★ Saved" : "☆ Save view"}
-          </button>
+          {edited && (
+            <button type="button" onClick={() => setEdited(null)} className="press t-small min-h-9 cursor-pointer rounded-lg border border-line px-3 hover:bg-soft">
+              Undo changes
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => {
-              setSelected(null);
-              setView("default");
-            }}
-            className="press t-small min-h-9 cursor-pointer rounded-lg border border-line px-3 hover:bg-soft"
+            onClick={saveFav}
+            className={`press t-small min-h-9 cursor-pointer rounded-lg border px-3 font-semibold ${isSaved ? "border-line text-muted" : "border-action text-action hover:bg-tint"}`}
           >
-            Reset
+            {isSaved ? "★ Saved as favorite" : "☆ Save as favorite"}
           </button>
         </div>
       </Card>
 
       {/* 1. Key numbers */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Tile label="Overall engagement">
           <p className="flex items-center gap-2">
             <span className="t-figure">{cur.overall}</span>
@@ -338,23 +340,6 @@ export default function OverviewPage() {
           <p className="t-small mt-2 flex items-center gap-2 text-muted">
             <Sparkline values={years.slice(0, idx + 1).map((y) => (y.hidden ? null : y.overall))} color="var(--rise-bar)" width={56} height={18} />
             {years.slice(0, idx + 1).map((y) => y.overall ?? "—").join(" → ")}
-          </p>
-        </Tile>
-        <Tile label="Percentile">
-          <p>
-            <span className="t-figure">{pctNum}</span> <span className="ml-1">{pctBand} band</span>
-          </p>
-          <p className="t-small mt-2 text-muted">Synthetic Benchmark</p>
-        </Tile>
-        <Tile label="Responses">
-          <p>
-            <span className="t-figure">{cur.n}</span>{" "}
-            <span className="ml-1">
-              of {cur.eligible} invited{cur.response_rate ? `, ${cur.response_rate}` : ""}
-            </span>
-          </p>
-          <p className="t-small mt-2 text-muted">
-            {prev ? `${year(prev.survey_id)} was ${prev.n} · ` : ""}results show from 5
           </p>
         </Tile>
         <Tile label="Items with a decline flag" flag={flagged.length > 0}>
@@ -367,26 +352,101 @@ export default function OverviewPage() {
         </Tile>
       </div>
 
-      {/* 2. Your selected items */}
-      <section>
+      {/* 2. Your selected items: one chart, a line per item; point at a line for its details */}
+      <Card className="p-6">
         <div className="mb-3 flex flex-wrap items-baseline gap-3">
           <h2 className="t-section">Your selected items ({items.length})</h2>
           <p className="t-small ml-auto text-muted">
-            {view === "default" ? (cards.length ? "This cycle’s three" : "Items with a decline flag") : "Your favourite view"}
+            {mode === "favorite" ? "Your favorite view" : cards.length ? "Default · this cycle’s three" : "Default · decline flags"}
+            {edited && " · changed, not saved"}
           </p>
         </div>
         {items.length ? (
-          <div className="grid gap-4 md:grid-cols-3">
-            {items.map((id) =>
-              byId[id] ? <SelectedCard key={id} item={byId[id]} years={years} idx={idx} picked={cards.find((c) => c.item_id === id)?.role === "strength" ? "Strength" : cards.some((c) => c.item_id === id) ? "Opportunity" : undefined} /> : null,
-            )}
-          </div>
+          <MultiTrend
+            label="Mean of each selected item by survey year"
+            xs={years.slice(0, idx + 1).map((y) => year(y.survey_id))}
+            series={items
+              .filter((id) => byId[id])
+              .map((id) => {
+                const it = byId[id];
+                const v = cur.items[id];
+                const pick = cards.find((c) => c.item_id === id);
+                return {
+                  id,
+                  label: it.label,
+                  values: years.slice(0, idx + 1).map((y) => (y.hidden ? null : y.items[id]?.mean ?? null)),
+                  detail: (
+                    <>
+                      <p className="flex items-center gap-2">
+                        <span className="font-bold">{id}</span>
+                        <span className="font-semibold">{it.label}</span>
+                      </p>
+                      <p className="t-caption text-muted">
+                        {it.level ? LEVEL_NAME[it.level] : "Overall satisfaction"}
+                        {pick && ` · picked this cycle as ${pick.role === "strength" ? "strength" : "opportunity"}`}
+                      </p>
+                      <p className="voice t-small mt-1.5 leading-snug">{it.text}</p>
+                      {v && (
+                        <p className="mt-2 flex items-center gap-2">
+                          <span className="text-[1.25rem] font-bold">{v.mean}</span>
+                          <ChangeChip change={v.change} decline={v.decline} />
+                          <span className="t-caption ml-auto text-muted">{splitPercentile(v.percentile_text)[0]} pct.</span>
+                        </p>
+                      )}
+                    </>
+                  ),
+                };
+              })}
+          />
         ) : (
           <Empty title="No items selected.">Use + Add or change to pick the items you want to watch.</Empty>
         )}
-      </section>
+      </Card>
 
-      {/* 3 and 4 */}
+      {/* 5. Business results */}
+      <Card className="p-6">
+        <h2 className="t-section">Business results</h2>
+        <div className="mt-1">
+          <BizLegend note={scores.evidence_note} />
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {scores.kpis.map((k) => {
+            const v = k.values.find((x) => x.period_id === cur.survey_id) ?? k.values[k.values.length - 1];
+            const upto = k.values.slice(0, k.values.indexOf(v) + 1);
+            return (
+              <div key={k.metric_id} className="rounded-lg bg-soft p-4">
+                <div className="flex items-center gap-2">
+                  <p className="t-small text-muted">{k.label}</p>
+                  {state?.goal?.metric_id === k.metric_id && (
+                    <span className="ml-auto">
+                      <Tag tone="green">Goal</Tag>
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 flex items-end gap-2">
+                  <span className={`text-[1.625rem] font-semibold ${BIZ_TEXT[v.verdict ?? ""] ?? ""}`}>{v.value}</span>
+                  <span className="ml-auto">
+                    <Sparkline values={upto.map((x) => x.raw)} width={70} height={24} />
+                  </span>
+                </div>
+                <p className="mt-1">
+                  <BizChip change={v.change} verdict={v.verdict} />
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      <details className="rounded-[10px] border border-line bg-surface">
+        <summary className="flex flex-wrap items-center gap-3 px-6 py-4">
+          <svg className="chev shrink-0 text-muted transition-transform" width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+            <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="t-panel">More charts</span>
+          <span className="text-muted">· change by item, need levels, engagement over time</span>
+        </summary>
+        <div className="space-y-6 border-t border-line px-6 py-5">
       <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
         <Card className="p-6">
           <h2 className="t-section mb-3">Change since {prev ? year(prev.survey_id) : "the last survey"}, every item</h2>
@@ -438,51 +498,7 @@ export default function OverviewPage() {
         </Card>
       </div>
 
-      {/* 5. Business results */}
-      <Card className="p-6">
-        <h2 className="t-section">Business results</h2>
-        <div className="mt-1">
-          <BizLegend note={scores.evidence_note} />
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {scores.kpis.map((k) => {
-            const v = k.values.find((x) => x.period_id === cur.survey_id) ?? k.values[k.values.length - 1];
-            const upto = k.values.slice(0, k.values.indexOf(v) + 1);
-            return (
-              <div key={k.metric_id} className="rounded-lg bg-soft p-4">
-                <div className="flex items-center gap-2">
-                  <p className="t-small text-muted">{k.label}</p>
-                  {state?.goal?.metric_id === k.metric_id && (
-                    <span className="ml-auto">
-                      <Tag tone="green">Goal</Tag>
-                    </span>
-                  )}
-                </div>
-                <div className="mt-1 flex items-end gap-2">
-                  <span className={`text-[1.625rem] font-semibold ${BIZ_TEXT[v.verdict ?? ""] ?? ""}`}>{v.value}</span>
-                  <span className="ml-auto">
-                    <Sparkline values={upto.map((x) => x.raw)} width={70} height={24} />
-                  </span>
-                </div>
-                <p className="mt-1">
-                  <BizChip change={v.change} verdict={v.verdict} />
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
-
-      <details className="rounded-[10px] border border-line bg-surface">
-        <summary className="flex flex-wrap items-center gap-3 px-6 py-4">
-          <svg className="chev shrink-0 text-muted transition-transform" width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-            <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span className="t-panel">More charts</span>
-          <span className="text-muted">· Overall engagement over time</span>
-          <span className="t-small ml-auto text-muted">The default view shows 5 panels.</span>
-        </summary>
-        <div className="border-t border-line px-6 py-5">
+          <h3 className="t-panel">Overall engagement over time</h3>
           <TrendChart
             points={years.map((y) => ({ x: year(y.survey_id), value: y.hidden ? null : y.overall, sub: y.hidden ? "hidden" : `n ${y.n}` }))}
             label="Overall engagement, mean of Q01 to Q12, by survey year"

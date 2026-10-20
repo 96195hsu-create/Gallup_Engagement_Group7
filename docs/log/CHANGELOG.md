@@ -4,6 +4,23 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-19 · Survey overview: one combined chart, simpler first view, Favorite fixed
+
+Team requests (no new document). Section G of `spec/ui_reference.md` still describes the old default panels; the team
+should update it to match (agents do not change what a `spec/` document means).
+
+- **One chart for the selected items** (`frontend/components/MultiTrend.tsx`): one line per item across the survey
+  years, one colour each (never red or green, so a line is not read as a change). Pointing at a line or its legend entry
+  highlights it and opens a small box with the item, statement, mean, change chip and percentile. Replaces the three
+  separate item cards.
+- **First view**: "Change since …, every item" and "The four need levels" moved into **More charts** (with engagement
+  over time). The Percentile and Responses tiles were removed; Overall engagement and Items with a decline flag remain.
+- **Default / Favorite fixed**: "Favourite" is now "Favorite". Clicking Favorite with nothing saved no longer pretends
+  a favorite is open (it says how to save one). Editing items shows "changed, not saved" with "Undo changes". The
+  "Opened your favorite view" banner goes away when you switch to Default. A saved favorite now always opens after a
+  reload: it is read from browser storage with `useSyncExternalStore` instead of a delayed effect that could be skipped.
+  The storage key is unchanged, so favorites saved before still open.
+
 ## 2026-10-19 · spec/ in plain English (humanizer)
 
 - Decided: everything in `spec/` is written for a teammate who does not code. Installed `.claude/skills/humanizer`

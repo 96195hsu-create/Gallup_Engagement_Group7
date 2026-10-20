@@ -92,8 +92,8 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-3.5 py-6 md:flex">
-      <Link href="/" className="px-3 pb-6 text-[1.3125rem]">
+    <aside className="sticky top-0 hidden h-screen w-[240px] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-3.5 py-6 md:flex">
+      <Link href="/" className="px-3 pb-6 text-[1.1875rem]">
         State of the <span className="font-bold">Team</span>
       </Link>
       {TOP.map((l) => (

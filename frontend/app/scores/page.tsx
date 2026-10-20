@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MiniBar } from "@/components/charts";
-import { BIZ_TEXT, BizChip, BizLegend, Button, Card, ChangeChip, ChangeLegend, ChevronIcon, Empty, Fold, KIND_BAR, QPill, Sparkline, Tag } from "@/components/ui";
+import { BandPill, BIZ_TEXT, BizChip, BizLegend, Button, Card, ChangeChip, ChangeLegend, ChevronIcon, Empty, Fold, KIND_BAR, QPill, Sparkline, Tag } from "@/components/ui";
 import { api, type Scores } from "@/lib/api";
 import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -31,7 +31,7 @@ const num = (c: string | undefined) => (c && c !== "—" ? Number(c.replace("−
 
 /** Score record: every survey and business-result year for this team, read-only (ui_reference 5 and E). */
 export default function ScoresPage() {
-  const { state, teamId } = useTeam();
+  const { state, teamId, minN } = useTeam();
   const scores = useData(api.scores);
   const results = useData(api.results);
   const [mode, setMode] = useState<Mode>("summary");
@@ -102,7 +102,7 @@ export default function ScoresPage() {
             <td className="py-3 pr-3">
               <Sparkline values={years.map((y: Year) => (y.hidden ? null : y.items[id]?.mean ?? null))} color={KIND_BAR[kind]} />
             </td>
-            <td className="py-3 pr-4 text-right">{splitPercentile(v?.percentile_text)[0]}</td>
+            <td className="py-3 pr-4 text-right"><BandPill text={splitPercentile(v?.percentile_text)[0]} band={splitPercentile(v?.percentile_text)[1]} /></td>
           </>
         )}
         {mode === "years" &&
@@ -181,7 +181,10 @@ export default function ScoresPage() {
             <span className="t-figure">{latest.overall}</span>
             <ChangeChip change={latest.overall_change} large />
           </p>
-          <p className="mt-2 font-semibold">{splitPercentile(latest.overall_percentile_text)[0]} percentile</p>
+          <p className="mt-2 flex items-center gap-2">
+            <BandPill text={splitPercentile(latest.overall_percentile_text)[0]} band={splitPercentile(latest.overall_percentile_text)[1]} />
+            <span className="t-caption text-muted">Synthetic Benchmark</span>
+          </p>
           <p className="t-small text-muted">
             {prev ? `${year(prev.survey_id)} ${prev.overall ?? "—"} → ` : ""}
             {year(latest.survey_id)} {latest.overall}
@@ -361,7 +364,7 @@ export default function ScoresPage() {
           <li>Means are team-level averages of the 1–5 answers, rounded half up to two decimals.</li>
           <li>A decline flag means the item fell 0.15 or more since the previous survey.</li>
           <li>{results.synthetic_benchmark_note}</li>
-          <li>Results for a survey with fewer than 5 responses are hidden.</li>
+          {minN != null && <li>Results for a survey with fewer than {minN} responses are hidden.</li>}
           <li>Business results are for reference only; they are not evidence of cause.</li>
         </ul>
       </Fold>

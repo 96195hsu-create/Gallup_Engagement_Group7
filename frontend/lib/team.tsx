@@ -38,6 +38,7 @@ interface TeamCtx {
   version: number; // bumps after every data-changing action so pages refetch
   error: string | null;
   m: (key: string) => string; // SPEC 6.3 fixed message, word for word (from the backend)
+  minN: number | null; // MIN_N from the backend (task 03 A1); null until loaded
 }
 
 const Ctx = createContext<TeamCtx | null>(null);
@@ -49,10 +50,17 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<Messages>({});
+  const [minN, setMinN] = useState<number | null>(null);
 
   useEffect(() => {
     api.teams().then(setTeams).catch(() => setError(OFFLINE));
-    api.messages().then((r) => setMessages(r.messages)).catch(() => undefined);
+    api
+      .messages()
+      .then((r) => {
+        setMessages(r.messages);
+        setMinN(r.min_n);
+      })
+      .catch(() => undefined);
   }, []);
   const m = useCallback((key: string) => messages[key] ?? "", [messages]);
 
@@ -81,7 +89,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   };
 
-  return <Ctx.Provider value={{ teams, teamId, setTeamId, state, refresh, version, error, m }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ teams, teamId, setTeamId, state, refresh, version, error, m, minN }}>{children}</Ctx.Provider>;
 }
 
 export function useTeam(): TeamCtx {

@@ -8,11 +8,12 @@ All Python: the FastAPI server, agents, guards, statistics and the data pipeline
 | `pyproject.toml`, `uv.lock`, `.python-version` | Python 3.13 dependencies (`uv sync`) and pytest settings |
 | `api/` | HTTP endpoints the frontend calls |
 | `core/` | Workflow state, database access, chat router, agent runner, fixed messages |
-| `agents/` | The five agents (SPEC 7) and their Pydantic output models |
+| `agents/` | The agents (SPEC 7: four in v1.5) and their Pydantic output models |
 | `tools/` | Code-only statistics, ranking and the tools a model may request |
 | `guard/` | Input and output guards (SPEC 9) |
 | `llm/` | GW Azure OpenAI client, FakeLLM, prompt loader |
 | `rag/` | Gallup PDF retrieval (SPEC 11) |
+| `notifications/` | Where a real email or calendar sender would plug in; Demo 0 sends nothing (task 03) |
 | `pipeline/` | Dataset → cleaned layer → `data/app.db` |
 | `scripts/` | One-off helper scripts |
 | `tests/` | pytest suite (never calls the model) |

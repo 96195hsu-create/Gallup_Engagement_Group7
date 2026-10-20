@@ -17,6 +17,8 @@ def _intent(user_input) -> str:
     args = {"item_id": item_id, "instruction": None, "commitment_id": None, "question": None, "screen": None}
     if "why" in message:
         intent = "why_question"
+    elif any(w in message for w in ("show", "pin", "filter", "trend", "over the years", "chart")):
+        intent = "screen_request"
     elif item_id:
         intent = "explain_card"
     elif "go to" in message or "open" in message:
@@ -24,8 +26,6 @@ def _intent(user_input) -> str:
         for word, screen in (("result", "1"), ("kit", "2"), ("meeting", "3"), ("review", "4"), ("history", "history")):
             if word in message:
                 args["screen"] = screen
-    elif any(w in message for w in ("show", "pin", "filter", "trend")):
-        intent = "screen_request"
     else:
         intent = "out_of_scope"
     return json.dumps({"intent": intent, "args": args})

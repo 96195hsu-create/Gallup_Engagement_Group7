@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, SCREENS } from "@/lib/api";
 import { useTeam } from "@/lib/team";
@@ -15,7 +15,6 @@ const SUGGESTIONS = ["Tell me about Q02", "Why did Q02 drop?", "Open the convers
 export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { teamId, refresh, m } = useTeam();
   const path = usePathname();
-  const router = useRouter();
   const [turns, setTurns] = useState<{ role: "user" | "assistant"; text: string; button?: string | null }[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,9 +44,9 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
     setBusy(true);
     try {
       const r = await api.chat(teamId, message, SCREEN_OF_PATH[path] ?? "1");
-      // SPEC 6.1/6.3: MISSING_PREREQ and WHY_REDIRECT show a "Go to {screen}" button; only `navigate` moves.
-      setTurns((t) => [...t, { role: "assistant", text: r.reply, button: r.button }]);
-      if (r.navigate && SCREENS[r.navigate]) router.push(SCREENS[r.navigate].href);
+      // Task 03 A2: chat never changes the screen. MISSING_PREREQ, WHY_REDIRECT and `navigate` only offer a
+      // "Go to {screen}" button that the manager clicks.
+      setTurns((t) => [...t, { role: "assistant", text: r.reply, button: r.button ?? r.navigate }]);
       await refresh();
     } catch {
       setTurns((t) => [...t, { role: "assistant", text: m("MODEL_UNAVAILABLE") }]);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ActionBar, Button, ButtonLink, Card, ChangeChip, ChevronIcon, DraftLabel, Empty, Note, Page, PageHeader, QPill, TaskCard, TextLink } from "@/components/ui";
+import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, DraftLabel, Empty, Note, Page, PageHeader, QPill, TaskCard, TextLink } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type ItemRow, type Results } from "@/lib/api";
 import { LEVEL_NAME, LEVEL_ORDER, splitPercentile } from "@/lib/format";
@@ -35,16 +35,25 @@ function PickCard({ card }: { card: CardRow }) {
           <RolePill card={card} />
           <span className="ml-auto font-bold">{card.item_id}</span>
         </div>
-        <p className="voice mb-5 mt-3 text-[1.25rem] leading-snug">{card.text}</p>
+        <p className="voice mb-5 mt-3 text-[1.125rem] leading-snug">{card.text}</p>
         <div className="mt-auto flex items-end gap-3 border-t border-line pt-3">
           <span className="t-figure">{card.mean}</span>
           <span className="t-small leading-tight">
             <ChangeChip change={card.change} decline={card.decline} />
             <span className="mt-0.5 block">
-              {pct} <span className="font-semibold">{band}</span>
+              <BandPill text={pct} band={band} />
             </span>
           </span>
         </div>
+        {/* Why this item (task 03 A7): the fixed CARD_FALLBACK line, or the model's text labelled AI draft */}
+        <p className="t-caption mt-3 text-muted" title={card.why}>
+          {card.why_source === "model" && (
+            <span className="mr-1.5 align-middle">
+              <DraftLabel />
+            </span>
+          )}
+          <span className={card.why_source === "model" ? "line-clamp-3" : ""}>{card.why}</span>
+        </p>
       </div>
     </article>
   );
@@ -72,7 +81,6 @@ function RankTrack({ rank, tone }: { rank: string | null; tone: string }) {
 /** Why these three: the three ranks side by side, so the picks can be compared at a glance. */
 function WhyThese({ cards }: { cards: CardRow[] }) {
   const flagged = cards.filter((c) => c.decline).map((c) => c.item_id);
-  const model = cards[0]?.why_source === "model";
   return (
     <details open className="mt-5 border-t border-line pt-4">
       <summary className="flex items-center gap-2 font-semibold text-action">
@@ -127,19 +135,6 @@ function WhyThese({ cards }: { cards: CardRow[] }) {
       <p className="t-caption mt-2 text-muted">
         Rank 1 = best of 12. Combined = average of the two ranks. The goal{flagged.length ? " and the drops" : ""} never change the picks.
       </p>
-      {model && (
-        <details className="mt-2">
-          <summary className="t-small flex items-center gap-1.5 text-muted hover:text-ink">
-            <ChevronIcon />
-            AI explanation <DraftLabel />
-          </summary>
-          <ul className="t-small mt-1 space-y-1 pl-5 text-muted">
-            {cards.map((c) => (
-              <li key={c.item_id}>{c.why}</li>
-            ))}
-          </ul>
-        </details>
-      )}
     </details>
   );
 }
@@ -149,7 +144,7 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
   const [open, setOpen] = useState(false);
   const role = (id: string) => cards.find((c) => c.item_id === id);
   const row = (it: ItemRow) => (
-    <li key={it.item_id} className="grid grid-cols-[52px_1fr_auto_auto_44px] items-center gap-2 border-t border-line py-1.5">
+    <li key={it.item_id} className="grid grid-cols-[52px_1fr_auto_auto_auto] items-center gap-2 border-t border-line py-1.5">
       <QPill id={it.item_id} decline={it.decline} size="sm" />
       <span className="leading-tight">
         {it.label}
@@ -157,7 +152,7 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
       </span>
       <span className="font-semibold">{it.mean}</span>
       <ChangeChip change={it.change} decline={it.decline} />
-      <span className="t-small text-right text-muted">{splitPercentile(it.percentile_text)[0]}</span>
+      <span className="text-right"><BandPill text={splitPercentile(it.percentile_text)[0]} band={splitPercentile(it.percentile_text)[1]} /></span>
     </li>
   );
   const group = (l: string) => (
@@ -171,7 +166,8 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-[1.125rem] font-semibold">Overall {overall.mean}</span>
         <ChangeChip change={overall.change} />
-        <span className="text-muted">{splitPercentile(overall.percentile_text)[0]} percentile</span>
+        <BandPill text={splitPercentile(overall.percentile_text)[0]} band={splitPercentile(overall.percentile_text)[1]} />
+        <span className="t-caption text-muted">Synthetic Benchmark</span>
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto flex cursor-pointer items-center gap-1.5 font-semibold text-action">
           <ChevronIcon className={open ? "rotate-90" : ""} />
           {open ? "Hide the 12 items" : "Show all 12 items"}

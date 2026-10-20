@@ -6,7 +6,7 @@ import sqlite3
 def test_counts_and_privacy(built_db):
     path, summary = built_db
     assert summary["teams"] == 38 and summary["team_survey"] == 114
-    assert summary["below_min_n"] == 8  # data/raw/README.md: 8 team-years below n = 5
+    assert summary["below_min_n"] == 3  # MIN_N = 4: T020, T032, T035 in 2026 (8 team-years would be below n = 5)
     con = sqlite3.connect(path)
     tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert not tables & {"survey_responses", "employees", "manager_assignments"}

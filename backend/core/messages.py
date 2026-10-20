@@ -1,4 +1,4 @@
-"""Fixed messages (SPEC 6.3), word for word, with the Demo 0 profile changes (MIN_N = 5).
+"""Fixed messages (SPEC v1.5 6.3), word for word (MIN_N = 4).
 
 Every code-generated chat reply, notice and error comes from this module.
 """
@@ -13,14 +13,13 @@ MESSAGES = {
     "NOT_IN_DOCS": "The Gallup materials I have don't cover that.",
     "MODEL_UNAVAILABLE": "The assistant is unavailable right now. Your results and plan are still shown.",
     "CONTENT_FILTERED": "I can't respond to that. Please rephrase your request.",
-    # DEMO PROFILE: MIN_N = 5
-    "RESULTS_HIDDEN": "Results are hidden because fewer than 5 people responded. This follows the project's privacy threshold.",
+    "RESULTS_HIDDEN": "Results are hidden because fewer than 4 people responded. This follows Gallup's default confidentiality threshold.",
     "INSUFFICIENT_DATA": "Insufficient data",
-    "NEW_SURVEY_NOTICE": "A newer survey is available. Choose New focus after your next review to use it.",
+    "NEW_SURVEY_NOTICE": "A newer survey is available. Choose New focus after your next review, or start a new cycle, to use it.",
     "VIEW_HIDDEN": "That view isn't available for this team.",
-    "SCREEN_REQUEST_UNSUPPORTED": "I can't change the screen that way. You can open a view, filter by need level, pin or unpin a view, or save or reset this team's default view.",
-    "CONFIRM_SAVE_DEFAULT": "Save the current view as this team's default? (buttons: Save / Cancel)",
-    "CONFIRM_RESET_DEFAULT": "Reset this team's view to the system default? (buttons: Reset / Cancel)",
+    "SCREEN_REQUEST_UNSUPPORTED": "I can't change the screen from chat. Use the dropdowns on Survey overview to open a view, change the items, add a chart, or save or reset this team's Favourite view.",
+    "CONFIRM_SAVE_DEFAULT": "Save the current view as this team's Favourite view? (buttons: Save / Cancel)",
+    "CONFIRM_RESET_DEFAULT": "Reset this team's view to the Default view? (buttons: Reset / Cancel)",
     "INPUT_BLOCKED": "This text looks like instructions to the assistant. Please remove that part and try again.",
     "REVIEW_DRAFTS_NOTICE": "Something earlier changed. These drafts may need review: {draft_list}. Confirmed records were not changed.",
     "SAME_DISCUSSION_QUESTION": "Is this goal change part of the same team discussion? Yes keeps this cycle and saves the old goal in its history. No closes this cycle and starts a new one.",
@@ -42,6 +41,10 @@ MESSAGES = {
     "PLAN_FLAG_no_review_date": "Set a date to review progress with the team.",
     "PLAN_OK": "The plan has owners, due dates and a review date.",
     "PLAN_FLAG_no_commitments": "No commitments yet. Add the commitments the team agreed on.",
+    # NOT IN SPEC 6.3 YET (task 03 A4 asks for "a clear message"; listed in spec/OPEN_ITEMS.md): notes upload
+    "UPLOAD_TYPE": "Upload a Word (.docx), PDF or text (.txt) file, or paste the notes instead.",
+    "UPLOAD_TOO_LARGE": "That file is larger than 2 MB. Upload a smaller file, or paste the notes instead.",
+    "UPLOAD_UNREADABLE": "No text could be read from that file. Paste the notes instead.",
     # SKELETON ONLY (not in SPEC 6.3; listed in spec/OPEN_ITEMS.md): an action whose step checks
     # passed but whose body is not built yet. Remove when every Demo 0 action is built.
     "NOT_BUILT": "This part of the cycle isn't available in the preview yet.",
@@ -52,10 +55,9 @@ REQUIREMENTS = {
     "metric_selected": ("choose a metric", 1),
     "metric_differs": ("choose a different metric from the current goal", 1),
     "ranking_exists": ("set a Business Goal", 1),
-    # DEMO PROFILE: MIN_N = 5
-    "ranking_exists_min_n": ("results are hidden for this team because fewer than 5 people responded", 1),
+    "ranking_exists_min_n": ("results are hidden for this team because fewer than 4 people responded", 1),
     "no_ranking_in_cycle": ("results are already loaded for this cycle", 1),
-    "current_survey_min_n": ("wait for a survey with at least 5 respondents", 1),
+    "current_survey_min_n": ("wait for a survey with at least 4 respondents", 1),
     "focus_items": ("select one to three focus items", 2),
     "kit_exists": ("generate a conversation kit", 2),
     "notes_not_empty": ("paste the meeting notes", 3),

@@ -20,7 +20,6 @@ from core import clock, router
 from core.db import connect
 from core.messages import msg
 from core.state_machine import ACTIONS, ActionResult, NotBuilt, run_action
-from llm.client import get_llm
 
 app = FastAPI(title="State of the Team Agent API", description="Synthetic demo data only.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["*"], allow_headers=["*"])
@@ -33,10 +32,9 @@ def _team(con, team_id: str) -> None:
 
 @app.get("/api/health")
 def health() -> dict:
-    llm = get_llm()
-    return {"ok": True, "synthetic": True, "demo_today": clock.today().isoformat(),
-            "llm": "none" if llm is None else ("fake" if config.LLM_MODE == "fake" else "azure"),
-            "deployment": getattr(llm, "deployment", None)}
+    """Task 03 A10: the deployment name, whether a key is present and MIN_N. Never the key or the endpoint hostname."""
+    return {"ok": True, "synthetic": True, "llm": config.LLM_MODE, "deployment": config.AZURE_OPENAI_DEPLOYMENT_CHAT,
+            "key_present": config.api_key() is not None, "min_n": config.MIN_N}
 
 
 @app.get("/api/messages")
@@ -45,7 +43,8 @@ def messages() -> dict:
     from core.messages import MESSAGES, REQUIREMENTS, SCREEN_NAMES
 
     return {"messages": MESSAGES, "screen_names": SCREEN_NAMES,
-            "requirements": {k: v[0] for k, v in REQUIREMENTS.items()}}
+            "requirements": {k: v[0] for k, v in REQUIREMENTS.items()},
+            "min_n": config.MIN_N}  # the UI reads the threshold from here, never a literal (task 03 A1)
 
 
 @app.get("/api/teams")
@@ -98,6 +97,70 @@ def action(team_id: str, action: str, body: dict | None = None) -> dict:
         except NotBuilt:
             # Skeleton only: the step checks passed but the action body is not built yet.
             return {"ok": False, "not_built": True, "message": msg("NOT_BUILT"), "go_to_screen": None, "step": None}
+
+
+class FavouriteView(BaseModel):
+    items: list[str]
+    charts: list[str] = []
+
+
+@app.get("/api/teams/{team_id}/view")
+def get_view(team_id: str) -> dict:
+    """The team's Favourite view, or null for the Default view (SPEC 6.4, task 03 A5)."""
+    from core import view_prefs
+
+    with connect() as con:
+        _team(con, team_id)
+        return {"favourite": view_prefs.get(con, team_id)}
+
+
+@app.put("/api/teams/{team_id}/view")
+def save_view(team_id: str, body: FavouriteView) -> dict:
+    """Called only after the manager clicks Save in the CONFIRM_SAVE_DEFAULT dialog."""
+    from core import view_prefs
+
+    with connect() as con:
+        _team(con, team_id)
+        try:
+            return {"favourite": view_prefs.save(con, team_id, body.items, body.charts)}
+        except ValueError:
+            raise HTTPException(400, "Unknown item or chart")
+
+
+@app.delete("/api/teams/{team_id}/view")
+def reset_view(team_id: str) -> dict:
+    """Called only after the manager clicks Reset in the CONFIRM_RESET_DEFAULT dialog."""
+    from core import view_prefs
+
+    with connect() as con:
+        _team(con, team_id)
+        view_prefs.reset(con, team_id)
+        return {"favourite": None}
+
+
+class NotesFile(BaseModel):
+    filename: str
+    data_base64: str
+
+
+@app.post("/api/teams/{team_id}/notes/extract")
+def extract_notes_file(team_id: str, body: NotesFile) -> dict:
+    """Task 03 A4: text from an uploaded .txt, .docx or .pdf for the notes box. Saves nothing."""
+    import base64
+    import binascii
+
+    from core.notes_file import MAX_BYTES, extract_text
+
+    with connect() as con:
+        _team(con, team_id)
+    if len(body.data_base64) > (MAX_BYTES * 4) // 3 + 8:  # larger than 2 MB once decoded
+        return {"text": None, "message": msg("UPLOAD_TOO_LARGE")}
+    try:
+        data = base64.b64decode(body.data_base64, validate=True)
+    except (binascii.Error, ValueError):
+        return {"text": None, "message": msg("UPLOAD_UNREADABLE")}
+    text, error = extract_text(body.filename, data)
+    return {"text": text, "message": msg(error) if error else None}
 
 
 class ChatBody(BaseModel):

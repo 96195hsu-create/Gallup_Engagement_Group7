@@ -77,8 +77,9 @@ def build(db_path: Path = config.APP_DB, run_cleaning: bool = True) -> dict[str,
     con.executemany("INSERT INTO item_counts VALUES (?,?,?,?,?,?,?,?)",
                     [(t, s, i, *c) for (t, s, i), c in sorted(counts.items())])
 
-    # Synthetic Benchmark (DEMO PROFILE): per survey and item, cross-team distribution of reportable team means
-    reportable = {(p["team_id"], p["survey_period"]) for p in periods if p["is_reportable"]}
+    # Synthetic Benchmark (task 03 section 2): per survey and item, cross-team distribution of the means of teams
+    # with n >= MIN_N. Uses the app's MIN_N (4), not the cleaned layer's is_reportable flag (n >= 5).
+    reportable = {(p["team_id"], p["survey_period"]) for p in periods if p["response_count"] >= config.MIN_N}
     pct_rows = []
     for (survey_id,) in src.execute("SELECT survey_period FROM dim_survey_period"):
         team_means: dict[str, dict] = defaultdict(dict)

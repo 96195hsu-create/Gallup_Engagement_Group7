@@ -49,8 +49,8 @@ team-level answer counts only. Decimal values are stored as text and read back w
 | drafts | model output and unconfirmed edits; versioned per kind (`cards`, `kit`, `meeting_draft`, `plan_check_text`, `review_draft`); `source` = model / fallback / manager_edit |
 | records | confirmed `meeting`, `plan_check`, `review`, `decision`; never overwritten (`replaced_by`); `frozen_values_json` holds display values |
 | commitments | written only when a meeting record is confirmed or edited; `owner_is_manager` set by code |
-| team_view_prefs | per-team default view (not used in Demo 0) |
 | chat_turns | chat history per team |
+| team_view_prefs | Favourite view per team: item codes and chart names (JSON); no row = Default view (task 03 A5) |
 | ui_events | clicks, blocked actions, guard hits, preference changes |
 | agent_calls | one row per model call incl. failures: agent, mode, prompt version, deployment, input, output, guard result, latency. Never the key or endpoint |
 | llm_cache | SPEC 10 cache (not used in Demo 0) |

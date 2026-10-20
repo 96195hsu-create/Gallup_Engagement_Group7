@@ -1,103 +1,70 @@
-> SPEC v1.3, section 6.1, 6.2, 6.4, 6.5. Cut from the single SPEC.md and reworded in plain English on 2026-10-19; requirements, numbers, code names, headings and fixed messages unchanged. Index: [README.md](README.md).
+> SPEC v1.5 (2026-10-19), section 6.1, 6.2, 6.4, 6.5, verbatim from the team's SPEC.md v1.5. For the running web app, `spec/tasks/03_ALIGN_WITH_HANDBOOK.md` section 2 overrides parts of it. Index: [README.md](README.md).
 
 ## 6. Requests and screens
 
 ### 6.1 Chat flow
 
-When the manager sends a chat message, the app handles it in these steps.
-
-1. The input guard checks the message first (9.1). If it catches something, the app replies `REFUSAL_INPUT` and stops.
-2. The Orchestrator agent works out what the manager is asking for. Its `classify` call returns `{intent, args}`: the kind of request and its details. It sees the message, the last CHAT_HISTORY_TURNS turns of chat, the current step (`cycles.step`), the screen in view (`active_screen`) and the item ids on the cards.
-3. Code checks that answer. If it is not valid JSON or names an unknown intent, the request is treated as `out_of_scope`. If a required `item_id` is missing or not valid, the app replies `CLARIFY_ITEM` (valid ids are Q00 to Q12). If any other required detail is missing or not valid, it replies `CLARIFY_GENERIC`. An optional detail that is not valid is dropped.
-4. If the request's prerequisite (see the table) is not met, the app replies `MISSING_PREREQ`.
-5. Code passes the request to its handler. Replies written by an agent (`Answer`, `QA`, `AssistantReply`) go through the output guard and are then shown as written. They are not fixed messages.
-
-Each kind of request (intent), its details (args), what must already be true (prerequisite) and who handles it:
+1. Input guard (9.1). On a hit, reply `REFUSAL_INPUT` and stop.
+2. Orchestrator `classify` → `{intent, args}`. Input: message, last CHAT_HISTORY_TURNS turns, the active cycle's step, `active_screen`, card item ids.
+3. Code validates. Invalid JSON or unknown intent → `out_of_scope`. Required `item_id` missing or invalid → `CLARIFY_ITEM` (valid: Q00 to Q12). Other required arg missing or invalid → `CLARIFY_GENERIC`. Optional args that are invalid are dropped.
+4. Prerequisite fails → `MISSING_PREREQ`.
+5. Dispatch. Agent replies (`Answer`, `QA`, `AssistantReply`) are shown as written after the output guard; they are not fixed messages.
 
 | intent | args | prerequisite (requirement string) | handler |
 | --- | --- | --- | --- |
 | explain_card | item_id | ranking exists ("set a Business Goal") | Results Analysis `explain_card` |
-| screen_request | none | none | Interface Agent `screen_action`, then code (6.4) |
+| screen_request | none | none | Code: `SCREEN_REQUEST_UNSUPPORTED` (no model call; views change only through the dropdowns) |
 | adjust_kit | instruction | a kit draft exists ("generate a conversation kit") | Coach `adjust_kit` → new kit draft |
-| why_question | item_id? | none | Code replies `WHY_REDIRECT` with a button to screen 2 |
+| why_question | item_id? | none | Code: `WHY_REDIRECT` + button to Step 2 |
 | assistant_unstick | commitment_id? | ≥ 1 non-retired commitment ("confirm the meeting record") | Plan `assistant_unstick` |
 | assistant_prep_review | none | same | Plan `assistant_prep_review` |
 | assistant_update | none | same | Plan `assistant_update` |
 | gallup_qa | question | none | Coach `gallup_qa` |
-| navigate | screen: 1, 2, 3, 4, `history`, `metrics` | none | Code sets `active_screen` and replies `DONE` |
-| out_of_scope | none | none | Code replies `OUT_OF_SCOPE` |
+| navigate | screen: `dashboard`, `step1` to `step7`, `survey_overview`, `score_record`, `history`, `metrics` | none | Code: set `active_screen`; reply `DONE` |
+| out_of_scope | none | none | Code: `OUT_OF_SCOPE` |
 
-Requests to compare with other teams, split the team by people, predict turnover or score effectiveness are `out_of_scope`.
+Comparing with other teams, splitting the team by people, predicting turnover, and scoring effectiveness are `out_of_scope`.
 
-When a chat request creates a new draft (`adjust_kit`) or carries out a screen action, code replies `DONE` and the screen updates.
+After a chat request that creates a new draft (`adjust_kit`), code replies `DONE` and the screen updates.
 
-**Action Assistant side panel.** Screens 3 and 4 have a side panel with three buttons. Code runs each one directly, with no `classify` step:
+**Action Assistant side panel** (steps 5 to 7) has three buttons, dispatched by code without `classify`: "Help with a stuck commitment" (with a commitment selector) → `assistant_unstick`; "Prepare the review meeting" → `assistant_prep_review`; "Write a progress update" → `assistant_update`. Prerequisite: ≥ 1 non-retired commitment. The panel has no free-text box; typed requests go to the main chat box. Panel replies are appended to the team's `chat_turns`.
 
-- "Help with a stuck commitment", with a selector to pick the commitment, runs `assistant_unstick`.
-- "Prepare the review meeting" runs `assistant_prep_review`.
-- "Write a progress update" runs `assistant_update`.
+### 6.2 Shell, cycle switcher and team switcher
 
-The buttons need at least one commitment that is not retired (≥ 1 non-retired commitment). The panel has no box for typing; typed requests go to the main chat box. The panel's replies are added to the team's `chat_turns`.
+- Sidebar: Dashboard, Survey overview, the active cycle's seven steps grouped by phase, and Records (Score record, Decision History). A "Synthetic demo data" label on every screen. "Ask the assistant" in the top bar opens the chat panel only when asked.
+- Cycle switcher ("This cycle"): lists the team's active cycles; selecting one sets `active_cycle_id`. It changes no state.
+- The team switcher lists teams whose `manager_name` equals DEMO_MANAGER; in demo mode it lists every team. Hidden if there is only one. The selected team is the **session team**; every tool and query uses it. Switching teams loads that team's Favourite view (or Default), chat history and active cycles.
 
-### 6.2 Header and team switcher
+### 6.4 Survey overview views
 
-- The header shows the team switcher, a way into Decision History, and the step progress.
-- The team switcher lists the teams whose `manager_name` equals DEMO_MANAGER. It is hidden if there is only one. The team the manager picks is the **session team**, and every tool and query uses it. Switching teams loads that team's saved default view (or the system default) and its chat history.
-
-### 6.4 Screen 1 views and the Interface Agent
-
-Screen 1 has a fixed area and a configurable area.
-
-- **Fixed area.** At step 0 it shows only the goal bar and the full results table. Otherwise it shows:
-  - the goal bar
-  - the overall results: mean, percentile, change
-  - three cards, with mean, percentile, change, "why this item", optional goal context with sources, the Decline badge and the tie note
-  - the full results table for Q00 to Q12 (mean, previous, change, percentile, n, Decline badge). The manager can filter it by need level with `level_filter` (`all`/`basic`/`individual`/`teamwork`/`growth`).
-  - `SYNTHETIC_BENCHMARK_NOTE`
-  - `NEW_SURVEY_NOTICE`, when it applies
-- **Configurable area.** One view can be open, plus up to two pinned views.
+- **Headline**: overall mean and change, overall percentile and band, respondents of headcount (for example "18 of 21 invited, 86%"); `SYNTHETIC_BENCHMARK_NOTE`.
+- **Default view**: this cycle's three items (strength, two opportunities) with their trend across surveys; change since last year for every item with the Decline Indicator; the four need levels (`LEVELS_NOTE`); business results with change since last year (green when better, yellow when worse) and `EVIDENCE_NOTE`. "+ Add or change" swaps items and adds charts.
+- **Favourite view**: the items and charts saved for this team (`team_view_prefs`).
 
 | view | args | content |
 | --- | --- | --- |
-| cross_period_trends | item? (default all) | Item means across surveys, up to the ranking survey |
-| need_levels | none | Score for each level, with previous, change, the lowest-percentile item and `LEVELS_NOTE` |
-| response_distribution | item? | How many answers fell on each value, 1 to 5. Hidden while MIN_N_DISTRIBUTION is None or the team is below it |
-| goal_kpi_trend | none | The goal KPI for each quarter that has data |
+| selected_items | items (default: the cycle's three) | Each item's mean, change, percentile and trend across surveys |
+| change_by_item | none | Change since the previous survey for every item, sorted, with the Decline Indicator |
+| need_levels | none | Level scores, previous, change, lowest-percentile item, `LEVELS_NOTE` |
+| business_results | none | The four KPIs for the results survey's year and the change since the previous year |
+| cross_period_trends | item? (default overall) | Means across surveys up to the results survey |
+| response_distribution | item? | Counts 1 to 5. Hidden while MIN_N_DISTRIBUTION is None or the team is below it |
+| goal_kpi_trend | none | Goal KPI by available year |
 
-- **Screen actions.** The manager can change screen 1 with these actions: `show_view {view, item?}`, `set_level_filter {level}`, `pin {view, item?}`, `unpin {view, item?}`, `save_team_default`, `reset_to_system_default`. A pin is identified by its view and item together (view, item). The dropdowns and buttons run these actions in code, with no model call.
-- **Chat.** The manager can also ask for a screen change in chat. The Interface Agent returns one `ScreenAction` or `unsupported`. Code then checks it: the view and its details must be known, there can be at most 2 pins, and MIN_N and MIN_N_DISTRIBUTION apply. A valid `show_view`, `set_level_filter`, `pin` or `unpin` runs at once, and code replies `DONE`. An invalid one gets `VIEW_HIDDEN` or `SCREEN_REQUEST_UNSUPPORTED`. For `save_team_default` or `reset_to_system_default`, code first asks for confirmation with `CONFIRM_SAVE_DEFAULT` or `CONFIRM_RESET_DEFAULT`. The saved preference changes only when the manager clicks Save or Reset.
-- The system default has no open view, no pins, and `level_filter = all`.
+- **Screen actions**: `show_view {view, item?}`, `set_items {items}`, `add_chart {view, item?}`, `save_favourite`, `reset_to_default`, `set_level_filter {level}` (Score record). Dropdowns and buttons call them in code with no model call.
+- Code validates every screen action (known view and args, MIN_N, MIN_N_DISTRIBUTION) and shows `VIEW_HIDDEN` when a view is not available. For `save_favourite` / `reset_to_default`, code shows `CONFIRM_SAVE_DEFAULT` / `CONFIRM_RESET_DEFAULT`; the preference changes only when the manager clicks Save / Reset.
+- **Chat**: there is no Interface Agent. A screen request in chat is classified as `screen_request` and answered with `SCREEN_REQUEST_UNSUPPORTED`; nothing on the screen changes.
 
 ### 6.5 Other screens
 
-2. **Conversation Kit.** The screen shows, in this order:
-   - a selector for the focus items
-   - the agenda, with minutes
-   - Manager Self-Reflection Questions, only if a focus item is manager-driven
-   - Questions to Explore, each labelled either "Gallup" with its source or "Project-authored"
-   - Gallup guidance with sources: quotes, and "AI summary" items with their sources
-   - past actions and reviews, filled in by code from Decision History
-
-   The manager can edit or delete each item, then click "Save kit edits". The chat sits beside the kit.
-3. **After the Meeting.** The screen shows:
-   - the meeting date (default `today()`)
-   - a notes box and an "Organize notes" button
-   - the team's reasons, each with its quote, with profanity masked
-   - the chosen items
-   - the commitments table (action, owner, due date, status) in `st.data_editor`
-   - the plan check, which shows the flag texts
-   - the first review date (default: the meeting date + REVIEW_DEFAULT_DAYS)
-   - the "Save meeting draft" and "Confirm meeting record" buttons
-   - the Action Assistant side panel
-4. **Review.** The screen shows:
-   - the next review date, with a "Reschedule review" button
-   - the date the review was held
-   - the status of each commitment
-   - the two questions "Did we do what we said?" and "Did it make a difference?"
-   - three layers of evidence side by side: execution, team feedback, and the quantitative indicators available. The indicators are the goal KPI before and after (or `NEXT_QUARTERLY_UPDATE`), plus the Q12 results of the chosen items when Q12 evidence exists. `EVIDENCE_NOTE` sits next to every number.
-   - the review summary
-   - the "Save review draft", "Draft review summary" and "Confirm review" buttons
-   - once the review is confirmed, four options: Keep going, Adjust the plan, New focus, Change goal
-   - the Action Assistant side panel
-- **Decision History** lists the session team's records by cycle. Each record shows its version history. The current version of a meeting record or a review has an "Edit confirmed record" button.
-- **Metrics** shows `compute_product_kpis()` and the text "Simulated demo data".
+- **Dashboard**: "Your next step" (one sentence and one button for the most urgent active cycle); every active cycle with goal and starting value, linked item, commitments (agreed; owned by the team vs by the manager; progress) and next review date; the focus item over time, with "The next value arrives with the {year} survey" until then; "Start a new cycle".
+- **Step 1 Read the results**: goal selector with the starting value; "Still open from Cycle n" carry-overs with Bring it to this meeting / Close it with a reason / Decide later; three cards (verbatim item text, mean, change, percentile and band, "why this item", optional goal context with sources, Decline badge, tie note); "Why these three?"; link to the Score record.
+- **Step 2 Plan the meeting**, in order: linked items ("The team picks one in the meeting"); agenda (with minutes); questions to ask (each labelled "Gallup" with its source, or "Project-authored"); "Questions from the team" (from Step 4); "Before the meeting" Manager Self-Reflection Questions (only if a linked item is manager-driven); sourced Gallup guidance; "Last time on {item}" (code, from Decision History and carry-overs). Each item can be edited or deleted, then "Save kit edits"; "Print kit".
+- **Step 3 Invite the team** (labelled "Concept · integrations are simulated"): date, start, length, place; free/busy count; invitation draft ("AI draft. No scores in the email."); Send; reply counts; "Remind" for people who have not replied.
+- **Step 4 Gather input** (labelled as above): open the form, settings, "Preview what the team sees"; response count and closing time; vote counts; questions in random order with no names or times, or `FORM_HIDDEN`; "Add to the meeting kit".
+- **Step 5 Record what was agreed**: meeting date (default `today()`), notes (type, paste or upload), "Organize notes"; key points and "What the team said · word for word"; commitments table (item, action, owner, due date, the quote it answers) in `st.data_editor`; plan check (flag texts); first review date (default meeting date + REVIEW_DEFAULT_DAYS); "Save draft", "Confirm meeting record". Action Assistant side panel.
+- **Step 6 Track actions**: progress ("1 of 3 done · 1 in progress") and days to the review; Not started / In progress / Done per commitment; reminder settings and the next reminder; the line "Shows what was done, not whether it worked. The team confirms each status at the review."; "Open the review". Action Assistant side panel.
+- **Step 7 Review and decide**: linked item; statuses with "Tracked" and "Team confirms" columns (Done / Partly / Not done); the two questions "Did we do what we said?" and "Did it make a difference?" (free text, "Source: the team's own words"); three layers side by side (what we did; what the team noticed; goal KPI and item before/after or `NEXT_ANNUAL_UPDATE`), `EVIDENCE_NOTE` next to every number; summary for the record (AI draft); "Save draft", "Confirm review"; then Keep going, Adjust the plan, New focus, Change goal. Action Assistant side panel.
+- **Score record**: every Q12 number and business result for every survey year, by need level (`level_filter`), with percentiles; Download CSV; "How these numbers are made".
+- **Decision History**: the session team's cycles (newest first) with a timeline, goal, team meeting, record versions, what the team said at the start, commitments, reviews and decisions; "Show versions" and "Edit confirmed record" on current meeting and review versions.
+- **Metrics**: `compute_product_kpis()`, "Simulated demo data".

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { ActionBar, Button, CheckIcon, Note, Page, PageHeader, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
-import { api } from "@/lib/api";
+import { api, errorText } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 import { MEETING_DATE_KEY, NOTES_KEY, readLocal, writeLocal } from "@/lib/local";
@@ -110,14 +110,24 @@ export default function MeetingPage() {
   const filled = rows.filter((r) => r.text.trim()).length;
   const update = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
+  // Task 03 A4: the back end reads .txt, .docx and .pdf (2 MB max). The text goes into the notes box to check;
+  // nothing is saved until "Confirm meeting record".
   async function upload(file: File | undefined) {
     if (!file) return;
-    if (file.name.toLowerCase().endsWith(".txt")) {
-      typeNotes(await file.text());
-      setSource("type");
-      setUploadMsg(`Read ${file.name}. Its text is in the notes box, handled exactly like pasted notes.`);
-    } else {
-      setUploadMsg("Word and PDF are not read yet · paste the text instead.");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    try {
+      const r = await api.extractNotes(teamId, file.name, btoa(bin));
+      if (r.text) {
+        typeNotes(r.text);
+        setSource("type");
+        setUploadMsg(`Read ${file.name}. Check the text in the notes box.`);
+      } else {
+        setUploadMsg(r.message ?? "");
+      }
+    } catch (e) {
+      setUploadMsg(errorText(e));
     }
   }
 

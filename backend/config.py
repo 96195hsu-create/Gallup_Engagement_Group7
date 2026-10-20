@@ -32,7 +32,7 @@ DEMO_TODAY = date(2026, 10, 14)  # DEMO PROFILE: after the 2026 results release
 DEMO_MANAGER = "Demo Manager"  # DEMO PROFILE / TBD: dataset has manager_id only, no names
 
 # --- privacy & thresholds --------------------------------------------------
-MIN_N = 5  # DEMO PROFILE: dataset rule n >= 5 (stricter than SPEC's 4)
+MIN_N = 4  # SPEC v1.5 2.4 and task 03 A1: Gallup's default confidentiality threshold (the dataset's own rule of 5 is not followed)
 MIN_N_DISTRIBUTION: int | None = None  # TBD: response distribution hidden while None
 DECLINE_THRESHOLD = Decimal("-0.15")
 PERCENTILE_BANDS = ((75, "High"), (50, "Middle"), (0, "Low"))  # TBD: project-defined, not Gallup

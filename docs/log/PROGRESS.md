@@ -2,6 +2,32 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Task 03 Part A (2026-10-19) — align the web app with the handbook
+
+Plan: put SPEC v1.5, task 03 and the AGENTS.md rule changes into the repo; write `docs/CODEMAP.md` with the baseline;
+then A1–A10. Part B (real back end) is the next phase, one pull request per step.
+
+| item | change (files) | tests |
+| --- | --- | --- |
+| docs | `spec/SPEC/*` = SPEC v1.5 verbatim, split by section; `spec/tasks/03_ALIGN_WITH_HANDBOOK.md`; AGENTS.md (four agents, org-average comparison only in "Why chosen", gpt-5.4, MIN_N 4, task 03 current); `docs/CODEMAP.md` | — |
+| A1 MIN_N 4 | `config.py`; `core/messages.py` (`RESULTS_HIDDEN`, requirement strings); benchmark teams by `MIN_N` in `pipeline/build_app_db.py`; `/api/messages` sends `min_n`, the UI reads it (`frontend/lib/team.tsx`, Score record) | `test_7_min_n_three_respondents_are_hidden`, `test_7_min_n_four_respondents_are_shown`, `test_min_n_comes_from_the_api`; `test_data_build` (3 team-years below 4) |
+| A2 screen requests | `SCREEN_REQUEST_UNSUPPORTED` v1.5 text; offline classifier checks screen words first; `spec/prompts/orchestrator/classify.md` v2 examples; the chat drawer never moves the screen (`navigate` → a "Go to" button) | `test_screen_request_in_chat_changes_nothing` |
+| A3 fixed messages | checked word for word: `WHY_REDIRECT` (+ button to Step 2), `NOT_IN_DOCS`, `MODEL_UNAVAILABLE`, Ask panel header | existing chat tests |
+| A4 notes upload | `core/notes_file.py` (.txt, .docx via the standard library, .pdf via pypdf; 2 MB); `POST /api/teams/{id}/notes/extract` (JSON, base64; saves nothing); Step 5 upload uses it | `test_notes_file.py` |
+| A5 Favourite in DB | `team_view_prefs` (v1.5 columns) in `pipeline/app_schema.sql`; `core/view_prefs.py` (upgrades an older app.db); `GET/PUT/DELETE /api/teams/{id}/view`; Survey overview reads it per team, Save / Reset ask first | `test_view_prefs.py` (incl. SPEC 13 test 15) |
+| A6 history note | "These are the original records from the time. The organization average is for reference only." | browser |
+| A7 card fallback | each Step 1 card shows `CARD_FALLBACK` exactly, or the model text labelled "AI draft" | `test_set_goal_writes_ranking_and_fallback_cards` |
+| A8 reminders | previews only; no code path sends anything; `notifications/` with `NoOpSender` | `test_notifications.py` |
+| A9 labels | coloured percentile bands with number and word (`BandPill`); "Synthetic Benchmark" next to percentiles; "Synthetic demo data" on every screen | browser |
+| A10 health | `/api/health`: `llm`, `deployment`, `key_present`, `min_n` (no key, no hostname) | `test_min_n_comes_from_the_api` |
+
+Test: `cd backend && uv run pytest -q` → 100 passed, 1 failed (`test_readmes`, only because the old `web/` and
+`cleaned/` folders are still on this computer). `cd frontend && npm run check` → passes. Click-through Home → Steps
+1, 2, 5, 6, 7 → Decision History: no "Juniper", no 5-respondent threshold text. Support Center - Evening 2026: strength
+Q12, opportunities Q07 and Q02, overall 3.93 (+0.11), 71st.
+
+Not done in Part A: everything in Part B. New questions: `spec/OPEN_ITEMS.md` #19–25.
+
 ## Gate status (2026-10-14)
 
 | phase | gate | status |

@@ -63,13 +63,16 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Type scale: bold 36 px titles, 20 px card headings, minimum text 12 px (rule N) */
-.t-title { font-size: 2.25rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
-.t-section { font-size: 1.25rem; line-height: 1.3; font-weight: 600; }
-.t-panel { font-size: 1.0625rem; line-height: 1.35; font-weight: 600; }
-.t-figure { font-size: 2.125rem; line-height: 1.05; font-weight: 600; }
+/* Type scale. The root is 15 px (not the browser's 16 px), so every rem size and spacing is a little smaller.
+   Titles 28 px, card headings 17 px; nothing below 12 px (ui_reference rule N). Smaller than ui_reference's
+   36 px titles at the team's request, 2026-10-19 (spec/OPEN_ITEMS.md #26). */
+html { font-size: 93.75%; }
+.t-title { font-size: 1.875rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+.t-section { font-size: 1.125rem; line-height: 1.3; font-weight: 600; }
+.t-panel { font-size: 1rem; line-height: 1.35; font-weight: 600; }
+.t-figure { font-size: 1.75rem; line-height: 1.05; font-weight: 600; }
 .t-small { font-size: 0.875rem; line-height: 1.45; }
-.t-caption { font-size: 0.75rem; line-height: 1.4; }
+.t-caption { font-size: max(0.75rem, 12px); line-height: 1.4; }
 
 /* The team's own words and Q12 statements */
 .voice { font-family: var(--font-serif); }
@@ -86,7 +89,7 @@ input, textarea, select {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
-  min-height: 40px;
+  min-height: 36px;
 }
 input:focus, textarea:focus, select:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px var(--tint); }
 

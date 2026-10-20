@@ -28,7 +28,7 @@ export function LinkedItem({ card }: { card: CardRow }) {
         <p className="t-small text-muted">Linked Q12 item</p>
         <QPill id={card.item_id} decline={card.decline} />
       </div>
-      <p className="voice min-w-[240px] flex-1 text-[1.1875rem]">{card.text}</p>
+      <p className="voice min-w-[240px] flex-1 text-[1.0625rem]">{card.text}</p>
       <div className="t-small text-right">
         <p>{card.level ? LEVEL_NAME[card.level] : "Overall"}</p>
         <p className="flex items-center gap-2">

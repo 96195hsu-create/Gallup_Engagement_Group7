@@ -8,6 +8,7 @@ tasks) is in `spec/`; that is the folder the team edits.
 | file | what it is |
 | --- | --- |
 | `ARCHITECTURE.md` | Why this stack, and how data and requests flow through it |
+| `CODEMAP.md` | Where each screen, API route, constant and stored preference lives (task 03), with the test baseline |
 | `diagrams/` | Every picture in the docs: `.mmd` source and the `.svg` drawn from it |
 | `log/` | Living project records: plan, progress, changelog, SPEC conformance |
 | `reference/` | Documents we received: instructor facts, the team's build manual, original AGENTS, codex-config |

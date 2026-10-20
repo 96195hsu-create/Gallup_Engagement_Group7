@@ -10,7 +10,10 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_state_machine.py` | SPEC 13 test 8: allowed and refused steps |
 | `test_guards.py` | SPEC 13 tests 10 and 14 |
 | `test_agent_modes.py` | Valid output accepted; bad output → retry → fallback; all logged |
-| `test_api_flow.py` | API flow: set goal, MIN_N, chat |
+| `test_api_flow.py` | API flow: set goal, MIN_N (3 hidden, 4 shown), health, chat incl. screen requests |
+| `test_view_prefs.py` | Favourite view per team in `team_view_prefs`: save, reset, refused codes, per team (task 03 A5) |
+| `test_notifications.py` | The only notification sender sends nothing (task 03 A8) |
+| `test_notes_file.py` | Notes upload: .txt, .docx, .pdf, refused types and sizes; nothing saved (task 03 A4) |
 | `test_concurrency.py` | Regression: database locks and duplicate active cycles |
 | `test_data_build.py` | `data/app.db` builds with team-level data only |
 | `test_cleaning.py` | Cleaned layer checks and stop rules |

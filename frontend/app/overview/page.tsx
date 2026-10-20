@@ -1,44 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { DivergingBars, DotPair, TrendChart } from "@/components/charts";
 import { MultiTrend } from "@/components/MultiTrend";
-import { BIZ_TEXT, BizChip, BizLegend, Card, ChangeChip, ChangeLegend, Empty, KIND_BAR, Note, Sparkline, Tag } from "@/components/ui";
+import { BandPill, BIZ_TEXT, BizChip, BizLegend, Card, ChangeChip, ChangeLegend, Empty, Note, Sparkline, Tag } from "@/components/ui";
 import { api, type Scores } from "@/lib/api";
 import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, unsigned, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
-// Favorite view: item codes only, never data (ui_reference G). Demo 0 has one demo user, so it is kept in
-// this browser; the SPEC addition (user_preferences table) is still to confirm.
-const FAV_KEY = "sota.overview.favourite"; // storage key kept as is, so views saved before still open
-type Fav = { items: string[]; saved_at: string };
-
-const FAV_EVENT = "sota-favorite-change";
-
-// Read straight from storage on every render (no effect), so a saved favorite always opens after a reload.
-function readFavRaw(): string | null {
-  try {
-    return localStorage.getItem(FAV_KEY);
-  } catch {
-    return null;
-  }
-}
-function subscribeFav(cb: () => void) {
-  window.addEventListener("storage", cb);
-  window.addEventListener(FAV_EVENT, cb);
-  return () => {
-    window.removeEventListener("storage", cb);
-    window.removeEventListener(FAV_EVENT, cb);
-  };
-}
-function parseFav(raw: string | null): Fav | null {
-  try {
-    return raw ? (JSON.parse(raw) as Fav) : null;
-  } catch {
-    return null;
-  }
-}
+// Favourite view: item codes (and chart names) only, never data. Stored per team in the back end table
+// team_view_prefs (SPEC v1.5 3.1, task 03 A5). It changes only after the manager confirms Save or Reset.
+const question = (text: string) => text.replace(/\s*\(buttons:.*\)\s*$/, ""); // the SPEC text notes its buttons
 
 const Q12 = Array.from({ length: 12 }, (_, i) => `Q${String(i + 1).padStart(2, "0")}`);
 
@@ -107,51 +80,53 @@ function ItemPicker({
   levelOf: Record<string, string | null>;
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const toggle = (id: string) => setSelected(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   const quick = [
-    { label: "This cycle’s three", items: cards },
-    { label: "Decline flags", items: flagged },
+    ...(cards.length ? [{ label: "This cycle’s three", items: cards }] : []),
+    ...(flagged.length ? [{ label: "Decline flags", items: flagged }] : []),
     { label: "All 12", items: Q12 },
     { label: "Clear", items: [] },
   ];
-  const groups = [...LEVEL_ORDER.map((l) => ({ name: LEVEL_NAME[l], ids: Q12.filter((id) => levelOf[id] === l) })), { name: "Overall satisfaction", ids: ["Q00"] }];
+  const same = (a: string[]) => a.length === selected.length && a.every((x) => selected.includes(x));
+  const groups = [...LEVEL_ORDER.map((l) => ({ name: LEVEL_NAME[l], ids: Q12.filter((id) => levelOf[id] === l) })), { name: "Overall", ids: ["Q00"] }];
   return (
-    <div ref={ref} role="dialog" aria-label="Choose items" className="absolute left-0 top-full z-20 mt-2 w-[min(520px,90vw)] rounded-[10px] border border-line bg-surface p-4 shadow-lg">
-      <div className="flex flex-wrap gap-2">
+    <div role="group" aria-label="Choose items" className="settle mb-4 rounded-lg bg-soft px-3 py-2.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {quick.map((q) => (
-          <button key={q.label} type="button" onClick={() => setSelected(q.items)} className="press t-small cursor-pointer rounded-full border border-line px-3 py-1 hover:bg-soft">
+          <button
+            key={q.label}
+            type="button"
+            aria-pressed={q.items.length > 0 && same(q.items)}
+            onClick={() => setSelected(q.items)}
+            className={`press t-caption cursor-pointer rounded-full border px-2.5 py-0.5 ${q.items.length > 0 && same(q.items) ? "border-action bg-tint font-semibold text-action" : "border-line bg-surface hover:bg-chip"}`}
+          >
             {q.label}
           </button>
         ))}
+        <button type="button" onClick={onClose} className="press t-caption ml-auto cursor-pointer rounded-md px-2.5 py-0.5 font-semibold text-action hover:bg-tint">
+          Done
+        </button>
       </div>
-      <div className="mt-4 space-y-3">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line pt-2">
         {groups.map((g) => (
-          <div key={g.name}>
-            <p className="t-caption mb-1 text-muted">{g.name}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {g.ids.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={selected.includes(id)}
-                  onClick={() => toggle(id)}
-                  className={`press t-small cursor-pointer rounded-full px-3 py-1 font-semibold ${selected.includes(id) ? "bg-ink text-white" : "border border-line hover:bg-soft"}`}
-                >
-                  {id}
-                </button>
-              ))}
-            </div>
+          <div key={g.name} className="flex items-center gap-0.5">
+            <span className="t-caption mr-1 text-muted">{g.name}</span>
+            {g.ids.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={selected.includes(id)}
+                onClick={() => toggle(id)}
+                className={`press t-caption cursor-pointer rounded-full border px-1.5 py-0.5 font-semibold ${selected.includes(id) ? "border-ink bg-ink text-white" : "border-line bg-surface hover:bg-chip"}`}
+              >
+                {id}
+              </button>
+            ))}
           </div>
         ))}
       </div>
@@ -159,21 +134,28 @@ function ItemPicker({
   );
 }
 
-/** Survey overview: a read-only analytics view of this team's survey. At most 5 panels by default. No model call. */
+/** Survey overview: a read-only analytics view of this team's survey. At most 5 panels by default. No model call.
+ *  Keyed by team, so switching teams starts from that team's Favourite view (or Default). */
 export default function OverviewPage() {
-  const { state } = useTeam();
+  const { teamId } = useTeam();
+  return <Overview key={teamId} />;
+}
+
+function Overview() {
+  const { state, teamId, refresh, m } = useTeam();
   const results = useData(api.results);
   const scores = useData(api.scores);
+  const saved = useData(api.view);
   const [pair, setPair] = useState<number | null>(null);
-  // View: the default items, or the saved favorite. Until the user picks one, a saved favorite opens first.
+  // View: the default items, or the team's Favourite. Until the manager picks one, a saved Favourite opens first.
   // Changing items by hand makes an unsaved edit of that view.
-  const favRaw = useSyncExternalStore(subscribeFav, readFavRaw, () => null);
-  const fav = useMemo(() => parseFav(favRaw), [favRaw]);
+  const fav = saved?.favourite ?? null;
   const [chosen, setChosen] = useState<"default" | "favorite" | null>(null);
   const mode = chosen ?? (fav ? "favorite" : "default");
   const autoOpened = chosen === null && Boolean(fav);
   const [edited, setEdited] = useState<string[] | null>(null);
   const [hint, setHint] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<"save" | "reset" | null>(null);
   const [picker, setPicker] = useState(false);
 
   const cards = (state?.cycle.step ?? 0) >= 1 ? results?.cards ?? [] : [];
@@ -193,7 +175,8 @@ export default function OverviewPage() {
   const itemRows = results.items ?? [];
   const byId = Object.fromEntries(itemRows.map((i) => [i.item_id, i]));
   const flagged = Q12.filter((id) => cur.items[id]?.decline).map((id) => ({ id, label: byId[id]?.label ?? id }));
-  const isSaved = Boolean(fav) && JSON.stringify(fav!.items) === JSON.stringify(items);
+  const view = edited ? "custom" : mode;
+  const isSaved = Boolean(fav) && JSON.stringify(fav!.items) === JSON.stringify(items) && !edited;
 
   const levels = LEVEL_ORDER.map((l) => {
     const r = results.levels?.find((x) => x.level === l);
@@ -217,17 +200,25 @@ export default function OverviewPage() {
     setEdited(null);
     setHint(null);
   };
-  const saveFav = () => {
-    try {
-      localStorage.setItem(FAV_KEY, JSON.stringify({ items, saved_at: state?.demo_today ?? "" }));
-    } catch {}
-    window.dispatchEvent(new Event(FAV_EVENT));
+  // Only these two write the preference, and only from the confirm dialog's Save / Reset button.
+  const doSave = async () => {
+    await api.saveView(teamId, { items, charts: fav?.charts ?? [] });
+    await refresh();
     setChosen("favorite");
     setEdited(null);
     setHint(null);
+    setConfirm(null);
+  };
+  const doReset = async () => {
+    await api.resetView(teamId);
+    await refresh();
+    setChosen("default");
+    setEdited(null);
+    setHint(null);
+    setConfirm(null);
   };
   const banner = autoOpened
-    ? { text: `Opened your favorite view: ${fav!.items.join(", ") || "no items"}, saved ${fav!.saved_at}.`, opened: true }
+    ? { text: `Opened this team's favorite view: ${fav!.items.join(", ") || "no items"}.`, opened: true }
     : hint
       ? { text: hint, opened: false }
       : null;
@@ -237,7 +228,7 @@ export default function OverviewPage() {
       <header className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
           <p className="t-small font-semibold text-action">Survey overview · {year(cur.survey_id)}</p>
-          <h1 className="mt-1 text-[2rem] font-bold leading-tight">{headline(years, idx, flagged)}</h1>
+          <h1 className="mt-1 text-[1.75rem] font-bold leading-tight">{headline(years, idx, flagged)}</h1>
         </div>
         {shownYears.length > 0 && (
           <label className="flex items-center gap-3 text-muted">
@@ -274,62 +265,6 @@ export default function OverviewPage() {
         </div>
       )}
 
-      {/* One-row view bar */}
-      <Card className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <div className="flex rounded-lg bg-soft p-1" role="group" aria-label="View">
-          {(["default", "favorite"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={mode === v}
-              onClick={v === "default" ? showDefault : showFavorite}
-              className={`press cursor-pointer rounded-md px-4 py-1.5 ${mode === v ? "bg-surface font-semibold shadow-sm" : "text-ink"}`}
-            >
-              {v === "default" ? (
-                "Default"
-              ) : (
-                <>
-                  <span className="text-fall-bar">★</span> Favorite
-                </>
-              )}
-            </button>
-          ))}
-        </div>
-        <span className="hidden h-7 w-px bg-line md:block" aria-hidden />
-        {items.map((id) => {
-          const y = cur.items[id];
-          return (
-            <span key={id} className="t-small inline-flex items-center gap-1.5 rounded-full bg-ink py-1 pl-3 pr-1.5 font-semibold text-white">
-              <span className="h-2 w-2 rounded-full" style={{ background: KIND_BAR[changeKind(y?.change, y?.decline)] }} aria-hidden />
-              {id}
-              <button type="button" aria-label={`Remove ${id}`} onClick={() => setEdited(items.filter((x) => x !== id))} className="cursor-pointer rounded-full px-1.5 hover:bg-white/20">
-                ×
-              </button>
-            </span>
-          );
-        })}
-        <div className="relative">
-          <button type="button" onClick={() => setPicker(!picker)} aria-expanded={picker} className="press t-small cursor-pointer rounded-full border border-dashed border-action px-3 py-1.5 font-semibold text-action">
-            + Add or change
-          </button>
-          {picker && <ItemPicker selected={items} setSelected={setEdited} cards={cards.map((c) => c.item_id)} flagged={flagged.map((f) => f.id)} levelOf={Object.fromEntries(itemRows.map((i) => [i.item_id, i.level]))} onClose={() => setPicker(false)} />}
-        </div>
-        <div className="ml-auto flex gap-2">
-          {edited && (
-            <button type="button" onClick={() => setEdited(null)} className="press t-small min-h-9 cursor-pointer rounded-lg border border-line px-3 hover:bg-soft">
-              Undo changes
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={saveFav}
-            className={`press t-small min-h-9 cursor-pointer rounded-lg border px-3 font-semibold ${isSaved ? "border-line text-muted" : "border-action text-action hover:bg-tint"}`}
-          >
-            {isSaved ? "★ Saved as favorite" : "☆ Save as favorite"}
-          </button>
-        </div>
-      </Card>
-
       {/* 1. Key numbers */}
       <div className="grid gap-4 sm:grid-cols-2">
         <Tile label="Overall engagement">
@@ -352,19 +287,84 @@ export default function OverviewPage() {
         </Tile>
       </div>
 
-      {/* 2. Your selected items: one chart, a line per item; point at a line for its details */}
+      {/* 2. Your selected items: view controls, one chart, and the item list in one card */}
       <Card className="p-6">
-        <div className="mb-3 flex flex-wrap items-baseline gap-3">
+        <div className="flex flex-wrap items-baseline gap-3">
           <h2 className="t-section">Your selected items ({items.length})</h2>
-          <p className="t-small ml-auto text-muted">
-            {mode === "favorite" ? "Your favorite view" : cards.length ? "Default · this cycle’s three" : "Default · decline flags"}
-            {edited && " · changed, not saved"}
+          <p className="t-small text-muted">
+            {view === "custom" ? "Your own choice · not saved yet" : view === "favorite" ? "Saved favorite for this team" : cards.length ? "This cycle’s three picked items" : "Items with a decline flag"}
           </p>
         </div>
+
+        <div className={`mt-3 flex flex-wrap items-center gap-2 ${picker ? "mb-3" : "mb-5 border-b border-line pb-4"}`}>
+          <div className="flex rounded-lg bg-soft p-1" role="group" aria-label="View">
+            {(["default", "favorite", "custom"] as const)
+              .filter((v) => v !== "custom" || view === "custom")
+              .map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={v === "default" ? showDefault : v === "favorite" ? showFavorite : undefined}
+                  className={`press t-small cursor-pointer rounded-md px-3 py-1 ${view === v ? "bg-surface font-semibold shadow-sm" : "text-muted hover:text-ink"}`}
+                >
+                  {v === "default" ? "Default" : v === "favorite" ? <><span className="text-fall-bar">★</span> Favorite</> : "Custom"}
+                </button>
+              ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setPicker(!picker)}
+            aria-expanded={picker}
+            className={`press t-small min-h-8 cursor-pointer rounded-lg border px-3 font-semibold ${picker ? "border-action bg-tint text-action" : "border-line hover:bg-soft"}`}
+          >
+            Choose items {picker ? "▴" : "▾"}
+          </button>
+          <div className="ml-auto flex gap-2">
+            {edited && (
+              <button type="button" onClick={() => setEdited(null)} className="press t-small min-h-8 cursor-pointer rounded-lg border border-line px-3 hover:bg-soft">
+                Undo changes
+              </button>
+            )}
+            {fav && (
+              <button type="button" onClick={() => setConfirm("reset")} className="press t-small min-h-8 cursor-pointer rounded-lg border border-line px-3 hover:bg-soft">
+                Reset to Default
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => (isSaved ? undefined : setConfirm("save"))}
+              className={`press t-small min-h-8 cursor-pointer rounded-lg border px-3 font-semibold ${isSaved ? "border-line text-muted" : "border-action text-action hover:bg-tint"}`}
+            >
+              {isSaved ? "★ Saved as favorite" : "☆ Save as favorite"}
+            </button>
+          </div>
+        </div>
+
+        {picker && <ItemPicker selected={items} setSelected={setEdited} cards={cards.map((c) => c.item_id)} flagged={flagged.map((f) => f.id)} levelOf={Object.fromEntries(itemRows.map((i) => [i.item_id, i.level]))} onClose={() => setPicker(false)} />}
+
+        {/* SPEC 6.4: Save / Reset ask first (CONFIRM_SAVE_DEFAULT / CONFIRM_RESET_DEFAULT); nothing changes until confirmed */}
+        {confirm && (
+          <div role="dialog" aria-label={confirm === "save" ? "Save favorite view" : "Reset to Default view"} className="settle mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-soft px-4 py-3">
+            <p className="flex-1">{question(m(confirm === "save" ? "CONFIRM_SAVE_DEFAULT" : "CONFIRM_RESET_DEFAULT"))}</p>
+            <button type="button" onClick={() => setConfirm(null)} className="press t-small min-h-8 cursor-pointer rounded-lg border border-line bg-surface px-3 hover:bg-soft">
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirm === "save" ? doSave : doReset}
+              className="press t-small min-h-8 cursor-pointer rounded-lg border border-action bg-surface px-3 font-semibold text-action hover:bg-tint"
+            >
+              {confirm === "save" ? "Save" : "Reset"}
+            </button>
+          </div>
+        )}
+
         {items.length ? (
           <MultiTrend
             label="Mean of each selected item by survey year"
             xs={years.slice(0, idx + 1).map((y) => year(y.survey_id))}
+            onRemove={(id) => setEdited(items.filter((x) => x !== id))}
             series={items
               .filter((id) => byId[id])
               .map((id) => {
@@ -375,31 +375,34 @@ export default function OverviewPage() {
                   id,
                   label: it.label,
                   values: years.slice(0, idx + 1).map((y) => (y.hidden ? null : y.items[id]?.mean ?? null)),
+                  chip: v ? <ChangeChip change={v.change} decline={v.decline} /> : null,
                   detail: (
-                    <>
-                      <p className="flex items-center gap-2">
-                        <span className="font-bold">{id}</span>
-                        <span className="font-semibold">{it.label}</span>
-                      </p>
-                      <p className="t-caption text-muted">
-                        {it.level ? LEVEL_NAME[it.level] : "Overall satisfaction"}
-                        {pick && ` · picked this cycle as ${pick.role === "strength" ? "strength" : "opportunity"}`}
-                      </p>
-                      <p className="voice t-small mt-1.5 leading-snug">{it.text}</p>
+                    <div className="flex flex-wrap items-start gap-x-6 gap-y-1">
+                      <div className="min-w-0 flex-1">
+                        <p className="t-small">
+                          <span className="font-bold">{id}</span> <span className="font-semibold">{it.label}</span>
+                          <span className="text-muted">
+                            {" "}
+                            · {it.level ? LEVEL_NAME[it.level] : "Overall satisfaction"}
+                            {pick && ` · ${pick.role === "strength" ? "strength" : "opportunity"} this cycle`}
+                          </span>
+                        </p>
+                        <p className="voice t-small mt-0.5 truncate">{it.text}</p>
+                      </div>
                       {v && (
-                        <p className="mt-2 flex items-center gap-2">
-                          <span className="text-[1.25rem] font-bold">{v.mean}</span>
+                        <p className="flex items-center gap-2">
+                          <span className="text-[1.125rem] font-bold">{v.mean}</span>
                           <ChangeChip change={v.change} decline={v.decline} />
-                          <span className="t-caption ml-auto text-muted">{splitPercentile(v.percentile_text)[0]} pct.</span>
+                          <BandPill text={splitPercentile(v.percentile_text)[0]} band={splitPercentile(v.percentile_text)[1]} />
                         </p>
                       )}
-                    </>
+                    </div>
                   ),
                 };
               })}
           />
         ) : (
-          <Empty title="No items selected.">Use + Add or change to pick the items you want to watch.</Empty>
+          <Empty title="No items selected.">Use Choose items to pick the items you want to watch.</Empty>
         )}
       </Card>
 
@@ -424,7 +427,7 @@ export default function OverviewPage() {
                   )}
                 </div>
                 <div className="mt-1 flex items-end gap-2">
-                  <span className={`text-[1.625rem] font-semibold ${BIZ_TEXT[v.verdict ?? ""] ?? ""}`}>{v.value}</span>
+                  <span className={`text-[1.375rem] font-semibold ${BIZ_TEXT[v.verdict ?? ""] ?? ""}`}>{v.value}</span>
                   <span className="ml-auto">
                     <Sparkline values={upto.map((x) => x.raw)} width={70} height={24} />
                   </span>
@@ -507,7 +510,7 @@ export default function OverviewPage() {
         </div>
       </details>
 
-      <Note>One team only · no splits by people</Note>
+      <Note>One team only · no splits by people · percentiles are a Synthetic Benchmark</Note>
     </div>
   );
 }

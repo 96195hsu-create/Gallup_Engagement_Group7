@@ -4,6 +4,21 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-19 · SPEC v1.5, task 03, AGENTS.md update; task 03 Part A done
+
+### Documents received
+
+| document | where in the repo | status |
+| --- | --- | --- |
+| SPEC v1.5 (`SPEC.md`) | `spec/SPEC/*.md`, verbatim, one file per section (replaces the v1.3 rewording) | normative, with task 03 section 2 overrides |
+| Task 03 "Align the web app with the handbook" | `spec/tasks/03_ALIGN_WITH_HANDBOOK.md` | current task |
+| AGENTS.md (starter version, 2026-10-19 header) | merged into `AGENTS.md`: four agents, no Interface Agent; only the organization-average comparison in "Why chosen"; `gpt-5.4` for every mode; MIN_N 4. Its Streamlit, folder and "never in .env" lines were not taken over: task 03 keeps the web app and `.env` | rules |
+
+### Code changes
+
+Task 03 Part A, A1–A10 (details in `docs/log/PROGRESS.md`). `data/app.db` was rebuilt for MIN_N 4 (this resets the
+demo); a database built earlier still works for the new Favourite table.
+
 ## 2026-10-19 · Survey overview: one combined chart, simpler first view, Favorite fixed
 
 Team requests (no new document). Section G of `spec/ui_reference.md` still describes the old default panels; the team

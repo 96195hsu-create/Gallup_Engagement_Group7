@@ -153,7 +153,7 @@ type Variant = "primary" | "outline" | "secondary" | "dark";
 
 const VARIANT: Record<Variant, string> = {
   // exactly one per screen: the forward action in the action bar
-  primary: "bg-brand text-white hover:bg-action-hover min-h-12 px-6 text-[1.1875rem] font-bold",
+  primary: "bg-brand text-white hover:bg-action-hover min-h-11 px-5 text-[1.0625rem] font-bold",
   // recommended action inside a card
   outline: "border border-action bg-surface text-action hover:bg-tint min-h-10 px-4 font-semibold",
   secondary: "border border-line bg-surface text-ink hover:bg-soft min-h-10 px-4",
@@ -263,6 +263,18 @@ export function BizChip({ change, verdict }: { change: string | null | undefined
     <span className={`t-small inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${KIND_STYLE[BIZ_KIND[verdict]]}`}>
       <span aria-hidden>{arrow}</span>
       {verdict === "same" ? "no change" : `${unsigned(change)} ${verdict}`}
+    </span>
+  );
+}
+
+/** Percentile band (task 03 A9, SPEC 2.4): >= 75 High green, 50-74 Middle yellow, < 50 Low red. Always the number
+ *  and the word, so colour is never the only signal. Percentiles are a Synthetic Benchmark (say so nearby). */
+const BAND_STYLE: Record<string, string> = { High: "bg-rise-bg text-rise", Middle: "bg-fall-bg text-fall", Low: "bg-flag-bg text-flag" };
+export function BandPill({ text, band }: { text: string; band: string | null | undefined }) {
+  return (
+    <span className={`t-caption inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${band ? BAND_STYLE[band] ?? "bg-chip text-muted" : "bg-chip text-muted"}`}>
+      {text}
+      {band && <span className="font-normal">{band}</span>}
     </span>
   );
 }

@@ -157,20 +157,19 @@ CREATE TABLE commitments (
     retired          INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE TABLE team_view_prefs (
-    team_id             TEXT PRIMARY KEY REFERENCES teams(team_id),
-    open_view           TEXT,
-    open_view_args_json TEXT,
-    pins_json           TEXT,
-    level_filter        TEXT NOT NULL DEFAULT 'all'
-);
-
 CREATE TABLE chat_turns (
     turn_id INTEGER PRIMARY KEY AUTOINCREMENT,
     team_id TEXT NOT NULL,
     ts      TEXT NOT NULL,
     role    TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
     text    TEXT NOT NULL
+);
+
+-- Favourite view per team (SPEC v1.5 3.1, task 03 A5). No row = Default view. Item codes and chart names only.
+CREATE TABLE team_view_prefs (
+    team_id               TEXT PRIMARY KEY REFERENCES teams(team_id),
+    favourite_items_json  TEXT NOT NULL,
+    favourite_charts_json TEXT NOT NULL
 );
 
 CREATE TABLE ui_events (

@@ -86,7 +86,7 @@ export default function Home() {
         <span className="absolute inset-y-0 left-0 w-2 bg-brand" aria-hidden />
         <div className="min-w-0 flex-1">
           <span className="t-small inline-flex rounded-full bg-[#7fd1a5] px-3 py-0.5 font-semibold text-ink">Your next step</span>
-          <h1 className="mt-3 text-[2rem] font-bold leading-tight">{next.title}</h1>
+          <h1 className="mt-3 text-[1.75rem] font-bold leading-tight">{next.title}</h1>
           <p className="mt-2 text-white/80">
             {next.text}
             {state?.cycle.next_review_date && ` Review with the team on ${state.cycle.next_review_date}.`}

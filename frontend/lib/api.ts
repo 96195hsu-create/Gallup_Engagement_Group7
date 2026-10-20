@@ -148,8 +148,13 @@ export function errorText(e: unknown): string {
 
 export type Messages = Record<string, string>;
 
+export interface FavouriteView {
+  items: string[];
+  charts: string[];
+}
+
 export const api = {
-  messages: () => call<{ messages: Messages; screen_names: Record<string, string> }>("/messages"),
+  messages: () => call<{ messages: Messages; screen_names: Record<string, string>; min_n: number }>("/messages"),
   demoToday: () => call<{ demo_mode: boolean; today: string }>("/demo/today"),
   setDemoToday: (date: string) => call<{ today: string }>("/demo/today", { method: "POST", body: JSON.stringify({ date }) }),
   teams: () => call<Team[]>("/teams"),
@@ -163,6 +168,15 @@ export const api = {
     call<{ reply: string; button: string | null; navigate: string | null }>(`/teams/${t}/chat`, {
       method: "POST",
       body: JSON.stringify({ message, active_screen }),
+    }),
+  // Favourite view per team (SPEC 6.4, task 03 A5); save and reset only after the manager confirms
+  view: (t: string) => call<{ favourite: FavouriteView | null }>(`/teams/${t}/view`),
+  saveView: (t: string, v: FavouriteView) => call<{ favourite: FavouriteView }>(`/teams/${t}/view`, { method: "PUT", body: JSON.stringify(v) }),
+  resetView: (t: string) => call<{ favourite: null }>(`/teams/${t}/view`, { method: "DELETE" }),
+  extractNotes: (t: string, filename: string, data_base64: string) =>
+    call<{ text: string | null; message: string | null }>(`/teams/${t}/notes/extract`, {
+      method: "POST",
+      body: JSON.stringify({ filename, data_base64 }),
     }),
   chatHistory: (t: string) => call<{ role: "user" | "assistant"; text: string }[]>(`/teams/${t}/chat`),
 };

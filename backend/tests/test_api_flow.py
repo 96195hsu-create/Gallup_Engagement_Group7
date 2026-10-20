@@ -31,19 +31,36 @@ def test_set_goal_requires_metric(app_db, no_llm):
     assert not r["ok"] and r["message"] == "First, choose a metric." and r["go_to_screen"] == 1
 
 
-@pytest.mark.parametrize("team", ["T020", "T023"])  # 2026: 3 and 4 respondents
-def test_7_min_n(app_db, fake_llm, team):
-    r = client.post(f"/api/teams/{team}/actions/set_goal", json={"metric_id": "quality_score"}).json()
+def test_7_min_n_three_respondents_are_hidden(app_db, fake_llm):
+    # SPEC 13 test 7 / task 03 A1 (MIN_N = 4): T020 has 3 respondents in 2026
+    r = client.post("/api/teams/T020/actions/set_goal", json={"metric_id": "quality_score"}).json()
     assert r["ok"] and r["step"] == 1
-    res = client.get(f"/api/teams/{team}/results").json()
+    res = client.get("/api/teams/T020/results").json()
     assert res["hidden"] and res["hidden_message"] == msg("RESULTS_HIDDEN") and "items" not in res and "cards" not in res
+    assert "fewer than 4 people" in res["hidden_message"]
     con = sqlite3.connect(app_db)
     assert con.execute("SELECT COUNT(*) FROM rankings").fetchone()[0] == 0
     assert con.execute("SELECT COUNT(*) FROM agent_calls").fetchone()[0] == 0
     # a chat question about an item gets the MIN_N requirement string, and no results reach a model
-    out = client.post(f"/api/teams/{team}/chat", json={"message": "Tell me about Q02"}).json()
-    assert out["reply"] == "First, results are hidden for this team because fewer than 5 people responded."
+    out = client.post("/api/teams/T020/chat", json={"message": "Tell me about Q02"}).json()
+    assert out["reply"] == "First, results are hidden for this team because fewer than 4 people responded."
     assert all(c[0] == "classify" for c in con.execute("SELECT mode FROM agent_calls"))
+
+
+def test_7_min_n_four_respondents_are_shown(app_db, fake_llm):
+    # T023 has 4 respondents in 2026: shown, ranked, three cards
+    r = client.post("/api/teams/T023/actions/set_goal", json={"metric_id": "quality_score"}).json()
+    assert r["ok"] and r["step"] == 1
+    res = client.get("/api/teams/T023/results").json()
+    assert not res["hidden"] and res["n"] == 4 and len(res["cards"]) == 3
+    assert sqlite3.connect(app_db).execute("SELECT COUNT(*) FROM rankings").fetchone()[0] == 1
+
+
+def test_min_n_comes_from_the_api(app_db):
+    assert client.get("/api/messages").json()["min_n"] == 4
+    health = client.get("/api/health").json()
+    assert health["min_n"] == 4 and health["key_present"] in (True, False)
+    assert not any("openai.azure.com" in str(v) for v in health.values())  # never the endpoint hostname
 
 
 def test_chat_guards_and_no_model(app_db, no_llm):
@@ -102,3 +119,16 @@ def test_history_reason_is_structured_with_a_gap(app_db):
     assert _reason("New hires said they felt isolated in their first months.") is None
     past = client.get("/api/teams/T006/history").json()["past_decisions"]
     assert all("reason" in d for d in past) and any(d["reason"] for d in past)
+
+
+def test_screen_request_in_chat_changes_nothing(app_db, fake_llm):
+    """Task 03 A2 / SPEC 13 test 13: a screen request gets the fixed text, no navigation, no model call besides
+    classify, and no state change."""
+    before = client.get("/api/teams/T006/state").json()["cycle"]
+    out = client.post("/api/teams/T006/chat", json={"message": "show me Q07 over the years"}).json()
+    assert out["reply"] == ("I can't change the screen from chat. Use the dropdowns on Survey overview to open a view, "
+                            "change the items, add a chart, or save or reset this team's Favourite view.")
+    assert out["navigate"] is None and out["button"] is None
+    con = sqlite3.connect(app_db)
+    assert [r[0] for r in con.execute("SELECT mode FROM agent_calls")] == ["classify"]
+    assert client.get("/api/teams/T006/state").json()["cycle"] == before

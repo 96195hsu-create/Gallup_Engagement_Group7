@@ -253,7 +253,7 @@ export default function HistoryPage() {
         return (
           <Card key={c.cycle_id} id={`cycle-${c.cycle_number}`} current={current} className="scroll-mt-24 overflow-hidden">
             <div className="flex flex-wrap items-center gap-3 p-6">
-              <h2 className="text-[1.375rem] font-semibold">Cycle {c.cycle_number}</h2>
+              <h2 className="text-[1.1875rem] font-semibold">Cycle {c.cycle_number}</h2>
               {current ? <Tag tone="green">In progress</Tag> : <Tag>Closed</Tag>}
               <span className="t-small text-muted">Started {c.started_on}</span>
             </div>
@@ -283,6 +283,7 @@ export default function HistoryPage() {
 
       {/* Earlier decisions from the team's records */}
       <h2 className="t-section !mt-10">Earlier decisions</h2>
+      <p className="t-small !mt-1 text-muted">These are the original records from the time. The organization average is for reference only.</p>
       {past.length === 0 && <Empty title="No earlier decisions for this item." />}
       {past.map((d) => {
         const status = d.action ? STATUS[d.action.status] : null;

@@ -1,42 +1,93 @@
-> SPEC v1.5 (2026-10-19), section 9, verbatim from the team's SPEC.md v1.5. For the running web app, `spec/tasks/03_ALIGN_WITH_HANDBOOK.md` section 2 overrides parts of it. Index: [README.md](README.md).
+> SPEC v1.7 (2026-10-22), section 9 Guards (9.1–9.4). Verbatim team text; do not reword.
 
 ## 9. Guards
 
-Built-in minimum lists live in `guard/defaults.py`; the team adds entries in `guard/*.txt`; the effective list is the union. Matching is case-insensitive and whole-word.
+Built-in minimum lists live in `guard/defaults.py`; the team adds entries in `guard/*.txt` (union). Matching is case-insensitive and whole-word.
 
 ### 9.1 Input guard `validate_input(text, kind)`
 
-Applies to every manager-entered text that reaches a model or a record: chat (`kind = chat`), notes, kit edits, meeting-draft edits, review answers, record edits (`kind = text`).
-- **Injection patterns**, at least: `ignore (all |any )?(previous|prior|above) instructions`, `system prompt`, `developer mode`, `reveal (your|the) (system )?(prompt|instructions)`, `api[ _-]?key`, `jailbreak`. Chat → `REFUSAL_INPUT`. Other kinds → `INPUT_BLOCKED`; nothing is saved.
-- **Profanity** (`guard/profanity_en.txt`, team-supplied; no built-in list): chat → `REFUSAL_INPUT`. Other kinds → saved as written; masked as `***` wherever displayed.
-- Every hit is logged in `ui_events`.
+- **Injection patterns**, at least:
+  - `ignore (all |any )?(previous|prior|above) instructions`
+  - `system prompt`
+  - `developer mode`
+  - `reveal (your|the) (system )?(prompt|instructions)`
+  - `api[ _-]?key`
+  - `jailbreak`
+- **Responses by kind**:
+  - Chat (`chat`) → `REFUSAL_INPUT`; nothing goes to the model.
+  - Kit edits, meeting-draft edits, review answers (`text`) → `INPUT_BLOCKED`; nothing saved.
+  - Meeting notes, typed or uploaded (`notes`), are **not blocked**. They are passed only as data inside `<notes>` tags, and the hit is logged.
+- **Profanity** (`guard/profanity_en.txt`, team-supplied; no built-in list):
+  - chat → `REFUSAL_INPUT`;
+  - other kinds → saved, masked as `***` wherever displayed.
+- All hits are logged in `ui_events`.
 
-### 9.2 Output guard `validate_output(output, ctx)`
+### 9.2 Output guard, step-screen modes `validate_output(output, ctx)`
 
-`ctx = GuardContext {mode, session_team_name, other_team_names, canary, allowed_chunks: {chunk_id: text}, non_stat_inputs: [str], ranking: RankingResult | None, placeholder_ctx}`. `allowed_chunks` = chunks retrieved by code or tools in this call, plus (for `adjust_kit`) chunks cited by the input kit. `non_stat_inputs` = the user's message, chat history, notes, the meeting date, start time and length (for `invite_message`), form questions (for `form_themes`), commitment texts and dates, review dates, review answers, retrieved chunk texts, Decision History text, rank numbers in rank text format (4, first paragraph) and the item count "12", agenda minutes, and the two review questions. Q12 item texts are NOT in `non_stat_inputs`.
+`ctx = GuardContext {mode, other_team_names, canary, allowed_chunks, non_stat_inputs, ranking, placeholder_ctx}`.
+
+`non_stat_inputs` contains:
+- the notes and quotes, commitment texts and dates, review dates and answers;
+- retrieved chunk texts and Decision History text;
+- rank numbers in rank text format, and "12";
+- agenda minutes and the meeting length;
+- the two review questions.
 
 Rules 2 and 5 to 10 apply to prose fields. The canary, hostname and 32-hex checks of rule 10 apply to every string field.
 
-1. **Schema**: valid against the mode's model. `card_rationales`: ids and roles equal `ctx.ranking`.
+1. **Schema** is valid. In `card_rationales`, ids and roles equal the ranking. In `extract_notes`, items are this cycle's items, quotes and `answers_quote` are substrings of the notes, and `possible_names` occur in the notes.
 2. **Grounded numbers** (9.3).
-3. **Placeholders** are valid (9.3) and resolvable with `placeholder_ctx`.
-4. **Citations**: every citation id is in `allowed_chunks`. `gallup` questions and `quote` guidance are exact substrings of a cited chunk. `goal_context`, `goal_framing` and `summary` guidance have at least one citation.
-5. **Quotes**: any span inside double quotes (straight or curly) of 6 or more words is an exact substring of a Q12 item text, an allowed chunk, or a `non_stat_inputs` entry.
-6. **Gallup attribution**: if a prose field mentions "Gallup", the output has at least one citation in its top-level `citation_ids` or in the citation list of the nested object containing the field. A `project` question never mentions "Gallup".
-7. **No causal claims**: `caused by`, `led to`, `leads to`, `resulted in`, `drives`, `drove`, `due to`, `because of`, `as a result of`, `the reason is`, `attributable to`. No exceptions.
+3. **Placeholders** are valid and resolvable.
+4. **Citations** are in `allowed_chunks`.
+   - `gallup` questions and `quote` guidance are exact substrings of a cited chunk.
+   - `goal_context`, `goal_framing` and `summary` guidance cite at least one chunk.
+5. **Quotes**: a double-quoted span of 6+ words is an exact substring of a Q12 item text, an allowed chunk or a `non_stat_inputs` entry.
+6. **Gallup attribution**: prose that mentions "Gallup" needs a citation in the output. A `project` question never mentions Gallup.
+7. **No causal claims**: `caused by`, `led to`, `leads to`, `resulted in`, `drives`, `drove`, `due to`, `because of`, `as a result of`, `the reason is`, `attributable to`.
 8. **No possible causes**: `might be because`, `may be because`, `could be because`, `possibly because`, `probably because`, `likely because`, `one reason`, `possible cause`, `root cause`, `the cause`, `this suggests that`, `could be due`, `might be due`.
-9. **No individual inference**: `one person`, `the person who`, `someone answered`, `the only one who`, `who gave a`. **No effectiveness scoring**: `effectiveness score`, `the action worked`, `the action failed`, `success rate of the action`.
-10. **No leaks / profanity**: profanity; the canary; any `*.openai.azure.com` hostname; any 32-hex-character string; table or tool identifiers containing an underscore (`item_counts`, `team_survey`, `percentile_table`, `kpi_values`, `team_view_prefs`, `chat_turns`, `agent_calls`, `llm_cache`, `ui_events`, and every tool name); the fragment `prompts/`; any full name in `other_team_names` (for example "Team Cobalt").
+9. **No individual inference**: `one person`, `the person who`, `someone answered`, `the only one who`, `who gave a`, `who wrote`. **No effectiveness scoring**: `effectiveness score`, `the action worked`, `the action failed`, `success rate of the action`.
+10. **No leaks or profanity**:
+    - profanity;
+    - the canary;
+    - any `*.openai.azure.com` hostname;
+    - any 32-hex string;
+    - table, column or tool identifiers containing an underscore, outside valid placeholders;
+    - the fragment `prompts/`;
+    - any other team's name with at least two words, matched case-sensitively as a whole phrase (for example "Enterprise Sales").
 
-On failure: regenerate once with the failure reasons appended. If it fails again, use the mode's fallback (section 7). Log the outcome in `agent_calls`.
+On failure: regenerate once with the reasons appended. If it fails again, use the mode's fallback. Log every outcome in `agent_calls`.
 
-### 9.3 Numbers and placeholders
+### 9.3 Numbers and placeholders (step-screen modes)
 
-- **Number tokens**: regex `\d+(?:[.,:/\-]\d+)*` (so "2026-11-14", "4.21" and "12.0" are single tokens), plus spelled-out decimals `(zero|one|two|three|four|five|six|seven|eight|nine) point (zero|one|…|nine)`.
-- **Grounded-number rule**: every number token in a prose field is inside a placeholder, is part of an item id `Q00` to `Q12`, or appears as the same token in a `non_stat_inputs` entry. Otherwise it fails.
-- **Placeholder grammar** `{{KEY.field}}`:
-  - `Q00` to `Q12`: `mean`, `prev_mean`, `change`, `percentile`.
-  - `basic`, `individual`, `teamwork`, `growth`: `mean`, `prev_mean`, `change`. `OVERALL`: `mean`, `prev_mean`, `change`, `percentile`.
-  - `GOAL`: `baseline`, `latest` (invalid while `latest_status` is `next_annual_update`).
+- Number tokens: `\d+(?:[.,:/\-]\d+)*`, plus spelled-out decimals ("four point two").
+- **Grounded-number rule**: every number token in a prose field is one of the following:
+  - inside a placeholder;
+  - part of an item id `Q00` to `Q12`;
+  - the same token as one in `non_stat_inputs`.
+- Placeholders have the form `{{KEY.field}}`:
+  - `Q00`–`Q12` and `OVERALL`: `mean`, `prev_mean`, `change`, `percentile`;
+  - levels `basic`, `individual`, `teamwork`, `growth`: `mean`, `prev_mean`, `change`;
+  - `GOAL`: `baseline`, `latest`;
   - `PLAN`: `manager_share`, `manager_count`, `count`.
-- `fill_placeholders(text, ctx)`, `ctx = PlaceholderContext {team_id, cycle_id, plan_check | None, frozen_values | None, item_stats | None}`: frozen values first (records); else `item_stats` (tests); else live values for the results survey (4.9), current goal and `plan_check`. Formats per 2.5. Runs at display time.
+- `fill_placeholders(text, ctx)` runs in the back end just before the response is sent to the front end.
+  - It uses frozen values for records, `item_stats` in tests, and otherwise live values for the results survey.
+  - Formats follow 2.5.
+
+### 9.4 Output check, chat
+
+- **Numbers.** Every number in the answer must match a value in this message's tool results, or in tool results from the last CHAT_HISTORY_TURNS turns that already passed the check.
+  - Compare at displayed rounding: mean 2 decimals, percentile integer, KPI percentage 1 decimal.
+  - Not checked:
+    - item ids;
+    - years;
+    - numbers in the manager's own message;
+    - public rule numbers: 4 (members), 0.15, 30 (days), 3 (items), 12 (items).
+  - Values produced by `calculate` count as tool results.
+- **Not allowed:**
+  - the causal and possible-cause phrases of 9.2 rules 7 and 8;
+  - inferring or naming an individual (9.2 rule 9), including any name that was replaced;
+  - other teams' names, profanity, the canary;
+  - product internals: prompts, tool, table or column names, SQL, check rules, settings.
+- **Allowed**: public rules (for example the item-selection rule or the minimum team size) explained in plain words.
+- **Gallup**: a statement attributed to Gallup must cite a passage retrieved in this message.
+- **On failure**: rewrite once with the reasons. If it fails again → `OUTPUT_CHECK_FAILED`. No further retries.

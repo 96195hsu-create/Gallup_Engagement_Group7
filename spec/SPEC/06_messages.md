@@ -1,93 +1,97 @@
-> SPEC v1.5 (2026-10-19), section 6.3, verbatim from the team's SPEC.md v1.5. For the running web app, `spec/tasks/03_ALIGN_WITH_HANDBOOK.md` section 2 overrides parts of it. Index: [README.md](README.md).
+> SPEC v1.7 (2026-10-22), section 6.4 Text catalog. Verbatim team text; do not reword.
 
-### 6.3 Fixed messages (`core/messages.py`, exact text)
+### 6.4 Text catalog (back end, exact text, served from one messages catalog)
 
-Every code-generated chat reply, notice and error comes from this table. Labels, headers and button names may be written freely.
+**Fixed chat messages.** They cost no tokens. They are used in these five cases only for now, and more may be added later:
+
+| key | when | text |
+| --- | --- | --- |
+| REFUSAL_INPUT | input looks like instructions to the AI | I can't help with that request. I can help you read your team's results, prepare a team conversation, and follow up on commitments. |
+| MODEL_UNAVAILABLE | model unavailable or no key | The assistant is unavailable right now. Your results and plan are still available. |
+| CONTENT_FILTERED | content filter | I can't respond to that. Please rephrase your request. |
+| OUTPUT_CHECK_FAILED | output check failed twice | I can't answer that right now. Please try asking in a different way. |
+| USAGE_LIMIT_HOURLY | usage limit, hourly | You've used this hour's chat messages. Please try again later. |
+| USAGE_LIMIT_DAILY | usage limit, daily | You've used today's chat messages. |
+
+**Interface text** (not chat). Reminder texts and the Demo 0 plan-check texts are program template text, not chat messages.
 
 | key | text |
 | --- | --- |
-| REFUSAL_INPUT | I can't help with that request. I can help you read your team's results, prepare a team conversation, and follow up on commitments. |
-| OUT_OF_SCOPE | That's outside what I can help with here. I can help you read your team's results, prepare a team conversation, and follow up on commitments. |
-| WHY_REDIRECT | Survey scores don't tell us why they changed. Your team is the best source for that. The conversation kit has questions you can ask them. |
-| CLARIFY_ITEM | Which question do you mean? For example, Q02. |
-| CLARIFY_GENERIC | Could you say a bit more about what you'd like to do? |
-| DONE | Done. |
-| NOT_IN_DOCS | The Gallup materials I have don't cover that. |
-| MODEL_UNAVAILABLE | The assistant is unavailable right now. Your results and plan are still shown. |
-| CONTENT_FILTERED | I can't respond to that. Please rephrase your request. |
-| RESULTS_HIDDEN | Results are hidden because fewer than 4 people responded. This follows Gallup's default confidentiality threshold. |
+| ASK_HEADER | About this team only. It won't guess why scores changed. |
+| RESULTS_HIDDEN | Results are hidden because this team has fewer than 4 members. |
 | INSUFFICIENT_DATA | Insufficient data |
-| NEW_SURVEY_NOTICE | A newer survey is available. Choose New focus after your next review, or start a new cycle, to use it. |
+| KPI_NOT_AVAILABLE | This team has no data for this metric. |
+| NEW_SURVEY_NOTICE | A newer survey is available. Choose New focus after your next review to use it. |
 | VIEW_HIDDEN | That view isn't available for this team. |
-| SCREEN_REQUEST_UNSUPPORTED | I can't change the screen from chat. Use the dropdowns on Survey overview to open a view, change the items, add a chart, or save or reset this team's Favourite view. |
-| CONFIRM_SAVE_DEFAULT | Save the current view as this team's Favourite view? (buttons: Save / Cancel) |
-| CONFIRM_RESET_DEFAULT | Reset this team's view to the Default view? (buttons: Reset / Cancel) |
+| CONFIRM_SAVE_FAVORITE | Save the current view as this team's Favorite view? |
+| CONFIRM_RESET_FAVORITE | Reset this team's view to the Default view? |
 | INPUT_BLOCKED | This text looks like instructions to the assistant. Please remove that part and try again. |
+| UPLOAD_UNSUPPORTED | This file type can't be read. Upload a .txt or .pdf file under 2 MB, or paste the notes. |
+| UPLOAD_DOCX_PENDING | Word files can't be read yet. Please paste the notes instead. |
+| NAMES_TO_CHECK | These words may be names. Check them before confirming: {names}. |
 | REVIEW_DRAFTS_NOTICE | Something earlier changed. These drafts may need review: {draft_list}. Confirmed records were not changed. |
 | SAME_DISCUSSION_QUESTION | Is this goal change part of the same team discussion? Yes keeps this cycle and saves the old goal in its history. No closes this cycle and starts a new one. |
-| NEXT_ANNUAL_UPDATE | Next annual update: {year} survey |
-| FORM_HIDDEN | Answers show once {n} or more people have responded. Answers are anonymous. |
-| CYCLE_LIMIT | This team already has {n} active cycles. Close one before starting another. |
-| ITEM_IN_ACTIVE_CYCLE | {item} is already the focus of {cycle_name}. Add actions there, or close that cycle first. |
-| CLOSE_CYCLE_REASON | Why are you closing this cycle? |
-| REMINDER_OWNER | Reminder: "{commitment}" is due on {date}. |
-| REMINDER_OVERDUE | "{commitment}" was due on {date}. |
-| MONDAY_SUMMARY | This week: {done} of {count} commitments done. Next review on {date}. |
+| NEXT_VALUE | Next value: {year} survey |
 | EVIDENCE_NOTE | For reference only; not evidence of cause. |
 | SYNTHETIC_BENCHMARK_NOTE | Percentiles are a Synthetic Benchmark, not Gallup's official percentiles. Colour bands are project-defined. |
 | LEVELS_NOTE | Basic needs are the foundation for the other levels. |
+| ORG_AVERAGE_NOTE | These are the original records from the time. The organization average is for reference only. |
+| TRACK_NOTE | What was done, not whether it worked. The team confirms each status at the review. |
+| REMINDERS_NOTE | Fixed wording · preview only, nothing is sent. |
+| NOTES_AI_NOTE | The AI works mainly from your notes. Anything it adds is marked "AI suggestion" for you to accept or remove. It never adds commitments or reasons that aren't in the notes. |
+| REMINDER_OWNER | Reminder: "{commitment}" is due on {date}. |
+| REMINDER_OVERDUE | "{commitment}" was due on {date}. |
+| MONDAY_SUMMARY | This week: {done} of {count} commitments done. Next review on {date}. |
 | MISSING_PREREQ | First, {requirement}. |
 | NOT_NOW | {reason} |
-| EMPTY_STEP_2 | No conversation kit yet. Generate one when you're ready. |
-| EMPTY_STEP_5 | No meeting record yet. Paste your notes after the team conversation. |
+| EMPTY_STEP_2 | No conversation kit yet. Create one when you're ready. |
+| EMPTY_STEP_5 | No meeting record yet. Add your notes after the team conversation. |
 | EMPTY_STEP_6 | No commitments yet. Record the meeting first. |
 | EMPTY_STEP_7 | No commitments yet. Record the meeting first. |
 | CARD_FALLBACK | Selected by the ranking rule: mean rank and percentile rank, weighted equally. |
 | PLAN_FLAG_manager_heavy | Most commitments are owned by the manager ({{PLAN.manager_count}} of {{PLAN.count}}). Consider sharing ownership with the team. |
-| PLAN_FLAG_missing_owner | Some commitments have no owner. |
+| PLAN_FLAG_missing_owner | Some commitments have no owner. Owners get reminders before the due date. |
 | PLAN_FLAG_missing_due_date | Some commitments have no due date. |
 | PLAN_FLAG_count_out_of_range | The plan has {{PLAN.count}} commitments. Three to four is usually easier to follow through. |
 | PLAN_FLAG_no_review_date | Set a date to review progress with the team. |
-| PLAN_OK | The plan has owners, due dates and a review date. |
 | PLAN_FLAG_no_commitments | No commitments yet. Add the commitments the team agreed on. |
+| PLAN_OK | The plan has owners, due dates and a review date. |
 
-`MISSING_PREREQ` is shown as text, then a button "Go to {screen name}". Screen names: Step 1 "Read the results", Step 2 "Plan the meeting", Step 3 "Invite the team", Step 4 "Gather input", Step 5 "Record what was agreed", Step 6 "Track actions", Step 7 "Review and decide", "Dashboard".
+Notes on the table:
+- In `NEXT_VALUE`, {year} = the year of the current survey + 1 (Demo: "Next value: 2027 survey").
+- `CONFIRM_SAVE_FAVORITE` has the buttons Save / Cancel; `CONFIRM_RESET_FAVORITE` has Reset / Cancel.
+- `NEW_SURVEY_NOTICE` shows on Step 1 and the Dashboard at steps 2 to 7 when a newer survey that passes MIN_N is current.
 
-| requirement (condition in 5.2 / 6.1) | string | screen |
+`MISSING_PREREQ` is followed by a button "Go to {page name}" (step names from 5.1, or "Dashboard").
+
+| requirement | string | page |
 | --- | --- | --- |
-| active cycles < MAX_ACTIVE_CYCLES | close a cycle before starting another | Dashboard |
-| a metric selected | choose a metric | Step 1 |
+| no current goal in this cycle | use Change goal to change the goal | Step 1 |
+| an available metric selected | choose a metric this team has data for | Step 1 |
 | it differs from the current goal | choose a different metric from the current goal | Step 1 |
-| goal set | set a Business Goal | Step 1 |
-| ranking exists (goal not set) | set a Business Goal | Step 1 |
-| ranking exists (MIN_N failed) | results are hidden for this team because fewer than 4 people responded | Step 1 |
-| a choice; a reason for close_with_reason | give a reason for closing this commitment | Step 1 |
-| the cycle's ranking survey is older than the current survey | results are already loaded for this cycle | Step 1 |
-| the current survey passes MIN_N | wait for a survey with at least 4 respondents | Step 1 |
-| 1 to 3 linked items selected | select one to three items | Step 2 |
-| a kit draft exists | generate a conversation kit | Step 2 |
-| date and time set | choose a date and time | Step 3 |
-| response_count ≥ FORM_MIN_N | wait until at least 4 people have responded | Step 4 |
+| goal set / ranking exists (no goal) | set a Business Goal | Step 1 |
+| ranking exists (MIN_N failed) | results are hidden because this team has fewer than 4 members | Step 1 |
+| a choice; a reason | give a reason for closing this commitment | Step 1 |
+| the cycle has no ranking or its ranking survey is older than the current survey | results are already loaded for this cycle | Step 1 |
+| the current survey passes MIN_N | wait for a survey where this team has at least 4 members | Step 1 |
+| 1 or 2 opportunities ticked | tick one or two opportunities to talk about | Step 2 |
+| a meeting length | choose a meeting length | Step 2 |
+| a kit draft exists | create the conversation kit | Step 2 |
+| a non-empty name | enter a name | Step 5 |
 | notes not empty | add the meeting notes | Step 5 |
 | a meeting draft exists | organize the meeting notes | Step 5 |
 | ≥ 1 commitment | add at least one commitment | Step 5 |
-| every commitment has an owner and a due date | give every commitment an owner and a due date | Step 5 |
+| 1 to 3 focus items | choose one to three focus items the team will work on | Step 5 |
+| every commitment linked to a focus item | link each commitment to one of the focus items | Step 5 |
+| no AI suggestion left unaccepted | accept or remove each AI suggestion | Step 5 |
 | first review date set | set the first review date | Step 5 |
-| exactly one chosen item | choose the one item the team will work on | Step 5 |
-| the chosen item is not the focus of another active cycle | choose an item that no other active cycle is working on | Step 5 |
-| a confirmed meeting record; ≥ 1 non-retired commitment | confirm the meeting record | Step 5 |
-| a date after today() | choose a review date after today | Step 6 |
+| a confirmed meeting record / a non-retired commitment | confirm the meeting record | Step 5 |
 | both answers non-empty | record both of the team's answers | Step 7 |
 | every non-retired commitment has a team-confirmed status | confirm a status for every commitment with the team | Step 7 |
 | a review confirmed in this round | confirm the review | Step 7 |
-| a reason | give a reason for closing this cycle | Dashboard |
 
-| action taken after its allowed steps | `NOT_NOW` reason |
+| action after its allowed steps | `NOT_NOW` reason |
 | --- | --- |
-| Set goal | The goal is already set. Use Change goal to change it. |
-| Set goal, Carry-over choice | The cycle has moved past step 1. Use Change goal to change the goal. |
-| Send invitation, Open pre-meeting form | The meeting is already recorded. |
-| Organize notes, Save meeting draft, Confirm meeting record | The meeting is already recorded. To change the plan, confirm a review and then choose Adjust the plan. |
+| Set goal, Carry-over choice, Use new survey | The cycle has moved past step 1. Use Change goal to change the goal. |
+| Organize notes, Save draft (step 5), Confirm meeting record | The meeting is already recorded. |
 | Open the review | The review is already open. |
-| Regenerate (outside its box's steps) | This draft can't be regenerated at this step. |
-| Use new survey | The meeting is already recorded. To use a newer survey, choose New focus after a review or start a new cycle. |

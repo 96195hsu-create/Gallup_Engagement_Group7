@@ -1,110 +1,238 @@
-# Task 03 — Align the web app with the handbook (2026-10-19)
+# Task 03 — Align the web app with the handbook (updated 2026-10-22 for SPEC v1.7)
 
-Owner: Group 7. Source of truth for this task: the team handbook "State of the Team Agent" (Chinese tab, revised 2026-10-19) and `docs/SPEC.md` v1.5. Where this file and SPEC disagree, **this file wins** (section 2 lists the overrides).
+Owner: Group 7. Source of truth: `docs/SPEC.md` **v1.7**, which follows the team handbook "State of the Team Agent" (Chinese tab, revised 2026-10-22). Where this file and SPEC v1.7 disagree, **this task file wins** for this task; note the conflict in `docs/OPEN_ITEMS.md`. Read `docs/tasks/00_READ_FIRST.md` first. The chat assistant has its own task: `docs/tasks/04_CHAT_ASSISTANT.md`.
 
 The app today is a Next.js front end at `http://localhost:3000` with a FastAPI (Python) back end. It is a UI demo: most numbers and AI text are placeholders or fixed strings. This task does two things:
 
 - **Part A (now):** small, safe changes so the running site matches decisions the team has made.
-- **Part B (next):** the real back end in phases (database → calculations → RAG → model client → agents), each phase merged on its own.
+- **Part B (next):** the real back end in phases (databases → calculations → RAG → model client → agents), each phase merged on its own.
 
-Work in the existing codebase and keep its stack. Do not port anything to Streamlit.
+Work in the existing codebase and keep its stack.
 
 ---
 
 ## 1. Before you start
 
-1. Read, in this order: this file, `AGENTS.md`, `docs/SPEC.md` (v1.5), `docs/reference/ui_reference.md` (section S describes the running app), `docs/tasks/02_DEMO0_BUILD.md`.
-2. Map the codebase and write `docs/CODEMAP.md`: where the front-end pages live, where the API routes live (`/api/health`, messages catalog, chat, meeting upload, survey data), where constants such as the minimum team size live, and where the Favourite view is stored. Do this before editing anything.
-3. Run the existing tests and the dev servers once and note the baseline in `docs/CODEMAP.md`.
-4. Make a branch per part (`align/part-a`, `align/b1-db`, …). One commit per checklist item where practical.
+1. Read these, in this order:
+   1. `docs/tasks/00_READ_FIRST.md`
+   2. `AGENTS.md`
+   3. this file
+   4. `docs/SPEC.md` (v1.7)
+   5. `docs/reference/ui_reference.md` (the running app's screens; its numbers yield to SPEC)
+2. Map the codebase and write `docs/CODEMAP.md`. Do this before editing anything. Cover where these live:
+   - the front-end pages;
+   - the API routes (`/api/health`, messages catalog, chat, meeting upload, survey data);
+   - constants such as the minimum team size;
+   - the Favorite view storage.
+3. Run the existing tests and the dev servers once, and note the baseline in `docs/CODEMAP.md`.
+4. Make a branch per part (`align/part-a`, `align/b1-db`, …). Make one commit per checklist item where practical.
 
-## 2. Overrides to SPEC v1.5 and older task files
+## 2. What changed since the last version of this task (all in SPEC v1.7)
 
-| Topic | Old text | Use instead |
+| Topic | Old | Now |
 |---|---|---|
-| Stack | Streamlit, `streamlit run app/main.py`, "never on a Streamlit rerun", `.streamlit/secrets.toml` | Next.js + FastAPI as built. Models are called only after a button click or a chat send, never on page load, route change or dropdown change. Secrets only in `.env` (git-ignored). |
-| Demo team | Team Juniper, Cycle 1 on Q02, `team_juniper_2026.csv` | **Support Center - Evening** from dataset v3.4 (55 of 68 responded in 2026). Its history comes from the dataset's earlier actions (Q07 in 2024-11 and 2025-10, Q06 once). Juniper values may stay only as a unit-test fixture for the rounding tests; nothing in the UI mentions Juniper. |
-| Percentile curves | "must pass through Team Juniper's pairs" | Synthetic Benchmark: a team's percentile on an item = share of all team means in the same survey (teams with n ≥ MIN_N) that are ≤ its mean, × 100, rounded half-up, clamped to 1–99. Same for overall and Q00. Label every percentile "Synthetic Benchmark". |
-| MIN_N | Demo Profile in task 02 says 5 | **4** everywhere (results, levels, form, benchmark reportability). The dataset's own rule of 5 is not followed on this point. |
-| Model API | `api_version 2024-10-21`, `response_format` | Responses API, `api_version="2025-03-01-preview"`, `max_output_tokens=1600` (never lower), `reasoning={"effort":"minimal"}`, no `temperature`. Default deployment **gpt-5.4** for every mode. `gpt-5.4-mini` only if the team later decides it for simple modes such as `classify`. |
-| Agents | Five agents in old drafts | **Four**: Orchestrator, Results Analysis, Conversation Coach, Plan & Follow-up. No Interface Agent. A screen request in chat → `SCREEN_REQUEST_UNSUPPORTED`, no model call. |
-| Steps 3 and 4, multiple cycles | In scope | **Demo 1.** Keep them as "Soon" in the sidebar; one active cycle per team in Demo 0. When built later: max 3 active cycles; the manager picks the cycle for each commitment in Step 5. |
-| Email, invitations, reminders | Simulated | Stay **in-app previews only**. Nothing is sent. Leave a `notifications/` interface with a no-op sender so a real sender can be added once the team has permission. |
+| Minimum size | "fewer than 4 people responded", "Gallup's default confidentiality threshold", compared with respondents | Compared with **team size** (`n_eligible`); text "Results are hidden because this team has fewer than 4 members."; no Gallup claim (source TBC) |
+| KPIs | Four | **Eight** (2.2); four new ones must first be added to the dataset; unavailable metrics are grey and can't be chosen as the goal |
+| Chat | `classify` intents, `explain_card`, `gallup_qa`, `SCREEN_REQUEST_UNSUPPORTED`, `WHY_REDIRECT` | Free conversation by the Orchestrator with tools and a SQL sandbox (task 04); five fixed chat messages only |
+| Databases | One `app.db` | `app.db` (computation) + read-only `agent.db` (agent tools) |
+| Names | Replaced inside quotes after the model | Replaced from the **team member list** before any text reaches a model (notes and chat) |
+| Owners | Typed names, required | Chosen from the member list, optional (warning only), used only for reminders; not shown in Decision History |
+| Focus | One chosen item | 0–3 focus items chosen in the meeting (recommended 1); commitments link to a focus item |
+| Notes extraction | "Only what is in your notes is used" | Works mainly from the notes; additions marked "AI suggestion" for the manager to accept or remove |
+| Meeting length | 20 / 30 / 45 | 20 / 30 / 45 / 60 |
+| Labels | "Next annual update: 2027 survey", "Favourite", "Team's view", "Focus items" (Dashboard) | "Next value: 2027 survey", "Favorite", "Assessment at the time", "This cycle's items" |
+| Percentiles shown for the demo team | 82nd / 24th / 38th (5-person comparison set) | 83rd / 23rd / 37th after MIN_N = 4 (same picks) |
 
 ## 3. Security rules (unchanged, non-negotiable)
 
-- The key lives only in the environment variable `GW_AZURE_OPENAI_KEY`. Never in code, notebooks, prompts, logs, commits, screenshots, test fixtures or API responses. `/api/health` may report the deployment name and whether a key is present; never the key or the endpoint hostname.
-- Use only Group 7's resource (`gw-sb-07`). Never call or test another group's endpoint. If you find you can reach another group's resource, stop and tell the team so it can be reported to the instructor.
-- Do not read `Dataset/dev/`. The repository stays private. Gallup PDFs stay in the git-ignored `rag/sources/`; Q12 item text is Gallup proprietary, course use only.
-- Tests use `FakeLLM` and never call the real API.
+- **Key.** It lives only in the environment variable `GW_AZURE_OPENAI_KEY`. It never goes into code, notebooks, prompts, logs, commits, screenshots, test fixtures or API responses.
+- **Health endpoint.** `/api/health` may report the deployment name and whether a key is present. It never reports the key or the endpoint hostname.
+- **Resource.** Use only Group 7's resource (`gw-sb-07`). Never call or test another group's endpoint. If you find you can reach another group's resource, stop and tell the team so it can be reported to the instructor.
+- **Data and repository.**
+  - Do not read `Dataset/dev/`.
+  - The repository stays private.
+  - Gallup PDFs stay in the git-ignored `rag/sources/`.
+  - Q12 item text is Gallup proprietary, course use only.
+- **Tests** use `FakeLLM` and never call the real API.
 
 ---
 
 ## Part A — Make the current site match the decisions
 
-Each item: change, then show where it was changed in the PR description.
+For each item, make the change, then show where it was changed in the PR description.
 
-- [ ] **A1. MIN_N 5 → 4.** One constant in the back end (`MIN_N = 4`) and the front end reads it from the API, not a literal. Update every user-facing string: "results show from 5" → "from 4", "fewer than 5 responses are hidden" → "fewer than 4 …", the form's "5 or more" → "4 or more". Search the whole repo for `5` near "respon", "people", "MIN_N" to catch the rest. Add a test that a team with 3 respondents is hidden and one with 4 is shown.
-- [ ] **A2. Screen requests in chat.** If the chat endpoint still has any path that changes the screen from chat, remove it. A message like "show me Q07 over the years" returns exactly this text and changes nothing:
-  `I can't change the screen from chat. Use the dropdowns on Survey overview to open a view, change the items, add a chart, or save or reset this team's Favourite view.`
-  The `navigate` field in the chat response may still be used for "Go to Step N" buttons the assistant offers, but never to change a view on the manager's behalf.
-- [ ] **A3. Fixed assistant messages** (keep the existing catalog; check these exist word for word):
-  - why-question: "Survey scores don't tell us why they changed. Your team is the best source for that." plus a button to the conversation kit.
-  - not covered: "The Gallup materials I have don't cover that."
-  - model unavailable: says the results and plan are still shown.
-  - Ask panel header: "About this team only. It won't guess why scores changed."
-- [ ] **A4. Meeting notes upload (Step 5).** Accept `.txt`, `.docx` and `.pdf`. Parse in the back end (`python-docx` and `pypdf`; ask the team before adding `python-docx`, it is not in the allowed list yet). Limit 2 MB; reject other types with a clear message. Extracted text goes into the notes box for the manager to check; nothing is saved until "Confirm meeting record".
-- [ ] **A5. Favourite view in the database.** Move the Favourite view from `localStorage` to the back end table `team_view_prefs(team_id, favourite_items_json, favourite_charts_json)`. Save and Reset happen only on the manager's click, with the confirm messages from SPEC (`CONFIRM_SAVE_DEFAULT`, `CONFIRM_RESET_DEFAULT`). No row = Default view. Until Part B1 exists, a small SQLite file is fine.
-- [ ] **A6. Decision History notes.** Under "Earlier decisions" show the line: "These are the original records from the time. The organization average is for reference only." Show only this team's score, the organization average and the gap; never list or rank other teams. Do not combine "team's view" or review outcome labels into any score.
-- [ ] **A7. Step 1 card fallback.** When there is no model text, each card shows exactly: "Selected by the ranking rule: mean rank and percentile rank, weighted equally." Label model text "AI draft".
-- [ ] **A8. Reminders.** Step 6 shows reminder previews only (7 days before, 1 day before, overdue, Monday summary). Make sure no code path sends email or calendar invites.
-- [ ] **A9. Labels.** Every screen keeps "Synthetic demo data"; percentiles keep "Synthetic Benchmark"; colour bands: ≥75 High (green), 50–74 Middle (yellow), <50 Low (red), always with the number and the text label.
-- [ ] **A10. Health.** `/api/health` reports `llm: "azure"`, `deployment: "gpt-5.4"`, `key_present: true|false`, `min_n: 4`. Nothing else about the connection.
+- [ ] **A1. Minimum size 5 → 4, on team size.**
+  - One back-end constant `MIN_N = 4`, compared with the team size of that survey (`n_eligible`). The front end reads it from the API, not from a literal.
+  - Replace every user-facing string:
+    - "results show from 5" → "results show for teams of 4 or more";
+    - "fewer than 5 responses are hidden" → `RESULTS_HIDDEN` ("Results are hidden because this team has fewer than 4 members.").
+  - Remove any claim that 4 is Gallup's threshold.
+  - Search the whole repo for `5` near "respon", "people", "member", "MIN_N" to catch the rest.
+  - Add a test: a team of 3 is hidden, a team of 4 is shown.
+- [ ] **A2. Ask button and chat labels.**
+  - Every page has an **"Ask"** button at the top right that opens the chat side panel; there is no separate Action Assistant panel.
+  - Chat answers are labelled "AI-generated"; "AI draft" stays only on content waiting for confirmation.
+  - Remove `SCREEN_REQUEST_UNSUPPORTED` and any path that changes the screen from chat.
+  - Until task 04 wires the model, the panel keeps its current replies and "Go to" buttons. A "Go to" button changes the page only when the manager clicks it.
+- [ ] **A3. Text catalog.** Make the messages catalog match SPEC 6.4 word for word:
+  - the five fixed chat cases: `REFUSAL_INPUT`, `MODEL_UNAVAILABLE`, `CONTENT_FILTERED`, `OUTPUT_CHECK_FAILED`, `USAGE_LIMIT_HOURLY` / `USAGE_LIMIT_DAILY`;
+  - the interface texts;
+  - delete `WHY_REDIRECT`, `OUT_OF_SCOPE`, `CLARIFY_ITEM`, `CLARIFY_GENERIC`, `NOT_IN_DOCS`, `SCREEN_REQUEST_UNSUPPORTED` from the catalog. The model answers those cases conversationally (task 04).
+- [ ] **A4. Meeting notes upload (Step 5).**
+  - Accept `.txt` and `.pdf` (parsed in the back end with `pypdf`).
+  - `.docx` is accepted only after the team approves `python-docx`; until then reply `UPLOAD_DOCX_PENDING`.
+  - Limit 2 MB. Other types or larger files → `UPLOAD_UNSUPPORTED`.
+  - Extracted text goes into the notes box. Nothing is stored before "Organize notes".
+  - Notes are not blocked by the input check (SPEC 9.1).
+- [ ] **A5. Favorite view in the database.**
+  - Spell it "Favorite" everywhere; the button is "Save as favorite".
+  - Move the view from `localStorage` to `team_view_prefs(team_id, favorite_items_json, favorite_charts_json, saved_on)`.
+  - Save and Reset happen only on the manager's click, with `CONFIRM_SAVE_FAVORITE` / `CONFIRM_RESET_FAVORITE`. No row = Default view.
+  - Until Part B1 exists, a small SQLite file is fine.
+- [ ] **A6. Decision History.**
+  - Rename "Team's view" → **"Assessment at the time"**.
+  - Under "Earlier decisions" show `ORG_AVERAGE_NOTE`.
+  - Show only this team's score, the organization average and the gap; never list or rank other teams.
+  - Do not combine assessments or outcome labels into any score.
+  - App commitments show no owner. Earlier decisions show the owner role as written.
+- [ ] **A7. Step 1.**
+  - Card fallback text exactly `CARD_FALLBACK`; model text labelled "AI draft".
+  - The goal selector lists all eight KPIs; metrics this team has no data for are grey, cannot be selected, and show `KPI_NOT_AVAILABLE`.
+- [ ] **A8. Step 2.**
+  - Meeting length options 20 / 30 / 45 / 60.
+  - The strength is always included; the manager ticks one or two opportunities (recommended one; default the first).
+- [ ] **A9. Step 5.**
+  - Replace "Only what is in your notes is used." with `NOTES_AI_NOTE`.
+  - The Commitments tab gets:
+    - a "Focus items" picker (1–3 of this cycle's items);
+    - an item column limited to the focus items;
+    - an owner select from the team member list (or none), with "Edit team list";
+    - "AI suggestion" tags with Accept / Remove.
+  - Missing owner or due date shows a plan-check warning but does not block "Confirm meeting record".
+  - First review date defaults to meeting date + 30 days.
+- [ ] **A10. Reminders.** Step 6 shows reminder previews only (7 days before, 1 day before, overdue, Monday summary) with template text. Make sure no code path sends email or calendar invites.
+- [ ] **A11. Dashboard.**
+  - Rename "Focus items" → **"This cycle's items"**.
+  - Focus items appear only after the meeting record is confirmed.
+  - The trend chart shows `NEXT_VALUE` ("Next value: 2027 survey").
+- [ ] **A12. Step 7 and Survey overview.**
+  - Step 7 shows this cycle's three items with the focus items marked.
+  - The KPI line reads "71.8 before · Next value: 2027 survey".
+  - Survey overview:
+    - "Your charts" is a score-coloured table of this cycle's three items × years;
+    - the "Items & chart" menu allows a line chart of up to 5 items and up to 3 charts;
+    - business results show only the metrics the team has.
+- [ ] **A13. Labels.**
+  - Every screen keeps "Synthetic demo data".
+  - Percentiles keep "Synthetic Benchmark".
+  - Colour bands: ≥75 High (green), 50–74 Middle (yellow), <50 Low (red), always with the number and the text label.
+- [ ] **A14. Health.** `/api/health` reports `llm: "azure"`, `deployment: "gpt-5.4"`, `key_present: true|false`, `min_n: 4`. Nothing else about the connection.
 
-**Done when:** all A items checked, existing tests pass, new tests for A1, A2 and A5 pass, and a click-through of Dashboard → Steps 1, 2, 5, 6, 7 → Decision History shows no "5" threshold text and no Juniper.
+**Done when:**
+- all A items are checked;
+- existing tests pass;
+- new tests for A1, A5, A7 (greyed KPI) and A9 (confirm with a missing owner) pass;
+- a click-through of Dashboard → Steps 1, 2, 5, 6, 7 → Decision History shows none of these: "5" threshold text, "Team's view", "Favourite", "Next annual update", "Focus items" (on the Dashboard before the meeting).
 
 ---
 
 ## Part B — Build the real back end (one phase per PR)
 
-Follow `docs/tasks/02_DEMO0_BUILD.md` for the details of each module, with the section 2 overrides. Keep the front end calling the same API shapes; replace placeholder data behind them.
+Follow `docs/SPEC.md` v1.7 for every module. Keep the front end calling the same API shapes; replace placeholder data behind them.
 
-**B1. Database (SQL).** `data/build_app_db.py` reads the raw dataset (`Dataset/data/engagement_raw.sqlite` and CSVs) and writes a team-level `data/app.db` (SQLite): teams (with department, department type, region), items, survey results (mean, counts 1–5, respondents, eligible headcount), need levels, percentile lookup, KPIs, cycles, goals, meetings, commitments, reminders, reviews, team_view_prefs, earlier actions (from the dataset's decision records), chat_turns, agent_calls, llm_cache. Clean date formats and letter case. No row-level responses, age or tenure in `app.db`. Neither the raw data nor `app.db` goes into Git. Only this script reads the raw data.
+**B1. Databases (SQL).**
+- `data/build_app_db.py` reads the raw dataset and writes a team-level `data/app.db` with all tables in SPEC 3.1, including `team_members` and the eight KPI ids (new metrics stay NULL until the data owner adds them).
+  - Means are computed from counts, not stored.
+  - Clean date formats and letter case.
+  - No row-level responses, age or tenure.
+- `data/build_agent_db.py` writes the read-only `data/agent.db` (SPEC 3.4) and runs again after every confirmed record or commitment status change.
+- Neither database goes into Git. Only the build script reads the raw data.
 
-**B2. Calculations in code.** Means from counts with `Decimal` and ROUND_HALF_UP; change vs previous survey; Decline Indicator (drop ≥ 0.15); Synthetic Benchmark (section 2); need-level means (equal weight per item; lowest-percentile item per level); ranking (mean rank and percentile rank, average ranks for ties, equal weight; ties → Q01–Q06 first, then lower number; Business Goal never used). Expected for Support Center - Evening 2026: strength Q12; opportunities Q07 and Q02; overall 3.93 (+0.11), 71st. Write these as tests from `app.db`, not hard-coded in the app.
+**B2. Calculations in code.** Implement these with `Decimal` and ROUND_HALF_UP:
+- means from counts;
+- change vs the previous survey;
+- Decline Indicator (displayed change ≤ −0.15);
+- Synthetic Benchmark over teams with team size ≥ 4;
+- need-level means (equal weight per item; the lowest-percentile item per level);
+- ranking (mean rank and percentile rank, average ranks for ties, equal weight; ties → Q01–Q06 first, then the lower number; the Business Goal is never used).
 
-**B3. KPI definitions** (marked [To confirm] in the handbook; implement as written and list in `docs/OPEN_ITEMS.md`): turnover = departures ÷ average monthly headcount (all exits); absenteeism = unplanned absence hours ÷ scheduled hours; customer experience 0–100 (none for teams without external customers); quality 0–100. Store fractions, show percentages with one decimal. Between surveys show "Next annual update: 2027 survey"; never estimate.
+Expected for Support Center - Evening 2026: strength Q12 (83rd); opportunities Q07 (23rd) and Q02 (37th); overall 3.93 (+0.11), 71st. Write these as the SPEC 13.2 tests from `app.db`, not hard-coded in the app.
 
-**B4. RAG.** BM25 over the four handouts d01–d04 in `rag/sources/` (chunk with title, page, section, related Q12 items). Empty folder → empty results, everything else still works. Later: Q12 item pages and Gallup public pages (a team member owns the document list), then hybrid scoring 0.5 keyword + 0.5 `text-embedding-3-small`. Gallup quotes are verbatim with a source; project-written questions are labelled "Project-authored".
+**B3. KPI definitions** (TBC in the handbook; implement as written in SPEC 2.2 and list in `docs/OPEN_ITEMS.md`):
+- Store fractions; show percentages with one decimal.
+- A metric that does not apply is NULL, never 0.
+- Between surveys show `NEXT_VALUE`; never estimate.
 
-**B5. Model client.** One module wraps the Responses API with the section 2 settings, JSON output validated by Pydantic, empty output → wait and retry once, 429 → backoff, content filter → `CONTENT_FILTERED`, missing key → `MODEL_UNAVAILABLE` and the mode's fallback. Log every call to `agent_calls` without keys or hostnames. Placeholders such as `{{Q02.mean}}` in model text are filled by code just before display; the model never sees real numbers or a team ID.
+**B4. RAG.**
+- BM25 over d01–d04 in `rag/sources/` (chunk with title, page, section, related Q12 items).
+- Passages: 3 per card item, 3 per ticked kit item plus 2 from d03, 3 in chat.
+- An empty folder → empty results, and everything else still works.
+- Gallup quotes are verbatim with a source; project-written questions are labelled "Project-authored".
 
-**B6. Agents and modes (Demo 0 = the "Yes" rows).** Prompts in `prompts/`; the "must not" sections and `prompts/shared_rules.md` are owned by the team (create stubs, do not write them).
+**B5. Model client.**
+- One module wraps the Responses API with the SPEC 10 settings. Step modes return JSON validated by Pydantic; the chat uses function calling.
+- Failures:
+  - empty output → wait and retry once;
+  - 429 → back off;
+  - content filter → `CONTENT_FILTERED`;
+  - missing key → `MODEL_UNAVAILABLE` and the mode's fallback.
+- Log every call to `agent_calls` with tokens and without keys or hostnames.
+- First run `scripts/smoke_azure.py` to confirm the API version, `reasoning: minimal` and function calling work on gw-sb-07; record the result.
+
+**B6. Agents and modes (Demo 0 = the "Yes" rows).** Prompts live in `prompts/`. The "must not" sections and `prompts/shared_rules.md` are owned by the team; create stubs and do not write them.
 
 | Agent | Mode | Demo 0 | Fallback |
 |---|---|---|---|
-| Orchestrator | classify chat intent (explain card, why-question, Gallup question, navigate, screen request, out of scope) | Yes | out of scope, fixed reply |
-| Results Analysis | card rationales | Yes | fixed line (A7) |
-| Results Analysis | answer a question about a card | Yes | unavailable message |
+| Orchestrator | chat (task 04) | Yes | `MODEL_UNAVAILABLE` |
+| Results Analysis | card rationales (once at Set goal / Change goal / Use new survey) | Yes | `CARD_FALLBACK` |
 | Conversation Coach | conversation kit | Yes | template agenda, no questions |
-| Conversation Coach | Gallup Q&A | Yes | "not covered" / unavailable |
-| Plan & Follow-up | extract meeting notes (quotes verbatim, names → "Team member", nothing not in the notes) | Yes | carried-over commitments only |
-| Plan & Follow-up | review summary (no numbers, no causal claims, no effectiveness score) | Yes | none; manager writes it |
-| Coach | revise kit; form themes | No | — |
-| Plan & Follow-up | plan-check explanation (Demo 0 uses fixed wording); Action Assistant; invitation | No | — |
+| Plan & Follow-up | extract meeting notes (names replaced first, quotes verbatim, AI suggestions marked, no owners, nothing not in the notes) | Yes | carried-over commitments only |
+| Plan & Follow-up | review summary (no numbers, no causal claims, no effectiveness score) | Yes | none; the manager writes it |
+| Coach | revise kit (chat hand-off); form themes | No | — |
+| Plan & Follow-up | plan-check explanation (Demo 0 uses template text); Action Assistant (chat hand-off); invitation | No | — |
 
-Every call: input guard (instruction-like text blocked) → code prepares input → model → output guard (numbers, sources, quotes, causal wording, individuals, leaks) → one regenerate with reasons → fallback → save as draft. Only the manager's confirm makes a record.
+Every step-screen call goes through these stages in order:
+1. input check (notes are not blocked);
+2. name replacement;
+3. code prepares the input (placeholders for numbers);
+4. the model;
+5. output guard (numbers, sources, quotes, causal wording, individuals, leaks);
+6. one regeneration with the reasons;
+7. fallback;
+8. save as a draft.
 
-**B7. Chat sources.** A team member is designing how answers show sources. Add an optional `sources: [{title, page, url?}]` field to the chat response now and render it as a small list under the answer when present; leave the visual design to the team.
+Only the manager's confirmation makes a record.
 
-**Done when (Part B):** `scripts/demo_walkthrough` (headless, `FakeLLM`) drives Support Center - Evening through Steps 1, 2, 5, 6, 7 and asserts the records exist; with no key every screen works on fallbacks; SPEC section 13 tests that apply to Demo 0 pass.
+**B7. Chat.** Build it in task 04.
+
+**Done when (Part B):**
+- `scripts/demo_walkthrough.py` (headless, `FakeLLM`) drives Support Center - Evening through Steps 1, 2, 5, 6, 7 and asserts the records exist;
+- with no key, every screen works on fallbacks;
+- the SPEC v1.7 section 13 tests pass.
 
 ---
 
 ## 4. What to report back
 
-At the end of each part, write in `docs/PROGRESS.md`: what changed (files), tests added, anything you could not do and why, and new questions for the team. Put every assumption you made in `docs/OPEN_ITEMS.md`.
+At the end of each part, write in `docs/PROGRESS.md`:
+- what changed (files);
+- tests added;
+- anything you could not do, and why;
+- new questions for the team.
+
+Put every assumption you made in `docs/OPEN_ITEMS.md`.
 
 ## 5. Still open (do not decide these yourself)
 
-Usage limits on the GW resource; how to get permission to send email; the final RAG document list and permissions; chat source design; system prompt "must not" text; test scenarios and timeline; deployment.
+See SPEC v1.7 section 14. In particular:
+- the Gallup source of the 4-member threshold;
+- the definitions of the eight KPIs and the data for the four new ones;
+- gw-sb-07 quota and usage limits;
+- whether a focus item may be the strength or an item outside the three;
+- the score colour scale;
+- email permission;
+- the RAG document list;
+- the system prompts' "must not" text;
+- who writes the eval sets;
+- deployment;
+- whether executives need a cross-team view.

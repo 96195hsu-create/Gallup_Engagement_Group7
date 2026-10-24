@@ -10,13 +10,13 @@ import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, unsi
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
-// Favourite view: item codes (and chart names) only, never data. Stored per team in the back end table
+// Favorite view: item codes (and chart names) only, never data. Stored per team in the back end table
 // team_view_prefs (SPEC v1.5 3.1, task 03 A5). It changes only after the manager confirms Save or Reset.
 const question = (text: string) => text.replace(/\s*\(buttons:.*\)\s*$/, ""); // the SPEC text notes its buttons
 
 const Q12 = Array.from({ length: 12 }, (_, i) => `Q${String(i + 1).padStart(2, "0")}`);
 
-// How the selected items are drawn (saved with the Favourite as a chart code). Heatmap is the default.
+// How the selected items are drawn (saved with the Favorite as a chart code). Heatmap is the default.
 type Style = "items_heatmap" | "items_line";
 const STYLES: { key: Style; icon: string; name: string; tip: string }[] = [
   {
@@ -249,7 +249,7 @@ function ItemPicker({
 }
 
 /** Survey overview: a read-only analytics view of this team's survey. At most 5 panels by default. No model call.
- *  Keyed by team, so switching teams starts from that team's Favourite view (or Default). */
+ *  Keyed by team, so switching teams starts from that team's Favorite view (or Default). */
 export default function OverviewPage() {
   const { teamId } = useTeam();
   return <Overview key={teamId} />;
@@ -261,9 +261,9 @@ function Overview() {
   const scores = useData(api.scores);
   const saved = useData(api.view);
   const [pair, setPair] = useState<number | null>(null);
-  // View: the default items, or the team's Favourite. Until the manager picks one, a saved Favourite opens first.
+  // View: the default items, or the team's Favorite. Until the manager picks one, a saved Favorite opens first.
   // Changing items by hand makes an unsaved edit of that view.
-  const fav = saved?.favourite ?? null;
+  const fav = saved?.favorite ?? null;
   const [chosen, setChosen] = useState<"default" | "favorite" | null>(null);
   const mode = chosen ?? (fav ? "favorite" : "default");
   const autoOpened = chosen === null && Boolean(fav);
@@ -575,14 +575,14 @@ function Overview() {
           />
         )}
 
-        {/* SPEC 6.4: Save / Reset ask first (CONFIRM_SAVE_DEFAULT / CONFIRM_RESET_DEFAULT); nothing changes until confirmed */}
+        {/* SPEC 6.4: Save / Reset ask first (CONFIRM_SAVE_FAVORITE / CONFIRM_RESET_FAVORITE); nothing changes until confirmed */}
         {confirm && (
           <div
             role="dialog"
             aria-label={confirm === "save" ? "Save favorite view" : "Reset to Default view"}
             className="settle mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-soft px-4 py-3"
           >
-            <p className="flex-1">{question(m(confirm === "save" ? "CONFIRM_SAVE_DEFAULT" : "CONFIRM_RESET_DEFAULT"))}</p>
+            <p className="flex-1">{question(m(confirm === "save" ? "CONFIRM_SAVE_FAVORITE" : "CONFIRM_RESET_FAVORITE"))}</p>
             <button
               type="button"
               onClick={() => setConfirm(null)}

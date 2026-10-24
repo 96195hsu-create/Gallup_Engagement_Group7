@@ -99,43 +99,71 @@ def action(team_id: str, action: str, body: dict | None = None) -> dict:
             return {"ok": False, "not_built": True, "message": msg("NOT_BUILT"), "go_to_screen": None, "step": None}
 
 
-class FavouriteView(BaseModel):
+class FavoriteView(BaseModel):
     items: list[str]
     charts: list[str] = []
 
 
 @app.get("/api/teams/{team_id}/view")
 def get_view(team_id: str) -> dict:
-    """The team's Favourite view, or null for the Default view (SPEC 6.4, task 03 A5)."""
+    """The team's Favorite view, or null for the Default view (SPEC 6.4, task 03 A5)."""
     from core import view_prefs
 
     with connect() as con:
         _team(con, team_id)
-        return {"favourite": view_prefs.get(con, team_id)}
+        return {"favorite": view_prefs.get(con, team_id)}
 
 
 @app.put("/api/teams/{team_id}/view")
-def save_view(team_id: str, body: FavouriteView) -> dict:
-    """Called only after the manager clicks Save in the CONFIRM_SAVE_DEFAULT dialog."""
+def save_view(team_id: str, body: FavoriteView) -> dict:
+    """Called only after the manager clicks Save in the CONFIRM_SAVE_FAVORITE dialog."""
     from core import view_prefs
 
     with connect() as con:
         _team(con, team_id)
         try:
-            return {"favourite": view_prefs.save(con, team_id, body.items, body.charts)}
+            return {"favorite": view_prefs.save(con, team_id, body.items, body.charts)}
         except ValueError:
             raise HTTPException(400, "Unknown item or chart")
 
 
 @app.delete("/api/teams/{team_id}/view")
 def reset_view(team_id: str) -> dict:
-    """Called only after the manager clicks Reset in the CONFIRM_RESET_DEFAULT dialog."""
+    """Called only after the manager clicks Reset in the CONFIRM_RESET_FAVORITE dialog."""
     from core import view_prefs
 
     with connect() as con:
         _team(con, team_id)
         view_prefs.reset(con, team_id)
-        return {"favourite": None}
+        return {"favorite": None}
+
+
+class TeamList(BaseModel):
+    names: list[str]
+
+
+@app.get("/api/teams/{team_id}/members")
+def get_members(team_id: str) -> dict:
+    """The team member list for the owner select (task 03 A9). Names never go to a model or to agent.db."""
+    from core import team_members
+
+    with connect() as con:
+        _team(con, team_id)
+        return {"members": team_members.members(con, team_id)}
+
+
+@app.put("/api/teams/{team_id}/members")
+def save_members(team_id: str, body: TeamList) -> dict:
+    """"Edit team list": the manager sets the members' names (the manager stays first)."""
+    from core import team_members
+
+    with connect() as con:
+        _team(con, team_id)
+        try:
+            return {"members": team_members.save(con, team_id, body.names), "message": None}
+        except ValueError:
+            return {"members": team_members.members(con, team_id),
+                    "message": msg("MISSING_PREREQ", requirement="enter a name")}
 
 
 class NotesFile(BaseModel):
@@ -145,7 +173,7 @@ class NotesFile(BaseModel):
 
 @app.post("/api/teams/{team_id}/notes/extract")
 def extract_notes_file(team_id: str, body: NotesFile) -> dict:
-    """Task 03 A4: text from an uploaded .txt, .docx or .pdf for the notes box. Saves nothing."""
+    """Task 03 A4: text from an uploaded .txt or .pdf for the notes box (.docx: UPLOAD_DOCX_PENDING). Saves nothing."""
     import base64
     import binascii
 
@@ -154,11 +182,11 @@ def extract_notes_file(team_id: str, body: NotesFile) -> dict:
     with connect() as con:
         _team(con, team_id)
     if len(body.data_base64) > (MAX_BYTES * 4) // 3 + 8:  # larger than 2 MB once decoded
-        return {"text": None, "message": msg("UPLOAD_TOO_LARGE")}
+        return {"text": None, "message": msg("UPLOAD_UNSUPPORTED")}
     try:
         data = base64.b64decode(body.data_base64, validate=True)
     except (binascii.Error, ValueError):
-        return {"text": None, "message": msg("UPLOAD_UNREADABLE")}
+        return {"text": None, "message": msg("UPLOAD_UNSUPPORTED")}
     text, error = extract_text(body.filename, data)
     return {"text": text, "message": msg(error) if error else None}
 
@@ -172,8 +200,9 @@ class ChatBody(BaseModel):
 def chat(team_id: str, body: ChatBody) -> dict:
     with connect() as con:
         _team(con, team_id)
-        out = router.chat(con, team_id, body.message.strip(), body.active_screen)
-        return {"reply": out["reply"], "button": out.get("button"), "navigate": out.get("navigate")}
+        # task 04: `ai` = model text that passed the output check ("AI-generated"); fixed messages are not.
+        # `button` = one "Go to" page; chat never changes the page itself. `sources` are built by code (SPEC 6.2).
+        return router.chat(con, team_id, body.message.strip(), body.active_screen)
 
 
 @app.get("/api/teams/{team_id}/chat")

@@ -77,11 +77,11 @@ export default function ReviewPage() {
     >
       <PageHeader step={7} title="Check in with the team" />
 
-      {cards.length > 0 && <LinkedItems cards={cards} note="The item the team chose is recorded with the meeting." />}
+      {cards.length > 0 && <LinkedItems cards={cards} note="Focus items are marked once the meeting record is confirmed." />}
 
       <TaskCard n={1} title="Confirm the statuses with the team" aside={<TextLink href="/track">Open the tracker</TextLink>}>
         <p className="t-small mb-4 text-muted">From step 6 · change only if the team disagrees</p>
-        <Empty title={m("EMPTY_SCREEN_4")} />
+        <Empty title={m("EMPTY_STEP_7")} />
       </TaskCard>
 
       <TaskCard n={2} title="Record the team’s answers" status={step === 4 ? "now" : "todo"}>
@@ -106,7 +106,7 @@ export default function ReviewPage() {
           <div>
             <h3 className="font-semibold">{state?.goal?.label ?? "Business goal"}</h3>
             <p className="t-small mt-1 text-muted">
-              {state?.goal ? `${state.goal.baseline ?? "—"} before, ${m("NEXT_QUARTERLY_UPDATE").toLowerCase()}` : "Set a goal in step 1 first."}
+              {state?.goal ? `${state.goal.baseline ?? "—"} before · ${state.next_value ?? ""}` : "Set a goal in step 1 first."}
             </p>
           </div>
         </div>
@@ -129,6 +129,10 @@ export default function ReviewPage() {
             <Button busy={pending === "new_focus"} onClick={() => run("new_focus")}>
               New focus
             </Button>
+            <TextLink href="/results">Change goal</TextLink>
+            <span className="t-small inline-flex items-center gap-2 rounded-lg border border-dashed border-line px-3 text-muted" aria-disabled>
+              Adjust the plan <span className="t-caption rounded-full bg-chip px-2">Soon</span>
+            </span>
           </div>
         </Panel>
       )}

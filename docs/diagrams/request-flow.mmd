@@ -2,9 +2,10 @@ flowchart TD
     browser["Browser · Next.js :3000"] -->|"/api/* proxy"| api["FastAPI :8000<br/>api/main.py"]
     api -->|"GET state · results · scores · history"| views["api/views.py<br/>code only, never the model"]
     api -->|"POST a button action"| sm["core/state_machine.py<br/>the only place the step changes"]
-    api -->|"POST a chat message"| router["core/router.py · LangGraph<br/>input guard → classify → validate → handler"]
+    api -->|"POST a chat message"| router["core/router.py · LangGraph<br/>limit → input check → names → Orchestrator chat → chat check"]
+    router -->|"tool calls, team injected"| tools["tools/executor.py + sandbox.py<br/>agent.db, one team, read-only"]
+    router --> llm
     sm -->|"actions that need text"| dispatch["core/dispatch.py<br/>builds the agent input from the DB"]
-    router --> dispatch
     dispatch --> runner["core/agent_runner.py"]
     runner --> prompt["spec/prompts/<br/>shared_rules + agent/mode"]
     runner --> llm["llm/client.py<br/>Azure or FakeLLM"]
@@ -18,6 +19,6 @@ flowchart TD
     classDef model fill:#EEF2FF,stroke:#4F5BD5,stroke-width:1.5px,color:#1E2457
     classDef safe fill:#E8F5EE,stroke:#2E7D57,stroke-width:1.5px,color:#14301F
     class browser ui
-    class api,views,sm,router,dispatch,runner,fill code
+    class api,views,sm,router,dispatch,runner,fill,tools code
     class prompt,llm model
     class guard,draft safe

@@ -5,12 +5,9 @@ from decimal import Decimal
 
 import pytest
 
-from core.db import connect
-from core.dispatch import session
-from core.state_machine import active_cycle, run_action
 from tools.agenda import scale_minutes
 from tools.evidence import kpi_evidence, q12_evidence
-from tools.executor import TOOL_SCHEMAS, ToolError, execute, tool_definitions
+from tools.executor import ChatSession, ToolError, execute, tool_definitions
 
 PERIODS = [("2026-Annual", date(2026, 9, 25)), ("2027-Annual", date(2027, 9, 24))]
 
@@ -42,31 +39,23 @@ def test_16_agenda_minutes():
 
 
 def test_13_tool_schemas_never_expose_session_ids():
-    for d in tool_definitions(list(TOOL_SCHEMAS)):
+    defs = tool_definitions()
+    assert {d["name"] for d in defs} == {"get_item", "list_items", "compare", "get_levels_overall", "get_kpis",
+                                         "get_commitments_history", "calculate", "sql_sandbox", "search_gallup_docs",
+                                         "request_handoff"}
+    for d in defs:
         assert not {"team_id", "cycle_id"} & set(d["parameters"]["properties"])
+        assert "team_id" not in d["description"] and "T006" not in d["description"]
 
 
-def test_13_executor_ignores_model_team_id(app_db, no_llm):
-    with connect() as con:
-        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
-        s = session(con, "T006", active_cycle(con, "T006")["cycle_id"])
-        view = execute("get_item_view", {"item_id": "Q02", "team_id": "T001", "cycle_id": 999}, s)
-        assert view["mean"] == "{{Q02.mean}}" and s.team_id == "T006"   # placeholder, not a number
-        assert view["percentile"] == "{{Q02.percentile}}" and view["band"] in ("High", "Middle", "Low")
-        with pytest.raises(ToolError):
-            execute("get_item_view", {"item_id": "Q13"}, s)
-        with pytest.raises(ToolError):
-            execute("drop_table", {}, s)
-
-
-def test_model_tools_return_no_raw_statistics(app_db, no_llm):
-    import re
-
-    with connect() as con:
-        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
-        s = session(con, "T006", active_cycle(con, "T006")["cycle_id"])
-        for name, args in [("get_item_view", {"item_id": "Q02"}), ("get_level_view", {"level": "basic"}),
-                           ("get_goal_view", {})]:
-            out = execute(name, args, s)
-            text = " ".join(str(v) for k, v in out.items() if k not in ("r_mean", "r_pct", "combined", "items"))
-            assert not re.search(r"\b\d+\.\d+\b", text), (name, text)
+def test_13_executor_injects_the_team_and_ignores_model_team_id(agent_db):
+    s = ChatSession(team_id="T006")
+    row = execute("get_item", {"item_id": "Q02", "year": 2026, "team_id": "T099", "cycle_id": 999}, s)
+    assert row["mean"] == 3.5833333333333335 and s.team_id == "T006"  # T099's Q02 is 1.11
+    assert "team_id" not in row
+    with pytest.raises(ToolError):
+        execute("get_item", {"item_id": "Q13"}, s)
+    with pytest.raises(ToolError):
+        execute("drop_table", {}, s)
+    with pytest.raises(ToolError):
+        execute("get_item", {"item_id": "Q02", "owner": "x"}, s)

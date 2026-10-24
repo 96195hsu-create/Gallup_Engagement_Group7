@@ -8,11 +8,14 @@ ALL DATA ARE SYNTHETIC - FOR DEMO PURPOSES ONLY.
    rules live there, once.
 2. Reads data/cleaned/engagement_clean.sqlite and writes the app's team-level database: answer counts c1..c5 per team,
    survey and item. No respondent or employee row, age band or tenure band is ever written to app.db.
+3. Builds data/agent.db from the new app.db (pipeline/build_agent_db.py, SPEC 3.4).
 Never reads data/raw/dev/. Rebuilding also resets the demo (cycles, drafts, records, chat).
 """
 
 from __future__ import annotations
 
+import json
+import re
 import sqlite3
 import sys
 from collections import defaultdict
@@ -26,6 +29,8 @@ from pipeline import run_all  # noqa: E402
 from tools.stats import empirical_percentiles, item_mean, overall_mean, to_decimal  # noqa: E402
 
 SCHEMA = Path(__file__).with_name("app_schema.sql")
+# "Why chosen" values recorded in the dataset's decision text: "(team 3.08 vs organization 3.47, from 53 responses)"
+_SCORES = re.compile(r"\(team (\d+\.\d+) vs organization (\d+\.\d+)")
 LEVEL_KEY = {"Basic Needs": "basic", "Individual": "individual", "Teamwork": "teamwork", "Growth": "growth"}
 
 
@@ -44,9 +49,8 @@ def build(db_path: Path = config.APP_DB, run_cleaning: bool = True) -> dict[str,
     con.executescript(SCHEMA.read_text())
 
     # teams: dim_team + current headcount (team-level count only)
-    con.executemany("INSERT INTO teams VALUES (?,?,?,?,?,?,?)", [
-        (r["team_id"], r["team_name"], r["department_name"], r["department_type"], r["region"], config.DEMO_MANAGER,
-         r["headcount"])
+    con.executemany("INSERT INTO teams VALUES (?,?,?,?,?,?)", [
+        (r["team_id"], r["team_name"], r["headcount"], r["department_name"], r["department_type"], r["region"])
         for r in src.execute("SELECT t.*, (SELECT COUNT(*) FROM employees e WHERE e.team_id = t.team_id "
                              "AND e.active_status <> 'departed') AS headcount FROM dim_team t")])
 
@@ -55,18 +59,18 @@ def build(db_path: Path = config.APP_DB, run_cleaning: bool = True) -> dict[str,
     for it in src.execute("SELECT * FROM q12_items"):
         item_id = "Q00" if it["item_id"] == "overall_satisfaction" else it["item_id"]
         text = it["item_text"].replace("your organization as", "your company as") if item_id == "Q00" else it["item_text"]
-        rows.append((item_id, it["item_label"], LEVEL_KEY.get(it["hierarchy_level"]),
-                     int(item_id in config.MANAGER_DRIVEN), text))
-    con.executemany("INSERT INTO q12_items VALUES (?,?,?,?,?)", rows)
+        rows.append((item_id, text, it["item_label"], LEVEL_KEY.get(it["hierarchy_level"]),
+                     int(item_id in config.MANAGER_DRIVEN)))
+    con.executemany("INSERT INTO items VALUES (?,?,?,?,?)", rows)
 
     # surveys (DEMO PROFILE: survey date = results_released)
-    con.executemany("INSERT INTO surveys VALUES (?,?,?,?)", [
-        (r["survey_period"], r["results_released"], r["fielding_start"], r["fielding_end"])
-        for r in src.execute("SELECT * FROM dim_survey_period")])
+    surveys = src.execute("SELECT * FROM dim_survey_period").fetchall()
+    con.executemany("INSERT INTO surveys VALUES (?,?,?)",
+                    [(r["survey_period"], r["survey_year"], r["results_released"]) for r in surveys])
 
     periods = src.execute("SELECT * FROM fact_team_period").fetchall()
     con.executemany("INSERT INTO team_survey VALUES (?,?,?,?)",
-                    [(p["team_id"], p["survey_period"], p["eligible_count"], p["response_count"]) for p in periods])
+                    [(p["team_id"], p["survey_period"], p["response_count"], p["eligible_count"]) for p in periods])
 
     # answer counts c1..c5: Q01-Q12 from fact_survey_answer, Q00 from fact_survey_response.overall_satisfaction
     counts: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0, 0, 0, 0])
@@ -78,41 +82,46 @@ def build(db_path: Path = config.APP_DB, run_cleaning: bool = True) -> dict[str,
                     [(t, s, i, *c) for (t, s, i), c in sorted(counts.items())])
 
     # Synthetic Benchmark (task 03 section 2): per survey and item, cross-team distribution of the means of teams
-    # with n >= MIN_N. Uses the app's MIN_N (4), not the cleaned layer's is_reportable flag (n >= 5).
+    # with RESPONDENTS >= MIN_N (team decision 2026-10-22, OPEN_ITEMS #30), not the cleaned layer's flag (n >= 5).
     reportable = {(p["team_id"], p["survey_period"]) for p in periods if p["response_count"] >= config.MIN_N}
-    pct_rows = []
+    rows = []
     for (survey_id,) in src.execute("SELECT survey_period FROM dim_survey_period"):
         team_means: dict[str, dict] = defaultdict(dict)
         for (t, s, i), c in counts.items():
             if s == survey_id and (t, s) in reportable:
                 team_means[t][i] = item_mean(*c)
         for item_id in (*config.ITEM_IDS, "OVERALL"):
-            means = [overall_mean(m) if item_id == "OVERALL" else m.get(item_id) for m in team_means.values()]
-            decs = [to_decimal(m) for m in means if m is not None]
-            pct_rows += [(item_id, survey_id, str(m), p) for m, p in sorted(empirical_percentiles(decs).items())]
-    con.executemany("INSERT INTO percentile_table VALUES (?,?,?,?)", pct_rows)
+            means = {t: to_decimal(overall_mean(m) if item_id == "OVERALL" else m.get(item_id))
+                     for t, m in team_means.items()}
+            pct = empirical_percentiles([m for m in means.values() if m is not None])
+            rows += [(survey_id, item_id, t, pct[m]) for t, m in sorted(means.items()) if m is not None]
+    con.executemany("INSERT INTO benchmarks VALUES (?,?,?,?)", rows)
 
-    # KPIs (DEMO PROFILE: annual windows)
-    con.executemany("INSERT OR IGNORE INTO kpi_periods VALUES (?,?,?)",
-                    [(p["survey_period"], p["measured_from"], p["measured_to"]) for p in periods if p["measured_to"]])
+    # KPIs: one business year per survey, available on that year's survey date (SPEC 2.2)
+    year = {r["survey_period"]: r["survey_year"] for r in surveys}
+    con.executemany("INSERT INTO business_years VALUES (?,?)",
+                    [(r["survey_year"], r["results_released"]) for r in surveys])
     con.executemany("INSERT INTO kpi_values VALUES (?,?,?,?)", [
-        (p["team_id"], p["survey_period"], m, str(Decimal(str(p[m]))))
+        (p["team_id"], year[p["survey_period"]], m, str(Decimal(str(p[m]))))
         for p in periods for m in config.KPIS if p[m] is not None])
 
-    # past actions, follow-ups and decisions (already clean)
-    con.executemany("INSERT INTO hist_actions VALUES (?,?,?,?,?,?,?,?,?,?)", src.execute(
-        "SELECT action_id, team_id, issue_focus, action_type, action_title, owner, due_date, status, expected_outcome, "
-        "created_at FROM management_actions").fetchall())
-    con.executemany("INSERT INTO hist_followups VALUES (?,?,?,?,?)", src.execute(
-        "SELECT followup_id, action_id, followup_date, outcome_status, qualitative_feedback FROM action_followups").fetchall())
-    con.executemany("INSERT INTO hist_decisions VALUES (?,?,?,?,?,?,?,?,?)", src.execute(
-        "SELECT decision_id, team_id, action_id, decision_date, issue_focus, summary, intervention, outcome_assessment, "
-        "notes FROM decision_history").fetchall())
+    # earlier actions: one row per dataset decision, with its logged action and follow-ups (already clean)
+    followups = defaultdict(list)
+    for f in src.execute("SELECT * FROM action_followups ORDER BY followup_date, followup_id"):
+        followups[f["action_id"]].append({"date": f["followup_date"], "outcome_label": f["outcome_status"],
+                                          "note": f["qualitative_feedback"]})
+    rows = []
+    for d in src.execute("SELECT d.*, a.owner, a.due_date, a.status FROM decision_history d "
+                         "LEFT JOIN management_actions a USING (action_id) ORDER BY d.decision_id"):
+        score = _SCORES.search(d["summary"])
+        rows.append((d["decision_id"], d["team_id"], d["issue_focus"], d["decision_date"], d["intervention"], d["owner"],
+                     d["due_date"], d["status"], d["outcome_assessment"], json.dumps(followups.get(d["action_id"], [])),
+                     score and score[1], score and score[2], d["summary"], d["notes"]))
+    con.executemany("INSERT INTO earlier_actions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
 
     con.commit()
     summary = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in (
-        "teams", "surveys", "team_survey", "item_counts", "percentile_table", "kpi_values",
-        "hist_actions", "hist_followups", "hist_decisions")}
+        "teams", "surveys", "team_survey", "item_counts", "benchmarks", "kpi_values", "earlier_actions")}
     summary["below_min_n"] = con.execute("SELECT COUNT(*) FROM team_survey WHERE n_respondents < ?",
                                          (config.MIN_N,)).fetchone()[0]
     con.close()
@@ -121,7 +130,13 @@ def build(db_path: Path = config.APP_DB, run_cleaning: bool = True) -> dict[str,
 
 
 if __name__ == "__main__":
+    from pipeline import build_agent_db
+
     result = build()
     print("Built", config.APP_DB.relative_to(config.REPO), "from the cleaned layer (synthetic demo data)")
+    for key, value in result.items():
+        print(f"  {key:18} {value}")
+    result = build_agent_db.build()
+    print("Built", config.AGENT_DB.relative_to(config.REPO), "(read-only, for the agents' tools)")
     for key, value in result.items():
         print(f"  {key:18} {value}")

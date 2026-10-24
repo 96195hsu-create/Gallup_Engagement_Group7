@@ -8,15 +8,14 @@ flowchart TB
     end
     subgraph AS["Ask the assistant · any screen"]
         direction LR
-        m(["a chat message"]) --> cl["orchestrator/<br/>classify"]
-        cl -->|"about a Q12 item"| ec["results_analysis/<br/>explain_card"]
-        cl -->|"about Gallup"| gq["coach/<br/>gallup_qa"]
-        cl -->|"go to a screen"| sa["interface/<br/>screen_action"]
+        m(["a chat message"]) --> ch["orchestrator/<br/>chat"]
+        ch -->|"numbers, history, SQL"| tl["chat tools on agent.db<br/>(code, no prompt)"]
+        ch -->|"change the kit, action assistant"| ho["hand-off<br/>(Demo 1: Go to button)"]
     end
 
     classDef built fill:#E8F5EE,stroke:#2E7D57,stroke-width:1.5px,color:#14301F
     classDef later fill:#F4F5F7,stroke:#9AA3AF,stroke-dasharray:4 3,color:#4B5563
     classDef btn fill:#FFFFFF,stroke:#C9D1DB,color:#1F2933
-    class cr,ec,cl built
-    class gk,en,rs,gq,sa later
+    class cr,ch,tl built
+    class gk,en,rs,ho later
     class b1,b2,b5,b7,m btn

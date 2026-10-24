@@ -19,26 +19,6 @@ Prose = Annotated[str, PROSE]
 ItemId = Literal["Q00", "Q01", "Q02", "Q03", "Q04", "Q05", "Q06", "Q07", "Q08", "Q09", "Q10", "Q11", "Q12"]
 
 
-# ---------------------------------------------------------------- 7.1 Orchestrator
-Intents = Literal[
-    "explain_card", "screen_request", "adjust_kit", "why_question", "assistant_unstick",
-    "assistant_prep_review", "assistant_update", "gallup_qa", "navigate", "out_of_scope",
-]
-
-
-class IntentArgs(BaseModel):
-    item_id: str | None
-    instruction: str | None
-    commitment_id: int | None
-    question: str | None
-    screen: str | None  # "1" | "2" | "3" | "4" | "history" | "metrics"
-
-
-class Intent(BaseModel):
-    intent: Intents
-    args: IntentArgs
-
-
 # ---------------------------------------------------------------- 7.2 Results Analysis
 class Card(BaseModel):
     item_id: ItemId
@@ -51,11 +31,6 @@ class Card(BaseModel):
 
 class Cards(BaseModel):
     cards: list[Card]
-    citation_ids: list[str]
-
-
-class Answer(BaseModel):
-    text: Prose
     citation_ids: list[str]
 
 

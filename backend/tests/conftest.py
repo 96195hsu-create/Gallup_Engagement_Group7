@@ -23,6 +23,8 @@ def app_db(built_db, tmp_path, monkeypatch):
     path = tmp_path / "app.db"
     shutil.copy(built_db[0], path)
     monkeypatch.setattr(config, "APP_DB", path)
+    if config.AGENT_DB == config.DATA_DIR / "agent.db":  # a confirmed record rebuilds agent.db; never the real one
+        monkeypatch.setattr(config, "AGENT_DB", tmp_path / "agent_built.db")
     return path
 
 
@@ -47,3 +49,18 @@ def fake_llm():
     client.set_llm(fake)
     yield fake
     client.set_llm(None)
+
+
+@pytest.fixture
+def agent_db(tmp_path, monkeypatch):
+    """A tiny SPEC 3.4 agent.db from tests/fixtures/agent_db.sql, used by every chat tool."""
+    import sqlite3
+    from pathlib import Path
+
+    path = tmp_path / "agent.db"
+    con = sqlite3.connect(path)
+    con.executescript((Path(__file__).parent / "fixtures" / "agent_db.sql").read_text())
+    con.commit()
+    con.close()
+    monkeypatch.setattr(config, "AGENT_DB", path)
+    return path

@@ -26,7 +26,9 @@ function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: (
 /** Step 6 of 7: the only place with statuses, due countdowns and reminders (ui_reference M).
  *  Statuses here are provisional; only Confirm review writes the official status. Nothing is sent in Demo 0. */
 export default function TrackPage() {
-  const { state } = useTeam();
+  const { state, m } = useTeam();
+  // Template text with its blanks shown in brackets (SPEC v1.7 6.4). Previews only: no code path sends anything.
+  const blank = (t: string) => t.replace(/\{(\w+)\}/g, (_, k: string) => `[${k}]`);
   const [on, setOn] = useState<Record<string, boolean>>(Object.fromEntries([...TO_OWNERS, ...TO_YOU].map((k) => [k, true])));
   const toggle = (k: string) => setOn((s) => ({ ...s, [k]: !s[k] }));
   const review = state?.cycle.next_review_date;
@@ -46,10 +48,8 @@ export default function TrackPage() {
       </PageHeader>
 
       <TaskCard n={1} title="Keep statuses up to date" status={(state?.cycle.step ?? 0) === 4 ? "now" : "todo"}>
-        <Empty title="No commitments yet.">
-          They appear after you confirm the meeting record (step 5).
-        </Empty>
-        <Note>What was done, not whether it worked · the team confirms at the review</Note>
+        <Empty title={m("EMPTY_STEP_6")}>Not started / In progress / Done, per commitment.</Empty>
+        <Note>{m("TRACK_NOTE")}</Note>
       </TaskCard>
 
       <TaskCard n={2} title="Reminders">
@@ -63,7 +63,21 @@ export default function TrackPage() {
             <Toggle key={k} label={k} on={on[k]} onClick={() => toggle(k)} />
           ))}
         </div>
-        <Note>Fixed wording · preview only, nothing is sent</Note>
+        <ul className="t-small mt-4 space-y-1.5 rounded-lg bg-soft px-4 py-3">
+          <li>
+            <span className="text-muted">7 and 1 days before · </span>
+            {blank(m("REMINDER_OWNER"))}
+          </li>
+          <li>
+            <span className="text-muted">Overdue · </span>
+            {blank(m("REMINDER_OVERDUE"))}
+          </li>
+          <li>
+            <span className="text-muted">Monday summary · </span>
+            {blank(m("MONDAY_SUMMARY"))}
+          </li>
+        </ul>
+        <Note>{m("REMINDERS_NOTE")}</Note>
       </TaskCard>
     </Page>
   );

@@ -8,7 +8,7 @@ All Python: the FastAPI server, agents, guards, statistics and the data pipeline
 | `pyproject.toml`, `uv.lock`, `.python-version` | Python 3.13 dependencies (`uv sync`) and pytest settings |
 | `api/` | HTTP endpoints the frontend calls |
 | `core/` | Workflow state, database access, chat router, agent runner, fixed messages |
-| `agents/` | The agents (SPEC 7: four in v1.5) and their Pydantic output models |
+| `agents/` | The agents (SPEC v1.7 7: four, no Interface Agent) and their Pydantic output models |
 | `tools/` | Code-only statistics, ranking and the tools a model may request |
 | `guard/` | Input and output guards (SPEC 9) |
 | `llm/` | GW Azure OpenAI client, FakeLLM, prompt loader |

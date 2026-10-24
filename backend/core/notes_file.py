@@ -1,36 +1,18 @@
-"""Meeting notes from an uploaded file (task 03 A4, SPEC 5.2 "Organize notes": typed, pasted or uploaded).
+"""Meeting notes from an uploaded file (task 03 A4, SPEC v1.7 6.6 Step 5).
 
-Turns a .txt, .docx or .pdf file into plain text for the notes box. Nothing is saved here: the manager checks the
-text, and only "Confirm meeting record" writes a record. The input guard runs later, at "Organize notes", like for
-typed notes. .docx is read with the standard library (a .docx file is a zip of XML), so no new dependency is needed.
+Turns a .txt or .pdf file into plain text for the notes box. Nothing is saved here: the manager checks the text, and
+only "Organize notes" writes a draft. Notes are not blocked by the input check (SPEC 9.1).
+- `.docx` is read only after the team approves `python-docx`; until then -> `UPLOAD_DOCX_PENDING`.
+- Other types, files over 2 MB, or files with no readable text -> `UPLOAD_UNSUPPORTED`.
 """
 
 from __future__ import annotations
 
 import io
-import zipfile
-from xml.etree import ElementTree
 
-MAX_BYTES = 2 * 1024 * 1024  # task 03 A4: 2 MB
-KINDS = (".txt", ".docx", ".pdf")
-_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+import config
 
-
-def _docx_text(data: bytes) -> str:
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
-        root = ElementTree.fromstring(z.read("word/document.xml"))
-    paragraphs = []
-    for p in root.iter(f"{_W}p"):
-        parts = []
-        for node in p.iter():
-            if node.tag == f"{_W}t" and node.text:
-                parts.append(node.text)
-            elif node.tag == f"{_W}tab":
-                parts.append("\t")
-            elif node.tag in (f"{_W}br", f"{_W}cr"):
-                parts.append("\n")
-        paragraphs.append("".join(parts))
-    return "\n".join(paragraphs)
+MAX_BYTES = config.NOTES_UPLOAD_MAX_BYTES
 
 
 def _pdf_text(data: bytes) -> str:
@@ -42,19 +24,13 @@ def _pdf_text(data: bytes) -> str:
 def extract_text(filename: str, data: bytes) -> tuple[str | None, str | None]:
     """(text, None) on success, or (None, message key) when the file can't be used."""
     name = (filename or "").lower()
-    kind = next((k for k in KINDS if name.endswith(k)), None)
-    if kind is None:
-        return None, "UPLOAD_TYPE"
-    if len(data) > MAX_BYTES:
-        return None, "UPLOAD_TOO_LARGE"
+    if name.endswith(".docx"):
+        return None, "UPLOAD_DOCX_PENDING"
+    if not name.endswith((".txt", ".pdf")) or len(data) > MAX_BYTES:
+        return None, "UPLOAD_UNSUPPORTED"
     try:
-        if kind == ".txt":
-            text = data.decode("utf-8-sig", errors="replace")
-        elif kind == ".docx":
-            text = _docx_text(data)
-        else:
-            text = _pdf_text(data)
+        text = data.decode("utf-8-sig", errors="replace") if name.endswith(".txt") else _pdf_text(data)
     except Exception:  # a damaged or mislabelled file: say so instead of failing
-        return None, "UPLOAD_UNREADABLE"
+        return None, "UPLOAD_UNSUPPORTED"
     text = "\n".join(line.rstrip() for line in text.replace("\r\n", "\n").split("\n")).strip()
-    return (text, None) if text else (None, "UPLOAD_UNREADABLE")
+    return (text, None) if text else (None, "UPLOAD_UNSUPPORTED")

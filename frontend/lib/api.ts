@@ -17,7 +17,15 @@ export interface TeamState {
   goal: { metric_id: string; label: string; baseline: string | null; baseline_period: string | null; set_on: string } | null;
   survey: { survey_id: string; n: number; eligible: number };
   new_survey_notice: string | null;
-  metrics: { metric_id: string; label: string; better: string }[];
+  next_value: string | null; // "Next value: 2027 survey" (SPEC v1.7 6.4 NEXT_VALUE)
+  // all eight KPIs; `available` false = grey in the goal selector with `note` (KPI_NOT_AVAILABLE)
+  metrics: { metric_id: string; label: string; better: string; available: boolean; note: string | null }[];
+}
+
+export interface Member {
+  member_id: number;
+  display_name: string;
+  is_manager: boolean;
 }
 
 export interface ItemRow {
@@ -148,7 +156,7 @@ export function errorText(e: unknown): string {
 
 export type Messages = Record<string, string>;
 
-export interface FavouriteView {
+export interface FavoriteView {
   items: string[];
   charts: string[];
 }
@@ -165,14 +173,18 @@ export const api = {
   action: (t: string, action: string, body: Record<string, unknown> = {}) =>
     call<ActionResult>(`/teams/${t}/actions/${action}`, { method: "POST", body: JSON.stringify(body) }),
   chat: (t: string, message: string, active_screen: string) =>
-    call<{ reply: string; button: string | null; navigate: string | null }>(`/teams/${t}/chat`, {
+    call<ChatReply>(`/teams/${t}/chat`, {
       method: "POST",
       body: JSON.stringify({ message, active_screen }),
     }),
-  // Favourite view per team (SPEC 6.4, task 03 A5); save and reset only after the manager confirms
-  view: (t: string) => call<{ favourite: FavouriteView | null }>(`/teams/${t}/view`),
-  saveView: (t: string, v: FavouriteView) => call<{ favourite: FavouriteView }>(`/teams/${t}/view`, { method: "PUT", body: JSON.stringify(v) }),
-  resetView: (t: string) => call<{ favourite: null }>(`/teams/${t}/view`, { method: "DELETE" }),
+  // Favorite view per team (SPEC 6.4, task 03 A5); save and reset only after the manager confirms
+  view: (t: string) => call<{ favorite: FavoriteView | null }>(`/teams/${t}/view`),
+  saveView: (t: string, v: FavoriteView) => call<{ favorite: FavoriteView }>(`/teams/${t}/view`, { method: "PUT", body: JSON.stringify(v) }),
+  resetView: (t: string) => call<{ favorite: null }>(`/teams/${t}/view`, { method: "DELETE" }),
+  // team member list (task 03 A9): owner select and "Edit team list"; names never go to a model
+  members: (t: string) => call<{ members: Member[] }>(`/teams/${t}/members`),
+  saveMembers: (t: string, names: string[]) =>
+    call<{ members: Member[]; message: string | null }>(`/teams/${t}/members`, { method: "PUT", body: JSON.stringify({ names }) }),
   extractNotes: (t: string, filename: string, data_base64: string) =>
     call<{ text: string | null; message: string | null }>(`/teams/${t}/notes/extract`, {
       method: "POST",
@@ -181,11 +193,19 @@ export const api = {
   chatHistory: (t: string) => call<{ role: "user" | "assistant"; text: string }[]>(`/teams/${t}/chat`),
 };
 
+/** One chat answer (task 04). `ai` = model text that passed the output check ("AI-generated"); fixed messages are not.
+ *  `button` is a SCREENS key for one "Go to" link; `sources` are built by the back end (SPEC 6.2). */
+export type ChatSource = { kind: "data" | "gallup" | "history"; label: string; screen?: string; excerpt?: string };
+export type ChatReply = { reply: string; ai: boolean; button: string | null; sources: ChatSource[] };
+
 export const SCREENS: Record<string, { href: string; name: string }> = {
-  "1": { href: "/results", name: "Results" },
-  "2": { href: "/kit", name: "Conversation Kit" },
-  "3": { href: "/meeting", name: "After the Meeting" },
-  "4": { href: "/review", name: "Review" },
+  "1": { href: "/results", name: "Read the results" },
+  "2": { href: "/kit", name: "Plan the meeting" },
+  "3": { href: "/meeting", name: "Record what was agreed" },
+  "4": { href: "/review", name: "Review and decide" },
+  overview: { href: "/overview", name: "Survey overview" },
   history: { href: "/history", name: "Decision History" },
-  metrics: { href: "/", name: "Home" },
+  scores: { href: "/scores", name: "Score record" },
+  track: { href: "/track", name: "Track actions" },
+  metrics: { href: "/", name: "Dashboard" },
 };

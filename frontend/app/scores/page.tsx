@@ -31,7 +31,7 @@ const num = (c: string | undefined) => (c && c !== "—" ? Number(c.replace("−
 
 /** Score record: every survey and business-result year for this team, read-only (ui_reference 5 and E). */
 export default function ScoresPage() {
-  const { state, teamId, minN } = useTeam();
+  const { state, teamId, minN, m } = useTeam();
   const scores = useData(api.scores);
   const results = useData(api.results);
   const [mode, setMode] = useState<Mode>("summary");
@@ -364,7 +364,7 @@ export default function ScoresPage() {
           <li>Means are team-level averages of the 1–5 answers, rounded half up to two decimals.</li>
           <li>A decline flag means the item fell 0.15 or more since the previous survey.</li>
           <li>{results.synthetic_benchmark_note}</li>
-          {minN != null && <li>Results for a survey with fewer than {minN} responses are hidden.</li>}
+          {minN != null && <li>Results show for teams of {minN} or more. Smaller teams see: “{m("RESULTS_HIDDEN")}”</li>}
           <li>Business results are for reference only; they are not evidence of cause.</li>
         </ul>
       </Fold>

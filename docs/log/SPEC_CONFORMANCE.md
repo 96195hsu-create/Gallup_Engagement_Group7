@@ -40,9 +40,10 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | § | requirement | where | status | proof |
 | --- | --- | --- | --- | --- |
 | 3.1 | no individual rows; team-level counts | `pipeline/app_schema.sql`, `build_app_db.py` | ✅ | `test_counts_and_privacy`, `test_app_db_has_no_row_level_data` |
-| 3.1 | all 19 tables | `pipeline/app_schema.sql` (+ `hist_*` Demo Profile, `kpi_periods` for quarters) | ✅ | build |
+| 3.1 | all tables of v1.7 (incl. `team_members`, `benchmarks`, `business_years`, `earlier_actions`, `carryovers`, `reminders`, `invites`, `input_forms`; v1.7 `cycles` / `commitments`) | `pipeline/app_schema.sql`, `build_app_db.py` (task 03 B1; differences in OPEN_ITEMS #46) | ✅ | `test_app_db_has_the_spec_3_1_tables`, `test_cycles_and_commitments_have_the_v1_7_shape` |
+| 3.4 | read-only `agent.db`: team level, reportable years only, names replaced, no counts / owners / drafts; rebuilt after a confirmed record | `pipeline/build_agent_db.py` | ✅ (MIN_N on respondents, #30) | `test_17_agent_db`, `test_agent_db_numbers_match_the_app`, `test_agent_db_is_read_only`, `test_agent_db_rebuilt_after_a_confirmed_record` |
 | 3.1 | cycle created at step 0 when a team is first opened | `core/state_machine.active_cycle` | ✅ | `test_navigation_never_changes_step` |
-| 3.1 | other teams' confirmed history (`data/generate.py`) | Demo Profile: dataset decisions in `hist_*` | 🔀 task 02 | — |
+| 3.1 | other teams' confirmed history (`data/generate.py`) | Demo Profile: dataset decisions in `earlier_actions` | 🔀 task 02 | — |
 | 3.2 | drafts versioned, `needs_review` | `core/records.new_draft` | 🟡 versioning done; `needs_review` marking P3 | `test_card_rationales_*` |
 | 3.2 | records never overwritten, frozen values | `core/records.py` (`confirm_record`, `edit_record` to add) | ⏳ P3 | (SPEC 13 test 9) |
 | 3.3 | `read_decision_history`, `[number]` masking | `tools/history.py` | 🟡 built; no records exist until P3 | — |
@@ -87,14 +88,11 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 
 | § | requirement | where | status | proof |
 | --- | --- | --- | --- | --- |
-| 6.1 | input guard → classify → validate → prerequisite → dispatch | `core/router.py` (LangGraph) | ✅ 🔀D1 | `test_chat_*` |
-| 6.1 | invalid intent → out_of_scope; missing item → CLARIFY_ITEM; invalid optional args dropped | `validate` node | ✅ | `test_chat_with_fake_llm` |
-| 6.1 | `explain_card` (prereq: ranking exists) | `core/dispatch.explain_card` | ✅ | `test_chat_with_fake_llm`, `test_explain_card_falls_back_to_model_unavailable` |
-| 6.1 | `why_question` → WHY_REDIRECT + button to screen 2 | router + `ChatPanel` | ✅ | `test_chat_with_fake_llm` |
-| 6.1 | `navigate` → set active screen, DONE | router + `ChatPanel` | ✅ | same |
-| 6.1 | `gallup_qa` | retrieval returns [] → NOT_IN_DOCS | 🟡 Coach mode P5 | — |
-| 6.1 | other intents → OUT_OF_SCOPE; screen requests → SCREEN_REQUEST_UNSUPPORTED (Demo 0) | `validate`, `handle_screen_request` | ✅ | same |
-| 6.1 | MISSING_PREREQ text + "Go to {screen}" button | router `button` + `ChatPanel`, `useAction` | ✅ | `test_7_min_n`, `test_chat_with_fake_llm` |
+| 6.1 (v1.7) | usage limit → input check → names replaced → Orchestrator `chat` with tools → output check (one rewrite) → display and log | `core/router.py` (LangGraph), `core/usage.py` | ✅ task 04 | `tests/test_chat_flow.py` |
+| 6.1 | fixed messages only in the five cases (REFUSAL_INPUT, MODEL_UNAVAILABLE, CONTENT_FILTERED, OUTPUT_CHECK_FAILED, USAGE_LIMIT_*) | router | ✅ | `test_fixed_message_*` |
+| 6.1 | why / screen change / not in docs / individuals answered conversationally | `spec/prompts/orchestrator/chat.md` | ✅ (prompt; eval set with the real model not run) | — |
+| 6.1 | navigation and hand-offs not built → "Go to" button only, page never changes | router `_button`, `AssistantDrawer.tsx` | ✅ | `test_navigation_*`, `test_handoff_*` |
+| 6.2 (v1.7) | chat sources: Score record + year, Gallup doc + page (collapsed, 2 sentences), history date + cycle | router `_sources`, `AssistantDrawer.tsx` | ✅ (sources are not kept in chat history after reload) | `test_tool_routing_and_logging`, `test_history_sources` |
 | 6.2 | header: team switcher, Decision History entry, step progress ("Now: …"; sidebar marks done/current) | `TopBar.tsx`, `Sidebar.tsx` | ✅ | browser |
 | 6.2 | switcher lists all teams, "Demo mode: all teams" (Demo Profile) | `TopBar.tsx` | ✅ | browser |
 | 6.3 | fixed messages word for word | `core/messages.py`, served by `GET /api/messages` | ✅ 🔀D6 | `test_*` compare `msg(...)` |
@@ -107,27 +105,26 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 6.5 | Decision History read-only timeline | `web/app/history/page.tsx` | ✅ (dataset history; app records after P3) | browser |
 | task §3 | Dashboard and Score record (read-only, MIN_N per year) | `web/app/page.tsx`, `web/app/scores/page.tsx` | ✅ | browser |
 
-## SPEC 7: agents (exactly five)
+## SPEC 7: agents (exactly four)
 
 | § | mode | status | proof |
 | --- | --- | --- | --- |
 | 7 | agents never read/write tables or call each other | ✅ `agents/*` have no DB access; `core/dispatch.py` builds inputs and writes drafts | grep: no `con.` in `agents/` |
 | 7 | prompt per mode, `version:` first line, shared rules first | ✅ `spec/prompts/`, `llm/prompt_loader.py` | — |
-| 7.1 | Orchestrator `classify` | ✅ | `test_chat_*` |
+| 7.1 | Orchestrator `chat`: tools, at most 3 calls, `request_handoff` → `{available: false, page}` | ✅ task 04 | `test_at_most_three_tool_calls_per_message`, `test_handoff_*` |
+| 7.3 | Coach `generate_kit` (`gallup_qa` removed: chat is the Orchestrator's) | ⏳ P5 (`tools/agenda.scale_minutes` ready: test 16) | `test_16_agenda_minutes` |
 | 7.2 | Results Analysis `card_rationales` (ids/roles = ranking; fallback CARD_FALLBACK) | ✅; RAG chunks and history inputs empty until P5 | `test_card_rationales_*` |
-| 7.2 | `explain_card` (fallback MODEL_UNAVAILABLE) | ✅ inputs passed by code (tool calling later) | `test_explain_card_falls_back_to_model_unavailable` |
-| 7.3 | Coach `generate_kit`, `gallup_qa` | ⏳ P5 (`tools/agenda.scale_minutes` ready: test 16) | `test_16_agenda_minutes` |
 | 7.3 | `adjust_kit` | ➖ | — |
 | 7.4 | Plan & Follow-up `extract_notes`, `review_summary` | ⏳ P5 | — |
 | 7.4 | `plan_check_text`, assistant modes | ➖ (template texts) | — |
-| 7.5 | Interface `screen_action` | ➖ | — |
 
 ## SPEC 8: tools
 
 | § | requirement | where | status | proof |
 | --- | --- | --- | --- | --- |
 | 8.1 | code-only functions | `tools/`, `core/` | 🟡 `confirm_record`, `edit_record`, `execute_screen_action`, `compute_product_kpis`, `evidence_values` pending | — |
-| 8.2 | 7 model-callable tools; placeholders only | `tools/model_tools.py` | ✅ (`search_gallup_docs` returns [] until P5) | `test_model_tools_return_no_raw_statistics` |
+| 8.2 (v1.7) | 8 data tools + `search_gallup_docs` + `request_handoff`; code computes, `calculate` only on tool numbers | `tools/executor.py` | ✅ (`search_gallup_docs` returns [] until P5) | `tests/test_chat_tools.py` |
+| 8.3 | Text-to-SQL sandbox: one team's rows in memory, SELECT only, known tables/columns, 100 rows, 1 s, SQL logged | `tools/sandbox.py` | ✅ (reads `data/agent.db`, built by task 03 B1) | `tests/test_chat_sandbox.py` |
 | 8 | schemas without team_id/cycle_id; executor injects and ignores | `tools/executor.py` | ✅ | `test_13_*` |
 
 ## SPEC 9: guards
@@ -138,6 +135,7 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 9.2 | rules 1–10 | `guard/output.py`, `guard/defaults.py` | ✅ (quote rule ignores trailing punctuation inside quotes) | `test_10_*`, `test_quote_with_trailing_punctuation_inside` |
 | 9.2 | retry once with reasons, then fallback, logged | `core/agent_runner.py` | ✅ | `test_card_rationales_bad_output_retries_then_falls_back` |
 | 9.3 | number tokens, placeholder grammar, `fill_placeholders` | `guard/output.py`, `tools/placeholders.py` | ✅ (PLAN.* values P3) | `test_10_*` |
+| 9.4 | chat output check: numbers at displayed rounding, public rule numbers, causes, names, other teams, internals, Gallup needs a passage | `guard/chat_check.py` | ✅ task 04 | `tests/test_chat_check.py` |
 
 ## SPEC 10: LLM client
 
@@ -148,6 +146,8 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | content filter (error or `incomplete_details`) → CONTENT_FILTERED; missing key → MODEL_UNAVAILABLE; never crash | ✅ `test_client_without_key_falls_back` |
 | 401/403 reported (AUTH_ERROR, logged) | ✅ |
 | model only after click or chat send | ✅ no GET endpoint calls a model |
+| chat function calling (`responses.create` with `tools`, `tool_choice` none after 3 calls); tokens logged | ✅ `llm/client.py` `chat`, FakeLLM `chat_steps`; real deployment not tested yet [TBC] |
+| usage limits 15 / hour per manager, 60 / day per team [TBC] | ✅ `core/usage.py`, `test_fixed_message_usage_limit_*` |
 | cache | ➖ |
 | canary from `CANARY`, substituted in `shared_rules.md` | ✅ |
 

@@ -45,7 +45,8 @@ INTEGER_COLUMNS = {
 }
 REAL_COLUMNS = {
     "survey_responses": ["overall_satisfaction"],
-    "business_outcomes": ["customer_experience_score", "turnover_rate", "absenteeism_rate", "quality_score"],
+    "business_outcomes": ["customer_experience_score", "turnover_rate", "absenteeism_rate", "quality_score",
+                          "productivity_rate", "safety_incident_rate", "gross_margin_rate", "shrinkage_rate"],  # v3.5
 }
 
 

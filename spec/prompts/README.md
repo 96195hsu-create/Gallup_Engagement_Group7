@@ -13,22 +13,19 @@ Green: in use now. Grey: written later (Demo 0 shows a fixed fallback text there
 | prompt | used where | what it writes | status |
 | --- | --- | --- | --- |
 | `shared_rules.md` | before every prompt below | rules for all AI text; must contain `{{CANARY}}` | team-owned |
-| `orchestrator/classify.md` | Ask the assistant: every message | which kind of question it is (never an answer) | in use |
+| `orchestrator/chat.md` | Ask (chat): every message | the answer; every number from a tool, checked before it is shown | in use (task 04) |
 | `results_analysis/card_rationales.md` | Step 1, after **Set goal** | "why" text on each of the three cards | in use |
-| `results_analysis/explain_card.md` | Ask the assistant: a question about a Q12 item | the chat answer about that item | in use |
 | `coach/generate_kit.md` | Step 2, **Create the kit** / **Regenerate** | the meeting kit (agenda, questions) | later (P5) |
-| `coach/gallup_qa.md` | Ask the assistant: a question about Gallup | an answer from the four Gallup PDFs | later (P5) |
 | `plan_followup/extract_notes.md` | Step 5, **Organize notes** | draft commitments from the meeting notes | later (P5) |
 | `plan_followup/review_summary.md` | Step 7, **Draft review summary** | draft summary for the record | later (P5) |
-| `interface/screen_action.md` | Ask the assistant: "go to…", "open…" | which screen to open | not in Demo 0 |
 
-Numbers never appear in a prompt's output as digits: the AI writes placeholders like `{{Q02.mean}}` and the app fills
-in the real value. A prompt that asks the AI for a number will fail the output check and show the fallback.
+In the step screens, numbers never appear in a prompt's output as digits: the AI writes placeholders like
+`{{Q02.mean}}` and the app fills in the real value. In chat, the AI writes real numbers, but only ones a tool gave it;
+the chat check compares every number with the tool results and shows a fixed message if they don't match.
 
 | folder | agent |
 | --- | --- |
-| `orchestrator/` | Orchestrator: sorts chat messages |
-| `results_analysis/` | Results Analysis Agent: card texts, item explanations |
-| `coach/` | Conversation Coach: meeting kit, Gallup questions |
+| `orchestrator/` | Orchestrator: answers in chat |
+| `results_analysis/` | Results Analysis Agent: card texts |
+| `coach/` | Conversation Coach: meeting kit |
 | `plan_followup/` | Plan & Follow-up Agent: notes, review summary |
-| `interface/` | Interface Agent: screen requests |

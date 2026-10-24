@@ -65,6 +65,7 @@ CREATE TABLE fact_team_period (
   eligible_count INTEGER NOT NULL, response_count INTEGER NOT NULL, response_rate REAL,
   measured_from TEXT, measured_to TEXT, customer_experience_score REAL, turnover_rate REAL, absenteeism_rate REAL,
   quality_score REAL, departures INTEGER, is_reportable INTEGER NOT NULL,   -- n = response_count; reportable = n >= 5
+  productivity_rate REAL, safety_incident_rate REAL, gross_margin_rate REAL, shrinkage_rate REAL,  -- v3.5 KPIs
   PRIMARY KEY (team_id, survey_period));
 INSERT INTO fact_team_period
 SELECT p.team_id, t.organization_id, p.survey_period, p.eligible_count, p.response_count,
@@ -72,7 +73,8 @@ SELECT p.team_id, t.organization_id, p.survey_period, p.eligible_count, p.respon
        b.measured_from, b.measured_to, b.customer_experience_score, b.turnover_rate, b.absenteeism_rate, b.quality_score,
        (SELECT COUNT(*) FROM employees e WHERE e.team_id = p.team_id
           AND e.termination_date BETWEEN b.measured_from AND b.measured_to),
-       p.response_count >= 5
+       p.response_count >= 5,
+       b.productivity_rate, b.safety_incident_rate, b.gross_margin_rate, b.shrinkage_rate
 FROM survey_participation p JOIN dim_team t USING (team_id)
 LEFT JOIN business_outcomes b ON b.team_id = p.team_id AND b.survey_period = p.survey_period;
 

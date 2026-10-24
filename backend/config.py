@@ -23,6 +23,7 @@ DATA_DIR = REPO / "data"  # git-ignored except its README
 DATASET_DIR = DATA_DIR / "raw"  # raw v3.4; never read data/raw/dev/
 CLEANED_DIR = DATA_DIR / "cleaned"
 APP_DB = DATA_DIR / "app.db"
+AGENT_DB = DATA_DIR / "agent.db"  # SPEC v1.7 3.4, built by pipeline/build_agent_db.py
 PROMPTS_DIR = REPO / "spec" / "prompts"  # team-edited, kept with the other specs
 WORD_LISTS_DIR = REPO / "spec" / "word_lists"  # team-owned guard lists
 
@@ -32,7 +33,7 @@ DEMO_TODAY = date(2026, 10, 14)  # DEMO PROFILE: after the 2026 results release
 DEMO_MANAGER = "Demo Manager"  # DEMO PROFILE / TBD: dataset has manager_id only, no names
 
 # --- privacy & thresholds --------------------------------------------------
-MIN_N = 4  # SPEC v1.5 2.4 and task 03 A1: Gallup's default confidentiality threshold (the dataset's own rule of 5 is not followed)
+MIN_N = 4  # compared with RESPONDENTS (team decision 2026-10-22, OPEN_ITEMS #30; SPEC v1.7 2.4 says team size). Gallup source [TBC]
 MAX_CHARTS = 3  # team decision 2026-10-20: Survey overview shows at most 3 charts at once
 LINE_MAX_ITEMS = 5  # team decision 2026-10-19: a line chart compares at most 5 items; more items use the heatmap
 MIN_N_DISTRIBUTION: int | None = None  # TBD: response distribution hidden while None
@@ -42,10 +43,17 @@ MANAGER_SHARE_FLAG = Decimal("0.5")
 COMMITMENTS_MIN, COMMITMENTS_MAX = 3, 4
 REVIEW_DEFAULT_DAYS = 30  # TBD
 KPI_CONVERSATION_DAYS = 30  # TBD
-KIT_DEFAULT_MINUTES = 30  # TBD
+KIT_MINUTES_OPTIONS = (20, 30, 45, 60)  # SPEC v1.7 2.4
+KIT_DEFAULT_MINUTES = 30
+MAX_FOCUS_ITEMS = 3  # SPEC v1.7 2.4: focus items chosen in the meeting (recommended 1)
+NOTES_UPLOAD_MAX_BYTES = 2 * 1024 * 1024  # SPEC v1.7 2.4
 MAX_GUARD_RETRIES = 1
-LLM_TEMPERATURE = 0.2  # SPEC 2.4. Not sent: GPT-5 reasoning deployments reject temperature (task 02 section 5)
-CHAT_HISTORY_TURNS = 6
+CHAT_HISTORY_TURNS = 4  # SPEC v1.7 2.4
+CHAT_MAX_TOOL_CALLS = 3  # SPEC v1.7 2.4 (task 04)
+SQL_MAX_ROWS, SQL_TIMEOUT_S = 100, 1  # SPEC v1.7 8.3 (task 04)
+CHAT_LIMIT_PER_MANAGER_HOUR = 15  # [TBC] SPEC v1.7 2.4
+CHAT_LIMIT_PER_TEAM_DAY = 60  # [TBC] SPEC v1.7 2.4
+RAG_K_CHAT = 3  # SPEC v1.7 2.4
 
 # --- Q12 items -------------------------------------------------------------
 # Item TEXT is Gallup proprietary: it is loaded from data/raw/ into app.db by
@@ -61,13 +69,20 @@ LEVELS = {
     "growth": ("Growth", "How do I grow?", ("Q11", "Q12")),
 }
 
-# --- business KPIs (DEMO PROFILE: four annual metrics from business_outcomes.csv)
+# --- business KPIs (SPEC v1.7 2.2: eight annual metrics from business_outcomes.csv, dataset v3.5)
+# Ids, labels and formats follow the dataset's kpi_definitions.csv (the dataset wins over SPEC: SPEC's
+# `profitability_margin` is the dataset's `gross_margin_rate`, spec/OPEN_ITEMS.md #29). Definitions are [TBC].
+# A metric that does not apply to a team has no value (NULL), never 0.
 KPIS = {
-    # metric_id: (label, better, display)  display: "pct1" = x100, 1 dp, "%"; "dec1" = 1 dp
+    # metric_id: (label, better, display)  display: "pct1" = x100, 1 dp, "%"; "dec1" = 1 dp; "dec2" = 2 dp
     "turnover_rate": ("Turnover rate", "lower", "pct1"),
     "absenteeism_rate": ("Absenteeism rate", "lower", "pct1"),
     "customer_experience_score": ("Customer experience score", "higher", "dec1"),
     "quality_score": ("Quality score", "higher", "dec1"),
+    "productivity_rate": ("Productivity", "higher", "pct1"),
+    "safety_incident_rate": ("Safety incidents", "lower", "dec2"),
+    "gross_margin_rate": ("Profitability", "higher", "pct1"),
+    "shrinkage_rate": ("Shrinkage", "lower", "pct1"),
 }
 
 # --- LLM (instructor's access guide; overrides SPEC 10 where they differ) ---

@@ -90,12 +90,17 @@ export default function KitPage() {
   const { run, feedback, pending } = useAction();
   const cards = (state?.cycle.step ?? 0) >= 1 ? results?.cards ?? [] : [];
   const [part, setPart] = useState<Part>(1);
-  const [unticked, setUnticked] = useState<string[]>([]);
+  // SPEC v1.7 6.6 Step 2: the strength is always included and discussed first; the manager ticks one or two
+  // opportunities (recommended one; the first is ticked by default)
+  const [ticked, setTicked] = useState<string[] | null>(null);
   const [minutes, setMinutes] = useState(30);
   const [tab, setTab] = useState(0);
   const [ready, setReady] = useState<Record<string, boolean>>({});
   const [meetingDate, setMeetingDate] = useState("");
-  const selected = cards.map((c) => c.item_id).filter((id) => !unticked.includes(id));
+  const strength = cards.find((c) => c.role === "strength");
+  const opps = cards.filter((c) => c.role !== "strength");
+  const opportunities = ticked ?? opps.slice(0, 1).map((c) => c.item_id);
+  const selected = [...(strength ? [strength.item_id] : []), ...opportunities];
   const prevYear = scores && scores.years.length > 1 ? year(scores.years[scores.years.length - 2].survey_id) : null;
   const managerDriven = cards.filter((c) => selected.includes(c.item_id) && c.manager_driven);
   const lastTime = selected
@@ -113,12 +118,12 @@ export default function KitPage() {
   };
 
   async function createKit() {
-    const r = await run("generate_kit", { focus_items: selected, minutes });
+    const r = await run("generate_kit", { opportunities, minutes });
     if (r?.ok) setPart(2);
   }
 
   const tabs = [
-    { name: "Agenda", hint: `${minutes} min`, body: <Empty title={m("EMPTY_SCREEN_2")}>Minutes per part · every line editable</Empty> },
+    { name: "Agenda", hint: `${minutes} min`, body: <Empty title={m("EMPTY_STEP_2")}>Minutes per part · every line editable</Empty> },
     { name: "Questions to ask", hint: "From the kit", body: <Empty title="No questions yet.">Project-authored questions for each topic appear here as an AI draft once the kit is created.</Empty> },
     {
       name: "For you, before",
@@ -194,7 +199,7 @@ export default function KitPage() {
       {part === 1 && (
         <Card className="p-6">
           <h2 className="t-section">What should the meeting cover?</h2>
-          <p className="t-small mt-1 text-muted">Start with the strength; the team picks one opportunity.</p>
+          <p className="t-small mt-1 text-muted">The strength is always included. Tick one or two opportunities (one is usually enough).</p>
           {cards.length === 0 ? (
             <div className="mt-4">
               <Empty title="Set a business goal in step 1 to see this cycle’s three items." />
@@ -202,19 +207,26 @@ export default function KitPage() {
           ) : (
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               {cards.map((c) => {
+                const always = c.role === "strength";
                 const on = selected.includes(c.item_id);
                 return (
-                  <label key={c.item_id} className={`flex cursor-pointer gap-3 rounded-[10px] p-4 ${on ? "border-2 border-brand bg-tint/40" : "border border-line"}`}>
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      onChange={() => setUnticked(on ? [...unticked, c.item_id] : unticked.filter((x) => x !== c.item_id))}
-                      className="mt-1 h-5 min-h-0 w-5 shrink-0 accent-[var(--brand)]"
-                    />
+                  <label key={c.item_id} className={`flex gap-3 rounded-[10px] p-4 ${always ? "" : "cursor-pointer"} ${on ? "border-2 border-brand bg-tint/40" : "border border-line"}`}>
+                    {always ? (
+                      <span className="mt-0.5 shrink-0 font-bold text-action" aria-hidden>
+                        ✓
+                      </span>
+                    ) : (
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => setTicked(on ? opportunities.filter((x) => x !== c.item_id) : [...opportunities, c.item_id])}
+                        className="mt-1 h-5 min-h-0 w-5 shrink-0 accent-[var(--brand)]"
+                      />
+                    )}
                     <span>
                       <span className="flex items-center gap-2">
                         <QPill id={c.item_id} decline={c.decline} rise={c.role === "strength"} />
-                        <span className="t-small text-muted">{c.role === "strength" ? "Strength" : "Opportunity"}</span>
+                        <span className="t-small text-muted">{always ? "Strength · always included, discussed first" : "Opportunity"}</span>
                       </span>
                       <span className="voice mt-2 block text-[1.0625rem] leading-snug">{c.text}</span>
                       <span className="t-small mt-1 block text-muted">{topicHint(c, prevYear)}</span>
@@ -227,7 +239,7 @@ export default function KitPage() {
           <label className="mt-5 flex items-center gap-3">
             Meeting length
             <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="px-3 font-semibold">
-              {[20, 30, 45].map((mins) => (
+              {[20, 30, 45, 60].map((mins) => (
                 <option key={mins} value={mins}>
                   {mins} minutes
                 </option>
@@ -246,7 +258,7 @@ export default function KitPage() {
               <p className="mt-1 text-muted">Go through the five parts on the left. Change anything with Edit; changes save when you click Save.</p>
             </div>
             <span className="t-small self-center text-muted">AI draft for {selected.join(", ") || "no topics"}</span>
-            <Button busy={pending === "generate_kit"} busyLabel="Regenerating…" onClick={() => run("generate_kit", { focus_items: selected, minutes })}>
+            <Button busy={pending === "generate_kit"} busyLabel="Regenerating…" onClick={() => run("generate_kit", { opportunities, minutes })}>
               Regenerate
             </Button>
           </div>

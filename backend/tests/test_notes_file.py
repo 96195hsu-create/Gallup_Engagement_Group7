@@ -1,4 +1,4 @@
-"""Task 03 A4: meeting notes from an uploaded .txt, .docx or .pdf. Nothing is saved."""
+"""Task 03 A4: meeting notes from an uploaded .txt or .pdf (.docx waits for python-docx). Nothing is saved."""
 
 import base64
 import io
@@ -41,27 +41,32 @@ def _pdf(text: str) -> bytes:
     return out + b"trailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % xref
 
 
-def test_txt_docx_and_pdf_give_text():
+def test_txt_and_pdf_give_text():
     assert extract_text("notes.txt", NOTES.encode()) == (NOTES, None)
-    assert extract_text("Notes.DOCX", _docx("First line.", NOTES)) == (f"First line.\n{NOTES}", None)
-    text, error = extract_text("notes.pdf", _pdf(NOTES))
+    text, error = extract_text("Notes.PDF", _pdf(NOTES))
     assert error is None and NOTES in text
 
 
+def test_docx_waits_for_python_docx():
+    assert extract_text("Notes.DOCX", _docx("First line.", NOTES)) == (None, "UPLOAD_DOCX_PENDING")
+    assert msg("UPLOAD_DOCX_PENDING") == "Word files can't be read yet. Please paste the notes instead."
+
+
 def test_other_types_large_and_damaged_files_are_refused():
-    assert extract_text("notes.rtf", b"x") == (None, "UPLOAD_TYPE")
-    assert extract_text("notes.txt", b"a" * (MAX_BYTES + 1)) == (None, "UPLOAD_TOO_LARGE")
-    assert extract_text("notes.docx", b"not a zip") == (None, "UPLOAD_UNREADABLE")
-    assert extract_text("notes.txt", b"   \n  ") == (None, "UPLOAD_UNREADABLE")
+    assert MAX_BYTES == 2 * 1024 * 1024
+    assert extract_text("notes.rtf", b"x") == (None, "UPLOAD_UNSUPPORTED")
+    assert extract_text("notes.txt", b"a" * (MAX_BYTES + 1)) == (None, "UPLOAD_UNSUPPORTED")
+    assert extract_text("notes.pdf", b"not a pdf") == (None, "UPLOAD_UNSUPPORTED")
+    assert extract_text("notes.txt", b"   \n  ") == (None, "UPLOAD_UNSUPPORTED")
 
 
 def test_endpoint_returns_text_and_saves_nothing(app_db):
     con = sqlite3.connect(app_db)
     tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")]
     before = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
-    body = {"filename": "notes.docx", "data_base64": base64.b64encode(_docx(NOTES)).decode()}
+    body = {"filename": "notes.txt", "data_base64": base64.b64encode(NOTES.encode()).decode()}
     assert client.post("/api/teams/T006/notes/extract", json=body).json() == {"text": NOTES, "message": None}
     bad = client.post("/api/teams/T006/notes/extract", json={"filename": "notes.exe", "data_base64": "eA=="}).json()
-    assert bad == {"text": None, "message": msg("UPLOAD_TYPE")}
+    assert bad == {"text": None, "message": msg("UPLOAD_UNSUPPORTED")}
     after = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
     assert after == before

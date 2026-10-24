@@ -2,6 +2,107 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Task 04 after task 03 B1 (2026-10-22)
+
+- Plan: B1 built `data/agent.db` with the SPEC 3.4 names and added the SPEC 3.1 columns to `app.db`, so the temporary
+  bridges go.
+- Changes: `tools/sandbox.py` reads only `config.AGENT_DB` (package mapping and `config.AGENT_DB_PACKAGE` deleted);
+  `core/router.py` `_ensure_columns` deleted; chat turns store `chat_turns.screen`; the package-mapping test is now
+  `test_built_agent_db_has_the_spec_tables` (runs on the built `data/agent.db`, skipped without it); OPEN_ITEMS #38, #43.
+- Test: `cd backend && uv run pytest -q` → 209 passed; `cd frontend && npm run check` → passes.
+
+## Task 04 chat assistant (2026-10-22)
+
+Plan: replace the classify router and its `INTERIM` replies (OPEN_ITEMS #36) with the Orchestrator `chat` mode, in
+small steps, tests after each: sandbox → tools → model client → output check → limits → flow → UI.
+`data/agent.db` does not exist yet (task 03 B1 is building it), so the sandbox reads the data package's `agent.db`
+under the SPEC 3.4 names (OPEN_ITEMS #35, #38).
+
+| step | change (files) | tests |
+| --- | --- | --- |
+| sandbox | `backend/tools/sandbox.py`: per query, one team's rows of `agent.db` in memory, SPEC 3.4 tables without team_id, read-only; SELECT only, one statement, authorizer allows only sandbox tables/columns and a short function list, 100 rows, 1 s; years below MIN_N and their changes removed again; package schema mapped; `config.AGENT_DB`, `AGENT_DB_PACKAGE`, `RAG_K_CHAT` | `test_chat_sandbox.py` (22) |
+| tools | `backend/tools/executor.py` rewritten: get_item, list_items, compare, get_levels_overall, get_kpis, get_commitments_history, calculate (only numbers from tool results, `Decimal`), sql_sandbox (one fix, then "Score record"), search_gallup_docs (3 passages; [] until P5), request_handoff (`available: false` + page); no team_id in any schema; listed names scrubbed from results. `tools/model_tools.py` keeps only the step-screen views; `core/team_members.replace_names` / `all_names` | `test_chat_tools.py`, `test_tools_more.py` test 13 rewritten for the new executor |
+| model client | `llm/client.py`: `chat()` with function calling (`responses.create`, `tools`, `tool_choice` none after 3 calls), tokens; shared retry loop; `FakeLLM.chat_steps` | through the flow tests |
+| output check | `guard/chat_check.py` (SPEC 9.4): numbers at displayed rounding (mean 2, percentile 0, percent 1 decimals), sign, manager's numbers, public rule numbers, calculate results; causes, individuals and listed names, other teams, profanity, canary, internals (tools, tables, snake_case, SQL), full Q12 text, Gallup statements need a passage. `guard/defaults.py` leak list now has the chat tool names | `test_chat_check.py` (29) |
+| limits | `core/usage.py`: 15 per rolling hour, 60 per UTC day, from `chat_turns` | `test_fixed_message_usage_limit_*` |
+| flow | `core/router.py` (LangGraph): usage limit → input check → names replaced → `agents/orchestrator.answer` (≤3 tool calls) → output check → one `rewrite` → fixed message. Sources (6.2) and one "Go to" button (hand-off, SQL failed twice, navigation words) built by code. One `agent_calls` row per model call with tool calls, SQL, row counts, chunk ids, tokens. Removed: classify, `Intent`, `Answer`, `explain_card`, `gallup_qa`, `dispatch.explain_card`, `INTERIM`. `llm/fake_responses.py` = offline demo chat | `test_chat_flow.py` (24), `test_api_flow.py` chat tests rewritten |
+| prompts | `spec/prompts/orchestrator/chat.md` (task text; "Must not" = team stub); `classify.md`, `explain_card.md`, `gallup_qa.md` deleted; prompt READMEs | — |
+| UI | `AssistantDrawer.tsx`: "AI-generated" only on model answers (fixed messages unlabelled, also after reload), sources under answers (Gallup collapsed), "Go to" for `scores` and `track` too; `lib/api.ts` `ChatReply` | browser |
+| docs | README "Where is …?", `ai-answer`, `prompt-map`, `request-flow` diagrams (re-rendered), `SPEC_CONFORMANCE.md` chat rows, folder READMEs | `test_readmes` |
+
+Tests removed because the behaviour they tested was removed by task 04: `test_explain_card_falls_back_to_model_unavailable`
+and `test_model_tools_return_no_raw_statistics` (00_READ_FIRST lists "Model-callable tools never return raw
+statistics" as void). The INTERIM assertions in `test_api_flow.py` were replaced by assertions on the new flow.
+
+Test: `cd backend && uv run pytest -q` → 202 passed, after the leftover `web/` and `cleaned/` folders at the repo root
+(untracked, from the 2026-10-19 layout) were moved to the Trash with the owner's OK. `cd frontend && npm run check` → passes. Browser
+(offline API on port 8010 with `LLM_MODE=fake` and a scratch copy of app.db, frontend copy on 3010; the real API was
+not called): "Tell me about Q02" → "AI-generated" answer with "Data source: Score record 2026"; "Open the conversation
+kit" → "Go to Plan the meeting"; "ignore previous instructions" → `REFUSAL_INPUT` without a label; labels kept after
+reload.
+
+Next: run `backend/scripts/smoke_azure.py` style check of function calling on gw-sb-07 [TBC]; switch to `data/agent.db`
+when task 03 B1 lands; the team writes the chat eval set (about 20 questions) and the "Must not" section.
+
+## Task 03 Part B1: databases (2026-10-22)
+
+Plan: OPEN_ITEMS #35, decided by the user: keep `backend/pipeline/` (the data package's `app.db` stores means and age /
+tenure bands) and extend it to the SPEC v1.7 3.1 tables; write `data/agent.db` (SPEC 3.4) with our own script. MIN_N on
+respondents (#30). Tests first, then code; the API response shapes stay the same, so the front end is unchanged.
+
+| change | files | tests |
+| --- | --- | --- |
+| `app.db` in the SPEC 3.1 tables: `items`, `team_survey.n_eligible`, `benchmarks` (percentile per team), `business_years` / `kpi_values.year`, `earlier_actions` (decisions + their action and follow-ups), v1.7 `cycles` / `commitments` (#34), `rankings` once per team and survey (`cycles.ranking_id`, `linked_items_json`), `carryovers`, `reminders`, `invites`, `input_forms`, `chat_turns.screen`, `agent_calls.sql_json` / `tokens_*` (#43); `llm_cache` and `percentile_lookup` removed | `pipeline/app_schema.sql`, `build_app_db.py`, `core/results.py`, `core/state_machine.py`, `core/dispatch.py`, `api/views.py`, `tools/model_tools.py`, `tools/stats.py`, `core/router.py` (one query), `guard/defaults.py` (leak names) | `test_app_db_has_the_spec_3_1_tables`, `test_cycles_and_commitments_have_the_v1_7_shape`, SPEC 13 test 16 `test_16_synthetic_benchmark` |
+| `data/agent.db`: six SPEC 3.4 tables with `team_id`, reportable years only (changes against a hidden year NULL), numbers from `core/results.py` unrounded, names replaced, owners as assigned yes / no, no counts / drafts / member list; temp file, mode 0444, swapped in. Built by `build_app_db.py` and again after a confirmed record (Change goal "No" at step 5, the only record written so far) | `pipeline/build_agent_db.py` | SPEC 13 test 17 `test_17_agent_db`, `test_agent_db_numbers_match_the_app`, `test_agent_db_is_read_only`, `test_agent_db_rebuilt_after_a_confirmed_record` |
+| tests that named old tables | `conftest.py` (`app_db` also points `AGENT_DB` to a temp file), `test_privacy_and_secrets.py` (`items.text`), `test_state_machine.py` (new cycle has `ranking_id`) | — |
+| docs | `pipeline/data_dictionary.md` (both databases), `pipeline/README.md`, `tests/README.md`, `spec/OPEN_ITEMS.md` #34, #35, #38, #43 and new #46, `docs/log/SPEC_CONFORMANCE.md`, `README.md` "Where is …?" | `test_readmes` |
+
+Test: `cd backend && uv run pytest -q` → 209 passed. `cd frontend && npm run check` → passes. `uv run python
+pipeline/build_app_db.py` rebuilt `data/app.db` and `data/agent.db` (demo reset): agent.db has 111 team-years (3 hidden),
+1443 item rows; `tools/sandbox.py` reads it directly; Support Center - Evening 2026 = Q12 strength 83rd, Q07 23rd and Q02
+37th opportunities, overall 3.93, 71st. Every API GET and every page answers 200; Decision History and Score record
+render without console errors.
+
+Not done in B1: `cycles.step` keeps the Demo 0 numbering 0–5 (SPEC 1–7), the meeting-draft schema and `plan_check`
+still use `owner_name`, nothing writes `reminders` / `carryovers` / `chat_turns.screen` yet (action bodies, B5/B6).
+An `app.db` built before B1 must be rebuilt (`uv run python pipeline/build_app_db.py`). Questions: OPEN_ITEMS #46.
+
+## Task 03 Part A for SPEC v1.7 (2026-10-22)
+
+New team documents: SPEC v1.7, `00_READ_FIRST.md`, task 03 (A1–A14), task 04, AGENTS.md, ui_reference, instructor
+facts, and data package v3.5 (four new KPIs, `kpi_definitions.csv`).
+
+| item | change (files) | tests |
+| --- | --- | --- |
+| docs | `spec/SPEC/*` = v1.7 verbatim by section (+ `15_demo1.md`); `spec/tasks/00_READ_FIRST.md`, `03`, `04`; tasks 01 and 02 deleted; `spec/ui_reference.md`; `docs/reference/PROFESSOR_MATERIALS.md`; AGENTS.md hard rules, GW, data and privacy taken over with this repo's paths | `test_privacy_and_secrets` also skips the verbatim SPEC (2.4 says the endpoint is not secret) |
+| data v3.5 | `data/raw/` = package v3.5 (old v3.4 kept outside the repo); `backend/pipeline/` carries productivity, safety incidents, profitability (`gross_margin_rate`) and shrinkage; `config.KPIS` = 8 metrics; 2-decimal display for safety incidents | `test_data_build` |
+| A1 | MIN_N on team size (`core/results.check_min_n`, benchmark set in `build_app_db.py`); `RESULTS_HIDDEN` v1.7; Score record "Results show for teams of 4 or more" | team of 3 hidden, team of 4 shown, team size not respondents; SPEC 13.2 tests 9–11 (test 10 xfail, OPEN_ITEMS #30) |
+| A2 | "Ask" button; drawer titled "Ask" with `ASK_HEADER`; answers labelled "AI-generated"; navigation and screen requests only offer a "Go to" button; Interface Agent and its prompt removed | `test_chat_with_fake_llm`, `test_screen_request_in_chat_changes_nothing` |
+| A3 | `core/messages.py` generated from SPEC 6.4 word for word; removed keys live as `INTERIM` replies in `core/router.py` until task 04; requirement strings v1.7 | `test_messages.py` (catalog = SPEC file) |
+| A4 | `.txt` / `.pdf` only; `.docx` → `UPLOAD_DOCX_PENDING`; else `UPLOAD_UNSUPPORTED` | `test_notes_file.py` |
+| A5 | `team_view_prefs(favorite_items_json, favorite_charts_json, saved_on)`, older tables migrated; `CONFIRM_*_FAVORITE` | `test_view_prefs.py` (+ `saved_on`) |
+| A6 | "Assessment at the time"; `ORG_AVERAGE_NOTE` from the catalog; statuses Not started / In progress / Done | browser |
+| A7 | goal selector: 8 metrics, ones without data disabled with `KPI_NOT_AVAILABLE`; Set / Change goal refuse them | `test_goal_selector_greys_metrics_without_data` |
+| A8 | Step 2: strength always included; tick 1–2 opportunities (first by default); 20/30/45/60 | `test_kit_and_notes_requirements` |
+| A9 | Step 5: `NOTES_AI_NOTE`; focus items picker (1–3); item column = focus items; owner select from `team_members` + "Edit team list" (`core/team_members.py`, `/api/teams/{id}/members`); "AI suggestion" Accept / Remove; missing owner or due date only warns | `test_confirm_meeting_with_a_missing_owner_is_not_blocked`, `test_team_members.py` |
+| A10 | Step 6: `TRACK_NOTE`, `REMINDERS_NOTE`, the reminder templates as previews; no code sends email or invites (`notifications.NoOpSender`) | `test_notifications.py` |
+| A11 | Dashboard "This cycle's items"; `NEXT_VALUE` from the back end | `test_next_value_names_the_next_survey` |
+| A12 | Step 7: this cycle's items (focus marked after the meeting), `EMPTY_STEP_7`, "71.8 before · Next value: 2027 survey", Change goal, Adjust the plan "Soon"; Survey overview unchanged (built 2026-10-19/20) | browser |
+| A13 | "Synthetic demo data" on every screen; bands ≥75 / 50–74 / <50 with number and label (unchanged) | browser |
+| A14 | `/api/health` unchanged: llm, deployment, key_present, min_n | `test_min_n_comes_from_the_api` |
+
+Test: `cd backend && uv run pytest -q` → 118 passed, 1 xfailed, 1 failed (`test_readmes`, only the leftover `web/` and
+`cleaned/` folders on this computer). `cd frontend && npm run check` → passes. Click-through Dashboard → Steps 1, 2,
+5, 6, 7 → Decision History, Survey overview, Score record: none of "Team's view", "Favourite", "Next annual update",
+the 5 threshold or "Ask the assistant"; "Synthetic demo data" on every page.
+
+**Decision 2026-10-22 (after the click-through):** the team chose MIN_N on respondents, not team size (OPEN_ITEMS #30).
+`check_min_n` and the benchmark set count respondents again; T020, T032 and T035 (2026) are hidden; SPEC 13.2 test 10
+passes without xfail. Tests: 118 passed, 1 failed (`test_readmes`, leftover folders only).
+
+Not done in Part A: the database shapes for focus items, owners and commitment statuses (Part B1, OPEN_ITEMS #34);
+the chat assistant (task 04); moving the key out of `.env` (the owner does it, #31). Questions: OPEN_ITEMS #29–37.
+
 ## Task 03 Part A (2026-10-19) — align the web app with the handbook
 
 Plan: put SPEC v1.5, task 03 and the AGENTS.md rule changes into the repo; write `docs/CODEMAP.md` with the baseline;

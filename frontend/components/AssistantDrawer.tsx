@@ -3,27 +3,37 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api, SCREENS } from "@/lib/api";
+import { api, SCREENS, type ChatSource } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 
 const SCREEN_OF_PATH: Record<string, string> = {
   "/": "dashboard", "/overview": "dashboard", "/results": "1", "/kit": "2", "/meeting": "3", "/track": "4", "/review": "4", "/scores": "scores", "/history": "history",
 };
 const SUGGESTIONS = ["Tell me about Q02", "Why did Q02 drop?", "Open the conversation kit"];
+// The five fixed chat cases (SPEC 6.4): code text, so never labelled "AI-generated".
+const FIXED = ["REFUSAL_INPUT", "MODEL_UNAVAILABLE", "CONTENT_FILTERED", "OUTPUT_CHECK_FAILED", "USAGE_LIMIT_HOURLY", "USAGE_LIMIT_DAILY"];
 
-/** "Ask the assistant": a drawer opened from the top bar, no scrim, so the page stays usable (ui_reference rule 4). */
+type Turn = { role: "user" | "assistant"; text: string; ai?: boolean; button?: string | null; sources?: ChatSource[] };
+
+/** "Ask" (SPEC v1.7 6.1): the chat side panel opened from the top bar on every page, no scrim, so the page stays usable.
+ *  Model answers are labelled "AI-generated" with their sources under them (6.2); fixed messages have no label.
+ *  "AI draft" is only for content waiting for the manager's confirmation. Chat never changes the page: navigation and
+ *  hand-offs that are not built yet come back as one "Go to" link the manager clicks. */
 export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { teamId, refresh, m } = useTeam();
   const path = usePathname();
-  const [turns, setTurns] = useState<{ role: "user" | "assistant"; text: string; button?: string | null }[]>([]);
+  const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    api.chatHistory(teamId).then(setTurns).catch(() => setTurns([]));
-  }, [teamId]);
+    const fixed = new Set(FIXED.map((k) => m(k)));
+    api.chatHistory(teamId)
+      .then((h) => setTurns(h.map((t) => ({ ...t, ai: t.role === "assistant" && !fixed.has(t.text) }))))
+      .catch(() => setTurns([]));
+  }, [teamId, m]);
   useEffect(() => {
     // scrollIntoView returns a Promise in recent browsers; an effect must not return it.
     void end.current?.scrollIntoView({ block: "end" });
@@ -44,9 +54,7 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
     setBusy(true);
     try {
       const r = await api.chat(teamId, message, SCREEN_OF_PATH[path] ?? "1");
-      // Task 03 A2: chat never changes the screen. MISSING_PREREQ, WHY_REDIRECT and `navigate` only offer a
-      // "Go to {screen}" button that the manager clicks.
-      setTurns((t) => [...t, { role: "assistant", text: r.reply, button: r.button ?? r.navigate }]);
+      setTurns((t) => [...t, { role: "assistant", text: r.reply, ai: r.ai, button: r.button, sources: r.sources }]);
       await refresh();
     } catch {
       setTurns((t) => [...t, { role: "assistant", text: m("MODEL_UNAVAILABLE") }]);
@@ -59,13 +67,13 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
   return (
     <aside
       role="dialog"
-      aria-label="Ask the assistant"
+      aria-label="Ask"
       className="settle fixed inset-y-0 right-0 z-40 flex w-full max-w-[380px] flex-col border-l border-line bg-surface"
     >
       <div className="flex items-start gap-3 border-b border-line px-5 py-4">
         <div>
-          <h2 className="t-panel">Ask the assistant</h2>
-          <p className="t-caption text-muted">About this team only. It won&rsquo;t guess why scores changed.</p>
+          <h2 className="t-panel">Ask</h2>
+          <p className="t-caption text-muted">{m("ASK_HEADER")}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close the assistant" className="ml-auto cursor-pointer rounded-lg p-2 hover:bg-page">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
@@ -87,12 +95,14 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
         {turns.map((t, i) => (
           <div key={i} className={`flex ${t.role === "user" ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[88%] whitespace-pre-wrap rounded-xl px-3.5 py-2 ${t.role === "user" ? "bg-action text-white" : "bg-page"}`}>
+              {t.ai && <span className="t-caption mb-1 block text-muted">AI-generated</span>}
               {t.text}
               {t.button && SCREENS[t.button] && (
                 <Link href={SCREENS[t.button].href} onClick={onClose} className="t-small mt-2 block font-semibold text-action underline">
                   Go to {SCREENS[t.button].name}
                 </Link>
               )}
+              {!!t.sources?.length && <Sources sources={t.sources} onClose={onClose} />}
             </div>
           </div>
         ))}
@@ -115,5 +125,27 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
         </button>
       </form>
     </aside>
+  );
+}
+
+/** SPEC 6.2: numbers and history open their page; Gallup passages are collapsed and show one or two sentences. */
+function Sources({ sources, onClose }: { sources: ChatSource[]; onClose: () => void }) {
+  return (
+    <div className="t-caption mt-2 space-y-1 border-t border-line pt-2 text-muted">
+      {sources.map((s, i) =>
+        s.kind === "gallup" ? (
+          <details key={i}>
+            <summary className="cursor-pointer">{s.label}</summary>
+            <p className="mt-1">{s.excerpt}</p>
+          </details>
+        ) : s.screen && SCREENS[s.screen] ? (
+          <Link key={i} href={SCREENS[s.screen].href} onClick={onClose} className="block underline hover:text-action">
+            {s.label}
+          </Link>
+        ) : (
+          <p key={i}>{s.label}</p>
+        ),
+      )}
+    </div>
   );
 }

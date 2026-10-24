@@ -1,6 +1,6 @@
 # frontend/app/overview/
 
-`/overview` — Survey overview. Panels about this survey; a saved favourite view.
+`/overview` — Survey overview. Panels about this survey; a saved favorite view.
 
 | file | what it is |
 | --- | --- |

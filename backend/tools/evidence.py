@@ -1,7 +1,7 @@
 """Review evidence (SPEC 4.12, 4.13), annual version (Demo Profile: KPI periods are annual).
 
 Pure functions. The KpiEvidence status keeps SPEC's enum value "next_quarterly_update";
-its display text is NEXT_QUARTERLY_UPDATE ("Next annual update" in the Demo Profile).
+its display text is NEXT_VALUE ("Next value: {year} survey", SPEC v1.7 6.4).
 """
 
 from __future__ import annotations

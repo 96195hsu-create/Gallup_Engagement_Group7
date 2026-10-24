@@ -118,6 +118,11 @@ CREATE TABLE business_outcomes (
   turnover_rate             REAL NOT NULL CHECK (typeof(turnover_rate) IN ('real','integer') AND turnover_rate BETWEEN 0 AND 3),
   absenteeism_rate          REAL NOT NULL CHECK (typeof(absenteeism_rate) IN ('real','integer') AND absenteeism_rate BETWEEN 0 AND 1),
   quality_score             REAL NOT NULL CHECK (typeof(quality_score) IN ('real','integer') AND quality_score BETWEEN 0 AND 100),
+  -- v3.5: four more KPIs; blank where the KPI does not apply to the team, never 0
+  productivity_rate         REAL CHECK (productivity_rate IS NULL OR productivity_rate >= 0),
+  safety_incident_rate      REAL CHECK (safety_incident_rate IS NULL OR safety_incident_rate >= 0),
+  gross_margin_rate         REAL CHECK (gross_margin_rate IS NULL OR gross_margin_rate BETWEEN -1 AND 1),
+  shrinkage_rate            REAL CHECK (shrinkage_rate IS NULL OR shrinkage_rate BETWEEN 0 AND 1),
   UNIQUE (team_id, survey_period));
 
 -- ============================== decisions

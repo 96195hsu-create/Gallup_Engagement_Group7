@@ -75,25 +75,6 @@ def is_decline(change_value) -> bool:
 
 
 # ---------------------------------------------------------------- percentiles (4.5, 4.6)
-def percentile_lookup(mean: Decimal | None, anchors: Sequence[tuple[Decimal, int]]) -> int | None:
-    """Linear interpolation between the two nearest anchors; end anchors outside; clamp 1-99."""
-    if mean is None or not anchors:
-        return None
-    pts = sorted(anchors)
-    if mean <= pts[0][0]:
-        value = Decimal(pts[0][1])
-    elif mean >= pts[-1][0]:
-        value = Decimal(pts[-1][1])
-    else:
-        value = Decimal(pts[-1][1])
-        for (m0, p0), (m1, p1) in zip(pts, pts[1:]):
-            if m0 <= mean <= m1:
-                value = Decimal(p0) if m1 == m0 else Decimal(p0) + (mean - m0) * (Decimal(p1) - Decimal(p0)) / (m1 - m0)
-                break
-    pct = int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
-    return max(1, min(99, pct))
-
-
 def percentile_band(percentile: int) -> str:
     for floor, label in config.PERCENTILE_BANDS:
         if percentile >= floor:
@@ -152,4 +133,5 @@ def fmt_kpi(metric_id: str, value: Decimal | None) -> str:
     display = config.KPIS[metric_id][2]
     if display == "pct1":
         return f"{(value * 100).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)}%"
-    return str(value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+    step = Decimal("0.01") if display == "dec2" else Decimal("0.1")  # SPEC 2.2: rates such as safety incidents, 2 dp
+    return str(value.quantize(step, rounding=ROUND_HALF_UP))

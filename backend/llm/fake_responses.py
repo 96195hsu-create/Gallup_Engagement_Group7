@@ -1,46 +1,36 @@
-"""Canned FakeLLM behaviour for offline demos (LLM_MODE=fake). Clearly not a real model:
-classification is keyword-based and answers are fixed sentences that pass the output guard."""
+"""Canned FakeLLM behaviour for offline demos (LLM_MODE=fake). Clearly not a real model: chat looks up an item named
+in the message with get_item and states two of its numbers; step modes have no canned output (they use fallbacks)."""
 
 from __future__ import annotations
 
 import json
 import re
+from decimal import ROUND_HALF_UP, Decimal
 
 from llm.client import FakeLLM
 
+PREFIX = "[Offline demo answer]"
 
-def _intent(user_input) -> str:
-    payload = json.loads(user_input.split("\n\nYour previous answer")[0]) if isinstance(user_input, str) else {}
-    message = payload.get("message", "").lower()
+
+def _chat(input: list, allow_tools: bool) -> dict:
+    outputs = [i for i in input if isinstance(i, dict) and i.get("type") == "function_call_output"]
+    message = next(i["content"] for i in reversed(input) if isinstance(i, dict) and i.get("role") == "user")
+    message = message.split("Manager's message:\n")[-1].lower()
+    if outputs:
+        row = json.loads(outputs[-1]["output"])
+        if row.get("mean") is None:
+            return {"text": f"{PREFIX} There is no reportable result for that item."}
+        mean = Decimal(repr(row["mean"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        return {"text": f"{PREFIX} In {row['year']}, {row['item_id']} {row['short_name']} has a mean of {mean} and a "
+                        f"percentile of {row['percentile']} (Synthetic Benchmark)."}
     item = re.search(r"\bq(0\d|1[0-2])\b", message)
-    item_id = f"Q{item.group(1)}" if item else None
-    args = {"item_id": item_id, "instruction": None, "commitment_id": None, "question": None, "screen": None}
     if "why" in message:
-        intent = "why_question"
-    elif any(w in message for w in ("show", "pin", "filter", "trend", "over the years", "chart")):
-        intent = "screen_request"
-    elif item_id:
-        intent = "explain_card"
-    elif "go to" in message or "open" in message:
-        intent = "navigate"
-        for word, screen in (("result", "1"), ("kit", "2"), ("meeting", "3"), ("review", "4"), ("history", "history")):
-            if word in message:
-                args["screen"] = screen
-    else:
-        intent = "out_of_scope"
-    return json.dumps({"intent": intent, "args": args})
-
-
-def _answer(user_input) -> str:
-    payload = json.loads(user_input.split("\n\nYour previous answer")[0])
-    view = payload["item_view"]
-    i = view["item_id"]
-    text = (f"[Offline demo answer] {i} has a mean of {{{{{i}.mean}}}} and a percentile of {{{{{i}.percentile}}}} "
-            f"(Synthetic Benchmark).")
-    if view.get("combined"):
-        text += f" Its combined rank is {view['combined']}, from its mean rank {view['r_mean']} and percentile rank {view['r_pct']}."
-    return json.dumps({"text": text, "citation_ids": []})
+        return {"text": f"{PREFIX} Survey scores don't tell us why they changed. Your team is the best source for that."}
+    if item and allow_tools:
+        return {"tool_calls": [{"name": "get_item", "arguments": {"item_id": f"Q{item.group(1)}"}}]}
+    return {"text": f"{PREFIX} I can help you read this team's results, prepare the team conversation and follow up "
+                    f"on commitments."}
 
 
 def demo_fake_llm() -> FakeLLM:
-    return FakeLLM(responses={"Intent": _intent, "Answer": _answer}, deployment="fake-offline-demo")
+    return FakeLLM(chat_steps=_chat, deployment="fake-offline-demo")

@@ -4,16 +4,65 @@ import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { ActionBar, Button, CheckIcon, Note, Page, PageHeader, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
-import { api, errorText } from "@/lib/api";
+import { api, errorText, type Member } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 import { MEETING_DATE_KEY, NOTES_KEY, readLocal, writeLocal } from "@/lib/local";
 
 interface Row {
-  item: string;
+  item: string; // one of the focus items
   text: string;
-  owner: string;
+  owner: string; // member_id from the team member list, or "" for none
   due: string;
+  ai?: boolean; // "AI suggestion": proposed by the notes extraction, waiting for Accept / Remove
+}
+
+const EMPTY_ROW: Row = { item: "", text: "", owner: "", due: "" };
+
+/** "Edit team list" (SPEC v1.7 6.6 Step 5): names kept in this app only, used to choose owners. */
+function TeamListEditor({ members, onSave, onClose }: { members: Member[]; onSave: (names: string[]) => Promise<string | null>; onClose: () => void }) {
+  const [names, setNames] = useState(members.filter((p) => !p.is_manager).map((p) => p.display_name));
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const add = () => {
+    if (draft.trim()) setNames([...names, draft.trim()]);
+    setDraft("");
+  };
+  return (
+    <div className="settle mt-4 rounded-lg border border-line bg-soft p-4" role="group" aria-label="Edit team list">
+      <p className="t-small text-muted">Names stay in this app. They are only used to pick owners and are never sent to the AI.</p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        <li className="t-small rounded-full bg-surface px-3 py-1 font-semibold">{members.find((p) => p.is_manager)?.display_name} (you)</li>
+        {names.map((n, i) => (
+          <li key={`${n}-${i}`} className="t-small flex items-center gap-1 rounded-full bg-surface py-1 pl-3 pr-1">
+            {n}
+            <button type="button" aria-label={`Remove ${n}`} onClick={() => setNames(names.filter((_, j) => j !== i))} className="cursor-pointer rounded-full px-1.5 text-muted hover:bg-chip hover:text-ink">
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Add a name" aria-label="Team member name" className="px-3" />
+        <Button variant="outline" onClick={add}>
+          Add
+        </Button>
+        <span className="ml-auto flex gap-2">
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="dark" onClick={async () => setError(await onSave(names))}>
+            Save team list
+          </Button>
+        </span>
+      </div>
+      {error && (
+        <p className="t-small mt-2 text-flag" role="status">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }
 
 /** The two parts of step 5 are side tabs on one page; switching never leaves it (ui_reference R). */
@@ -82,7 +131,19 @@ export default function MeetingPage() {
   const [uploadMsg, setUploadMsg] = useState("");
   const [meetingDate, setMeetingDate] = useState("");
   const [reviewDate, setReviewDate] = useState("");
-  const [rows, setRows] = useState<Row[]>([{ item: "", text: "", owner: "", due: "" }]);
+  const [rows, setRows] = useState<Row[]>([EMPTY_ROW]);
+  const [focus, setFocus] = useState<string[]>([]); // focus items: 1 to 3 of this cycle's items, chosen in the meeting
+  const [members, setMembers] = useState<Member[]>([]);
+  const [editTeam, setEditTeam] = useState(false);
+  useEffect(() => {
+    api.members(teamId).then((r) => setMembers(r.members)).catch(() => setMembers([]));
+  }, [teamId]);
+  const saveTeam = async (names: string[]) => {
+    const r = await api.saveMembers(teamId, names);
+    setMembers(r.members);
+    if (!r.message) setEditTeam(false);
+    return r.message;
+  };
   const meetingOn = meetingDate || state?.demo_today || "";
 
   // Notes are kept in this browser as you type (a per-viewer draft; nothing is a record until Confirm).
@@ -103,15 +164,27 @@ export default function MeetingPage() {
     meeting_date: meetingOn,
     notes,
     first_review_date: reviewDate || null, // default (meeting date + 30 days) is set by the server
+    focus_items: focus,
     commitments: rows
       .filter((r) => r.text.trim())
-      .map((r) => ({ item_id: r.item || null, text: r.text, owner_name: r.owner, due_date: r.due || null })),
+      .map((r) => ({ item_id: r.item || null, text: r.text, owner_member_id: r.owner ? Number(r.owner) : null, due_date: r.due || null, ai_suggestion: Boolean(r.ai) })),
   });
+  // Plan-check warnings (SPEC v1.7 5.2): a missing owner or due date only warns; it never blocks Confirm.
+  const listed = rows.filter((r) => r.text.trim());
+  const warnings = [
+    ...(listed.some((r) => !r.owner) ? [m("PLAN_FLAG_missing_owner")] : []),
+    ...(listed.some((r) => !r.due) ? [m("PLAN_FLAG_missing_due_date")] : []),
+  ];
+  const toggleFocus = (id: string) => {
+    const next = focus.includes(id) ? focus.filter((x) => x !== id) : focus.length < 3 ? [...focus, id] : focus;
+    setFocus(next);
+    setRows(rows.map((r) => (r.item && !next.includes(r.item) ? { ...r, item: "" } : r)));
+  };
   const filled = rows.filter((r) => r.text.trim()).length;
   const update = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
-  // Task 03 A4: the back end reads .txt, .docx and .pdf (2 MB max). The text goes into the notes box to check;
-  // nothing is saved until "Confirm meeting record".
+  // Task 03 A4: the back end reads .txt and .pdf (2 MB max); .docx answers UPLOAD_DOCX_PENDING until the team approves
+  // python-docx. The text goes into the notes box to check; nothing is saved until "Organize notes".
   async function upload(file: File | undefined) {
     if (!file) return;
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -177,7 +250,7 @@ export default function MeetingPage() {
                     checked={source === "upload"}
                     onSelect={() => setSource("upload")}
                     title="Upload a document"
-                    hint="Word, PDF or text file"
+                    hint="PDF or text file"
                     icon={
                       <svg width="20" height="20" viewBox="0 0 20 20">
                         <path d="M10 13V3.5M6 7l4-4 4 4M3.5 13v3.5h13V13" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -189,7 +262,7 @@ export default function MeetingPage() {
                 {source === "upload" && (
                   <label className="mt-4 flex cursor-pointer flex-col items-center gap-1 rounded-[10px] border-2 border-dashed border-line bg-soft px-6 py-8 text-center">
                     <span className="font-semibold">Drop a file here or choose one</span>
-                    <span className="t-small text-muted">.docx, .pdf or .txt</span>
+                    <span className="t-small text-muted">.pdf or .txt, up to 2 MB</span>
                     <input type="file" accept=".docx,.pdf,.txt" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
                   </label>
                 )}
@@ -207,7 +280,7 @@ export default function MeetingPage() {
                   value={notes}
                   onChange={(e) => typeNotes(e.target.value)}
                   rows={6}
-                  placeholder={m("EMPTY_SCREEN_3")}
+                  placeholder={m("EMPTY_STEP_5")}
                   aria-label="Meeting notes"
                   className="voice mt-3 w-full resize-y bg-[#fcfcfb] p-4 text-[1.0625rem] leading-relaxed"
                 />
@@ -215,7 +288,7 @@ export default function MeetingPage() {
                   <Button variant="outline" busy={pending === "organize_notes"} busyLabel="Organizing…" onClick={() => run("organize_notes", body())}>
                     Organize notes
                   </Button>
-                  <span className="t-small text-muted">Only what is in your notes is used. Kept in this browser as you type.</span>
+                  <span className="t-small max-w-[60ch] text-muted">{m("NOTES_AI_NOTE")} Kept in this browser as you type.</span>
                 </div>
                 {feedback}
               </TaskCard>
@@ -240,6 +313,24 @@ export default function MeetingPage() {
 
           {tab === 2 && (
             <TaskCard n={1} title="Check the commitments" status="now">
+              {/* Focus items (SPEC v1.7 0.1): 1 to 3 of this cycle's items the team chose; every commitment links to one */}
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <span className="font-semibold">Focus items</span>
+                <span className="t-small text-muted">Choose 1 to 3 (one is usually enough)</span>
+                {cards.map((c) => (
+                  <button
+                    key={c.item_id}
+                    type="button"
+                    aria-pressed={focus.includes(c.item_id)}
+                    onClick={() => toggleFocus(c.item_id)}
+                    className={`press t-small cursor-pointer rounded-full border px-3 py-1 font-semibold ${focus.includes(c.item_id) ? "border-ink bg-ink text-white" : "border-line hover:bg-soft"}`}
+                  >
+                    {focus.includes(c.item_id) && <span aria-hidden>✓ </span>}
+                    {c.item_id} {c.label}
+                  </button>
+                ))}
+                {cards.length === 0 && <span className="t-small text-muted">Set a business goal in step 1 first.</span>}
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="t-small text-left text-muted">
@@ -256,25 +347,38 @@ export default function MeetingPage() {
                       <tr key={i} className="border-b border-line">
                         <td className="py-3 pr-3">
                           <select value={r.item} onChange={(e) => update(i, { item: e.target.value })} aria-label="Q12 item" className="px-2 font-semibold">
-                            <option value="">Item…</option>
-                            {cards.map((c) => (
-                              <option key={c.item_id} value={c.item_id}>
-                                {c.item_id}
+                            <option value="">{focus.length ? "Item…" : "Pick focus items first"}</option>
+                            {focus.map((id) => (
+                              <option key={id} value={id}>
+                                {id}
                               </option>
                             ))}
                           </select>
                         </td>
-                        <td className="w-full py-3 pr-3">
+                        <td className="w-full min-w-[240px] py-3 pr-3">
                           <input value={r.text} onChange={(e) => update(i, { text: e.target.value })} aria-label="Action" placeholder="What will be done" className="w-full px-3 font-semibold" />
+                          {r.ai && (
+                            <span className="t-caption mt-1.5 flex items-center gap-2">
+                              <span className="rounded-full bg-fall-bg px-2 py-0.5 font-semibold text-fall">AI suggestion</span>
+                              <button type="button" onClick={() => update(i, { ai: false })} className="cursor-pointer font-semibold text-action hover:underline">
+                                Accept
+                              </button>
+                              <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="cursor-pointer text-muted hover:text-ink hover:underline">
+                                Remove
+                              </button>
+                            </span>
+                          )}
                         </td>
                         <td className="py-3 pr-3">
-                          <input
-                            value={r.owner}
-                            onChange={(e) => update(i, { owner: e.target.value })}
-                            aria-label="Owner"
-                            placeholder="You or a name"
-                            className={`w-36 px-3 font-semibold ${r.owner.trim() && r.owner.trim().toLowerCase() !== "you" ? "bg-tint text-action" : "bg-soft"}`}
-                          />
+                          {/* owner from the team member list, or none (used only for reminders and the plan check) */}
+                          <select value={r.owner} onChange={(e) => update(i, { owner: e.target.value })} aria-label="Owner" className="w-40 px-2 font-semibold">
+                            <option value="">No owner</option>
+                            {members.map((p) => (
+                              <option key={p.member_id} value={String(p.member_id)}>
+                                {p.is_manager ? `${p.display_name} (you)` : p.display_name}
+                              </option>
+                            ))}
+                          </select>
                         </td>
                         <td className="py-3 pr-3">
                           <DateField label="Due date" value={r.due} onChange={(d) => update(i, { due: d })} placeholder="Due date" className="w-40" />
@@ -292,17 +396,28 @@ export default function MeetingPage() {
               <div className="mt-4 flex flex-wrap items-center gap-4">
                 <button
                   type="button"
-                  onClick={() => setRows([...rows, { item: "", text: "", owner: "", due: "" }])}
+                  onClick={() => setRows([...rows, { ...EMPTY_ROW, item: focus.length === 1 ? focus[0] : "" }])}
                   className="press min-h-10 cursor-pointer rounded-lg border border-dashed border-[#9a9c99] px-4 hover:bg-soft"
                 >
                   + Add a commitment
+                </button>
+                <button type="button" onClick={() => setEditTeam(!editTeam)} className="t-small cursor-pointer font-semibold text-action hover:underline">
+                  Edit team list
                 </button>
                 <div className="ml-auto flex items-center gap-3 font-semibold">
                   First review
                   <DateField label="First review" value={reviewDate} onChange={setReviewDate} placeholder="30 days after" className="min-h-11 w-44 font-semibold" />
                 </div>
               </div>
-              <Note>Plan check runs on save · no review date = 30 days after the meeting</Note>
+              {editTeam && <TeamListEditor members={members} onSave={saveTeam} onClose={() => setEditTeam(false)} />}
+              {warnings.length > 0 && (
+                <ul className="t-small mt-4 space-y-1 rounded-lg bg-fall-bg px-4 py-2.5 text-fall" role="status">
+                  {warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              )}
+              <Note>Plan check: warnings only, they never block Confirm · no review date = 30 days after the meeting</Note>
               {feedback}
             </TaskCard>
           )}

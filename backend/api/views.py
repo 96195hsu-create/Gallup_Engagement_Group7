@@ -12,7 +12,7 @@ import config
 from core import clock
 from core.messages import msg
 from core.results import current_survey_id, surveys, team_results
-from core.state_machine import active_cycle, current_goal, current_ranking
+from core.state_machine import active_cycle, current_goal, current_ranking, kpi_available
 from tools.ranking import RankingResult
 from tools.stats import change, fmt_change, fmt_kpi, fmt_mean, fmt_percentile, fmt_rank, percentile_band
 
@@ -30,11 +30,12 @@ def _band(p: int | None) -> str | None:
 
 def team_list(con: sqlite3.Connection) -> list[dict]:
     return [dict(r) for r in con.execute(
-        "SELECT team_id, team_name, department_name, department_type FROM teams ORDER BY team_id")]
+        "SELECT team_id, team_name, department AS department_name, department_type FROM teams ORDER BY team_id")]
 
 
 def items_meta(con: sqlite3.Connection) -> dict[str, dict]:
-    return {r["item_id"]: dict(r) for r in con.execute("SELECT * FROM q12_items")}
+    return {r["item_id"]: dict(r) for r in con.execute(
+        "SELECT item_id, short_name AS item_label, text AS item_text, level, manager_driven FROM items")}
 
 
 def results_survey(con: sqlite3.Connection, team_id: str) -> tuple[str | None, bool]:
@@ -50,9 +51,10 @@ def results_survey(con: sqlite3.Connection, team_id: str) -> tuple[str | None, b
 def state(con: sqlite3.Connection, team_id: str) -> dict:
     cycle = active_cycle(con, team_id)
     goal = current_goal(con, cycle["cycle_id"])
-    team = con.execute("SELECT * FROM teams WHERE team_id=?", (team_id,)).fetchone()
+    team = con.execute("SELECT team_id, team_name, department AS department_name, department_type, region, headcount, "
+                       "? AS manager_name FROM teams WHERE team_id=?", (config.DEMO_MANAGER, team_id)).fetchone()
     survey_id, newer = results_survey(con, team_id)
-    n, eligible = (con.execute("SELECT n_respondents, eligible_count FROM team_survey WHERE team_id=? AND survey_id=?",
+    n, eligible = (con.execute("SELECT n_respondents, n_eligible FROM team_survey WHERE team_id=? AND survey_id=?",
                                (team_id, survey_id)).fetchone() or (0, 0))
     return {
         "team": dict(team),
@@ -62,10 +64,14 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
         "goal": None if goal is None else {
             "metric_id": goal["metric_id"], "label": config.KPIS[goal["metric_id"]][0],
             "baseline": fmt_kpi(goal["metric_id"], Decimal(goal["baseline_value"])) if goal["baseline_value"] else None,
-            "baseline_period": goal["baseline_period_id"], "set_on": goal["set_on"]},
+            "baseline_period": goal["baseline_year"] and str(goal["baseline_year"]), "set_on": goal["set_on"]},
         "survey": {"survey_id": survey_id, "n": n, "eligible": eligible},
         "new_survey_notice": msg("NEW_SURVEY_NOTICE") if newer else None,
-        "metrics": [{"metric_id": k, "label": v[0], "better": v[1]} for k, v in config.KPIS.items()],
+        # SPEC v1.7 6.4: {year} = the current survey's year + 1 ("Next value: 2027 survey"); never an estimate
+        "next_value": msg("NEXT_VALUE", year=str(int(survey_id[:4]) + 1)) if survey_id else None,
+        # SPEC v1.7 2.2: all eight metrics; ones this team has no baseline value for are grey and can't be chosen
+        "metrics": [{"metric_id": k, "label": v[0], "better": v[1], "available": (ok := kpi_available(con, team_id, k)),
+                     "note": None if ok else msg("KPI_NOT_AVAILABLE")} for k, v in config.KPIS.items()],
     }
 
 
@@ -148,9 +154,9 @@ def scores(con: sqlite3.Connection, team_id: str) -> dict:
                       "levels": {} if r.hidden else {l.level: fmt_mean(l.mean) for l in r.levels}})
     kpis = []
     for metric_id, (label, better, _) in config.KPIS.items():
-        rows = con.execute("SELECT v.period_id, v.value FROM kpi_values v JOIN kpi_periods p USING (period_id) "
-                           "WHERE team_id=? AND metric_id=? AND p.measured_to <= ? ORDER BY p.measured_to",
-                           (team_id, metric_id, clock.today().isoformat())).fetchall()
+        rows = con.execute("SELECT s.survey_id AS period_id, v.value FROM kpi_values v JOIN business_years b USING (year) "
+                           "JOIN surveys s USING (year) WHERE v.team_id=? AND v.metric_id=? AND b.available_on <= ? "
+                           "ORDER BY v.year", (team_id, metric_id, clock.today().isoformat())).fetchall()
         if rows:
             vals = [Decimal(x["value"]) for x in rows]
             kpis.append({"metric_id": metric_id, "label": label, "better": better,
@@ -166,9 +172,10 @@ def _kpi_change(metric_id: str, value: Decimal, prev: Decimal) -> dict:
     Business results have no decline threshold (SPEC), so the verdict is only better / worse / same."""
     _, better, display = config.KPIS[metric_id]
     delta = (value - prev) * (100 if display == "pct1" else 1)
-    r = delta.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    step = Decimal("0.01") if display == "dec2" else Decimal("0.1")
+    r = delta.quantize(step, rounding=ROUND_HALF_UP)
     unit = " pts" if display == "pct1" else ""
-    text = f"0.0{unit}" if r == 0 else f"+{r}{unit}" if r > 0 else f"−{abs(r)}{unit}"
+    text = f"{Decimal(0).quantize(step)}{unit}" if r == 0 else f"+{r}{unit}" if r > 0 else f"−{abs(r)}{unit}"
     verdict = "same" if r == 0 else "better" if (r < 0) == (better == "lower") else "worse"
     return {"change": text, "verdict": verdict}
 
@@ -190,17 +197,15 @@ def _reason(summary: str | None) -> dict | None:
 
 
 def history(con: sqlite3.Connection, team_id: str) -> dict:
-    """Decision History: this app's confirmed records plus the dataset's past decisions (shown as text)."""
-    past = []
-    for d in con.execute("SELECT * FROM hist_decisions WHERE team_id=? ORDER BY decision_date DESC", (team_id,)):
-        entry = dict(d)
-        entry["reason"] = _reason(d["summary"])
-        if d["action_id"]:
-            a = con.execute("SELECT * FROM hist_actions WHERE action_id=?", (d["action_id"],)).fetchone()
-            entry["action"] = dict(a) if a else None
-            entry["followups"] = [dict(f) for f in con.execute(
-                "SELECT * FROM hist_followups WHERE action_id=? ORDER BY followup_date", (d["action_id"],))]
-        past.append(entry)
+    """Decision History: this app's confirmed records plus the dataset's earlier actions (shown as text)."""
+    past = [{"decision_id": a["action_id"], "decision_date": a["decided_on"], "issue_focus": a["item_id"],
+             "summary": a["situation"], "intervention": a["what_was_done"], "outcome_assessment": a["outcome_assessment"],
+             "notes": a["notes"], "reason": _reason(a["situation"]),
+             "action": None if a["status"] is None else {"action_title": a["what_was_done"], "owner": a["owner_role"],
+                                                         "status": a["status"], "due_date": a["due_date"]},
+             "followups": [{"followup_date": f["date"], "outcome_status": f["outcome_label"],
+                            "qualitative_feedback": f["note"]} for f in json.loads(a["follow_ups_json"])]}
+            for a in con.execute("SELECT * FROM earlier_actions WHERE team_id=? ORDER BY decided_on DESC", (team_id,))]
     cycles = [dict(c) for c in con.execute("SELECT * FROM cycles WHERE team_id=? ORDER BY cycle_id DESC", (team_id,))]
     for c in cycles:
         c["goals"] = [{**dict(g), "label": config.KPIS[g["metric_id"]][0]} for g in con.execute(

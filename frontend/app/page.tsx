@@ -105,7 +105,9 @@ export default function Home() {
             {state?.goal?.baseline && <p className="t-small text-muted">from {state.goal.baseline}</p>}
           </GlanceTile>
           <Arrow />
-          <GlanceTile label="Focus items" state={tile(1)} action={action}>
+          {/* SPEC v1.7 6.6: "This cycle's items" = the three ranked items; focus items show only after the meeting
+              record is confirmed (Part B stores them) */}
+          <GlanceTile label="This cycle’s items" state={tile(1)} action={action}>
             {cards.length ? (
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {cards.map((c) => (
@@ -142,7 +144,8 @@ export default function Home() {
               )}
             </h2>
             <p className="t-small mt-2 text-muted">
-              {focusId ? "" : "Mean of Q01–Q12 · "}Next value: {nextSurvey ?? "next"} survey
+              {focusId ? "" : "Mean of Q01–Q12 · "}
+              {state?.next_value}
             </p>
             <p className="mt-3">
               <TextLink href="/scores">All scores</TextLink>

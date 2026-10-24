@@ -15,7 +15,19 @@ api = TestClient(app)
 GOOD_CARDS = None
 
 
-def _cards(why: str, items=("Q12", "Q07", "Q02")) -> str:
+def _picks() -> tuple[str, ...]:
+    """T006's three picks as the code ranks them from app.db (the expected 13.2 values are tested separately)."""
+    from core.db import connect
+    from core.results import team_results
+    from tools.ranking import rank_items
+
+    with connect() as con:
+        r = rank_items(list(team_results(con, "T006", "2026-Annual").items.values()), "2026-Annual")
+    return (r.strength.item_id, *[p.item_id for p in r.opportunities])
+
+
+def _cards(why: str, items=None) -> str:
+    items = items or _picks()
     roles = ["strength", "opportunity", "opportunity"]
     return json.dumps({"cards": [{"item_id": i, "role": r, "why": why, "goal_context": None,
                                   "goal_context_citation_ids": [], "past_actions_summary": None}
@@ -50,15 +62,4 @@ def test_card_rationales_wrong_items_rejected(app_db):
     llm_client.set_llm(FakeLLM({"Cards": [_cards("Fine.", ("Q01", "Q02", "Q03"))] * 2}))
     api.post("/api/teams/T006/actions/set_goal", json={"metric_id": "turnover_rate"})
     assert _drafts(app_db)[0][0] == "fallback"
-    llm_client.set_llm(None)
-
-
-def test_explain_card_falls_back_to_model_unavailable(app_db):
-    from llm.fake_responses import demo_fake_llm
-
-    fake = demo_fake_llm()
-    fake.responses["Answer"] = json.dumps({"text": "Q02 is at 3.84.", "citation_ids": []})  # raw number: rejected
-    llm_client.set_llm(fake)
-    api.post("/api/teams/T006/actions/set_goal", json={"metric_id": "turnover_rate"})
-    assert api.post("/api/teams/T006/chat", json={"message": "Tell me about Q02"}).json()["reply"] == msg("MODEL_UNAVAILABLE")
     llm_client.set_llm(None)

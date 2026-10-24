@@ -4,4 +4,4 @@ Orchestrator prompts. The diagram of where every prompt runs is in `../README.md
 
 | file | used where → what it writes |
 | --- | --- |
-| `classify.md` | Ask the assistant, every message → which kind of question it is (in use) |
+| `chat.md` | Ask (chat), every message → the answer, using tools for every number (in use; "Must not" is the team's) |

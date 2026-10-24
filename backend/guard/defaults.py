@@ -21,8 +21,8 @@ INDIVIDUAL = ["one person", "the person who", "someone answered", "the only one 
 
 EFFECTIVENESS = ["effectiveness score", "the action worked", "the action failed", "success rate of the action"]
 
-LEAK_IDENTIFIERS = ["item_counts", "team_survey", "percentile_table", "kpi_values", "team_view_prefs",
-                    "chat_turns", "agent_calls", "llm_cache", "ui_events",
-                    # tool names
-                    "get_item_view", "get_level_view", "get_goal_view", "get_q12_item",
-                    "read_decision_history", "search_gallup_docs", "get_commitments"]
+LEAK_IDENTIFIERS = ["item_counts", "team_survey", "benchmarks", "kpi_values", "team_view_prefs",
+                    "chat_turns", "agent_calls", "ui_events",
+                    # chat tool and sandbox names (task 04); SPEC 9.2 rule 10 also refuses any identifier with "_"
+                    "get_item", "list_items", "get_levels_overall", "get_kpis", "get_commitments_history",
+                    "sql_sandbox", "search_gallup_docs", "request_handoff", "item_scores", "level_scores"]

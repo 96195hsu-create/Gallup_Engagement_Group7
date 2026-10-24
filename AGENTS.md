@@ -1,5 +1,8 @@
 # AGENTS.md — State of the Team Agent (GW DNSC 4289, Group 7)
 
+Updated 2026-10-22 to the team's AGENTS.md for SPEC v1.7 (hard rules, GW, data and privacy taken over word for word with
+this repository's paths).
+
 Instructions for AI coding agents (Codex, Claude Code) working in this repository. Read it fully before any task.
 
 This file merges the team's AGENTS.md (kept verbatim in `docs/reference/AGENTS.team-original.md`) with the
@@ -8,25 +11,34 @@ starter's task and instructor sections. Where the approved stack change (below) 
 ## What we are building
 
 A manager-facing web app that turns one team's Gallup Q12 survey results into a team conversation, a few owned
-commitments and regular check-ins. Code computes every number, ranking and workflow state; the language model
-(GW Azure OpenAI) only understands requests and writes wording. All data is synthetic.
+commitments and regular check-ins. Code computes every number, ranking, state change, reminder and write. The language
+model (GW Azure OpenAI, `gpt-5.4`) understands requests, writes wording and, in chat, chooses which tools to call
+(including SQL that runs only in a sandbox). All data is synthetic.
 
 ## Source of truth (higher wins)
 
-1. The current task file in `spec/tasks/` (including its Demo Profile).
-2. `spec/SPEC/` — the team's build spec v1.5 (2026-10-19), one file per section (index: `spec/SPEC/README.md`). It is the only normative spec. Features outside the current task are not built. Section 2 of `spec/tasks/03_ALIGN_WITH_HANDBOOK.md` overrides it for the running web app.
+1. The current task file in `spec/tasks/` (`03_ALIGN_WITH_HANDBOOK.md` or `04_CHAT_ASSISTANT.md`), for that task.
+   Report any difference from SPEC in `spec/OPEN_ITEMS.md`. Read `spec/tasks/00_READ_FIRST.md` before any task file;
+   it lists old text that is void.
+2. `spec/SPEC/` — the team's build spec **v1.7** (2026-10-22), one file per section (index: `spec/SPEC/README.md`).
+   It is the only normative spec.
 3. This file.
-4. `docs/reference/PROFESSOR_MATERIALS.md` (instructor facts), `spec/ui_reference.md` (screen design, v2),
-   `spec/cleaned_layer_v1.0.md` (data layers, final), `docs/reference/build_manual.md` (team's build manual).
-5. `data/raw/README.md` and `data/raw/docs/` (raw data and its privacy rules).
+4. Background, whose numbers, thresholds and labels yield to SPEC v1.7: `spec/ui_reference.md` (the running app's
+   screens), `docs/reference/PROFESSOR_MATERIALS.md` (instructor facts), `spec/cleaned_layer_v1.0.md`.
+5. `data/raw/README.md` and the dataset docs. The dataset wins over SPEC for item text, teams, surveys and KPIs,
+   except MIN_N (stays 4). Record every difference in `spec/OPEN_ITEMS.md`.
 
-Every team-document update and the code change it caused is logged in `docs/log/CHANGELOG.md`.
+The team's handbook ("State of the Team Agent: Product Narrative and IAF Framework", Chinese tab) explains the
+reasoning but is not a build instruction and is not in this repo. Every team-document update and the code change it
+caused is logged in `docs/log/CHANGELOG.md`.
 
-- The team's framework doc and Chinese design doc explain the reasoning. They are not build instructions and are not in this repo. If anything you have seen elsewhere disagrees with the SPEC, follow the SPEC. Task files say `docs/SPEC.md`; it is `spec/SPEC/` ("SPEC 5.2" is section 5.2 in `spec/SPEC/05_workflow.md`). Their other paths are from the old layout; see "Repository layout" below.
-- If the SPEC marks something TBD, use its stated default, keep it as a named constant in `config.py` with a `# TBD` comment, list it in `spec/OPEN_ITEMS.md` and in your PR description. Do not invent values.
-- If the SPEC does not cover something you need, stop and ask in the PR or issue (write the question in `spec/OPEN_ITEMS.md`, choose the most conservative option: show less data, give the model less freedom). Do not guess.
+- Task files say `docs/SPEC.md`; it is `spec/SPEC/` ("SPEC 6.4" is section 6.4 in `spec/SPEC/06_messages.md`). Their
+  other paths are from the team's layout; see "Repository layout" below.
+- When information is missing: use the default SPEC gives, mark it `# TBD` in `backend/config.py` and list it in
+  `spec/OPEN_ITEMS.md`; if there is no default, write the question there, choose the most conservative option (show
+  less data, give the model less freedom) and continue.
 - **Never invent sponsor facts, requirements, Gallup content, numbers, people or deployment names.**
-- `docs/log/SPEC_CONFORMANCE.md` maps every SPEC section to the code and its status. Keep it current.
+- `docs/log/SPEC_CONFORMANCE.md` maps SPEC sections to the code and its status. Keep it current.
 
 ## Stack change (team decision 2026-10-14)
 
@@ -44,12 +56,12 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 ## How to work here
 
 1. The human starts a task with: "Read AGENTS.md, then do spec/tasks/<task file>." Do only that task.
-   - `spec/tasks/01_UI_MOCKUP.md` — superseded by the Next.js UI in `frontend/`.
-   - `spec/tasks/02_DEMO0_BUILD.md` — the real Demo 0 app: module details (task 03 section 2 overrides parts of it).
-   - `spec/tasks/03_ALIGN_WITH_HANDBOOK.md` — align the web app with the team handbook and SPEC v1.5 (current task). Part A: small changes now; Part B: the real back end, one phase per pull request.
+   - `spec/tasks/03_ALIGN_WITH_HANDBOOK.md` — align the web app with SPEC v1.7 (Part A: A1–A14 small changes; Part B: the real back end, one phase per pull request).
+   - `spec/tasks/04_CHAT_ASSISTANT.md` — the chat assistant (Orchestrator, 8 data tools, Text-to-SQL sandbox, output check).
+   Tasks 01 and 02 were deleted on 2026-10-22; do not build from copies of them.
 2. Loop until the task's Definition of Done is met: **plan → build → test → fix → repeat**. Log each iteration in `docs/log/PROGRESS.md` (plan, changes, test command and result, next step).
 3. Never claim something works unless you ran it. Unfinished work is listed in `docs/log/PROGRESS.md` and the task's summary file.
-4. Before any task, check the "Setup" table in `README.md`. If `data/raw/data/`, `backend/rag/sources/*.pdf`, `.env` or `data/app.db` is missing, tell the human exactly which item is missing and how to add it. Never fabricate the dataset, the PDFs or a key.
+4. Before any task, check the "Setup" table in `README.md`. If `data/raw/data/`, `backend/rag/sources/*.pdf`, the `GW_AZURE_OPENAI_KEY` environment variable or `data/app.db` is missing, tell the human exactly which item is missing and how to add it. Never fabricate the dataset, the PDFs or a key.
 
 ## Team workflow
 
@@ -80,7 +92,7 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 ```
 README.md  WORKFLOW.md  AGENTS.md  CLAUDE.md  .env.example     entry documents only
 spec/          everything the team edits: what the app should do
-  SPEC/          build spec v1.5, one file per section; README.md is the index
+  SPEC/          build spec v1.7, one file per section; README.md is the index
   ui_reference.md, design/   screen rules and screen designs
   cleaned_layer_v1.0.md      data design (final)
   OPEN_ITEMS.md  TBD values and open decisions
@@ -128,51 +140,109 @@ subfolder. Keep them true:
 | `rag/sources/` | `backend/rag/sources/` |
 | `docs/PLAN.md`, `PROGRESS.md`, `CHANGELOG.md`, `SPEC_CONFORMANCE.md` | `docs/log/` |
 | `docs/OPEN_ITEMS.md` | `spec/OPEN_ITEMS.md` |
+| `docs/PROGRESS.md`, `docs/CODEMAP.md` | `docs/log/PROGRESS.md`, `docs/CODEMAP.md` |
 | `docs/tasks/`, `docs/design/`, `docs/reference/ui_reference.md`, `docs/data/cleaned_layer_v1.0.md` | `spec/tasks/`, `spec/design/`, `spec/ui_reference.md`, `spec/cleaned_layer_v1.0.md` |
+| `data/build_agent_db.py`, `data/agent.db` | `backend/pipeline/build_agent_db.py` (task 03 B1), `data/agent.db` |
+| `evals/` | `backend/evals/` (when built) |
 | `AGENTS.team-original.md`, `codex-config/` | `docs/reference/` (`SETUP_zh.md` removed; README Setup replaces it) |
-| `docs/SPEC.md`, root `SPEC.md` | `spec/SPEC/` (cut by section and reworded in plain English; meaning and section numbers unchanged) |
+| `docs/SPEC.md`, root `SPEC.md` | `spec/SPEC/` (cut by section, verbatim; section numbers unchanged) |
 
-## Hard rules (team's AGENTS.md; all apply)
+## Hard rules (team AGENTS.md, 2026-10-22; all apply)
 
-1. The model never receives raw statistics. Model-callable tools return placeholders and qualitative facts only (SPEC 8.3). Statistical numbers reach the screen only through `fill_placeholders` (SPEC 9.3).
-2. Every agent mode has a Pydantic output model. Validate every model response against it, then run `validate_output`.
-3. There are exactly four agents (SPEC 7): Orchestrator, Results Analysis, Conversation Coach, Plan & Follow-up. There is no Interface Agent; view changes are dropdowns and buttons handled by code, and a screen request in chat gets `SCREEN_REQUEST_UNSUPPORTED` with no model call besides `classify`. Agents never read or write database tables and never call other agents. Code passes their inputs, executes their requests, and runs tools through `tools/executor.py`. (Code that builds agent inputs and writes drafts lives in `core/dispatch.py`; the runner that calls the model and logs `agent_calls` is `core/agent_runner.py`.)
-4. Tool schemas shown to a model never include `team_id` or `cycle_id`. The executor injects them from the session and ignores them if the model sends them.
-5. Only the buttons in SPEC 5.2 change `cycles.step`, and only at their allowed steps. Never lock screens, never grey out buttons, and never let model output change the step, write a record or change a preference.
-6. Model output only ever creates drafts, and only code writes them. Never overwrite or delete a record. A record changes only as a new version through "Edit confirmed record" or a new meeting record after "Adjust the plan" (SPEC 3.2, 5.2).
-7. Call the model only after a button click or a chat send, never during a page load or render (stack change: no model call in any GET endpoint). Cache only the modes listed in SPEC 10.
-8. Use `decimal.Decimal` or `fractions.Fraction` for every computed number that is displayed or compared to a threshold. Read CSVs with `dtype=str`. Means and changes are rounded with `ROUND_HALF_UP` to 2 decimals for display and for the Decline threshold comparison; other formats are in SPEC 2.5. Ranks use method `average`.
-9. Q12 item text is verbatim. Authority: `rag/sources/01_Gallup_Employee_Engagement_Hierarchy.pdf` (Q05 "My supervisor, or someone at work, seems to care about me as a person."; Q09 "My associates or fellow employees are committed to doing quality work."). SPEC 2.1 has two wrong items; follow the task file. Never paraphrase item text in code, prompts, UI or tests. (Repo is public: the text lives in `data/raw/` and `data/app.db`, not in source.)
-10. No individual-level data anywhere. Survey data is team-level answer counts only. No splits by people and no comparison with other named teams; never list or rank other teams. The only comparison allowed is this team's score, the organization average and the gap, in Decision History's "Why chosen" row.
-11. Secrets come from the environment or the git-ignored `.env` only (team decision 2026-10-14; the instructor's guide prefers the shell, see `spec/OPEN_ITEMS.md`). Never commit `.env`. Never print or log keys; the key never appears in code, prompts, tests, logs, `agent_calls` or the UI.
-12. Allowed dependencies — backend: fastapi, uvicorn, langgraph, pydantic, pandas, numpy, pypdf, rank-bm25, openai, python-dotenv; dev: pytest, httpx. Frontend: next, react, react-dom, tailwindcss; dev: beautiful-mermaid (draws the doc diagrams; approved 2026-10-19). (Stack change replaces streamlit and altair.) Ask before adding anything else.
-13. Every change to `backend/tools/`, `backend/core/`, `backend/guard/` or `backend/llm/` comes with tests. The acceptance tests in SPEC 13 must pass. Never weaken, skip or delete a test to make it pass.
-14. All user-facing text is English. Every code-generated chat reply, notice and error comes from SPEC 6.3 (`backend/core/messages.py`), word for word, with the task's Demo Profile changes (agent replies that passed the output guard are shown as written). To add one, add it to SPEC 6.3 in the same PR. Ordinary labels, headers and button names are free.
-15. The Business Goal never affects ranking or tie-breaks. Percentiles are always labelled Synthetic Benchmark.
-16. Business dates come from `backend/core/clock.today()`, never from `date.today()` directly.
+1. **Numbers come from code.**
+   - Step-screen modes (cards, kit, notes, review summary) receive numbers only as placeholders. Numbers reach the screen through `fill_placeholders` (SPEC 9.3).
+   - In chat, the model sees the session team's numbers only as tool results from `agent.db`. Every number in an answer must match a tool result at displayed rounding (SPEC 9.4). The model never does arithmetic; it calls `calculate`.
+   - The front end never computes a mean, change, percentile, rank, band or threshold.
+2. Every step-screen mode has a Pydantic output model. Validate every model response against it, then run the output guard. Chat answers run the chat output check.
+3. **Agents.** There are exactly four (SPEC 7): Orchestrator, Results Analysis, Conversation Coach, Plan & Follow-up. There is no Interface Agent.
+   - The Orchestrator handles chat only; buttons are routed by code straight to the specialist agent.
+   - View changes are dropdowns and buttons handled by code. A screen request in chat is answered by explaining the dropdowns.
+   - Agents never read or write a database directly and never call each other. Hand-offs go through code (`request_handoff`).
+4. **Tool arguments.** Tool schemas shown to a model never include `team_id` or `cycle_id`. The executor injects them from the session and ignores them if the model sends them.
+   - Agent tools read only `agent.db`, through a per-query in-memory sandbox holding only the session team's rows.
+   - SQL rules: SELECT only, one statement, 100 rows, 1 s (SPEC 8.3).
+5. Only the actions in SPEC 5.2 change `cycles.step`, and only at their allowed steps.
+   - Never lock pages or grey out buttons. The one exception: KPIs a team has no data for are greyed in the goal selector.
+   - Never let model output or chat change the step, write a record or change a preference.
+6. Model output only creates drafts, and only code writes them. Chat answers are not drafts. Never overwrite or delete a record; a record changes only as a new version (SPEC 3.2).
+7. Call the model only after a button click or a chat send, never on page load, route change or dropdown change. Reuse saved step outputs instead of regenerating them; the GW quota is small.
+8. **Arithmetic.**
+   - Use `decimal.Decimal` or `fractions.Fraction` for every computed number that is displayed or compared to a threshold.
+   - Read CSVs with `dtype=str`.
+   - Round means and changes with `ROUND_HALF_UP` to 2 decimals.
+   - Ranks use method `average`.
+9. Q12 item text is verbatim from the dataset item file (`q12_items.csv`), locked by a test (SPEC 2.1). Never paraphrase it. It is Gallup proprietary content, course use only. Chat uses short names, never the full text.
+10. **No individual-level data anywhere in the app.**
+    - Survey data in `app.db` is team-level answer counts only.
+    - `agent.db` has no answer counts, no member list and no owner names.
+    - No splits by people and no comparison with other named teams. The only comparison allowed is the organization average (and the gap) in Decision History's "Why chosen" row.
+11. **MIN_N = 4** on **team size** everywhere (results, levels, Synthetic Benchmark, `agent.db`).
+    - One constant in the back end; the front end reads it from the API.
+    - No "5" threshold text, and no claim that 4 is Gallup's threshold (source TBC).
+12. **Secrets.**
+    - The key comes only from the environment variable `GW_AZURE_OPENAI_KEY`.
+    - It is never written to any file (including `.env`), code, notebook, prompt, test fixture, log, `agent_calls`, commit, screenshot or API response, and never printed.
+    - `.env` (git-ignored) may hold non-secret settings only.
+    - Use only resource `gw-sb-07`.
+13. **Dependencies.**
+    - Allowed Python dependencies: fastapi, uvicorn, pydantic, pandas, numpy, pypdf, rank-bm25, pytest, httpx, openai, python-dotenv.
+    - `python-docx` only after the team approves it.
+    - Front end: what the repository already uses.
+    - Ask before adding anything else.
+14. **Tests.**
+    - Every change to `backend/tools/`, `backend/core/`, `backend/guard/` or `backend/llm/` comes with tests.
+    - SPEC 13 tests that apply to Demo 0 must pass. Never weaken, skip or delete a test to make it pass.
+    - If a dataset test (SPEC 13.2) disagrees with `app.db`, do not change code to match. Mark that test `xfail(strict=True)` with the OPEN_ITEMS number and report it in `spec/OPEN_ITEMS.md`.
+15. **User-facing text.**
+    - All of it is in English.
+    - Every fixed chat message and interface text comes from SPEC 6.4 word for word. To add one, add it to SPEC 6.4 in the same PR.
+    - Fixed chat messages are used only in the five SPEC cases; other chat replies are model text that passed the output check.
+    - Labels: "AI draft" for content waiting for confirmation, "AI-generated" for chat answers, "AI suggestion" inside notes drafts.
+16. The Business Goal and the Decline Indicator never affect ranking or tie-breaks. Percentiles are always labelled Synthetic Benchmark.
+17. Business dates come from `backend/core/clock.today()`, never `date.today()` directly.
+18. Demo 1 features (SPEC 0.2, 15) are not built. Show them as "Soon" where the UI has a place for them. In chat, the assistant says they are not available yet and shows a "Go to" button. Demo 1 features:
+    - invitations and the pre-meeting form;
+    - several cycles;
+    - Action Assistant and `adjust_kit` hand-offs;
+    - Adjust the plan;
+    - record editing;
+    - real email or calendar sending.
+19. Execution statuses are Not started / In progress / Done (`not_started` / `in_progress` / `done`) for both step 6 progress and the team-confirmed review status. Never "Partly" / "Not done", and never a score.
+20. **Names and owners.**
+    - Before any text (notes or chat) goes to a model, code replaces every name from the team member list with "Team member". Only the replaced text is stored.
+    - Owners are chosen from that list and are used only for reminders and the plan check. They are never shown in Decision History and never copied to `agent.db`.
 
-## Humans own these files
+### Humans own these files
 
-Do not write their real content. If one is missing, create a stub whose first line is `# TBD: owned by the team` and say so in the PR.
+Do not write their real content. If one is missing, create a stub whose first line is `# TBD: owned by the team` and say so in the PR. The files:
+- `spec/prompts/shared_rules.md` (must contain the literal `{{CANARY}}`);
+- the "must not" section of each agent prompt;
+- `spec/word_lists/*.txt`, including `profanity_en.txt` (tests inject their own word list);
+- expected answers in the eval sets.
 
-- `spec/prompts/shared_rules.md` (must contain the literal `{{CANARY}}` token) and the "must not" section of each agent prompt
-- `spec/word_lists/*.txt`, including `profanity_en.txt`. You DO implement the built-in minimum lists in `backend/guard/defaults.py` exactly as listed in SPEC 9 (there is no built-in profanity list). Tests that need profanity use a word list injected by the test.
-- expected answers in evaluation scenarios
+You DO implement the built-in minimum lists in `backend/guard/defaults.py` exactly as SPEC 9 lists them.
 
 ## GW Azure OpenAI (instructor's rules)
 
-- Resource `gw-sb-07` only; endpoint `https://<resource>.openai.azure.com/`, derived from `AZURE_OPENAI_RESOURCE`. Never try another group's resource.
-- Responses API, `api_version="2025-03-01-preview"`, `max_output_tokens=1600` (do not lower), no `temperature`, read the parsed output. Reasoning effort: task 03 and the handbook say `{"effort": "minimal"}`; a live test on 2026-10-14 found `gpt-5.4` rejects `minimal`, so the code keeps `medium` until the team decides (`spec/OPEN_ITEMS.md`). Empty output → wait, retry once, then fallback. 429 → backoff and retry.
-- App default deployment `gpt-5.4` for every mode (team decision 2026-10-19: the conversation kit and question suggestions need the strongest model); `gpt-5.4-mini` only if the team later decides it for simple modes such as `classify`. Others available: `gpt-5.4-mini`, `gpt-5.4-nano`, `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`; embeddings `text-embedding-3-small`.
-- `pytest` and CI never call the model; use `FakeLLM`.
-- If a live call returns 401/403 or behaves unexpectedly, stop and tell the human; the instructor wants such cases reported.
+- **Resource.** Use `gw-sb-07` only; endpoint `https://<resource>.openai.azure.com/` with `<resource>` = `gw-sb-07` (built in `backend/config.py`). Never call or test another group's resource. If you can reach one, stop and tell the team so it can be reported to the instructor.
+- **Settings.**
+  - Responses API, `api_version="2025-03-01-preview"`, `max_output_tokens=1600` (never lower), `reasoning={"effort": "minimal"}`, no `temperature`.
+  - Step modes: structured output with `text.format` json_schema; read `response.output_text`.
+  - Chat: function calling.
+  - The school's deployment is older, so test these settings first with `backend/scripts/smoke_azure.py` [TBC].
+- **Retries.** Empty output → wait, retry once, then fallback. 429 → back off and retry, at most 2 times.
+- **Deployment.** `gpt-5.4` for every mode. Embeddings: `text-embedding-3-small` (Demo 1).
+- **Usage limits.** 15 chat messages per manager per hour and 60 per team per day [TBC]. Log tokens for every call.
+- `pytest` and CI never call the model; use `FakeLLM`. The eval sets use the real model only when prompts or versions change.
+- If a live call returns 401/403 or behaves unexpectedly, stop and tell the human.
 
 ## Data and privacy
 
-- Raw data in `data/raw/` is row-level and synthetic. Only `backend/pipeline/` reads it; it aggregates to team-level counts and never copies respondent rows, age band or tenure band into the app database.
-- Results for a team-survey with fewer than 4 respondents are never shown (`MIN_N = 4`, Gallup's default confidentiality threshold; task 03 and SPEC v1.5). The dataset's own rule of 5 is not followed on this point. `MIN_N` lives once, in `backend/config.py`; the frontend reads it from the API.
+- Raw data in `data/raw/` is row-level and synthetic. Only `backend/pipeline/build_app_db.py` reads it. It aggregates to team-level counts and never copies respondent rows, age or tenure into `app.db`.
+- `backend/pipeline/build_agent_db.py` (to build, task 03 B1) builds `agent.db` from `app.db` (SPEC 3.4).
+- Demo team: **Support Center - Evening**; `DEMO_TODAY` 2026-10-14.
 - Never read or use `data/raw/dev/` (generator and answer key).
-- `data/` (except its README), `backend/rag/sources/` (except its README) and `.env` stay out of Git. The build-manual PDF stays out too (its screenshots may contain the key).
+- `data/raw/`, `backend/rag/sources/`, `data/*.db` and `.env` stay out of Git. The repository stays private.
 
 ## Commands
 

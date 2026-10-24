@@ -1,124 +1,146 @@
--- data/app.db schema (SPEC 3.1 with the Demo 0 profile).
+-- data/app.db schema (SPEC v1.7 3.1).
 -- ALL DATA ARE SYNTHETIC - FOR DEMO PURPOSES ONLY.
--- The app database holds NO individual employee or respondent rows:
--- survey data is stored only as team-level answer counts.
+-- The app database holds NO individual employee or respondent rows, age or tenure:
+-- survey data is stored only as team-level answer counts. Means are computed, never stored.
+-- Agents never read this file; their tools read data/agent.db (pipeline/build_agent_db.py, SPEC 3.4).
 
 PRAGMA foreign_keys = ON;
 
--- ---------------------------------------------------------------- reference data
+-- ---------------------------------------------------------------- reference data (written by build_app_db.py)
 CREATE TABLE teams (
     team_id         TEXT PRIMARY KEY,
     team_name       TEXT NOT NULL,
-    department_name TEXT NOT NULL,
+    headcount       INTEGER NOT NULL,   -- current active + on leave (team-level count)
+    department      TEXT NOT NULL,
     department_type TEXT NOT NULL,
-    region          TEXT,
-    manager_name    TEXT NOT NULL,      -- DEMO PROFILE: "Demo Manager" for every team
-    headcount       INTEGER NOT NULL    -- current active + on leave (team-level count)
+    region          TEXT
+    -- SPEC's manager_id is left out: it is an employee id (spec/OPEN_ITEMS.md #46). The manager is the
+    -- team_members row with is_manager = 1.
 );
 
-CREATE TABLE q12_items (
+-- Team member list. Kept by the manager; never in agent.db, never sent to a model.
+CREATE TABLE team_members (
+    member_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    team_id      TEXT NOT NULL REFERENCES teams(team_id),
+    display_name TEXT NOT NULL,
+    is_manager   INTEGER NOT NULL DEFAULT 0,
+    active       INTEGER NOT NULL DEFAULT 1
+);
+CREATE UNIQUE INDEX one_manager_per_team ON team_members(team_id) WHERE is_manager = 1;
+
+CREATE TABLE items (
     item_id        TEXT PRIMARY KEY,    -- Q00..Q12
-    item_label     TEXT NOT NULL,
+    text           TEXT NOT NULL,       -- verbatim Gallup text (course use only)
+    short_name     TEXT NOT NULL,
     level          TEXT,                -- basic | individual | teamwork | growth | NULL (Q00)
-    manager_driven INTEGER NOT NULL,
-    item_text      TEXT NOT NULL        -- verbatim Gallup text (course use only)
+    manager_driven INTEGER NOT NULL
 );
 
 CREATE TABLE surveys (
-    survey_id         TEXT PRIMARY KEY, -- e.g. 2026-Annual
-    date              TEXT NOT NULL,    -- results_released (DEMO PROFILE)
-    fielding_start    TEXT NOT NULL,
-    fielding_end      TEXT NOT NULL
+    survey_id TEXT PRIMARY KEY,         -- e.g. 2026-Annual
+    year      INTEGER NOT NULL UNIQUE,
+    date      TEXT NOT NULL             -- results released (DEMO PROFILE)
 );
 
 CREATE TABLE team_survey (
-    team_id        TEXT NOT NULL REFERENCES teams(team_id),
-    survey_id      TEXT NOT NULL REFERENCES surveys(survey_id),
-    eligible_count INTEGER NOT NULL,
-    n_respondents  INTEGER NOT NULL,
+    team_id       TEXT NOT NULL REFERENCES teams(team_id),
+    survey_id     TEXT NOT NULL REFERENCES surveys(survey_id),
+    n_respondents INTEGER NOT NULL,     -- MIN_N is compared with this (team decision 2026-10-22, OPEN_ITEMS #30)
+    n_eligible    INTEGER NOT NULL,     -- team size; response rate = n_respondents / n_eligible
     PRIMARY KEY (team_id, survey_id)
 );
 
 CREATE TABLE item_counts (
     team_id   TEXT NOT NULL,
     survey_id TEXT NOT NULL,
-    item_id   TEXT NOT NULL REFERENCES q12_items(item_id),
+    item_id   TEXT NOT NULL REFERENCES items(item_id),
     c1 INTEGER NOT NULL, c2 INTEGER NOT NULL, c3 INTEGER NOT NULL,
     c4 INTEGER NOT NULL, c5 INTEGER NOT NULL,
     PRIMARY KEY (team_id, survey_id, item_id),
     FOREIGN KEY (team_id, survey_id) REFERENCES team_survey(team_id, survey_id)
 );
 
--- Synthetic Benchmark anchors (DEMO PROFILE: per survey, cross-team distribution)
-CREATE TABLE percentile_table (
-    item_id    TEXT NOT NULL,           -- Q00..Q12 or OVERALL
+-- Synthetic Benchmark (SPEC 4.5): one row per reportable team, survey and item (Q00..Q12, OVERALL)
+CREATE TABLE benchmarks (
     survey_id  TEXT NOT NULL,
-    mean       TEXT NOT NULL,           -- Decimal as text
+    item_id    TEXT NOT NULL,
+    team_id    TEXT NOT NULL,
     percentile INTEGER NOT NULL,
-    PRIMARY KEY (item_id, survey_id, mean)
+    PRIMARY KEY (survey_id, item_id, team_id),
+    FOREIGN KEY (team_id, survey_id) REFERENCES team_survey(team_id, survey_id)
 );
 
--- KPI periods (DEMO PROFILE: annual windows instead of quarters)
-CREATE TABLE kpi_periods (
-    period_id     TEXT PRIMARY KEY,     -- = survey_id
-    measured_from TEXT NOT NULL,
-    measured_to   TEXT NOT NULL
+-- Business years (SPEC 2.2): a year is available on date D when available_on <= D
+CREATE TABLE business_years (
+    year         INTEGER PRIMARY KEY,
+    available_on TEXT NOT NULL          -- that year's survey date
 );
 
 CREATE TABLE kpi_values (
     team_id   TEXT NOT NULL REFERENCES teams(team_id),
-    period_id TEXT NOT NULL REFERENCES kpi_periods(period_id),
+    year      INTEGER NOT NULL REFERENCES business_years(year),
     metric_id TEXT NOT NULL,
-    value     TEXT NOT NULL,            -- Decimal as text; rates stored as fractions
-    PRIMARY KEY (team_id, period_id, metric_id)
+    value     TEXT NOT NULL,            -- Decimal as text; rates stored as fractions. No row = does not apply
+    PRIMARY KEY (team_id, year, metric_id)
 );
 
--- Past actions and decisions from the dataset (cleaned; team-level text only)
-CREATE TABLE hist_actions (
-    action_id TEXT PRIMARY KEY, team_id TEXT NOT NULL, issue_focus TEXT, action_type TEXT,
-    action_title TEXT, owner TEXT, due_date TEXT, status TEXT, expected_outcome TEXT, created_at TEXT
-);
-CREATE TABLE hist_followups (
-    followup_id TEXT PRIMARY KEY, action_id TEXT NOT NULL REFERENCES hist_actions(action_id),
-    followup_date TEXT, outcome_status TEXT, qualitative_feedback TEXT
-);
-CREATE TABLE hist_decisions (
-    decision_id TEXT PRIMARY KEY, team_id TEXT NOT NULL, action_id TEXT, decision_date TEXT,
-    issue_focus TEXT, summary TEXT, intervention TEXT, outcome_assessment TEXT, notes TEXT
+-- The dataset's decisions from before the app (SPEC 3.1, 3.3). Read-only.
+CREATE TABLE earlier_actions (
+    action_id          TEXT PRIMARY KEY,    -- the dataset's decision id
+    team_id            TEXT NOT NULL REFERENCES teams(team_id),
+    item_id            TEXT,
+    decided_on         TEXT NOT NULL,
+    what_was_done      TEXT NOT NULL,
+    owner_role         TEXT,                -- as written in the dataset; NULL when no action was logged
+    due_date           TEXT,
+    status             TEXT,                -- planned | in_progress | complete; NULL when no action was logged
+    outcome_assessment TEXT,                -- shown as "Assessment at the time"
+    follow_ups_json    TEXT NOT NULL,       -- [{date, outcome_label, note}]
+    team_score         TEXT,                -- the dataset's recorded values ("Why chosen"); never in agent.db
+    org_average        TEXT,
+    situation          TEXT,                -- the dataset's decision text and notes, shown in Decision History
+    notes              TEXT                 -- (not SPEC columns, spec/OPEN_ITEMS.md #46); never in agent.db
 );
 
 -- ---------------------------------------------------------------- app state
-CREATE TABLE cycles (
-    cycle_id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    team_id          TEXT NOT NULL REFERENCES teams(team_id),
-    cycle_number     INTEGER NOT NULL,
-    step             INTEGER NOT NULL DEFAULT 0,
-    status           TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'closed')),
-    started_on       TEXT NOT NULL,
-    closed_on        TEXT,
-    next_review_date TEXT,
-    review_round     INTEGER NOT NULL DEFAULT 1
+CREATE TABLE rankings (                 -- once per team and survey; shared by every cycle of the team
+    ranking_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    team_id    TEXT NOT NULL REFERENCES teams(team_id),
+    survey_id  TEXT NOT NULL REFERENCES surveys(survey_id),
+    json       TEXT NOT NULL,           -- RankingResult
+    created_on TEXT NOT NULL,
+    UNIQUE (team_id, survey_id)
 );
 
--- One active cycle per team (SPEC 3.1), even when two first page loads race.
+CREATE TABLE cycles (
+    cycle_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    team_id             TEXT NOT NULL REFERENCES teams(team_id),
+    cycle_number        INTEGER NOT NULL,
+    ranking_id          INTEGER REFERENCES rankings(ranking_id),   -- set by Set goal / Use new survey / New focus
+    linked_items_json   TEXT NOT NULL DEFAULT '[]',                -- this cycle's items, from the ranking
+    focus_item_ids_json TEXT NOT NULL DEFAULT '[]',                -- 1 to 3 after "Confirm meeting record"
+    step                INTEGER NOT NULL DEFAULT 0,                -- Demo 0 numbering (spec/OPEN_ITEMS.md #46)
+    status              TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'closed')),
+    close_reason        TEXT,
+    started_on          TEXT NOT NULL,
+    closed_on           TEXT,
+    next_review_date    TEXT,
+    review_round        INTEGER NOT NULL DEFAULT 1,
+    owner_reminders_on  INTEGER NOT NULL DEFAULT 1,
+    monday_summary_on   INTEGER NOT NULL DEFAULT 1
+);
+
+-- One active cycle per team (SPEC 3.1, Demo 0), even when two first page loads race.
 CREATE UNIQUE INDEX one_active_cycle_per_team ON cycles(team_id) WHERE status = 'active';
 
 CREATE TABLE goals (
-    goal_id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    cycle_id           INTEGER NOT NULL REFERENCES cycles(cycle_id),
-    metric_id          TEXT NOT NULL,
-    baseline_period_id TEXT,
-    baseline_value     TEXT,
-    set_on             TEXT NOT NULL,
-    replaced_on        TEXT
-);
-
-CREATE TABLE rankings (
-    ranking_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    cycle_id   INTEGER NOT NULL REFERENCES cycles(cycle_id),
-    survey_id  TEXT NOT NULL,
-    json       TEXT NOT NULL,
-    created_on TEXT NOT NULL
+    goal_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    cycle_id       INTEGER NOT NULL REFERENCES cycles(cycle_id),
+    metric_id      TEXT NOT NULL,
+    baseline_year  INTEGER,
+    baseline_value TEXT,
+    set_on         TEXT NOT NULL,
+    replaced_on    TEXT
 );
 
 CREATE TABLE drafts (
@@ -137,7 +159,7 @@ CREATE TABLE drafts (
 CREATE TABLE records (
     record_id          INTEGER PRIMARY KEY AUTOINCREMENT,
     cycle_id           INTEGER NOT NULL REFERENCES cycles(cycle_id),
-    kind               TEXT NOT NULL,   -- meeting | plan_check | review | decision
+    kind               TEXT NOT NULL,   -- meeting | plan_check | review | decision | cycle_close
     version            INTEGER NOT NULL,
     json               TEXT NOT NULL,
     frozen_values_json TEXT,
@@ -148,28 +170,66 @@ CREATE TABLE records (
 CREATE TABLE commitments (
     commitment_id    INTEGER PRIMARY KEY AUTOINCREMENT,
     cycle_id         INTEGER NOT NULL REFERENCES cycles(cycle_id),
-    record_id        INTEGER REFERENCES records(record_id),
-    text             TEXT NOT NULL,
-    owner_name       TEXT NOT NULL,
-    owner_is_manager INTEGER NOT NULL,
-    due_date         TEXT NOT NULL,
-    status           TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done', 'partial', 'not_done')),
+    record_id        INTEGER REFERENCES records(record_id),        -- NULL until the meeting record is confirmed
+    item_id          TEXT NOT NULL REFERENCES items(item_id),      -- one of the cycle's focus items
+    text             TEXT NOT NULL,                                -- names already replaced
+    owner_member_id  INTEGER REFERENCES team_members(member_id),   -- optional; reminders and plan check only
+    owner_is_manager INTEGER NOT NULL DEFAULT 0,
+    due_date         TEXT,
+    answers_quote    TEXT,
+    progress         TEXT NOT NULL DEFAULT 'not_started' CHECK (progress IN ('not_started', 'in_progress', 'done')),
+    status           TEXT NOT NULL DEFAULT 'not_started' CHECK (status IN ('not_started', 'in_progress', 'done')),
     retired          INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE TABLE chat_turns (
+CREATE TABLE carryovers (
+    carryover_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    commitment_id INTEGER NOT NULL REFERENCES commitments(commitment_id),
+    from_cycle_id INTEGER NOT NULL REFERENCES cycles(cycle_id),
+    to_cycle_id   INTEGER REFERENCES cycles(cycle_id),
+    choice        TEXT NOT NULL CHECK (choice IN ('bring', 'close_with_reason', 'decide_later')),
+    reason        TEXT,
+    decided_on    TEXT NOT NULL
+);
+
+-- Derived rows, not records: schedule_reminders deletes and regenerates a cycle's rows. Previews only; nothing is sent.
+CREATE TABLE reminders (
+    reminder_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    cycle_id      INTEGER NOT NULL REFERENCES cycles(cycle_id),
+    commitment_id INTEGER REFERENCES commitments(commitment_id),  -- NULL for the Monday summary
+    recipient     TEXT NOT NULL CHECK (recipient IN ('owner', 'manager')),
+    kind          TEXT NOT NULL CHECK (kind IN ('due_7d', 'due_1d', 'overdue', 'monday_summary')),
+    scheduled_on  TEXT NOT NULL,
+    shown         INTEGER NOT NULL DEFAULT 0
+);
+
+-- Demo 1 (SPEC 15): empty in Demo 0. Forms store no respondent identity, answer time or order.
+CREATE TABLE invites (
+    invite_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    cycle_id     INTEGER NOT NULL REFERENCES cycles(cycle_id),
+    meeting_date TEXT, start_time TEXT, length_min INTEGER, location TEXT, message TEXT, sent_on TEXT, replies_json TEXT
+);
+CREATE TABLE input_forms (
+    form_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    cycle_id       INTEGER NOT NULL REFERENCES cycles(cycle_id),
+    opened_on      TEXT, closes_at TEXT, response_count INTEGER, votes_json TEXT, questions_json TEXT
+);
+
+-- Favorite view per team (SPEC v1.7 3.1, task 03 A5). No row = Default view. Item codes and chart names only.
+CREATE TABLE team_view_prefs (
+    team_id              TEXT PRIMARY KEY REFERENCES teams(team_id),
+    favorite_items_json  TEXT NOT NULL,
+    favorite_charts_json TEXT NOT NULL,
+    saved_on             TEXT NOT NULL        -- business date of the Save (core/clock.today())
+);
+
+CREATE TABLE chat_turns (                     -- text stored after name replacement
     turn_id INTEGER PRIMARY KEY AUTOINCREMENT,
     team_id TEXT NOT NULL,
     ts      TEXT NOT NULL,
     role    TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
-    text    TEXT NOT NULL
-);
-
--- Favourite view per team (SPEC v1.5 3.1, task 03 A5). No row = Default view. Item codes and chart names only.
-CREATE TABLE team_view_prefs (
-    team_id               TEXT PRIMARY KEY REFERENCES teams(team_id),
-    favourite_items_json  TEXT NOT NULL,
-    favourite_charts_json TEXT NOT NULL
+    text    TEXT NOT NULL,
+    screen  TEXT
 );
 
 CREATE TABLE ui_events (
@@ -182,7 +242,7 @@ CREATE TABLE ui_events (
     payload_json TEXT
 );
 
-CREATE TABLE agent_calls (
+CREATE TABLE agent_calls (                    -- one row per model call, failures too; never the key or endpoint host
     call_id             INTEGER PRIMARY KEY AUTOINCREMENT,
     ts                  TEXT NOT NULL,
     team_id             TEXT,
@@ -192,15 +252,11 @@ CREATE TABLE agent_calls (
     deployment          TEXT,
     input_json          TEXT,
     tool_calls_json     TEXT,
+    sql_json            TEXT,
     retrieved_chunk_ids TEXT,
     output_json         TEXT,
     guard_result_json   TEXT,
-    cache_hit           INTEGER NOT NULL DEFAULT 0,
-    latency_ms          INTEGER
-);
-
-CREATE TABLE llm_cache (
-    key         TEXT PRIMARY KEY,
-    output_json TEXT NOT NULL,
-    created_at  TEXT NOT NULL
+    latency_ms          INTEGER,
+    tokens_in           INTEGER,
+    tokens_out          INTEGER
 );

@@ -21,14 +21,14 @@ How one AI answer is put together, and where each part lives:
 
 | question | where | status |
 | --- | --- | --- |
-| **System prompt** | Two files sent together as the model's instructions: `spec/prompts/shared_rules.md` (rules for every AI call) + `spec/prompts/<agent>/<mode>.md` (one job). `backend/llm/prompt_loader.py` joins them; `backend/llm/client.py` sends them. Which button runs which prompt: [spec/prompts/README.md](spec/prompts/README.md) | 3 job prompts in use; `shared_rules.md` still to be written by the team |
-| **What the AI is given** (the input) | A JSON message built by code from the database in `backend/core/dispatch.py`. It holds placeholders such as `{{Q02.mean}}`, never raw numbers | in use |
+| **System prompt** | Two files sent together as the model's instructions: `spec/prompts/shared_rules.md` (rules for every AI call) + `spec/prompts/<agent>/<mode>.md` (one job). `backend/llm/prompt_loader.py` joins them; `backend/llm/client.py` sends them. Which button runs which prompt: [spec/prompts/README.md](spec/prompts/README.md) | 2 job prompts in use (`results_analysis/card_rationales.md`, `orchestrator/chat.md`); `shared_rules.md` and every "Must not" section still to be written by the team |
+| **What the AI is given** (the input) | Step screens: a JSON message built by code from the database in `backend/core/dispatch.py`, with placeholders such as `{{Q02.mean}}`, never raw numbers. Chat: the message (names replaced), the last 4 turns, the step, page and this cycle's items (`backend/core/router.py`), then tool results the model asks for | in use |
 | **RAG** | The four Gallup PDFs in `backend/rag/sources/` (git-ignored; copy them from the team drive). Search: `backend/rag/retriever.py`, BM25 as in `spec/SPEC/10_model_and_rag.md`. Used by Gallup questions in chat and by the meeting kit | **not built yet** (phase P5): search returns nothing, so a Gallup question gets the fixed reply "The Gallup materials I have don't cover that." |
-| **SQL** | Tables of the app database: `backend/pipeline/app_schema.sql`, explained in `backend/pipeline/data_dictionary.md`. Data cleaning: `backend/pipeline/02–05_*.sql`. Queries the app runs: fixed SQL inside the Python in `backend/core/` and `backend/api/views.py` | **The AI never writes or runs SQL** (no text-to-SQL): only code reads the database |
-| **The database** | `data/app.db` on your computer, built by `backend/pipeline/build_app_db.py` | in use |
-| **Model, endpoint, key** | Key in `.env` (repo root). Deployment (`gpt-5.4`), API version, reasoning effort: `backend/config.py`. The call itself: `backend/llm/client.py` | in use |
-| **Agents and the orchestrator** | Five agents in `backend/agents/`; the chat router (LangGraph) in `backend/core/router.py` | Orchestrator and Results Analysis in use; the other three later |
-| **Guardrails** | Code: `backend/guard/`. Word lists: `spec/word_lists/` | in use; word lists still to be written by the team |
+| **SQL** | Tables of the app database: `backend/pipeline/app_schema.sql`, explained in `backend/pipeline/data_dictionary.md`. Data cleaning: `backend/pipeline/02–05_*.sql`. Queries the app runs: fixed SQL inside the Python in `backend/core/` and `backend/api/views.py` | Chat (task 04): the model may write one SELECT (`sql_sandbox`). It runs only in an in-memory copy of the session team's rows of `data/agent.db` (`backend/tools/sandbox.py`): SELECT only, sandbox tables only, 100 rows, 1 s. `data/agent.db` is built by `backend/pipeline/build_agent_db.py`. Everything else reads the database with fixed SQL in code |
+| **The database** | `data/app.db` on your computer, built by `backend/pipeline/build_app_db.py`; `data/agent.db` (read-only, for the chat tools), built from it by `backend/pipeline/build_agent_db.py` | Both in use (task 03 B1) |
+| **Model, endpoint, key** | Key only in the environment variable `GW_AZURE_OPENAI_KEY` (never in `.env` or any file). Deployment (`gpt-5.4`), API version, reasoning effort: `backend/config.py`. The call itself: `backend/llm/client.py` | in use |
+| **Agents and the orchestrator** | Four agents in `backend/agents/`; the chat flow (LangGraph) in `backend/core/router.py` | Orchestrator `chat` (tools, output check) and Results Analysis in use; Coach and Plan & Follow-up later |
+| **Guardrails** | Code: `backend/guard/` (step screens: `output.py`; chat: `chat_check.py`). Word lists: `spec/word_lists/` | in use; word lists still to be written by the team |
 | **Log of every AI call** | Table `agent_calls` in `data/app.db` (never holds the key) | in use |
 | **AI without a key** (tests, offline demo) | `backend/llm/fake_responses.py`, turned on by `LLM_MODE=fake` | in use |
 | **Embeddings** | Not used in Demo 0 (optional in `spec/SPEC/10_model_and_rag.md`) | — |
@@ -60,9 +60,9 @@ Some files are not in Git. Add them yourself; nobody can create them for you.
 
 | # | what | how | check |
 | --- | --- | --- | --- |
-| 1 | Dataset | Unzip `Dataset_v3.4.zip` (team drive) into `data/`, rename `data/Dataset/` to `data/raw/`, delete `data/raw/dev/` (generator and answer key) | `data/raw/data/survey/survey_responses.csv` exists |
+| 1 | Dataset | Unzip `State_of_the_Team_data_package_v3.5.zip` (team drive). Copy its `1_raw/data/` to `data/raw/data/` (and, for Part B, the package folders to `data/raw/package/`). Never copy a `dev/` folder | `data/raw/data/business/kpi_definitions.csv` exists |
 | 2 | Gallup PDFs | Copy the four PDFs (`01_…` to `04_…`, team drive) into `backend/rag/sources/` | 4 PDFs there |
-| 3 | `.env` | Copy `.env.example` to `.env` (repo root). Set `GW_AZURE_OPENAI_KEY` (group key from the private Teams message) and set `CANARY` to any random text | `uv run python scripts/smoke_azure.py` (in `backend/`) prints `ok` |
+| 3 | Key and `.env` | Put the group key in your shell, never in a file of this repo: add `export GW_AZURE_OPENAI_KEY="…"` to `~/.zshrc` and open a new terminal (AGENTS rule 12). Copy `.env.example` to `.env` for the non-secret settings only, and set `CANARY` to any random text | `echo ${GW_AZURE_OPENAI_KEY:+set}` prints `set`; `uv run python scripts/smoke_azure.py` (in `backend/`) prints `ok` |
 | 4 | Python packages | `cd backend`, then `uv sync` | `backend/.venv/` exists |
 | 5 | App database | In `backend/`: `uv run python pipeline/build_app_db.py`. It runs the cleaning pipeline, then builds the app database; run again to reset the demo | prints six `ok` checks; `data/app.db` exists |
 | 6 | Web packages | `cd frontend`, then `npm install` | `frontend/node_modules/` exists |

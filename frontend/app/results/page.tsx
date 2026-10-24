@@ -250,9 +250,10 @@ export default function ResultsPage() {
                 className="min-h-12 min-w-[280px] border-2 border-brand px-4 text-[1.0625rem] font-semibold"
               >
                 <option value="">Choose a metric…</option>
-                {state?.metrics.map((m) => (
-                  <option key={m.metric_id} value={m.metric_id}>
-                    {m.label}
+                {/* SPEC v1.7 2.2: all eight metrics; ones without data are grey and can't be chosen (AGENTS rule 5 exception) */}
+                {state?.metrics.map((k) => (
+                  <option key={k.metric_id} value={k.metric_id} disabled={!k.available}>
+                    {k.available ? k.label : `${k.label} — ${k.note}`}
                   </option>
                 ))}
               </select>

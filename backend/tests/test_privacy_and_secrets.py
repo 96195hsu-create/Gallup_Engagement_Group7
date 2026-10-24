@@ -12,7 +12,7 @@ from llm import client
 
 def test_q12_wording_follows_gallup_pdf(built_db):
     con = sqlite3.connect(built_db[0])
-    text = dict(con.execute("SELECT item_id, item_text FROM q12_items"))
+    text = dict(con.execute("SELECT item_id, text FROM items"))
     assert text["Q05"] == "My supervisor, or someone at work, seems to care about me as a person."
     assert text["Q09"] == "My associates or fellow employees are committed to doing quality work."
     assert "your company as a place to work" in text["Q00"]
@@ -32,8 +32,9 @@ def test_no_secret_or_endpoint_in_tracked_files():
             continue
         body = path.read_text(errors="ignore")
         assert not (key and key in body), f
-        if f.startswith("docs/reference/"):
-            continue  # instructor facts name the group's resource; they hold no secret
+        if f.startswith(("docs/reference/", "spec/SPEC/")):
+            continue  # instructor facts and the verbatim team SPEC (2.4 "AZURE_ENDPOINT ... Not secret") name the
+            # group's resource; they hold no secret. Code, prompts and our own docs are still checked.
         assert not re.search(r"https://gw-sb-\d+\.openai\.azure\.com", body), f
 
 

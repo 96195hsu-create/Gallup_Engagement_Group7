@@ -16,7 +16,7 @@ from tools.stats import ItemStat
 def ctx() -> GuardContext:
     df = pd.read_csv("tests/fixtures/case_scorecard.csv", dtype=str)
     stats = [ItemStat(r.item_id, Decimal(r.mean), Decimal(r.prev_mean), int(r.percentile), 20) for r in df.itertuples()]
-    return GuardContext(mode="explain_card", session_team_name="Team Fixture", other_team_names=["Team Cobalt"],
+    return GuardContext(mode="guard_test", session_team_name="Team Fixture", other_team_names=["Team Cobalt"],
                         canary="canary-test-7f3a", ranking=rank_items(stats, "S2"), profanity=[])
 
 

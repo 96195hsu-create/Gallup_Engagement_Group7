@@ -1,4 +1,4 @@
-"""Results Analysis Agent (SPEC 7.2): card_rationales, explain_card.
+"""Results Analysis Agent (SPEC v1.7 7.2): card_rationales. Chat questions about cards are the Orchestrator's (7.1).
 
 Agents never read or write tables and never call other agents (AGENTS rule 3).
 Code builds the inputs (core/dispatch.py), passes a ModeCall, and writes the draft.
@@ -6,7 +6,7 @@ Code builds the inputs (core/dispatch.py), passes a ModeCall, and writes the dra
 
 from __future__ import annotations
 
-from agents.schemas import Answer, Card, Cards
+from agents.schemas import Card, Cards
 from core.agent_runner import ModeCall, ModeResult
 from core.messages import msg
 from guard.output import GuardContext
@@ -28,9 +28,3 @@ def card_fallback(ranking_view: list[dict]) -> Cards:
         citation_ids=[],
     )
 
-
-def explain_card(call: ModeCall, *, question: str, item_view: dict, chat_history: list[str],
-                 ctx: GuardContext) -> ModeResult:
-    """Fallback (caller): MODEL_UNAVAILABLE."""
-    payload = {"question": question, "item_view": item_view, "chat_history": chat_history}
-    return call(AGENT, "explain_card", Answer, payload, ctx)

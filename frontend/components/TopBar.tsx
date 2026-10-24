@@ -47,7 +47,7 @@ export function TopBar({ onAsk }: { onAsk: () => void }) {
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="text-action">
             <path d="M8 2.5a5.5 5.5 0 1 1-2.6 10.35L2.5 13.5l.75-2.6A5.5 5.5 0 0 1 8 2.5z" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round" />
           </svg>
-          Ask<span className="hidden sm:inline"> the assistant</span>
+          Ask
         </button>
       </div>
       {error && <div className="t-small bg-flag-bg px-4 py-2 text-flag md:px-10" role="status">{error}</div>}

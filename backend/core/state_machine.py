@@ -19,6 +19,7 @@ from core import clock
 from core.db import transaction
 from core.messages import REQUIREMENTS, STEP_MAP, msg
 from core.results import check_min_n, current_survey_id, team_results
+from pipeline import build_agent_db
 from tools.ranking import rank_items
 
 
@@ -82,14 +83,16 @@ def current_goal(con: sqlite3.Connection, cycle_id: int) -> sqlite3.Row | None:
 
 
 def current_ranking(con: sqlite3.Connection, cycle_id: int) -> sqlite3.Row | None:
-    return con.execute("SELECT * FROM rankings WHERE cycle_id=? ORDER BY ranking_id DESC LIMIT 1",
+    """The cycle's ranking (`cycles.ranking_id`); rankings are shared by every cycle of the team (SPEC 3.1)."""
+    return con.execute("SELECT r.* FROM rankings r JOIN cycles c USING (ranking_id) WHERE c.cycle_id=?",
                        (cycle_id,)).fetchone()
 
 
-def latest_kpi_period(con: sqlite3.Connection, on: str) -> str | None:
-    row = con.execute("SELECT period_id FROM kpi_periods WHERE measured_to <= ? ORDER BY measured_to DESC LIMIT 1",
+def latest_business_year(con: sqlite3.Connection, on: str) -> int | None:
+    """SPEC 2.2: the latest business year available on `on` (its available_on <= on)."""
+    row = con.execute("SELECT year FROM business_years WHERE available_on <= ? ORDER BY year DESC LIMIT 1",
                       (on,)).fetchone()
-    return row["period_id"] if row else None
+    return row["year"] if row else None
 
 
 def log_event(con, team_id, cycle_id, screen, action, payload=None) -> None:
@@ -119,19 +122,21 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
     open_commitments = con.execute("SELECT commitment_id FROM commitments WHERE cycle_id=? AND retired=0",
                                    (cid,)).fetchall()
     checks: list[tuple[str, Callable[[], bool]]] = {
-        "set_goal": [("metric_selected", lambda: body.get("metric_id") in config.KPIS)],
+        "set_goal": [("metric_selected", lambda: kpi_available(con, cycle["team_id"], body.get("metric_id")))],
         "use_new_survey": [
             ("no_ranking_in_cycle", lambda: current_ranking(con, cid) is None),
             ("current_survey_min_n", lambda: (s := current_survey_id(con, clock.today().isoformat())) is not None
              and check_min_n(con, cycle["team_id"], s)),
         ],
         "change_goal": [
-            ("metric_selected", lambda: body.get("metric_id") in config.KPIS),
+            ("metric_selected", lambda: kpi_available(con, cycle["team_id"], body.get("metric_id"))),
             ("metric_differs", lambda: goal is None or body.get("metric_id") != goal["metric_id"]),
         ],
         "generate_kit": [
             ("RANKING", lambda: current_ranking(con, cid) is not None),
-            ("focus_items", lambda: 1 <= len(body.get("focus_items") or []) <= 3),
+            # SPEC v1.7 6.6 Step 2: the strength is always included; the manager ticks one or two opportunities
+            ("opportunities_ticked", lambda: 1 <= len(body.get("opportunities") or []) <= 2),
+            ("meeting_length", lambda: body.get("minutes") in config.KIT_MINUTES_OPTIONS),
         ],
         "save_kit_edits": [("kit_exists", lambda: _draft(con, cid, "kit") is not None)],
         "organize_notes": [
@@ -140,8 +145,12 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
         ],
         "save_meeting_draft": [("meeting_draft_exists", lambda: _draft(con, cid, "meeting_draft") is not None)],
         "confirm_meeting": [
+            # SPEC v1.7 5.2: a missing owner or due date is only a plan-check warning, never a block
             ("has_commitment", lambda: len(commitments) >= 1),
-            ("owners_and_dates", lambda: all((c.get("owner_name") or "").strip() and c.get("due_date") for c in commitments)),
+            ("focus_items", lambda: 1 <= len(focus := body.get("focus_items") or []) <= config.MAX_FOCUS_ITEMS
+             and len(set(focus)) == len(focus)),
+            ("commitments_linked", lambda: all(c.get("item_id") in (body.get("focus_items") or []) for c in commitments)),
+            ("no_ai_suggestion", lambda: not any(c.get("ai_suggestion") for c in commitments)),
             ("first_review_date", lambda: bool(body.get("first_review_date"))),
         ],
         "reschedule_review": [("date_after_today", lambda: bool(body.get("date"))
@@ -188,13 +197,18 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
     raise NotBuilt(action)
 
 
+def kpi_available(con: sqlite3.Connection, team_id: str, metric_id: object) -> bool:
+    """SPEC v1.7 2.2: a metric can be the goal only when this team has a value for it on the baseline year."""
+    return metric_id in config.KPIS and _baseline(con, team_id, str(metric_id))[1] is not None
+
+
 # ---------------------------------------------------------------- action bodies
-def _baseline(con: sqlite3.Connection, team_id: str, metric_id: str) -> tuple[str | None, str | None]:
-    """(period, value) of the latest KPI period available on today(): the goal's starting value."""
-    period = latest_kpi_period(con, clock.today().isoformat())
-    row = con.execute("SELECT value FROM kpi_values WHERE team_id=? AND period_id=? AND metric_id=?",
-                      (team_id, period, metric_id)).fetchone() if period else None
-    return period, row["value"] if row else None
+def _baseline(con: sqlite3.Connection, team_id: str, metric_id: str) -> tuple[int | None, str | None]:
+    """(year, value) of the latest business year available on today(): the goal's starting value."""
+    year = latest_business_year(con, clock.today().isoformat())
+    row = con.execute("SELECT value FROM kpi_values WHERE team_id=? AND year=? AND metric_id=?",
+                      (team_id, year, metric_id)).fetchone() if year else None
+    return year, row["value"] if row else None
 
 
 def _change_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str, same: object) -> ActionResult:
@@ -207,15 +221,15 @@ def _change_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str, sa
     team_id, cid = cycle["team_id"], cycle["cycle_id"]
     today = clock.today().isoformat()
     if same:
-        period, value = _baseline(con, team_id, metric_id)
+        year, value = _baseline(con, team_id, metric_id)
         with transaction(con):
             old = current_goal(con, cid)
             if old is None or old["metric_id"] == metric_id:  # re-check inside the lock (double click)
                 return ActionResult(False, msg("MISSING_PREREQ", requirement=REQUIREMENTS["metric_differs"][0]),
                                     go_to_screen=1, step=cycle["step"])
             con.execute("UPDATE goals SET replaced_on=? WHERE goal_id=?", (today, old["goal_id"]))
-            con.execute("INSERT INTO goals (cycle_id, metric_id, baseline_period_id, baseline_value, set_on) VALUES (?,?,?,?,?)",
-                        (cid, metric_id, period, value, today))
+            con.execute("INSERT INTO goals (cycle_id, metric_id, baseline_year, baseline_value, set_on) VALUES (?,?,?,?,?)",
+                        (cid, metric_id, year, value, today))
             con.execute("UPDATE drafts SET needs_review=1 WHERE cycle_id=? AND kind IN ('cards','kit','review_draft')", (cid,))
             log_event(con, team_id, cid, "results", "change_goal", {"metric_id": metric_id, "same_discussion": True})
         return ActionResult(True, step=cycle["step"])
@@ -228,16 +242,18 @@ def _change_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str, sa
                         (cid, "decision", json.dumps({"choice": "change_goal", "on": today}), today))
         con.execute("UPDATE cycles SET status='closed', closed_on=? WHERE cycle_id=?", (today, cid))
         log_event(con, team_id, cid, "results", "change_goal", {"metric_id": metric_id, "same_discussion": False})
+    if cycle["step"] == 5:  # SPEC 3.2: a confirmed record regenerates agent.db
+        build_agent_db.build()
     # Open commitments of the closed cycle keep their status. The new cycle starts at step 0, then Set goal runs.
     return _set_goal(con, active_cycle(con, team_id), metric_id)
 
 
 def _set_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str) -> ActionResult:
-    """Write goal (baseline = latest period available on today()). If MIN_N passes on the current
+    """Write goal (baseline = latest business year available on today()). If MIN_N passes on the current
     survey: write ranking, run card_rationales -> cards draft. Step 0 -> 1 (SPEC 5.2, 5.3.5)."""
     team_id, cid = cycle["team_id"], cycle["cycle_id"]
     today = clock.today().isoformat()
-    period, baseline = _baseline(con, team_id, metric_id)
+    year, baseline = _baseline(con, team_id, metric_id)
     survey_id = current_survey_id(con, today)
     ranked = bool(survey_id and check_min_n(con, team_id, survey_id))
 
@@ -245,13 +261,19 @@ def _set_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str) -> Ac
         # Re-check inside the lock so a double click cannot set two goals.
         if con.execute("SELECT step FROM cycles WHERE cycle_id=?", (cid,)).fetchone()["step"] != 0:
             return ActionResult(False, msg("NOT_NOW", reason=ACTIONS["set_goal"].not_now), step=1)
-        con.execute("INSERT INTO goals (cycle_id, metric_id, baseline_period_id, baseline_value, set_on) VALUES (?,?,?,?,?)",
-                    (cid, metric_id, period, baseline, today))
+        con.execute("INSERT INTO goals (cycle_id, metric_id, baseline_year, baseline_value, set_on) VALUES (?,?,?,?,?)",
+                    (cid, metric_id, year, baseline, today))
         if ranked:
             results = team_results(con, team_id, survey_id)
             ranking = rank_items(list(results.items.values()), survey_id)  # the goal never enters ranking
-            con.execute("INSERT INTO rankings (cycle_id, survey_id, json, created_on) VALUES (?,?,?,?)",
-                        (cid, survey_id, ranking.model_dump_json(), today))
+            # once per team and survey (SPEC 3.1): a later cycle on the same survey reuses the row
+            con.execute("INSERT OR IGNORE INTO rankings (team_id, survey_id, json, created_on) VALUES (?,?,?,?)",
+                        (team_id, survey_id, ranking.model_dump_json(), today))
+            rk = con.execute("SELECT ranking_id FROM rankings WHERE team_id=? AND survey_id=?",
+                             (team_id, survey_id)).fetchone()["ranking_id"]
+            linked = [p.item_id for p in ([ranking.strength] if ranking.strength else []) + ranking.opportunities]
+            con.execute("UPDATE cycles SET ranking_id=?, linked_items_json=? WHERE cycle_id=?",
+                        (rk, json.dumps(linked), cid))
         con.execute("UPDATE cycles SET step=1 WHERE cycle_id=?", (cid,))
         log_event(con, team_id, cid, "results", "set_goal", {"metric_id": metric_id})
 

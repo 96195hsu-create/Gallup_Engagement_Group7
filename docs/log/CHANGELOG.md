@@ -4,6 +4,20 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-22 · SPEC v1.7, tasks 03 (A1–A14) and 04, AGENTS.md, data package v3.5
+
+| document | where | status |
+| --- | --- | --- |
+| SPEC v1.7 | `spec/SPEC/*.md` verbatim by section, new `15_demo1.md` | normative |
+| `00_READ_FIRST.md`, task 03 (2026-10-22), task 04 | `spec/tasks/` | current; tasks 01 and 02 deleted |
+| AGENTS.md (2026-10-22) | merged into `AGENTS.md` (hard rules 1–20, GW, data and privacy) | rules |
+| ui_reference (2026-10-22), PROFESSOR_MATERIALS | `spec/ui_reference.md`, `docs/reference/` | background |
+| data package v3.5 | `data/raw/` (git-ignored); four new KPIs in `backend/pipeline/` and `config.KPIS` | data |
+
+Code: task 03 Part A for v1.7 (details in `docs/log/PROGRESS.md`). `data/app.db` was rebuilt from v3.5, which resets
+the demo. Open questions for the team: `spec/OPEN_ITEMS.md` #29–37, most important #30 (MIN_N on team size moves the
+demo team's strength from Q12 to Q04 and shows three teams with 3 respondents).
+
 ## 2026-10-19 · SPEC v1.5, task 03, AGENTS.md update; task 03 Part A done
 
 ### Documents received

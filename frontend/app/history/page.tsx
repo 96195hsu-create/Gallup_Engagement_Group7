@@ -8,10 +8,11 @@ import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
 type Past = History["past_decisions"][number];
-// Where the action stands, as an icon pill (records from the team, not a judgement by the assistant).
+// Where the action stands, as an icon pill (records from the team, not a judgement by the assistant). Execution
+// statuses are Not started / In progress / Done (SPEC v1.7, AGENTS rule 19).
 const STATUS: Record<string, { label: string; icon: string; cls: string }> = {
   complete: { label: "Done", icon: "✓", cls: "bg-rise-bg text-rise" },
-  in_progress: { label: "Not finished", icon: "◐", cls: "bg-fall-bg text-fall" },
+  in_progress: { label: "In progress", icon: "◐", cls: "bg-fall-bg text-fall" },
   planned: { label: "Not started", icon: "○", cls: "bg-chip text-muted" },
 };
 
@@ -29,7 +30,8 @@ function StatusPill({ status, asOf }: { status: string; asOf?: string }) {
   );
 }
 
-// The team's own view of the result, shown on a three-step scale.
+// "Assessment at the time" (SPEC v1.7 3.3): the original record, shown as written on a three-step scale. Never
+// combined into a score and never set by the AI.
 const VIEWS = [
   { key: "negative", label: "Negative", icon: "▼", on: "bg-flag-bg text-flag" },
   { key: "neutral", label: "Neutral", icon: "●", on: "bg-chip text-ink" },
@@ -38,8 +40,8 @@ const VIEWS = [
 
 function TeamView({ view }: { view: string }) {
   return (
-    <span className="flex items-center gap-2" aria-label={`Team’s view: ${view}`}>
-      <span className="t-caption text-muted">Team’s view</span>
+    <span className="flex items-center gap-2" aria-label={`Assessment at the time: ${view}`}>
+      <span className="t-caption text-muted">Assessment at the time</span>
       <span className="flex rounded-full border border-line p-0.5">
         {VIEWS.map((v) => (
           <span
@@ -171,7 +173,7 @@ function Timeline({ past, cycles, today, nextReview, onJump }: { past: Past[]; c
 
 /** Decision history: this app's cycles, then the team's earlier decisions as they were written. Read-only in Demo 0. */
 export default function HistoryPage() {
-  const { state } = useTeam();
+  const { state, m } = useTeam();
   const history = useData(api.history);
   const results = useData(api.results);
   const labels = Object.fromEntries((results?.items ?? []).map((i) => [i.item_id, i.label]));
@@ -272,7 +274,7 @@ export default function HistoryPage() {
           segments={[
             { label: "Done", count: done, color: "var(--brand)", note: note("finished", itemsWith((s) => s === "complete")) },
             {
-              label: "Not finished",
+              label: "In progress",
               count: inProgress,
               color: "var(--fall-bar)",
               dark: true,
@@ -334,7 +336,7 @@ export default function HistoryPage() {
 
       {/* Earlier decisions from the team's records */}
       <h2 className="t-section !mt-10">Earlier decisions</h2>
-      <p className="t-small !mt-1 text-muted">These are the original records from the time. The organization average is for reference only.</p>
+      <p className="t-small !mt-1 text-muted">{m("ORG_AVERAGE_NOTE")}</p>
       {past.length === 0 && <Empty title="No earlier decisions for this item." />}
       {past.map((d) => {
         const reviews = d.followups ?? [];

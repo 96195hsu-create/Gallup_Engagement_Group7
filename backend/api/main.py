@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 import config
 from api import views
-from core import clock, router
+from core import chat_service, clock
 from core.db import connect
 from core.messages import msg
 from core.state_machine import ACTIONS, ActionResult, NotBuilt, run_action
@@ -193,16 +193,17 @@ def extract_notes_file(team_id: str, body: NotesFile) -> dict:
 
 class ChatBody(BaseModel):
     message: str
-    active_screen: Literal["dashboard", "1", "2", "3", "4", "scores", "history"] = "1"
+    active_screen: Literal["dashboard", "1", "2", "3", "4", "scores", "history", "overview", "track"] = "1"
 
 
 @app.post("/api/teams/{team_id}/chat")
 def chat(team_id: str, body: ChatBody) -> dict:
     with connect() as con:
         _team(con, team_id)
-        # task 04: `ai` = model text that passed the output check ("AI-generated"); fixed messages are not.
-        # `button` = one "Go to" page; chat never changes the page itself. `sources` are built by code (SPEC 6.2).
-        return router.chat(con, team_id, body.message.strip(), body.active_screen)
+        # Orchestrator chat (task 04, core/chat_service.py): `ai` = model text that passed the chat output check
+        # ("AI-generated"); fixed messages are not. `button` = one "Go to" page; chat never changes the page itself.
+        # `sources` are built by code (SPEC 6.2); `table` only when the model asked for one (labelled, display rounding).
+        return chat_service.chat(con, team_id, body.message.strip(), body.active_screen)
 
 
 @app.get("/api/teams/{team_id}/chat")

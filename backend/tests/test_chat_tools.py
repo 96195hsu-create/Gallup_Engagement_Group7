@@ -1,95 +1,139 @@
-"""Task 04 section 4 / SPEC v1.7 8.2: the chat tools, run by code on the session team's sandbox."""
+"""Chat tools (SPEC 8.2, 8.3; task 04 section 4) on a temporary agent.db. No model."""
+
+from decimal import Decimal
 
 import pytest
 
-from core.team_members import replace_names
-from tools.executor import ChatSession, ToolError, execute
+from chat_fixtures import make_agent_db, passages
+from tools.chat_tools import AgentData, ChatTools, safe_eval
 
 
-def run(name, args, s=None):
-    s = s or ChatSession(team_id="T006")
-    out = execute(name, args, s)
-    s.calls.append({"name": name, "args": args, "result": out})
-    return out
+def tools(tmp_path, schema="pipeline", **kw):
+    data = AgentData(make_agent_db(tmp_path / "agent.db", schema), "T006")
+    return ChatTools(data=data, search=passages, **kw)
 
 
-def test_get_item_defaults_to_the_latest_year(agent_db):
-    row = run("get_item", {"item_id": "Q07"})
-    assert (row["year"], row["percentile"], row["picked_this_cycle"]) == (2026, 23, "opportunity")
-    assert run("get_item", {"item_id": "Q07", "year": 2025})["change_vs_prev"] is None
-    assert run("get_item", {"item_id": "Q05"})["found"] is False
+@pytest.mark.parametrize("schema", ["pipeline", "legacy"])
+def test_both_agent_db_schemas_map_and_get_item_works(tmp_path, schema):
+    t = tools(tmp_path, schema)
+    assert t.data.missing() == []
+    r = t.run("get_item", {"item_id": "Q07"})
+    assert r["available"] and r["year"] == 2026 and r["mean"] == "2.7731" and r["card_role"] == "opportunity"
+    assert r["combined_rank"] == "12"
 
 
-def test_list_items_sorts_and_filters(agent_db):
-    drops = run("list_items", {"sort_by": "change", "order": "asc", "limit": 2})["items"]
-    assert [r["item_id"] for r in drops] == ["Q02", "Q07"]  # largest drop first; Q00 never listed
-    lowest = run("list_items", {"sort_by": "percentile"})["items"]
-    assert lowest[0]["item_id"] == "Q07" and all(r["item_id"] != "Q00" for r in lowest)
-    basic = run("list_items", {"sort_by": "mean", "level": "basic", "order": "desc"})["items"]
-    assert [r["item_id"] for r in basic] == ["Q01", "Q02"]
+def test_team_id_from_the_model_is_dropped_and_other_teams_never_appear(tmp_path):
+    t = tools(tmp_path)
+    r = t.run("get_item", {"item_id": "Q07", "team_id": "T999"})
+    assert r["mean"] == "2.7731"  # T006, not T999's 4.9
+    assert all(row["item_id"] != "Q07" or row["mean"] != "4.9" for row in t.run("list_items", {})["items"])
 
 
-def test_compare_two_items_two_years_or_the_level_mean(agent_db):
-    assert run("compare", {"item_id": "Q02", "other_item_id": "Q07"})["b"]["item_id"] == "Q07"
-    assert run("compare", {"item_id": "Q02", "other_year": 2025})["b"]["year"] == 2025
-    assert run("compare", {"item_id": "Q02", "vs_level_mean": True})["b"]["mean"] == 3.875
-    with pytest.raises(ToolError):
-        run("compare", {"item_id": "Q02"})
+def test_list_items_sorts_and_excludes_q00(tmp_path):
+    r = tools(tmp_path).run("list_items", {"sort_by": "change", "order": "asc", "limit": 2})
+    assert [i["item_id"] for i in r["items"]] == ["Q07", "Q02"]
+    r = tools(tmp_path).run("list_items", {"level": "teamwork", "sort_by": "percentile", "order": "desc"})
+    assert [i["item_id"] for i in r["items"]] == ["Q10", "Q08", "Q09", "Q07"]
 
 
-def test_levels_overall_kpis_commitments(agent_db):
-    lo = run("get_levels_overall", {})
-    assert lo["overall"]["overall_percentile"] == 71 and len(lo["levels"]) == 2
-    kpis = run("get_kpis", {"metric": "turnover_rate"})["kpis"]
-    assert [k["year"] for k in kpis] == [2025, 2026] and kpis[0]["unit"] == "percent" and kpis[0]["better"] == "lower"
-    ch = run("get_commitments_history", {"item_id": "Q07"})
-    assert ch["commitments"][0]["assigned"] == "yes" and ch["history"][0]["date"] == "2022-04"
-    assert run("get_commitments_history", {"status": "done"})["commitments"] == []
+def test_missing_year_is_reported_not_filled(tmp_path):
+    r = tools(tmp_path).run("get_item", {"item_id": "Q07", "year": 2024})
+    assert r["available"] is False and "hidden" in r["reason"]
 
 
-def test_calculate_uses_numbers_from_tool_results_only(agent_db):
-    s = ChatSession(team_id="T006")
-    run("compare", {"item_id": "Q02", "other_year": 2025}, s)
-    assert run("calculate", {"operation": "difference", "values": [3.5833333333333335, 3.8181818181818183]}, s) \
-        == {"operation": "difference", "result": "-0.2348"}
-    assert run("calculate", {"operation": "difference", "values": [3.58, 3.82]}, s)["result"] == "-0.2400"  # rounded copies
-    assert run("calculate", {"operation": "average", "values": [3.58, 3.82]}, s)["result"] == "3.7000"
-    with pytest.raises(ToolError, match="earlier tool result"):
-        run("calculate", {"operation": "difference", "values": [4.5, 3.58]}, s)
-    with pytest.raises(ToolError):
-        run("calculate", {"operation": "ratio", "values": [3.58]}, s)
+def test_compare_against_level_returns_both_values_only(tmp_path):
+    r = tools(tmp_path).run("compare", {"item_id": "Q07", "against_level": True})
+    assert r["a"]["mean"] == "2.7731" and r["b"]["mean"] == "3.6431" and "difference" not in r
 
 
-def test_sql_may_be_fixed_once(agent_db):
-    s = ChatSession(team_id="T006")
-    with pytest.raises(ToolError, match="no such column"):
-        run("sql_sandbox", {"sql": "SELECT owner FROM commitments"}, s)
-    with pytest.raises(ToolError, match="Score record"):
-        run("sql_sandbox", {"sql": "SELECT nope FROM commitments"}, s)
-    with pytest.raises(ToolError, match="no more SQL"):
-        run("sql_sandbox", {"sql": "SELECT status FROM commitments"}, s)
-    assert run("sql_sandbox", {"sql": "SELECT status FROM commitments ORDER BY 1"})["rows"] == [["in_progress"], ["not_started"]]
+def test_calculate_uses_only_tool_values(tmp_path):
+    t = tools(tmp_path)
+    t.run("compare", {"item_id": "Q07", "against_level": True})
+    assert t.run("calculate", {"expression": "3.6431 - 2.7731"})["result"] == "0.87"
+    assert "error" in t.run("calculate", {"expression": "3.6431 - 1.5"})  # 1.5 is not a tool value
+    assert "error" in t.run("calculate", {"expression": "__import__('os')"})
+    assert t.values[-1].value == Decimal("0.87")
 
 
-def test_handoffs_are_not_available_in_demo_0():
-    assert run("request_handoff", {"target": "coach.adjust_kit", "instruction": "make it 20 minutes"}) \
-        == {"available": False, "page": "2"}
-    assert run("request_handoff", {"target": "plan.assistant_prep_review"})["page"] == "4"
-    with pytest.raises(ToolError):
-        run("request_handoff", {"target": "coach.write_record"})
+def test_safe_eval_allows_small_integer_divisors():
+    assert safe_eval("(4 + 2) / 3", lambda d: True) == 2
 
 
-def test_gallup_search_with_no_sources_is_empty():
-    assert run("search_gallup_docs", {"query": "recognition"}) == {"passages": []}
+def test_commitments_show_assignment_not_names_and_history(tmp_path):
+    r = tools(tmp_path).run("get_commitments_history", {})
+    assert {c["action_text"]: c["is_assigned"] for c in r["commitments"]} == {
+        "Hold a weekly check-in": True, "Simplify the request form": False}
+    assert r["history"][0]["decision_month"] == "2025-03"
 
 
-def test_names_from_the_member_list_are_replaced():
-    names = ["Ann Lee", "Ann", "Demo Manager"]
-    assert replace_names("ann lee and ANN met Demo Manager; Annie stayed.", names) \
-        == "Team member and Team member met Team member; Annie stayed."
+def test_passages_are_limited_per_message(tmp_path):
+    t = tools(tmp_path, rag_k=3)
+    first = t.run("search_gallup_docs", {"query": "share ideas", "item_id": "Q07"})
+    assert len(first["passages"]) == 3 and set(first["passages"][0]) == {"chunk_id", "doc", "title",
+                                                                        "page_or_section", "text"}
+    assert t.run("search_gallup_docs", {"query": "more"})["passages"] == []
 
 
-def test_tool_results_never_carry_listed_names(agent_db):
-    s = ChatSession(team_id="T006", names=["Order"])
-    out = run("get_commitments_history", {}, s)
-    assert all("Order" not in c["action_text"] for c in out["commitments"])
+def test_sql_sandbox_cut_to_100_rows_and_errors_logged(tmp_path):
+    t = tools(tmp_path, sql=lambda sql: {"rows": [{"year": 2026, "mean": 1.0}] * 500})
+    assert t.run("sql_sandbox", {"sql": "SELECT year, mean FROM item_scores"})["row_count"] == 100
+    t2 = tools(tmp_path, sql=lambda sql: {"error": "only SELECT is allowed"})
+    assert "error" in t2.run("sql_sandbox", {"sql": "DELETE FROM item_scores"})
+    assert t2.sql_log == [{"sql": "DELETE FROM item_scores", "rows": 0, "error": "only SELECT is allowed"}]
+
+
+def test_handoff_is_not_available_in_demo_0_and_go_to_sets_a_button(tmp_path):
+    t = tools(tmp_path)
+    assert t.run("request_handoff", {"target": "coach.adjust_kit", "instruction": "20 minutes"}) == {
+        "available": False, "page": "Plan the meeting"}
+    assert t.button == {"label": "Go to Plan the meeting", "page": "Plan the meeting"}
+    assert t.run("request_handoff", {"target": "go_to", "instruction": "decision history"})["page"] == "Decision History"
+
+
+def test_tool_specs_never_mention_a_team_id():
+    import json
+    text = json.dumps(ChatTools.specs())
+    assert "team_id" not in text and "T006" not in text
+    assert all("team" not in name for s in ChatTools.specs() for name in s["parameters"]["properties"])
+
+
+def test_a_table_without_a_team_column_is_never_read(tmp_path):
+    import sqlite3
+    path = make_agent_db(tmp_path / "agent.db")
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE level_scores_x AS SELECT * FROM level_scores")
+    con.execute("DROP TABLE level_scores")
+    con.execute("CREATE TABLE level_scores (year INTEGER, level TEXT, mean REAL)")  # no team column
+    con.execute("INSERT INTO level_scores VALUES (2026, 'teamwork', 4.8)")
+    con.commit(); con.close()
+    data = AgentData(path, "T006")
+    assert "levels" not in data.tables and any("levels" in m for m in data.missing())
+    assert data.rows("levels") == []
+
+
+def test_tool_failures_return_errors_instead_of_crashing(tmp_path):
+    t = tools(tmp_path)
+    t.run("get_item", {"item_id": "Q07"})
+    big = " * ".join(["2.7731"] * 400)
+    assert "error" in t.run("calculate", {"expression": big})
+    t.data.tables.pop("items"); t.data.cols.pop("items")  # as if agent.db had no item_scores table
+    assert t.run("get_item", {"item_id": "Q07"}) == {"error": "tool failed"}
+
+
+def test_table_only_when_asked_and_at_display_rounding(tmp_path):
+    t = tools(tmp_path)
+    t.run("list_items", {"limit": 2})
+    assert t.last_table is None
+    t.run("get_item", {"item_id": "Q07", "all_years": True, "show_table": True})
+    assert t.last_table == [
+        {"Year": 2025, "Item": "Q07", "Level": "teamwork", "Short name": "Opinions count", "Mean": "3.08",
+         "Change": "−0.11", "Decline Indicator": False, "Percentile": "30", "Answers": "50", "Mean rank": "12",
+         "Percentile rank": "11", "Combined rank": "11.5", "Role": "opportunity"},
+        {"Year": 2026, "Item": "Q07", "Level": "teamwork", "Short name": "Opinions count", "Mean": "2.77",
+         "Change": "−0.31", "Decline Indicator": True, "Percentile": "23", "Answers": "55", "Mean rank": "12",
+         "Percentile rank": "12", "Combined rank": "12", "Role": "opportunity"}]
+    assert not any("_" in k for row in t.last_table for k in row)
+
+
+def test_latest_year_respects_the_demo_date(tmp_path):
+    assert tools(tmp_path, max_year=2025).latest_year == 2025

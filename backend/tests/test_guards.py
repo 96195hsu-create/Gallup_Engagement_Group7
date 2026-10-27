@@ -63,7 +63,7 @@ def test_10_project_question(ctx):
 
 def test_card_rationales_must_match_ranking(ctx):
     ctx.mode = "card_rationales"
-    wrong = Cards(cards=[card("Picked by the ranking rule.")], citation_ids=[])
+    wrong = Cards(cards=[card("Picked by the ranking rule.")], explanation=None, citation_ids=[])
     assert not validate_output(wrong, ctx).ok
 
 

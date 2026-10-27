@@ -17,6 +17,8 @@ from core.records import new_draft
 from core.results import team_results
 from core.state_machine import current_ranking
 from guard.output import GuardContext
+from rag.retriever import search
+from tools.chat_tools import AgentData
 from tools.model_tools import Session, ranking_view
 from tools.ranking import RankingResult
 
@@ -53,6 +55,14 @@ def guard_context(s: Session, mode: str, inputs: list[str]) -> GuardContext:
                         non_stat_inputs=inputs + ranks + ["12"])
 
 
+def _agent_history(team_id: str) -> list[dict]:
+    """The team's Decision History rows from agent.db; none when agent.db has not been built yet."""
+    try:
+        return AgentData(config.AGENT_DB, team_id).rows("history") if config.AGENT_DB.exists() else []
+    except sqlite3.Error:
+        return []
+
+
 def write_cards(con: sqlite3.Connection, cycle_id: int, team_id: str) -> None:
     """Results Analysis card_rationales -> a `cards` draft (model or fallback)."""
     s = session(con, team_id, cycle_id)
@@ -60,10 +70,17 @@ def write_cards(con: sqlite3.Connection, cycle_id: int, team_id: str) -> None:
         return
     view = ranking_view(s)
     goal_label = config.KPIS[s.goal["metric_id"]][0] if s.goal else None
-    # TODO(P5): chunks = search(item text, item_id, k=3) per pick; Decision History entries for the picks
+    picks = results_analysis.picks_from_view(view)
+    item_text = {r["item_id"]: r["text"] for r in con.execute("SELECT item_id, text FROM items")}
+    # SPEC 7.2: Gallup passages per pick (none when backend/rag/sources/ is empty) and the picks' Decision History
+    # from agent.db: names replaced, recorded scores and organization means left out (SPEC 3.3)
+    chunks = results_analysis.card_chunks(picks, search, item_text, k=config.RAG_K_CARD)
+    history = results_analysis.history_for_model(_agent_history(team_id), [p["item_id"] for p in picks])
+    ctx = guard_context(s, "card_rationales", [goal_label or ""] + results_analysis.history_texts(history))
+    ctx.allowed_chunks = {c["chunk_id"]: c["text"] for c in chunks}
     result = results_analysis.card_rationales(
-        mode_caller(con, team_id), ranking_view=view, goal_label=goal_label, chunks=[], decision_history=[],
-        ctx=guard_context(s, "card_rationales", [goal_label or ""]))
+        mode_caller(con, team_id), ranking_view=view, goal_label=goal_label, chunks=chunks, decision_history=history,
+        ctx=ctx)
     cards = result.output or results_analysis.card_fallback(view)
     rk_id = con.execute("SELECT ranking_id FROM cycles WHERE cycle_id=?", (cycle_id,)).fetchone()[0]
     goal_id = s.goal["goal_id"] if s.goal else None

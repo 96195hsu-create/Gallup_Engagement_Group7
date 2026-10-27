@@ -24,7 +24,11 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_privacy_and_secrets.py` | Q12 wording, no key or endpoint in tracked files, no row-level data |
 | `test_readmes.py` | Every folder has a README that names each of its files (AGENTS.md "Repository layout") |
 | `test_chat_sandbox.py` | Task 04: Text-to-SQL sandbox rules (SELECT only, known tables, 100 rows, 1 s, small years removed, no owners) |
-| `test_chat_tools.py` | Task 04: each chat tool, `calculate` inputs, SQL fixed once, hand-offs, name replacement |
-| `test_chat_check.py` | Task 04: chat output check (numbers at displayed rounding, refused content) |
-| `test_chat_flow.py` | Task 04 section 9: chat flow with FakeLLM (routing, team id, 3-call cap, names, rewrite, fixed messages, "Go to") |
+| `test_chat_tools.py` | Orchestrator handoff: both agent.db column sets, team id dropped, other teams never read, `calculate` on tool values only, 100 rows, hand-offs, tables at display rounding |
+| `test_chat_output.py` | Orchestrator handoff: the chat output check passes and blocks the right answers |
+| `test_orchestrator.py` | Orchestrator handoff: injection refused without a model call, rewrite once then `OUTPUT_CHECK_FAILED`, 4th tool call refused, names replaced, fixed messages, Gallup needs a passage |
+| `test_results_analysis.py` | Results Analysis handoff: card order and placeholders, history allow-list, fallbacks, ranks of the picks only |
+| `test_usage.py` | Chat usage limits count only messages sent to the model |
+| `test_chat_history.py` | A refused message never appears in later chat history |
+| `chat_fixtures.py` | Helpers for the handoff tests: a temporary agent.db and scripted models (not a test file) |
 | `fixtures/` | Small hand-made inputs for tests |

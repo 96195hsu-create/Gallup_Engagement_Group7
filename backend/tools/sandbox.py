@@ -106,6 +106,10 @@ def query(con: sqlite3.Connection, sql: str) -> dict:
         raise SandboxError("only SELECT queries are allowed")
     if ";" in code:
         raise SandboxError("only one statement is allowed")
+    # data handbook R4 / Orchestrator manual 7: an average or sum of means or percentiles across years is not a valid
+    # statistic, so it is refused (one year's values may be listed instead)
+    if re.search(r"(?i)\b(avg|sum|total)\s*\(\s*(distinct\s+)?[\w.]*\b(mean|percentile|overall_mean|overall_percentile)\b", code):
+        raise SandboxError("averages or sums of means or percentiles are not allowed; list each year's value instead")
     deadline = time.monotonic() + config.SQL_TIMEOUT_S
     con.set_progress_handler(lambda: time.monotonic() > deadline, 1000)
     try:

@@ -2,6 +2,23 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Orchestrator + Results Analysis handoff merged (2026-10-26)
+
+Source: the teammate's `orchestrator_results_analysis_handoff.zip` with its two Chinese manuals. Their 74 tests pass here
+unchanged. The handoff replaces the chat built in task 04 (OPEN_ITEMS #47). Integration fixes and why: #48, #49.
+
+| step | result |
+| --- | --- |
+| copy `agent_owned/`, add `RankingExplanation` / `Cards.explanation` to `agents/schemas.py` | 74 handoff tests pass |
+| wire: `api/main.py` → `core/chat_service.py`; `core/dispatch.py` cards get Gallup passages and Decision History; `config.SQL_TOOL_PATH` → `tools/sql_tool.py`; front end draws chat tables | end-to-end API tests on this app's `agent.db` |
+| remove duplicates: `core/router.py`, `guard/chat_check.py`, `tools/executor.py`, their tests; `langgraph` dependency; old chat code in `llm/client.py`; offline demo chat ported (`llm/fake_responses.OfflineDemoChat`) | full suite green |
+| fixes found by the full suite: empty fallback cards (RankingView shape), chat crash without `agent.db`, endpoint hostname in code, `minimal` effort, two canaries, a test that would have called Azure | each has a test |
+| live test on gw-sb-07 (about 10 calls) | first run: answers were raw JSON with `{{placeholders}}` (shared rules stub, #40) → fixed and blocked by the chat check; then correct: Q02 3.84 / 37th, Q10 3.72 / 83rd, Q07 3.19 → 3.08 → 2.77, refusal of an individual question, "Go to" for the kit, trend table; Step 1 cards and explanation from the model pass the guard on the first attempt |
+| Step 1 shows the explanation (AI draft); chat tables hide columns that are the same on every row | browser |
+
+Test: `cd backend && uv run pytest -q` → see the final count in the commit; `cd frontend && npm run check` passes.
+Docs updated: README "Where is …?", AGENTS stack, ARCHITECTURE, CODEMAP, SPEC_CONFORMANCE, both diagrams.
+
 ## Task 04 after task 03 B1 (2026-10-22)
 
 - Plan: B1 built `data/agent.db` with the SPEC 3.4 names and added the SPEC 3.1 columns to `app.db`, so the temporary

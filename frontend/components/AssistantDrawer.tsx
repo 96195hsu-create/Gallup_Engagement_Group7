@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api, SCREENS, type ChatSource } from "@/lib/api";
+import { api, SCREENS, type ChatSource, type ChatTable } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 
 const SCREEN_OF_PATH: Record<string, string> = {
-  "/": "dashboard", "/overview": "dashboard", "/results": "1", "/kit": "2", "/meeting": "3", "/track": "4", "/review": "4", "/scores": "scores", "/history": "history",
+  "/": "dashboard", "/overview": "overview", "/results": "1", "/kit": "2", "/meeting": "3", "/track": "track", "/review": "4", "/scores": "scores", "/history": "history",
 };
 const SUGGESTIONS = ["Tell me about Q02", "Why did Q02 drop?", "Open the conversation kit"];
 // The five fixed chat cases (SPEC 6.4): code text, so never labelled "AI-generated".
 const FIXED = ["REFUSAL_INPUT", "MODEL_UNAVAILABLE", "CONTENT_FILTERED", "OUTPUT_CHECK_FAILED", "USAGE_LIMIT_HOURLY", "USAGE_LIMIT_DAILY"];
 
-type Turn = { role: "user" | "assistant"; text: string; ai?: boolean; button?: string | null; sources?: ChatSource[] };
+type Turn = { role: "user" | "assistant"; text: string; ai?: boolean; button?: string | null; sources?: ChatSource[]; table?: ChatTable | null };
 
 /** "Ask" (SPEC v1.7 6.1): the chat side panel opened from the top bar on every page, no scrim, so the page stays usable.
  *  Model answers are labelled "AI-generated" with their sources under them (6.2); fixed messages have no label.
@@ -54,7 +54,7 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
     setBusy(true);
     try {
       const r = await api.chat(teamId, message, SCREEN_OF_PATH[path] ?? "1");
-      setTurns((t) => [...t, { role: "assistant", text: r.reply, ai: r.ai, button: r.button, sources: r.sources }]);
+      setTurns((t) => [...t, { role: "assistant", text: r.reply, ai: r.ai, button: r.button, sources: r.sources, table: r.table }]);
       await refresh();
     } catch {
       setTurns((t) => [...t, { role: "assistant", text: m("MODEL_UNAVAILABLE") }]);
@@ -97,6 +97,7 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
             <div className={`max-w-[88%] whitespace-pre-wrap rounded-xl px-3.5 py-2 ${t.role === "user" ? "bg-action text-white" : "bg-page"}`}>
               {t.ai && <span className="t-caption mb-1 block text-muted">AI-generated</span>}
               {t.text}
+              {!!t.table?.length && <ChatTableView rows={t.table} />}
               {t.button && SCREENS[t.button] && (
                 <Link href={SCREENS[t.button].href} onClick={onClose} className="t-small mt-2 block font-semibold text-action underline">
                   Go to {SCREENS[t.button].name}
@@ -129,6 +130,39 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
 }
 
 /** SPEC 6.2: numbers and history open their page; Gallup passages are collapsed and show one or two sentences. */
+/** A small table the model asked for; every value comes from code (tool results at display rounding). */
+function ChatTableView({ rows }: { rows: ChatTable }) {
+  // In the narrow panel, a column that holds the same value on every row (e.g. the item of a trend) is left out
+  const all = Object.keys(rows[0]);
+  const cols = rows.length > 1 ? all.filter((c) => rows.some((r) => r[c] !== rows[0][c])) : all;
+  return (
+    <div className="mt-2 overflow-x-auto">
+      <table className="t-caption w-full whitespace-nowrap tabular-nums">
+        <thead>
+          <tr className="border-b border-line text-left text-muted">
+            {cols.map((c) => (
+              <th key={c} className="py-1 pr-3 font-semibold">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-b border-line last:border-0">
+              {cols.map((c) => (
+                <td key={c} className="py-1 pr-3">
+                  {r[c] ?? "—"}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Sources({ sources, onClose }: { sources: ChatSource[]; onClose: () => void }) {
   return (
     <div className="t-caption mt-2 space-y-1 border-t border-line pt-2 text-muted">

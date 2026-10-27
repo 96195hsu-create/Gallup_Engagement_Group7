@@ -67,6 +67,7 @@ export interface Results {
   levels_note: string;
   overall?: { mean: string; prev_mean: string | null; change: string; percentile: number | null; percentile_text: string; band: Band };
   cards?: CardRow[];
+  explanation?: string | null; // the model's explanation of the ranking rule (AI draft); null in the fallback
   items?: ItemRow[];
   levels?: { level: string; name: string; question: string; items: string[]; mean: string; prev_mean: string | null; change: string; lowest_item: string | null }[];
 }
@@ -196,7 +197,10 @@ export const api = {
 /** One chat answer (task 04). `ai` = model text that passed the output check ("AI-generated"); fixed messages are not.
  *  `button` is a SCREENS key for one "Go to" link; `sources` are built by the back end (SPEC 6.2). */
 export type ChatSource = { kind: "data" | "gallup" | "history"; label: string; screen?: string; excerpt?: string };
-export type ChatReply = { reply: string; ai: boolean; button: string | null; sources: ChatSource[] };
+// `table`: rows the model asked for with show_table, built by code from tool results (labelled columns, display
+// rounding); null otherwise. The UI only draws it.
+export type ChatTable = Record<string, string | number | null>[];
+export type ChatReply = { reply: string; ai: boolean; button: string | null; sources: ChatSource[]; table?: ChatTable | null };
 
 export const SCREENS: Record<string, { href: string; name: string }> = {
   "1": { href: "/results", name: "Read the results" },

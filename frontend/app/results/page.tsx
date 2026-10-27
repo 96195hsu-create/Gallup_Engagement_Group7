@@ -79,7 +79,7 @@ function RankTrack({ rank, tone }: { rank: string | null; tone: string }) {
 }
 
 /** Why these three: the three ranks side by side, so the picks can be compared at a glance. */
-function WhyThese({ cards }: { cards: CardRow[] }) {
+function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: string | null }) {
   const flagged = cards.filter((c) => c.decline).map((c) => c.item_id);
   return (
     <details open className="mt-5 border-t border-line pt-4">
@@ -135,6 +135,12 @@ function WhyThese({ cards }: { cards: CardRow[] }) {
       <p className="t-caption mt-2 text-muted">
         Rank 1 = best of 12. Combined = average of the two ranks. The goal{flagged.length ? " and the drops" : ""} never change the picks.
       </p>
+      {explanation && (
+        <p className="t-small mt-3 flex flex-wrap items-baseline gap-2">
+          <DraftLabel />
+          <span className="max-w-[80ch]">{explanation}</span>
+        </p>
+      )}
     </details>
   );
 }
@@ -300,7 +306,7 @@ export default function ResultsPage() {
                 <PickCard key={c.item_id} card={c} />
               ))}
             </div>
-            <WhyThese cards={cards} />
+            <WhyThese cards={cards} explanation={results?.explanation} />
           </>
         )}
       </TaskCard>

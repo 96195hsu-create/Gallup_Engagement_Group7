@@ -8,7 +8,7 @@ State of the Team Agent, GW DNSC 4289 Group 7. **All data are synthetic.**
 | --- | --- | --- |
 | Frontend | Next.js 16 (App Router) + Tailwind, in `frontend/` | Four fixed screens with drafts/confirm, side panels and a persistent chat need app-like state; no Streamlit rerun model |
 | API | FastAPI, in `backend/api/` | Thin JSON layer over the Python core; the frontend can be swapped without touching it |
-| Chat orchestration | LangGraph `StateGraph`, in `backend/core/router.py` (SPEC 12 name) | Explicit, testable routing graph for the Orchestrator |
+| Chat orchestration | Plain Python: `backend/core/chat_service.py` runs `backend/agents/orchestrator.py` (the team's Orchestrator handoff, 2026-10-26); LangGraph removed | A tool loop with at most 3 calls needs no framework; every step is tested offline |
 | Model | GW Azure OpenAI `gw-sb-07`, Responses API, `openai` SDK | Instructor's access guide; `responses.parse` with Pydantic schemas |
 | Data pipeline | `backend/pipeline/` (Python + SQL), cleaned layer v1.0 | raw → cleaned → star/agg → agent DB, with checks; one command |
 | Storage | SQLite `data/app.db` | Built from the cleaned layer; team-level data, app state, logs and later the RAG index |

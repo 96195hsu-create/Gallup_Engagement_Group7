@@ -26,7 +26,7 @@ Written before the Part A edits, 2026-10-19. Task 03 names old-layout paths (`da
 | API routes | `backend/api/main.py`; JSON shapes built in `backend/api/views.py` |
 | `/api/health` | `backend/api/main.py` `health()` |
 | Messages catalog (SPEC 6.3) | `backend/core/messages.py`, served by `GET /api/messages` |
-| Chat | `POST /api/teams/{team_id}/chat` → `backend/core/router.py` (LangGraph; intents incl. `screen_request`) |
+| Chat | `POST /api/teams/{team_id}/chat` → `backend/core/chat_service.py` → `backend/agents/orchestrator.py` (tools: `backend/tools/chat_tools.py`; check: `backend/guard/chat_output.py`) |
 | Meeting notes upload | none before task 03 (the browser read `.txt` only); added in A4 |
 | Survey data | `GET /api/teams/{id}/results`, `/scores`, `/history`, `/state` |
 | Button actions (SPEC 5.2) | `POST /api/teams/{id}/actions/{action}` → `backend/core/state_machine.py` |

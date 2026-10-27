@@ -90,3 +90,27 @@ def test_built_agent_db_has_the_spec_tables(tmp_path):
                                   "ORDER BY item_id", path)
     assert [r[0] for r in out["rows"]] == ["Q02", "Q07", "Q12"]
     assert sandbox.run_sql("T006", "SELECT count(*) FROM kpis", path)["rows"][0][0] > 0
+
+
+def test_no_average_or_sum_of_means_or_percentiles(agent_db):
+    """Data handbook R4 / Orchestrator manual 7: a multi-year average of means or percentiles is not a statistic."""
+    from tools.sandbox import run_sql
+
+    for sql in ("SELECT AVG(mean) FROM item_scores WHERE item_id='Q07'",
+                "SELECT sum(percentile) FROM item_scores",
+                "SELECT avg(DISTINCT overall_mean) FROM overall"):
+        with pytest.raises(SandboxError, match="averages or sums"):
+            run_sql("T006", sql)
+    assert run_sql("T006", "SELECT COUNT(*) FROM item_scores")["rows"]  # counting rows is still allowed
+
+
+def test_sql_tool_adapter_runs_the_sandbox_for_the_orchestrator(agent_db):
+    """config.SQL_TOOL_PATH -> tools/sql_tool.py: the handoff's sql_tool_adapter gets rows or an error, one team only."""
+    import config
+    from tools.chat_tools import sql_tool_adapter
+
+    run = sql_tool_adapter(agent_db, "T006", "2026-10-14", config.SQL_TOOL_PATH)
+    rows = run("SELECT year, mean FROM item_scores WHERE item_id='Q02' ORDER BY year")["rows"]
+    assert [r["year"] for r in rows] == [2025, 2026]  # 2024 has fewer than MIN_N respondents in the fixture
+    assert "error" in run("DELETE FROM item_scores") and "error" in run("SELECT * FROM teams")
+    assert getattr(run, "check_answer", None) is None  # numbers are checked by guard/chat_output.py instead

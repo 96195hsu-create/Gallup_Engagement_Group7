@@ -29,8 +29,13 @@ class Card(BaseModel):
     past_actions_summary: Prose | None
 
 
+class RankingExplanation(BaseModel):
+    text: Prose
+
+
 class Cards(BaseModel):
     cards: list[Card]
+    explanation: RankingExplanation | None  # None only in the code fallback (SPEC 7.2)
     citation_ids: list[str]
 
 

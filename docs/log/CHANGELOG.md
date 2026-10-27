@@ -4,6 +4,16 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-26 · Orchestrator + Results Analysis handoff
+
+| document | where | status |
+| --- | --- | --- |
+| Handoff package (code, prompts, tests) | `backend/` and `spec/prompts/` (see `docs/log/PROGRESS.md`) | merged; replaces the task 04 chat |
+| Orchestrator and Results Analysis manuals (Chinese drafts) | not in the repo (discussion drafts; the team turns them into SPEC v1.8 and the prompts) | background |
+
+Code: the chat now runs the team's Orchestrator; Step 1 cards get passages, Decision History and an explanation.
+Open questions: `spec/OPEN_ITEMS.md` #40, #44, #45, #47–51.
+
 ## 2026-10-22 · SPEC v1.7, tasks 03 (A1–A14) and 04, AGENTS.md, data package v3.5
 
 | document | where | status |

@@ -102,7 +102,7 @@ def results(con: sqlite3.Connection, team_id: str) -> dict:
                 "rank_mean": fmt_rank(rk.r_mean) if rk else None, "rank_pct": fmt_rank(rk.r_pct) if rk else None,
                 "combined": fmt_rank(rk.combined) if rk else None}
 
-    cards = []
+    cards, explanation = [], None
     if ranking:
         draft = con.execute("SELECT json, source FROM drafts WHERE cycle_id=? AND kind='cards' ORDER BY version DESC "
                             "LIMIT 1", (cycle["cycle_id"],)).fetchone()
@@ -117,13 +117,17 @@ def results(con: sqlite3.Connection, team_id: str) -> dict:
                           "why": fill_placeholders(card.get("why") or msg("CARD_FALLBACK"), values),
                           "goal_context": fill_placeholders(card["goal_context"], values) if card.get("goal_context") else None,
                           "why_source": draft["source"] if draft else "fallback"})
+        # SPEC 6.6 / 7.2: the model's one explanation of the rule, shown as AI draft under "Why these three?";
+        # None in the fallback (CARD_FALLBACK only)
+        expl = (json.loads(draft["json"]).get("explanation") or {}).get("text") if draft else None
+        explanation = fill_placeholders(expl, values) if expl else None
 
     ov = r.overall
     return {**base, "hidden": False,
             "overall": {"mean": fmt_mean(ov.mean), "prev_mean": fmt_mean(ov.prev_mean) if ov.prev_mean else None,
                         "change": fmt_change(change(ov.mean, ov.prev_mean)), "percentile": ov.percentile,
                         "percentile_text": fmt_percentile(ov.percentile), "band": _band(ov.percentile)},
-            "cards": cards,
+            "cards": cards, "explanation": explanation,
             "items": [item_payload(i) for i in config.ITEM_IDS],
             "levels": [{"level": l.level, "name": l.name, "question": l.question, "items": l.items,
                         "mean": fmt_mean(l.mean), "prev_mean": fmt_mean(l.prev_mean) if l.prev_mean else None,

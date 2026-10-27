@@ -11,7 +11,6 @@ dependencies = [
     "numpy>=1.26",
     "openai>=1.100,<2",
     "python-dotenv>=1.0",
-    "langgraph>=0.2",
     "pypdf>=4.0",
     "rank-bm25>=0.2.2",
 ]

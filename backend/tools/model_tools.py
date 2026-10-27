@@ -1,7 +1,7 @@
 """Item views for the step-screen modes (SPEC v1.7 8.1 `RankingView`). Code builds them; no model calls them.
 
 Numbers are placeholder strings (SPEC 9.3); ranks, bands and directions are qualitative facts. The chat tools are in
-tools/executor.py.
+tools/chat_tools.py (chat).
 """
 
 from __future__ import annotations

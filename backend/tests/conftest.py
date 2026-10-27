@@ -6,6 +6,23 @@ import config
 from llm import client
 
 
+@pytest.fixture(autouse=True)
+def _chat_never_calls_azure():
+    """pytest never calls the real model (AGENTS, SPEC 13). The Orchestrator chat builds its own Azure client whenever
+    the key is in the environment, so every test starts with a chat model that is unavailable; a test that needs a
+    model installs its own FakeChatLLM with chat_service.set_chat_llm."""
+    from core import chat_service
+    from llm.chat_client import ModelUnavailable
+
+    class _Unavailable:
+        def respond(self, **_):
+            raise ModelUnavailable("tests never call the real model")
+
+    chat_service.set_chat_llm(_Unavailable())
+    yield
+    chat_service.set_chat_llm(None)
+
+
 @pytest.fixture(scope="session")
 def built_db(tmp_path_factory):
     if not (config.DATASET_DIR / "data").exists():

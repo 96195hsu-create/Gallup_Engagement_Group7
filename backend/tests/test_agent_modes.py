@@ -31,7 +31,10 @@ def _cards(why: str, items=None) -> str:
     roles = ["strength", "opportunity", "opportunity"]
     return json.dumps({"cards": [{"item_id": i, "role": r, "why": why, "goal_context": None,
                                   "goal_context_citation_ids": [], "past_actions_summary": None}
-                                 for i, r in zip(items, roles)], "citation_ids": []})
+                                 for i, r in zip(items, roles)],
+                       # SPEC 7.2 (Results Analysis handoff): the model also explains the rule once
+                       "explanation": {"text": "Each item is ranked by its mean and its percentile, equally."},
+                       "citation_ids": []})
 
 
 def _drafts(db):
@@ -52,6 +55,7 @@ def test_card_rationales_bad_output_retries_then_falls_back(app_db):
     api.post("/api/teams/T006/actions/set_goal", json={"metric_id": "turnover_rate"})
     (source, body), = _drafts(app_db)
     assert source == "fallback" and msg("CARD_FALLBACK") in body
+    assert len(json.loads(body)["cards"]) == 3  # the fallback still shows the three picks (never an empty Step 1)
     calls = sqlite3.connect(app_db).execute("SELECT guard_result_json FROM agent_calls WHERE mode='card_rationales'").fetchall()
     assert len(calls) == 2 and all(not json.loads(c[0])["ok"] for c in calls)
     assert "Your previous answer failed these checks" in fake.calls[1][1]
@@ -63,3 +67,16 @@ def test_card_rationales_wrong_items_rejected(app_db):
     api.post("/api/teams/T006/actions/set_goal", json={"metric_id": "turnover_rate"})
     assert _drafts(app_db)[0][0] == "fallback"
     llm_client.set_llm(None)
+
+
+def test_card_explanation_reaches_the_page_and_not_in_the_fallback(app_db):
+    """SPEC 6.6: "Why these three?" shows the model's explanation (AI draft); the fallback has none."""
+    llm_client.set_llm(FakeLLM({"Cards": _cards("It has the best combined rank.")}))
+    api.post("/api/teams/T006/actions/set_goal", json={"metric_id": "turnover_rate"})
+    assert api.get("/api/teams/T006/results").json()["explanation"].startswith("Each item is ranked")
+    llm_client.set_llm(None)
+
+
+def test_no_explanation_in_the_fallback(app_db, no_llm):
+    api.post("/api/teams/T006/actions/set_goal", json={"metric_id": "turnover_rate"})
+    assert api.get("/api/teams/T006/results").json()["explanation"] is None

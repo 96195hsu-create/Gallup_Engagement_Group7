@@ -12,7 +12,7 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 
 | # | SPEC / task says | we do | approved by |
 | --- | --- | --- | --- |
-| D1 | Streamlit UI in `app/`, plain Python, no framework (SPEC 10, 12, 14) | Next.js in `frontend/`, FastAPI in `api/`, LangGraph chat router in `core/router.py` | team 2026-10-14 |
+| D1 | Streamlit UI in `app/`, plain Python, no framework (SPEC 10, 12, 14) | Next.js in `frontend/`, FastAPI in `api/`, chat in `core/chat_service.py` + `agents/orchestrator.py` (LangGraph removed 2026-10-26) | team 2026-10-14 |
 | D2 | Key never in `.env` (task 02 §5) | key may be in git-ignored `.env` | team 2026-10-14 |
 | D3 | `reasoning={"effort": "minimal"}` (instructor guide) | `medium`; `gpt-5.4` rejects `minimal` | team 2026-10-14 (live-tested) |
 | D4 | Chat deployment `gpt-5.4-mini` (task default, `# TBD`) | `gpt-5.4` while judging quality | team 2026-10-14 |
@@ -88,7 +88,7 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 
 | § | requirement | where | status | proof |
 | --- | --- | --- | --- | --- |
-| 6.1 (v1.7) | usage limit → input check → names replaced → Orchestrator `chat` with tools → output check (one rewrite) → display and log | `core/router.py` (LangGraph), `core/usage.py` | ✅ task 04 | `tests/test_chat_flow.py` |
+| 6.1 (v1.7) | usage limit → input check → names replaced → Orchestrator `chat` with tools → output check (one rewrite) → display and log | `core/chat_service.py`, `agents/orchestrator.py`, `core/usage.py` (Orchestrator handoff) | ✅ | `tests/test_orchestrator.py`, `tests/test_api_flow.py` |
 | 6.1 | fixed messages only in the five cases (REFUSAL_INPUT, MODEL_UNAVAILABLE, CONTENT_FILTERED, OUTPUT_CHECK_FAILED, USAGE_LIMIT_*) | router | ✅ | `test_fixed_message_*` |
 | 6.1 | why / screen change / not in docs / individuals answered conversationally | `spec/prompts/orchestrator/chat.md` | ✅ (prompt; eval set with the real model not run) | — |
 | 6.1 | navigation and hand-offs not built → "Go to" button only, page never changes | router `_button`, `AssistantDrawer.tsx` | ✅ | `test_navigation_*`, `test_handoff_*` |
@@ -123,9 +123,9 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | § | requirement | where | status | proof |
 | --- | --- | --- | --- | --- |
 | 8.1 | code-only functions | `tools/`, `core/` | 🟡 `confirm_record`, `edit_record`, `execute_screen_action`, `compute_product_kpis`, `evidence_values` pending | — |
-| 8.2 (v1.7) | 8 data tools + `search_gallup_docs` + `request_handoff`; code computes, `calculate` only on tool numbers | `tools/executor.py` | ✅ (`search_gallup_docs` returns [] until P5) | `tests/test_chat_tools.py` |
+| 8.2 (v1.7) | 8 data tools + `search_gallup_docs` + `request_handoff`; code computes, `calculate` only on tool numbers | `tools/chat_tools.py` (handoff) | ✅ (`search_gallup_docs` returns [] until the PDFs are indexed) | `tests/test_chat_tools.py` |
 | 8.3 | Text-to-SQL sandbox: one team's rows in memory, SELECT only, known tables/columns, 100 rows, 1 s, SQL logged | `tools/sandbox.py` | ✅ (reads `data/agent.db`, built by task 03 B1) | `tests/test_chat_sandbox.py` |
-| 8 | schemas without team_id/cycle_id; executor injects and ignores | `tools/executor.py` | ✅ | `test_13_*` |
+| 8 | schemas without team_id/cycle_id; the session team injected, a model team_id dropped | `tools/chat_tools.py` | ✅ | `test_chat_tools.py` (`test_tool_specs_never_mention_a_team_id`, `test_team_id_from_the_model_is_dropped_…`) |
 
 ## SPEC 9: guards
 
@@ -135,7 +135,7 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 9.2 | rules 1–10 | `guard/output.py`, `guard/defaults.py` | ✅ (quote rule ignores trailing punctuation inside quotes) | `test_10_*`, `test_quote_with_trailing_punctuation_inside` |
 | 9.2 | retry once with reasons, then fallback, logged | `core/agent_runner.py` | ✅ | `test_card_rationales_bad_output_retries_then_falls_back` |
 | 9.3 | number tokens, placeholder grammar, `fill_placeholders` | `guard/output.py`, `tools/placeholders.py` | ✅ (PLAN.* values P3) | `test_10_*` |
-| 9.4 | chat output check: numbers at displayed rounding, public rule numbers, causes, names, other teams, internals, Gallup needs a passage | `guard/chat_check.py` | ✅ task 04 | `tests/test_chat_check.py` |
+| 9.4 | chat output check: numbers at displayed rounding, public rule numbers, causes, names, other teams, internals, Gallup needs a passage | `guard/chat_output.py` (handoff) | ✅ | `tests/test_chat_output.py`, `tests/test_orchestrator.py` |
 
 ## SPEC 10: LLM client
 

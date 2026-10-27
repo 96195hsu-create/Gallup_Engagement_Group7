@@ -30,26 +30,10 @@ class LLMResult:
     deployment: str = ""
 
 
-@dataclass
-class ChatStep:
-    """One chat model call: a text answer or tool calls ({call_id, name, arguments as a JSON string})."""
-
-    ok: bool
-    text: str | None = None
-    tool_calls: list[dict] = field(default_factory=list)
-    output_items: list = field(default_factory=list)  # appended to the next call's input
-    error: str | None = None
-    tokens_in: int = 0
-    tokens_out: int = 0
-    latency_ms: int = 0
-
-
 class LLM(Protocol):
     deployment: str
 
     def structured(self, *, instructions: str, input: str | list, schema: type[T]) -> LLMResult: ...
-
-    def chat(self, *, instructions: str, input: list, tools: list[dict], allow_tools: bool = True) -> ChatStep: ...
 
 
 class AzureLLM:
@@ -118,23 +102,6 @@ class AzureLLM:
         return LLMResult(True, response.output_parsed, response.output_text, latency_ms=_ms(start),
                          deployment=self.deployment)
 
-    def chat(self, *, instructions: str, input: list, tools: list[dict], allow_tools: bool = True) -> ChatStep:
-        """Chat with function calling (SPEC 10). allow_tools=False forces a text answer (tool_choice none)."""
-        start = time.monotonic()
-        response, error = self._request(lambda: self._client.responses.create(
-            model=self.deployment, instructions=instructions, input=input, tools=tools,
-            tool_choice="auto" if allow_tools else "none", max_output_tokens=config.MAX_OUTPUT_TOKENS,
-            reasoning={"effort": config.REASONING_EFFORT},
-        ), lambda r: not r.output_text and not any(o.type == "function_call" for o in r.output))
-        if error:
-            return ChatStep(False, error=error, latency_ms=_ms(start))
-        calls = [{"call_id": o.call_id, "name": o.name, "arguments": o.arguments}
-                 for o in response.output if o.type == "function_call"]
-        usage = getattr(response, "usage", None)
-        return ChatStep(True, text=response.output_text or None, tool_calls=calls, output_items=list(response.output),
-                        tokens_in=getattr(usage, "input_tokens", 0) or 0,
-                        tokens_out=getattr(usage, "output_tokens", 0) or 0, latency_ms=_ms(start))
-
     def _fail(self, error: str, start: float, raw: str | None = None) -> LLMResult:
         return LLMResult(False, error=error, raw=raw, latency_ms=_ms(start), deployment=self.deployment)
 
@@ -150,21 +117,6 @@ class FakeLLM:
     responses: dict[str, str | list[str] | Callable[[str | list], str]] = field(default_factory=dict)
     deployment: str = "fake"
     calls: list[tuple[str, str | list]] = field(default_factory=list)
-    # chat: one step per call, a dict {"text": ...} | {"tool_calls": [{"name", "arguments"}]} | {"error": ...},
-    # or a callable(input, allow_tools) -> such a dict.
-    chat_steps: list[dict] | Callable[[list, bool], dict] = field(default_factory=list)
-
-    def chat(self, *, instructions: str, input: list, tools: list[dict], allow_tools: bool = True) -> ChatStep:
-        self.calls.append(("chat", list(input)))
-        step = self.chat_steps(input, allow_tools) if callable(self.chat_steps) else (
-            self.chat_steps.pop(0) if self.chat_steps else {"error": "MODEL_UNAVAILABLE"})
-        if "error" in step:
-            return ChatStep(False, error=step["error"])
-        calls = [{"call_id": f"call_{len(self.calls)}_{i}", "name": c["name"], "arguments": json.dumps(c.get("arguments", {}))}
-                 for i, c in enumerate(step.get("tool_calls", []))]
-        items = [{"type": "function_call", **c} for c in calls]
-        return ChatStep(True, text=step.get("text"), tool_calls=calls, output_items=items, tokens_in=10, tokens_out=5)
-
     def structured(self, *, instructions: str, input: str | list, schema: type[T]) -> LLMResult:
         self.calls.append((schema.__name__, input))
         canned = self.responses.get(schema.__name__)

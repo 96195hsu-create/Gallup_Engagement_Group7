@@ -2,8 +2,8 @@ flowchart TD
     browser["Browser · Next.js :3000"] -->|"/api/* proxy"| api["FastAPI :8000<br/>api/main.py"]
     api -->|"GET state · results · scores · history"| views["api/views.py<br/>code only, never the model"]
     api -->|"POST a button action"| sm["core/state_machine.py<br/>the only place the step changes"]
-    api -->|"POST a chat message"| router["core/router.py · LangGraph<br/>limit → input check → names → Orchestrator chat → chat check"]
-    router -->|"tool calls, team injected"| tools["tools/executor.py + sandbox.py<br/>agent.db, one team, read-only"]
+    api -->|"POST a chat message"| router["core/chat_service.py → agents/orchestrator.py<br/>limit → input check → names → Orchestrator chat → chat check"]
+    router -->|"tool calls, team injected"| tools["tools/chat_tools.py + sql_tool.py + sandbox.py<br/>agent.db, one team, read-only"]
     router --> llm
     sm -->|"actions that need text"| dispatch["core/dispatch.py<br/>builds the agent input from the DB"]
     dispatch --> runner["core/agent_runner.py"]

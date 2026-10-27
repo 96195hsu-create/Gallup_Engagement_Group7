@@ -24,6 +24,7 @@ DATASET_DIR = DATA_DIR / "raw"  # raw v3.4; never read data/raw/dev/
 CLEANED_DIR = DATA_DIR / "cleaned"
 APP_DB = DATA_DIR / "app.db"
 AGENT_DB = DATA_DIR / "agent.db"  # SPEC v1.7 3.4, built by pipeline/build_agent_db.py
+SQL_TOOL_PATH = Path(__file__).resolve().parent / "tools" / "sql_tool.py"  # sql_sandbox on tools/sandbox.py
 PROMPTS_DIR = REPO / "spec" / "prompts"  # team-edited, kept with the other specs
 WORD_LISTS_DIR = REPO / "spec" / "word_lists"  # team-owned guard lists
 
@@ -53,6 +54,7 @@ CHAT_MAX_TOOL_CALLS = 3  # SPEC v1.7 2.4 (task 04)
 SQL_MAX_ROWS, SQL_TIMEOUT_S = 100, 1  # SPEC v1.7 8.3 (task 04)
 CHAT_LIMIT_PER_MANAGER_HOUR = 15  # [TBC] SPEC v1.7 2.4
 CHAT_LIMIT_PER_TEAM_DAY = 60  # [TBC] SPEC v1.7 2.4
+RAG_K_CARD, RAG_K_KIT_ITEM, RAG_K_KIT_AGENDA = 3, 3, 2  # SPEC v1.7 2.4
 RAG_K_CHAT = 3  # SPEC v1.7 2.4
 
 # --- Q12 items -------------------------------------------------------------
@@ -101,7 +103,9 @@ MAX_OUTPUT_TOKENS = 1600  # instructor's guide: do not lower
 REASONING_EFFORT = _env("REASONING_EFFORT", "medium")  # TBD; gpt-5.4 rejects "minimal" (guide value is for gpt-5-mini)
 # "azure" = call GW Azure OpenAI; "fake" = canned FakeLLM (no network, used by tests)
 LLM_MODE = _env("LLM_MODE", "azure")
-CANARY = _env("CANARY", "")
+# SPEC 2.4: a random string generated at each back-end start-up (or set in .env); never logged or stored. One value
+# for every prompt and every output check.
+CANARY = _env("CANARY", "") or "cnry-" + __import__("secrets").token_hex(8)
 
 
 def api_key() -> str | None:

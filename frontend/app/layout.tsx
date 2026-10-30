@@ -8,8 +8,8 @@ const source = Source_Sans_3({ variable: "--font-source", subsets: ["latin"] });
 const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "State of the Team",
-  description: "GW DNSC 4289 Group 7 prototype. Synthetic demo data only.",
+  title: "EnvolAI",
+  description: "Turn insights into meaningful action. GW DNSC 4289 Group 7 prototype. Synthetic demo data only.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

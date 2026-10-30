@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { ActionBar, ButtonLink, CheckIcon, Empty, Note, Page, PageHeader, TaskCard } from "@/components/ui";
+import { Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { LockedStep, ReadOnlyBanner, useStep } from "@/components/flow";
+import { ActionBar, Button, CheckIcon, Empty, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
+import { useAction } from "@/components/useAction";
+import { api, type Commitment } from "@/lib/api";
 import { useTeam } from "@/lib/team";
+import { useData } from "@/lib/useData";
 
-const TO_OWNERS = ["7 days before", "1 day before", "Overdue"];
-const TO_YOU = ["Monday summary"];
+const STATUS: Record<Commitment["progress"], string> = { not_started: "Not started", in_progress: "In progress", done: "Done" };
+const WHEN: Record<string, string> = { due_7d: "7 days before", due_1d: "1 day before", overdue: "Overdue", monday_summary: "Monday summary" };
 
 function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
@@ -23,59 +28,151 @@ function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: (
   );
 }
 
+function StatusControl({ value, onSelect, label, readOnly }: { value: string; onSelect: (status: string) => void; label: string; readOnly: boolean }) {
+  if (readOnly) return <p className="t-small mt-2 font-semibold">{STATUS[value as Commitment["progress"]]}</p>;
+  return (
+    <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
+      {Object.entries(STATUS).map(([status, text]) => (
+        <button
+          key={status}
+          type="button"
+          role="radio"
+          aria-checked={value === status}
+          onClick={() => value !== status && onSelect(status)}
+          className={`press inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 font-semibold ${
+            value === status ? "border-brand bg-brand text-white" : "border-line bg-surface hover:bg-soft"
+          }`}
+        >
+          {value === status && <CheckIcon />}
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function daysUntil(from: string | undefined, to: string | null | undefined) {
+  if (!from || !to) return null;
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}
+
+export default function TrackPage() {
+  return (
+    <Suspense fallback={null}>
+      <TrackContent />
+    </Suspense>
+  );
+}
+
 /** Step 6 of 7: the only place with statuses, due countdowns and reminders (ui_reference M).
  *  Statuses here are provisional; only Confirm review writes the official status. Nothing is sent in Demo 0. */
-export default function TrackPage() {
+function TrackContent() {
   const { state, m } = useTeam();
-  // Template text with its blanks shown in brackets (SPEC v1.7 6.4). Previews only: no code path sends anything.
-  const blank = (t: string) => t.replace(/\{(\w+)\}/g, (_, k: string) => `[${k}]`);
-  const [on, setOn] = useState<Record<string, boolean>>(Object.fromEntries([...TO_OWNERS, ...TO_YOU].map((k) => [k, true])));
-  const toggle = (k: string) => setOn((s) => ({ ...s, [k]: !s[k] }));
-  const review = state?.cycle.next_review_date;
+  const track = useData(api.track);
+  const { run, feedback, pending } = useAction();
+  const router = useRouter();
+  const params = useSearchParams();
+  const flow = useStep(6);
+  const commitments = track?.commitments ?? [];
+  const done = commitments.filter((c) => c.progress === "done").length;
+  const inProgress = commitments.filter((c) => c.progress === "in_progress").length;
+  const review = track?.next_review_date ?? state?.cycle.next_review_date;
+  const days = daysUntil(state?.demo_today, review);
+  const step = state?.cycle.step ?? 0;
+  const owners = track?.owner_reminders_on ?? true;
+  const monday = track?.monday_summary_on ?? true;
+  const settings = (patch: { owner_reminders_on?: boolean; monday_summary_on?: boolean }) =>
+    run("reminder_settings", { owner_reminders_on: owners, monday_summary_on: monday, ...patch });
+  // The review screen opens with a draft of today's statuses (SPEC 5.2 open_review); after a confirmed review it is read-only.
+  const openReview = async () => {
+    if (step === 4) {
+      const r = await run("open_review");
+      if (!r?.ok) return;
+    }
+    router.push("/review");
+  };
 
+  if (!flow.open) return <LockedStep screen={6} title="Track the commitments" />;
   return (
     <Page
       bar={
         <ActionBar next={review ? `Check in with the team on ${review}` : "Check in with the team at the review"}>
-          <ButtonLink href="/review" variant="primary" icon="arrow">
+          <Button variant="primary" icon="arrow" busy={pending === "open_review"} busyLabel="Opening…" onClick={openReview}>
             Open the review
-          </ButtonLink>
+          </Button>
         </ActionBar>
       }
     >
-      <PageHeader step={6} title="Track the commitments" pills={<span className="t-small rounded-full border border-line px-2.5 py-0.5 font-semibold text-muted">Reminders show in the app only</span>}>
+      <PageHeader
+        step={6}
+        title="Track the commitments"
+        pills={<span className="t-small rounded-full border border-line px-2.5 py-0.5 font-semibold text-muted">Reminders show in the app only</span>}
+      >
         Keep statuses current and nudge owners in time.
       </PageHeader>
+      {flow.readOnly && <ReadOnlyBanner screen={6} />}
+      {params.get("confirmed") === "1" && !flow.readOnly && <Note className="mt-0">Meeting record confirmed. Your commitments are ready to track.</Note>}
 
-      <TaskCard n={1} title="Keep statuses up to date" status={(state?.cycle.step ?? 0) === 4 ? "now" : "todo"}>
-        <Empty title={m("EMPTY_STEP_6")}>Not started / In progress / Done, per commitment.</Empty>
+      <TaskCard
+        n={1}
+        title="Keep statuses up to date"
+        status={step === 4 ? "now" : "todo"}
+        aside={
+          commitments.length ? (
+            <span className="t-small text-muted">
+              {done} of {commitments.length} done · {inProgress} in progress
+              {days !== null && ` · review ${days > 0 ? `in ${days} days` : days === 0 ? "today" : `${-days} days ago`}`}
+            </span>
+          ) : null
+        }
+      >
+        {!commitments.length ? (
+          <Empty title={m("EMPTY_STEP_6")} />
+        ) : (
+          <ul className="space-y-3">
+            {commitments.map((c) => (
+              <li key={c.commitment_id} className="rounded-lg border border-line p-3">
+                <p className="flex flex-wrap items-center gap-2">
+                  <QPill id={c.item_id} size="sm" />
+                  <span className="font-semibold">{c.text}</span>
+                </p>
+                <p className="t-small mt-1 text-muted">
+                  {c.owner ?? "No owner"} · {c.due_date ? `Due ${c.due_date}` : "No due date"}
+                </p>
+                <StatusControl
+                  readOnly={flow.readOnly}
+                  label={`Status of: ${c.text}`}
+                  value={c.progress}
+                  onSelect={(progress) => run("update_progress", { commitment_id: c.commitment_id, progress })}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
         <Note>{m("TRACK_NOTE")}</Note>
+        {feedback}
       </TaskCard>
 
       <TaskCard n={2} title="Reminders">
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1">To owners:</span>
-          {TO_OWNERS.map((k) => (
-            <Toggle key={k} label={k} on={on[k]} onClick={() => toggle(k)} />
-          ))}
+          <Toggle label="7 days before · 1 day before · overdue" on={owners} onClick={() => !flow.readOnly && settings({ owner_reminders_on: !owners })} />
           <span className="ml-4 mr-1">To you:</span>
-          {TO_YOU.map((k) => (
-            <Toggle key={k} label={k} on={on[k]} onClick={() => toggle(k)} />
-          ))}
+          <Toggle label="Monday summary" on={monday} onClick={() => !flow.readOnly && settings({ monday_summary_on: !monday })} />
         </div>
         <ul className="t-small mt-4 space-y-1.5 rounded-lg bg-soft px-4 py-3">
-          <li>
-            <span className="text-muted">7 and 1 days before · </span>
-            {blank(m("REMINDER_OWNER"))}
-          </li>
-          <li>
-            <span className="text-muted">Overdue · </span>
-            {blank(m("REMINDER_OVERDUE"))}
-          </li>
-          <li>
-            <span className="text-muted">Monday summary · </span>
-            {blank(m("MONDAY_SUMMARY"))}
-          </li>
+          {track?.reminders.length ? (
+            track.reminders.map((r, i) => (
+              <li key={`${r.kind}-${r.scheduled_on}-${i}`}>
+                <span className="text-muted">
+                  {r.scheduled_on} · {WHEN[r.kind] ?? r.kind} ·{" "}
+                </span>
+                {r.text}
+              </li>
+            ))
+          ) : (
+            <li className="text-muted">No reminders scheduled. Owner reminders need an owner and a due date.</li>
+          )}
         </ul>
         <Note>{m("REMINDERS_NOTE")}</Note>
       </TaskCard>

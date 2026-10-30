@@ -2,6 +2,90 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Rename to EnvolAI (2026-10-30)
+
+- Changes: logo in the sidebar, team form and printed kit (`frontend/public/`), favicon, browser title, API title,
+  `orchestrator/chat.md` and `results_analysis/card_rationales.md` (version + 1), README, user guide. OPEN_ITEMS #63.
+- Test: `cd backend && uv run pytest -q` → 337 passed; `cd frontend && npm run check` passes; browser.
+
+## After the review: Keep going, New focus, carry-overs (2026-10-28)
+
+User report: step 7 had no way to end the cycle, and steps 3 and 4 had no button leading to them.
+
+| change | where | test |
+| --- | --- | --- |
+| Keep going (next round, back to step 6, next review = held date + 30 days), New focus (close, `cycle_close`, new cycle at step 1 with the same goal), Change goal "No" now carries open commitments too (SPEC 5.2) | `core/state_machine.py` `_keep_going`, `_new_focus`, `_close_and_start` | `test_cycle_end.py` (4) |
+| Carry-over choice on step 1, "Still open from Cycle n": Bring it / Close it (reason) / Decide later; `GET /carryovers` | `_carryover_choice`, `api/views.carryovers`, `app/results/page.tsx` | `test_cycle_end.py` |
+| Review records keep their `review_round`; the review page shows a new round as not confirmed | `_confirm_review`, `views.review` | `test_keep_going_starts_the_next_round_back_on_step_6` |
+| Step 7: "What next?" at the top after Confirm review, each choice explained and confirmed once | `app/review/page.tsx` `WhatNext` | browser: New focus → cycle 2 step 1 → Bring it |
+| Step 2 "Get ready" links to the optional steps 3 and 4 (ticked once done) | `app/kit/page.tsx` | browser |
+
+Test: `cd backend && uv run pytest -q` → 337 passed; `cd frontend && npm run check` passes. Databases restored to the
+user's state after the walk-through.
+
+## Steps 3–4, print kit, step rules, timeline (2026-10-27)
+
+User report after task 06: Print kit printed the whole screen; steps 3 and 4 were "Soon"; pages could be used out of
+order before Commit and Review were done; the Decision history timeline was crowded; on step 5 the item of a
+commitment could be picked before any focus item.
+
+| change | where | test |
+| --- | --- | --- |
+| Print kit prints a kit document only (agenda, questions with sources, "For you, before", "Last time", team questions, guidance); without a kit the button says "Create the kit first" | `app/kit/page.tsx` `PrintKit`, `globals.css` print rules | browser |
+| Steps 3 Invite the team and 4 Gather input, optional and simulated (SPEC 15.2; choices in OPEN_ITEMS #60): actions, views, `invite_message` and `form_themes` modes, the team's anonymous form page | `core/team_input.py`, `api/main.py`, `agents/plan_followup.py`, `agents/coach.py`, `app/invite`, `app/input`, `app/form` | `test_team_input.py` (6) |
+| Step rules: locked steps, read-only steps, sidebar locks, "Leave without saving?" (#61) | `lib/flow.ts`, `components/flow.tsx`, Sidebar, TopBar, `ui.tsx` links, every step page | browser |
+| Step 5: item select only after a focus item is ticked; only focus items offered; an AI item that is not a focus item says so | `app/meeting/page.tsx` | browser |
+| Timeline: label column, one lane per decision and cycle with its own markers, last 30 months, current cycle labelled with its dates | `app/history/page.tsx` `Timeline` | browser |
+| Tests can no longer reach Azure (#62) | `tests/conftest.py` | full suite runs in 6 s |
+
+Browser walk-through on T006 (live model for the kit, the invitation and the themes; databases backed up first and
+restored after): locked step 6 → kit → invitation drafted and sent → form opened, one answer from the team page, sample
+answers, themes, two questions added to the kit → meeting confirmed → steps 2–5 read-only, form closed → timeline.
+Found and fixed on the way: the browser's time picker showed Chinese (now a 24-hour list); date pickers allowed today;
+duplicate questions broke React keys; the kit lost its "AI draft" label after team questions were added; the form
+stayed open after the meeting record.
+
+Test: `cd backend && uv run pytest -q` → 333 passed; `cd frontend && npm run check` passes.
+
+## Agent handoffs merged: task 06 (2026-10-27)
+
+Source: `agent_handoffs_workpack.zip` (RAG, Results Analysis, Conversation Coach, Plan & Follow-up, the shared step
+5–7 files, and Jessie's reference chat). Task file: `spec/tasks/06_INTEGRATE_AGENT_HANDOFFS.md`. The package stayed
+outside the repo. Shared files were merged three-way against the commit the teammate started from (2857af7), keeping
+LF endings and our later work. Nothing was committed (the user commits).
+
+| part | what changed | test |
+| --- | --- | --- |
+| 0 baseline | 225 passed; front-end check passes; map in `docs/CODEMAP.md` | — |
+| 1 RAG | `rag/retriever.py`, `ingest.py`, `qa_service.py`, `README_RAG.md`; chat search uses `retrieve_evidence`; index built locally (19 passages from d01–d04, git-ignored) | `test_rag.py`, `test_rag_qa.py`, `test_chat_search_without_an_index_returns_no_passages` |
+| 2 schemas, guard | `GuardContext.extra_checks`; `MeetingDraft` per SPEC 7.4 + patch (#52) | `test_guards.py` |
+| 3 Results Analysis | contract inside the guard; passages, Decision History and app commitments from agent.db; our list-shaped RankingView kept | `test_results_analysis.py`; live: cards with passages and explanation |
+| 4 Coach | `agents/coach.py` (v3 prompt), `dispatch.write_kit`, `GET /kit`, step 2 page bound to it (lengths from the API, kit parts, sources, "Last time", fallback note) | `test_coach.py`, `test_kit_and_notes_requirements`, `test_kit_route_offers_the_lengths_and_the_draft` |
+| 5 Plan & Follow-up | agent, `tools/plan_check.py`, `evidence.py`, `reminders.py`, step 5–7 actions and views; `kpi_change` moved to `tools/stats.py`; track and review pages bound to the API in our design | `test_plan_followup.py`, `test_plan_tools.py`, `test_agent_handoffs.py`; void tests replaced: `test_11_plan_check` (member ids), `test_12_kpi_evidence_annual` (years) |
+| 6 chat | already the reference stack; ported Gallup excerpts, `retrieve_evidence`, full-hostname endpoint check, the earlier-turn values test | table below |
+| 7 front end | chat tables, sources with excerpts, step 2, 5, 6, 7 pages | `npm run check`; browser walk-through |
+| 8 clean-up | `QA` and `ScreenAction` removed; folder READMEs; `docs/USER_GUIDE.md` (new) | `test_readmes.py` |
+
+Part 6 checklist: C1 usage limit, C2 injection, C3 names, C4 history, C5 three tool calls, C6 three passages, C7 team
+scope, C8 tool errors, C9 `calculate`, C10 rounding, C12 wording, C14 one rewrite, C15 hand-off button, C16 tables,
+C18 model errors, C20 demo date, C21 `agent_calls`: **already met** (tests in `test_usage.py`, `test_orchestrator.py`,
+`test_chat_tools.py`, `test_chat_output.py`, `test_chat_history.py`). C11 earlier-turn values: met, **test added**.
+C13 SQL answer check: met (`orchestrator._sql_check`); the sandbox's own check is #48. C17 sources: **fixed** (excerpt,
+`tools/chat_tools.py`, `agents/orchestrator.py`, `core/chat_service.py`). C19 endpoint: **fixed** (`config.endpoint_is_ours`,
+both clients). C21 also **fixed**: chunk ids and the rejected rewrite are now logged on fixed replies. C22 column
+mapping: met, OPEN_ITEMS #58.
+
+Live walk-through on gw-sb-07 (T006, about 15 calls; databases backed up first): create the kit (45 min, model) →
+organize notes → confirm the meeting → track → review → summary → confirm → Change goal "No" → cycle 2 with new
+cards. Problems found and fixed, each with a test: Organize notes failed twice at `REASONING_EFFORT=medium` (output
+cut off at 1600 tokens; now `low`, #4); the review summary called `next_value` "available" (prompt v2); a card
+explanation contained an Armenian word (English-only check); a Gallup chat answer was refused because the passage ids
+`[d02-p2-2]` read as numbers; two needless regenerations (kit citations in notes, commitment texts in the summary);
+`NAMES_TO_CHECK` never shown; unsaved edits lost after a blocked button; Keep going / New focus led to "not available"
+(now "Soon"). Details: OPEN_ITEMS #57.
+
+Test: `cd backend && uv run pytest -q` → 327 passed; `cd frontend && npm run check` passes.
+
 ## Orchestrator + Results Analysis handoff merged (2026-10-26)
 
 Source: the teammate's `orchestrator_results_analysis_handoff.zip` with its two Chinese manuals. Their 74 tests pass here

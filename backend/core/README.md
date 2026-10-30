@@ -14,6 +14,7 @@ The app's own logic: what step a cycle is in, who may change it, and how agents 
 | `agent_runner.py` | Calls one agent mode, validates it, retries once, falls back, logs `agent_calls` |
 | `results.py` | Team results for one survey: item stats, overall, levels, decline flags |
 | `records.py` | Drafts and records (SPEC 3.2) |
+| `team_input.py` | Optional steps 3 Invite the team and 4 Gather input (SPEC 15.2), simulated: free/busy, invitation, replies, the team's anonymous form, themes, questions added to the kit |
 | `db.py` | SQLite connection and short write transactions |
 | `messages.py` | Every fixed chat reply, notice and error (SPEC 6.3), word for word |
 | `clock.py` | Business dates (`today()`); the demo date lives here |

@@ -56,6 +56,8 @@ MESSAGES = {
     # SKELETON ONLY (not in SPEC 6.4; spec/OPEN_ITEMS.md): an action whose step checks passed but whose body is not
     # built yet. Remove when every Demo 0 action is built.
     "NOT_BUILT": "This part of the cycle isn't available in the preview yet.",
+    # SPEC 15.2 (Demo 1, built early: OPEN_ITEMS #60), word for word
+    "FORM_HIDDEN": "Answers show once {n} or more people have responded. Answers are anonymous.",
 }
 
 # Requirement strings (SPEC v1.7 6.4, `MISSING_PREREQ` table): key -> (string, screen). Screens are this app's
@@ -81,6 +83,17 @@ REQUIREMENTS = {
     "date_after_today": ("choose a review date after today", 4),  # Reschedule review (Demo 1); not in SPEC 6.4
     "both_answers": ("record both of the team's answers", 4),
     "all_statuses": ("confirm a status for every commitment with the team", 4),
+    # Carry-over choice (SPEC 5.2; not in SPEC 6.4)
+    "carryover_choice": ("choose bring, close or later for a commitment still open from the last cycle", 1),
+    "carryover_reason": ("give a reason for closing it", 1),
+    # Optional steps 3 and 4 (SPEC 15.2; not in SPEC 6.4): the button's own page shows the message
+    "invite_details": ("choose a meeting date after today, a start time and a length", None),
+    "invite_message": ("write or draft the invitation", None),
+    "invite_sent": ("send the invitation", None),
+    "form_closes": ("choose when the form closes (the meeting date, after today)", None),
+    "form_open": ("open the form, and keep it open until the meeting", None),
+    "form_min_n": ("wait until 4 or more people have responded", None),
+    "questions_chosen": ("choose the questions to add", None),
 }
 
 # SPEC 5.3.1 step map for actions pressed before their allowed steps

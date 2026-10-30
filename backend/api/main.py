@@ -16,12 +16,12 @@ from pydantic import BaseModel
 
 import config
 from api import views
-from core import chat_service, clock
+from core import chat_service, clock, team_input
 from core.db import connect
 from core.messages import msg
-from core.state_machine import ACTIONS, ActionResult, NotBuilt, run_action
+from core.state_machine import ACTIONS, ActionResult, NotBuilt, active_cycle, run_action
 
-app = FastAPI(title="State of the Team Agent API", description="Synthetic demo data only.")
+app = FastAPI(title="EnvolAI API", description="Synthetic demo data only.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["*"], allow_headers=["*"])
 
 
@@ -79,6 +79,84 @@ def team_history(team_id: str) -> dict:
     with connect() as con:
         _team(con, team_id)
         return views.history(con, team_id)
+
+
+@app.get("/api/teams/{team_id}/invite")
+def team_invite(team_id: str, date: str | None = None, start_time: str | None = None) -> dict:
+    """Step 3 (optional, simulated): the invitation draft, what was sent, replies and simulated free/busy."""
+    with connect() as con:
+        _team(con, team_id)
+        return team_input.invite_view(con, active_cycle(con, team_id), date, start_time)
+
+
+@app.get("/api/teams/{team_id}/input")
+def team_input_view(team_id: str) -> dict:
+    """Step 4 (optional): the form's state; votes and questions only from FORM_MIN_N responses on."""
+    with connect() as con:
+        _team(con, team_id)
+        return team_input.form_view(con, active_cycle(con, team_id))
+
+
+@app.get("/api/teams/{team_id}/form")
+def team_form(team_id: str) -> dict:
+    """The team's anonymous form (what a team member sees): the topics and whether it is open. Never any answers."""
+    with connect() as con:
+        _team(con, team_id)
+        cycle = active_cycle(con, team_id)
+        view = team_input.form_view(con, cycle)
+        team = con.execute("SELECT team_name FROM teams WHERE team_id=?", (team_id,)).fetchone()["team_name"]
+        return {"team_name": team, "open": bool(view["form"] and view["form"]["open"]),
+                "closes_at": view["form"]["closes_at"] if view["form"] else None, "options": view["options"],
+                "max_questions": team_input.MAX_QUESTIONS_PER_RESPONSE, "min_n": config.FORM_MIN_N}
+
+
+class FormAnswer(BaseModel):
+    vote: str | None = None
+    questions: list[str] = []
+
+
+@app.post("/api/teams/{team_id}/form")
+def team_form_answer(team_id: str, body: FormAnswer) -> dict:
+    """One anonymous answer. Stores no identity, time or order (SPEC 15.2)."""
+    with connect() as con:
+        _team(con, team_id)
+        error = team_input.submit_response(con, active_cycle(con, team_id), body.vote, body.questions)
+        return {"ok": error is None, "message": error}
+
+
+@app.get("/api/teams/{team_id}/carryovers")
+def team_carryovers(team_id: str) -> dict:
+    with connect() as con:
+        _team(con, team_id)
+        return views.carryovers(con, team_id)
+
+
+@app.get("/api/teams/{team_id}/kit")
+def team_kit(team_id: str) -> dict:
+    with connect() as con:
+        _team(con, team_id)
+        return views.kit(con, team_id)
+
+
+@app.get("/api/teams/{team_id}/meeting")
+def team_meeting(team_id: str) -> dict:
+    with connect() as con:
+        _team(con, team_id)
+        return views.meeting(con, team_id)
+
+
+@app.get("/api/teams/{team_id}/track")
+def team_track(team_id: str) -> dict:
+    with connect() as con:
+        _team(con, team_id)
+        return views.track(con, team_id)
+
+
+@app.get("/api/teams/{team_id}/review")
+def team_review(team_id: str) -> dict:
+    with connect() as con:
+        _team(con, team_id)
+        return views.review(con, team_id)
 
 
 def _result(r: ActionResult) -> dict:
@@ -228,7 +306,14 @@ def set_demo_today(body: DemoDate) -> dict:
     from datetime import date
 
     try:
-        return {"today": clock.set_demo_today(date.fromisoformat(body.date)).isoformat()}
+        today = clock.set_demo_today(date.fromisoformat(body.date))
     except ValueError:
         raise HTTPException(400, "The demo date can only move forward.")
+    # SPEC 4.15: reminders are regenerated on every today() change
+    from core.db import transaction
+    from tools.reminders import schedule as schedule_reminders
+    with connect() as con, transaction(con):
+        for row in con.execute("SELECT cycle_id FROM cycles WHERE status='active'").fetchall():
+            schedule_reminders(con, row["cycle_id"])
+    return {"today": today.isoformat()}
 

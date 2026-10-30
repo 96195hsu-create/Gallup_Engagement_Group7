@@ -8,18 +8,19 @@ import pytest
 from tools.agenda import scale_minutes
 from tools.evidence import kpi_evidence, q12_evidence
 
-PERIODS = [("2026-Annual", date(2026, 9, 25)), ("2027-Annual", date(2027, 9, 24))]
+YEARS = [(2026, date(2026, 9, 25)), (2027, date(2027, 9, 24))]
 
 
 def test_12_kpi_evidence_annual():
-    vals = {"2026-Annual": Decimal("0.19")}
-    ev = kpi_evidence("turnover_rate", "2026-Annual", date(2026, 10, 15), date(2026, 11, 14), PERIODS, vals)
-    assert ev.status == "next_quarterly_update" and ev.after_period_id is None and ev.direction is None
-    vals["2027-Annual"] = Decimal("0.15")
-    ev = kpi_evidence("turnover_rate", "2026-Annual", date(2026, 10, 15), date(2027, 10, 5), PERIODS, vals)
-    assert (ev.status, ev.after_period_id, ev.direction) == ("available", "2027-Annual", "better")
-    ev = kpi_evidence("quality_score", "2026-Annual", date(2026, 10, 15), date(2027, 10, 5), PERIODS,
-                      {"2026-Annual": Decimal("88"), "2027-Annual": Decimal("85")})
+    """SPEC 13 test 12 with the v1.8 KpiEvidence (years, status "next_value"); the period version is void (task 06)."""
+    vals = {2026: Decimal("0.19")}
+    ev = kpi_evidence("turnover_rate", "lower", 2026, date(2026, 10, 15), date(2026, 11, 14), YEARS, vals)
+    assert ev.status == "next_value" and ev.after_year is None and ev.direction is None
+    vals[2027] = Decimal("0.15")
+    ev = kpi_evidence("turnover_rate", "lower", 2026, date(2026, 10, 15), date(2027, 10, 5), YEARS, vals)
+    assert (ev.status, ev.after_year, ev.direction) == ("available", 2027, "better")
+    ev = kpi_evidence("quality_score", "higher", 2026, date(2026, 10, 15), date(2027, 10, 5), YEARS,
+                      {2026: Decimal("88"), 2027: Decimal("85")})
     assert ev.direction == "worse"
 
 

@@ -108,6 +108,7 @@ details[open] > summary .chev { transform: rotate(90deg); }
   :root { --line: #8a8d90; --muted: #3c4043; }
 }
 @media print {
-  aside, header, .no-print { display: none !important; }
+  aside, header, nav, .no-print { display: none !important; }
   body { background: #fff; }
+  main { padding: 0 !important; }
 }

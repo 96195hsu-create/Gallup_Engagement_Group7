@@ -80,3 +80,17 @@ def test_quote_with_trailing_punctuation_inside(ctx):
     assert validate_output(ok, ctx).ok
     bad = card('People said "the new schedule broke our weekly handoff routine completely."')
     assert not validate_output(bad, ctx).ok
+
+
+def test_prose_and_chat_must_be_english():
+    """Live test 2026-10-27: a ranking explanation came back with an Armenian word ("ranked երկու ways"). Letters from
+    another script fail both checks (step screens regenerate once; chat rewrites once); accents and typography pass."""
+    from guard.chat_output import ChatCheckContext, check_chat_answer
+    from guard.output import not_english
+
+    assert not_english("Each item is ranked երկու ways.")
+    assert not_english("Q07 是 an opportunity.")
+    assert not_english("The café team’s “round-robin” — 3 × weekly, −0.15 change.") == []
+    ctx = ChatCheckContext(values=[], manager_message="How is Q07?")
+    assert any("English" in f for f in check_chat_answer("Q07 is ranked երկու ways.", ctx))
+    assert check_chat_answer("Q07 is lower this year.", ctx) == []

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import operator
 import sqlite3
 from dataclasses import dataclass, field
@@ -399,7 +400,8 @@ class ChatTools:
                 self.chunks[p["chunk_id"]] = p
                 passages.append(p)
                 self.sources.append({"kind": "gallup", "doc": p["doc"], "title": p["title"],
-                                     "page": p["page_or_section"], "chunk_id": p["chunk_id"]})
+                                     "page": p["page_or_section"], "chunk_id": p["chunk_id"],
+                                     "excerpt": excerpt(p["text"])})
         return {"passages": passages} if passages else {"passages": [], "note": "The Gallup materials do not cover this."}
 
     def _t_request_handoff(self, target: str, instruction: str | None = None) -> dict:
@@ -526,3 +528,9 @@ def display_table(rows: list[dict]) -> list[dict]:
 
 NUMERIC_FIELDS = {"mean", "grand_mean", "change", "percentile", "answers", "respondents", "response_rate",
                   "mean_rank", "percentile_rank", "combined_rank", "value"}
+
+
+def excerpt(text: str, sentences: int = 2) -> str:
+    """SPEC 6.2: an expanded Gallup source shows one or two sentences only (copyright)."""
+    parts = re.split(r"(?<=[.!?])\s+", (text or "").strip())
+    return " ".join(parts[:sentences])

@@ -82,3 +82,16 @@ def test_placeholders_and_json_are_rejected_in_chat():
     assert check_chat_answer("Q02 is lower this year.", ctx) == []
     assert any("JSON" in f for f in check_chat_answer('[{"item": "Q02"}]', ctx))
     assert check_chat_answer("[Offline demo answer] Q02 is lower this year.", ctx) == []
+
+
+def test_list_numbers_and_inline_passage_ids_are_not_statistics():
+    """Live test 2026-10-27: "[d02-p2-2]" in a Gallup answer was read as the numbers 2 and 1. Passage ids are removed
+    from the answer (the sources show document and page) and list numbers are not checked."""
+    from agents.orchestrator import strip_citations
+    from guard.chat_output import ChatCheckContext, check_chat_answer, numbers_in
+
+    assert strip_citations("Discuss it with the team [d02-p2-2]. Ask why [d02-p1-1, d03-p2-3].") == \
+        "Discuss it with the team. Ask why."
+    assert numbers_in("1. Ask the team.\n2) Then listen.\nQ07 is 2.77.") == ["2.77"]
+    ctx = ChatCheckContext(values=[], manager_message="How do I discuss Q07?", chunk_ids=["d02-p2-2"])
+    assert check_chat_answer(strip_citations("Gallup suggests asking the team [d02-p2-2]."), ctx) == []

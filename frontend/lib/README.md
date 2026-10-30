@@ -9,3 +9,4 @@ Non-visual helpers.
 | `team.tsx` | The selected team (kept in this browser) |
 | `local.ts` | Per-browser drafts and conveniences, never records |
 | `format.ts` | Display helpers for already-formatted values |
+| `flow.ts` | The rules for moving between the seven steps: when each opens and when it becomes read-only |

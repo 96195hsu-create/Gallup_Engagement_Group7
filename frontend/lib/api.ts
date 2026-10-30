@@ -13,7 +13,8 @@ export interface Team {
 export interface TeamState {
   team: Team & { headcount: number; manager_name: string };
   demo_today: string;
-  cycle: { cycle_id: number; cycle_number: number; step: number; next_review_date: string | null };
+  // invite_sent_on / form_opened_on: optional steps 3 and 4 (SPEC 15.2), null until done
+  cycle: { cycle_id: number; cycle_number: number; step: number; next_review_date: string | null; invite_sent_on?: string | null; form_opened_on?: string | null };
   goal: { metric_id: string; label: string; baseline: string | null; baseline_period: string | null; set_on: string } | null;
   survey: { survey_id: string; n: number; eligible: number };
   new_survey_notice: string | null;
@@ -104,6 +105,10 @@ export interface History {
     next_review_date: string | null;
     goals: { metric_id: string; label: string; set_on: string; replaced_on: string | null }[];
     records: { record_id: number; kind: string; version: number; confirmed_on: string }[];
+    meeting?: { meeting_date?: string; focus_items?: string[]; key_points?: string[]; quotes?: { text: string }[]; first_review_date?: string } | null;
+    commitments?: { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: string; status: string; answers_quote: string | null }[];
+    review?: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; summary_text?: string; evidence?: unknown; statuses?: Record<string, string> } | null;
+    decision?: { choice?: string } | null;
   }[];
   past_decisions: {
     decision_id: string;
@@ -126,6 +131,56 @@ export interface ActionResult {
   step: number | null;
   not_built?: boolean;
 }
+export interface Commitment { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: "not_started" | "in_progress" | "done"; status: "not_started" | "in_progress" | "done"; owner?: string | null }
+// Step 2 kit draft (task 06): the Kit fields plus code-added parts. `sources` labels "Gallup" questions and guidance.
+export interface KitQuestion { item_id: string | null; text: string; source: "gallup" | "project"; citation_ids: string[] }
+export interface KitData {
+  draft: {
+    goal_framing: string | null; goal_framing_citation_ids: string[];
+    agenda: { title: string; minutes: number; purpose: string }[];
+    self_reflection: KitQuestion[]; questions_to_explore: KitQuestion[];
+    guidance: { text: string; kind: "quote" | "summary"; citation_ids: string[] }[]; citation_ids: string[];
+    ticked_items: string[]; minutes: number;
+    sources: { chunk_id: string; doc: string; title: string; page_or_section: number | string }[];
+    last_time: Record<string, string | number | null>[];
+    carryovers: { commitment_id: number; text: string; item_id: string; due_date: string | null; progress: string; status: string }[];
+    questions_from_team: string[]; model_error: string | null; source: string; needs_review: boolean;
+    kit_source?: string; // set when the manager added the team's questions: the source of the kit itself
+  } | null;
+  cycle_items: { item_id: string; short_name: string; role: "strength" | "opportunity" }[];
+  minutes_options: number[];
+  default_minutes: number;
+}
+
+export interface MeetingData { draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null }
+// Optional steps 3 and 4 (SPEC 15.2; simulated: nothing is sent, no calendar is read)
+export interface InviteText { subject: string; body: string }
+export interface InviteData {
+  draft: (InviteText & { meeting_date: string; start_time: string; length_min: number; location: string; source: string }) | null;
+  sent: { meeting_date: string; start_time: string; length_min: number; location: string; message: InviteText; sent_on: string; replies: { accepted: number; maybe: number; declined: number; no_reply: number; reminded_on?: string } } | null;
+  length_options: number[];
+  defaults: { meeting_date: string | null; start_time: string; length_min: number; location: string };
+  free_busy: { free: number; total: number } | null;
+}
+export interface FormOption { item_id: string; short_name: string; text: string }
+export interface InputData {
+  form: { opened_on: string; closes_at: string; open: boolean; response_count: number; reminder_on: string } | null;
+  options: FormOption[];
+  min_n: number;
+  shown: boolean;
+  hidden_message: string | null;
+  votes: Record<string, number> | null;
+  questions: string[] | null;
+  themes: { themes: { title: string; question_indexes: number[] }[]; source: string } | null;
+  kit_questions: string[];
+  kit_exists: boolean;
+}
+export interface TeamForm { team_name: string; open: boolean; closes_at: string | null; options: FormOption[]; max_questions: number; min_n: number }
+
+export interface Carryover { carryover_id: number; choice: "bring" | "close_with_reason" | "decide_later"; reason: string | null; commitment_id: number; item_id: string; text: string; progress: string; status: string; due_date: string | null; from_cycle: number }
+
+export interface TrackData { commitments: Commitment[]; reminders: { kind: string; recipient: string; scheduled_on: string; text: string }[]; next_review_date: string | null; owner_reminders_on: boolean; monday_summary_on: boolean }
+export interface ReviewData { draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; summary_text?: string } | null; confirmed: boolean; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string } | null; items: string[]; note: string } }
 
 /** status 0 = the server could not be reached; otherwise the HTTP status. */
 export class ApiError extends Error {
@@ -171,6 +226,17 @@ export const api = {
   results: (t: string) => call<Results>(`/teams/${t}/results`),
   scores: (t: string) => call<Scores>(`/teams/${t}/scores`),
   history: (t: string) => call<History>(`/teams/${t}/history`),
+  kit: (t: string) => call<KitData>(`/teams/${t}/kit`),
+  invite: (t: string, date?: string, time?: string) =>
+    call<InviteData>(`/teams/${t}/invite${date && time ? `?date=${encodeURIComponent(date)}&start_time=${encodeURIComponent(time)}` : ""}`),
+  input: (t: string) => call<InputData>(`/teams/${t}/input`),
+  carryovers: (t: string) => call<{ carryovers: Carryover[]; editable: boolean }>(`/teams/${t}/carryovers`),
+  form: (t: string) => call<TeamForm>(`/teams/${t}/form`),
+  answerForm: (t: string, vote: string | null, questions: string[]) =>
+    call<{ ok: boolean; message: string | null }>(`/teams/${t}/form`, { method: "POST", body: JSON.stringify({ vote, questions }) }),
+  meeting: (t: string) => call<MeetingData>(`/teams/${t}/meeting`),
+  track: (t: string) => call<TrackData>(`/teams/${t}/track`),
+  review: (t: string) => call<ReviewData>(`/teams/${t}/review`),
   action: (t: string, action: string, body: Record<string, unknown> = {}) =>
     call<ActionResult>(`/teams/${t}/actions/${action}`, { method: "POST", body: JSON.stringify(body) }),
   chat: (t: string, message: string, active_screen: string) =>

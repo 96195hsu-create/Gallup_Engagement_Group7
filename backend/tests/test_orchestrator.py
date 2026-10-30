@@ -120,3 +120,56 @@ def test_prompt_and_check_use_the_same_canary(monkeypatch):
 
     monkeypatch.setattr(config, "CANARY", "cnry-test-value")
     assert chat_service._canary() == "cnry-test-value" and "cnry-test-value" in chat_service._host_prompt()
+
+
+def test_values_checked_in_earlier_turns_can_be_reused(tmp_path):
+    """SPEC 9.4 (C11): a value that passed the check in one of the last 4 turns may be repeated."""
+    from dataclasses import replace
+    from decimal import Decimal
+
+    from guard.chat_output import Value
+
+    follow_up = replace(CTX, earlier_values=[Value("mean", Decimal("3.8412"))])
+    r = chat("And what was that number again?", follow_up, deps(tmp_path, ["Q02 is 3.84."]))
+    assert r.fixed_key is None and r.text == "Q02 is 3.84."
+    r = chat("And what was that number again?", CTX, deps(tmp_path, ["Q02 is 3.84.", "Q02 is 3.84."]))
+    assert r.fixed_key == "OUTPUT_CHECK_FAILED"  # without the earlier value the number is not grounded
+
+
+def test_gallup_sources_carry_a_short_excerpt(tmp_path):
+    """SPEC 6.2 (C17): a Gallup source expands to one or two sentences only."""
+    from tools.chat_tools import excerpt
+
+    assert excerpt("One. Two! Three? Four.") == "One. Two!"
+    d = deps(tmp_path, [[("search_gallup_docs", {"query": "opinions count"})],
+                        "Gallup suggests asking the team what would help them share ideas."])
+    r = chat("How do I talk about Q07?", CTX, d)
+    gallup = [s for s in r.sources if s["kind"] == "gallup"]
+    assert gallup and all(s["excerpt"] and s["excerpt"].count(".") <= 2 for s in gallup)
+
+
+@pytest.mark.parametrize("host, ok", [
+    ("{r}.openai.azure.com", True),
+    ("{r}.openai.azure.com.example.org", False),
+    ("{r}.example.org", False),
+    ("gw-sb-99.openai.azure.com", False),
+])
+def test_only_the_groups_endpoint_hostname_is_accepted(host, ok):
+    """SPEC 10, 13.3 #27 (C19): the full hostname is checked, for the chat and the step screens. The URL is built
+    here so no endpoint is written in a tracked file."""
+    import config
+    from llm.chat_client import RESOURCE
+
+    assert config.endpoint_is_ours("https://" + host.format(r=RESOURCE) + "/") is ok
+
+
+def test_chat_search_without_an_index_returns_no_passages(tmp_path, monkeypatch):
+    """SPEC 11: no chunks.jsonl -> no passages, nothing fails (chat search goes through retrieve_evidence)."""
+    from core import chat_service
+    from rag import retriever
+
+    monkeypatch.setattr(retriever, "CHUNKS_FILE", tmp_path / "missing_chunks.jsonl")
+    search = chat_service._host_search()
+    assert search("recognition", k=3) == []
+    t = ChatTools(data=AgentData(make_agent_db(tmp_path / "agent.db", "pipeline"), "T006"), search=search)
+    assert t.run("search_gallup_docs", {"query": "recognition"})["passages"] == []

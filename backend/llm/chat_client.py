@@ -20,7 +20,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-RESOURCE = "gw-sb-07"  # Group 7 only; the endpoint is built from it (no hostname is written in code)
+RESOURCE = "gw-sb-07"  # Group 7 only; the endpoint URL itself lives only in config (SPEC 13.3 #27)
 API_VERSION = "2025-03-01-preview"
 DEPLOYMENT = "gpt-5.4"
 MAX_OUTPUT_TOKENS = 1600  # SPEC 10: never lower it
@@ -71,8 +71,10 @@ class AzureChatLLM:
             raise ModelUnavailable("no key")
         from openai import AzureOpenAI  # imported lazily so tests and fallbacks work without the package
 
-        endpoint = _setting("AZURE_OPENAI_ENDPOINT", f"https://{RESOURCE}.openai.azure.com/")
-        if f"//{RESOURCE}." not in endpoint:  # never call another group's resource (SPEC 10)
+        import config
+
+        endpoint = config.AZURE_OPENAI_ENDPOINT
+        if not config.endpoint_is_ours(endpoint):  # full hostname checked; never another group's resource (SPEC 10)
             raise ModelUnavailable("endpoint is not Group 7's resource")
         self._client = AzureOpenAI(azure_endpoint=endpoint, api_key=key,
                                    api_version=_setting("AZURE_OPENAI_API_VERSION", API_VERSION))

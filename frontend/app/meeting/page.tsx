@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
-import { ActionBar, Button, CheckIcon, Note, Page, PageHeader, TaskCard } from "@/components/ui";
+import { LockedStep, ReadOnlyBanner, useStep, useUnsaved } from "@/components/flow";
+import { ActionBar, ButtonLink, Button, CheckIcon, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, errorText, type Member } from "@/lib/api";
 import { useTeam } from "@/lib/team";
@@ -14,7 +16,10 @@ interface Row {
   text: string;
   owner: string; // member_id from the team member list, or "" for none
   due: string;
-  ai?: boolean; // "AI suggestion": proposed by the notes extraction, waiting for Accept / Remove
+  ai?: boolean; // "AI suggestion": a commitment proposed by the notes extraction, waiting for Accept / Remove
+  dueAi?: boolean; // the due date (only) is an AI suggestion; Remove clears the date, not the commitment
+  commitmentId?: number; // a brought carry-over keeps its commitment id (SPEC 5.2)
+  carriedOver?: boolean; // brought from an earlier cycle; exempt from the focus-item link rule
 }
 
 const EMPTY_ROW: Row = { item: "", text: "", owner: "", due: "" };
@@ -36,14 +41,26 @@ function TeamListEditor({ members, onSave, onClose }: { members: Member[]; onSav
         {names.map((n, i) => (
           <li key={`${n}-${i}`} className="t-small flex items-center gap-1 rounded-full bg-surface py-1 pl-3 pr-1">
             {n}
-            <button type="button" aria-label={`Remove ${n}`} onClick={() => setNames(names.filter((_, j) => j !== i))} className="cursor-pointer rounded-full px-1.5 text-muted hover:bg-chip hover:text-ink">
+            <button
+              type="button"
+              aria-label={`Remove ${n}`}
+              onClick={() => setNames(names.filter((_, j) => j !== i))}
+              className="cursor-pointer rounded-full px-1.5 text-muted hover:bg-chip hover:text-ink"
+            >
               ×
             </button>
           </li>
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Add a name" aria-label="Team member name" className="px-3" />
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && add()}
+          placeholder="Add a name"
+          aria-label="Team member name"
+          className="px-3"
+        />
         <Button variant="outline" onClick={add}>
           Add
         </Button>
@@ -66,7 +83,17 @@ function TeamListEditor({ members, onSave, onClose }: { members: Member[]; onSav
 }
 
 /** The two parts of step 5 are side tabs on one page; switching never leaves it (ui_reference R). */
-function SideTabs({ tab, setTab, notesStatus, commitStatus }: { tab: 1 | 2; setTab: (t: 1 | 2) => void; notesStatus: string | null; commitStatus: string | null }) {
+function SideTabs({
+  tab,
+  setTab,
+  notesStatus,
+  commitStatus,
+}: {
+  tab: 1 | 2;
+  setTab: (t: 1 | 2) => void;
+  notesStatus: string | null;
+  commitStatus: string | null;
+}) {
   const tabs = [
     { n: 1 as const, name: "Meeting notes", status: notesStatus, done: Boolean(notesStatus) },
     { n: 2 as const, name: "Commitments", status: commitStatus, done: false },
@@ -104,9 +131,23 @@ function SideTabs({ tab, setTab, notesStatus, commitStatus }: { tab: 1 | 2; setT
   );
 }
 
-function SourceOption({ checked, onSelect, title, hint, icon }: { checked: boolean; onSelect: () => void; title: string; hint: string; icon: React.ReactNode }) {
+function SourceOption({
+  checked,
+  onSelect,
+  title,
+  hint,
+  icon,
+}: {
+  checked: boolean;
+  onSelect: () => void;
+  title: string;
+  hint: string;
+  icon: React.ReactNode;
+}) {
   return (
-    <label className={`flex flex-1 cursor-pointer items-center gap-4 rounded-[10px] px-5 py-3.5 ${checked ? "border-2 border-brand bg-tint/50" : "border border-line"}`}>
+    <label
+      className={`flex flex-1 cursor-pointer items-center gap-4 rounded-[10px] px-5 py-3.5 ${checked ? "border-2 border-brand bg-tint/50" : "border border-line"}`}
+    >
       <input type="radio" checked={checked} onChange={onSelect} className="h-5 min-h-0 w-5 accent-[var(--brand)]" />
       <span className="text-ink" aria-hidden>
         {icon}
@@ -120,29 +161,126 @@ function SourceOption({ checked, onSelect, title, hint, icon }: { checked: boole
 }
 
 /** Step 5 of 7: AI output is a draft; only Confirm writes a record. */
+/** After Confirm meeting record (lib/flow.ts): the confirmed commitments and key points, read-only. */
+function ConfirmedMeeting() {
+  const track = useData(api.track);
+  const meeting = useData(api.meeting);
+  const points = meeting?.draft?.extraction?.key_points ?? [];
+  return (
+    <Page
+      bar={
+        <ActionBar next="Keep the statuses current until the review">
+          <ButtonLink href="/track" variant="primary" icon="arrow">
+            Go to step 6: Track actions
+          </ButtonLink>
+        </ActionBar>
+      }
+    >
+      <PageHeader step={5} title="Record what the team decided" />
+      <ReadOnlyBanner screen={5} />
+      <TaskCard
+        n={1}
+        title="Confirmed commitments"
+        status="done"
+        aside={<span className="t-small text-muted">First review {track?.next_review_date ?? "—"}</span>}
+      >
+        <ul className="space-y-2">
+          {(track?.commitments ?? []).map((c) => (
+            <li key={c.commitment_id} className="rounded-lg border border-line p-3">
+              <p className="flex flex-wrap items-center gap-2">
+                <QPill id={c.item_id} size="sm" />
+                <span className="font-semibold">{c.text}</span>
+              </p>
+              <p className="t-small mt-1 text-muted">
+                {c.owner ?? "No owner"} · {c.due_date ? `Due ${c.due_date}` : "No due date"}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </TaskCard>
+      {points.length > 0 && (
+        <TaskCard n={2} title="Key points from the notes" status="done">
+          <ul className="list-disc space-y-1 pl-5">
+            {points.map((k) => (
+              <li key={k}>{k}</li>
+            ))}
+          </ul>
+        </TaskCard>
+      )}
+    </Page>
+  );
+}
+
 export default function MeetingPage() {
   const { state, teamId, m } = useTeam();
   const results = useData(api.results);
+  const meeting = useData(api.meeting);
   const { run, feedback, pending } = useAction();
-  const cards = (state?.cycle.step ?? 0) >= 1 ? results?.cards ?? [] : [];
+  const router = useRouter();
+  const cards = (state?.cycle.step ?? 0) >= 1 ? (results?.cards ?? []) : [];
   const [tab, setTab] = useState<1 | 2>(1);
   const [source, setSource] = useState<"type" | "upload">("type");
   const [notes, setNotes] = useState("");
   const [uploadMsg, setUploadMsg] = useState("");
   const [meetingDate, setMeetingDate] = useState("");
   const [reviewDate, setReviewDate] = useState("");
+  const [reviewDateAi, setReviewDateAi] = useState(false); // first review date taken from the notes but not stated there
   const [rows, setRows] = useState<Row[]>([EMPTY_ROW]);
   const [focus, setFocus] = useState<string[]>([]); // focus items: 1 to 3 of this cycle's items, chosen in the meeting
   const [members, setMembers] = useState<Member[]>([]);
+  const [newOwner, setNewOwner] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const flow = useStep(5);
+  useUnsaved(dirty && !flow.readOnly);
   const [editTeam, setEditTeam] = useState(false);
   useEffect(() => {
-    api.members(teamId).then((r) => setMembers(r.members)).catch(() => setMembers([]));
+    api
+      .members(teamId)
+      .then((r) => setMembers(r.members))
+      .catch(() => setMembers([]));
   }, [teamId]);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setDirty(false));
+    return () => cancelAnimationFrame(id);
+  }, [teamId]);
+  useEffect(() => {
+    const d = meeting?.draft;
+    if (!d || dirty) return;
+    const id = requestAnimationFrame(() => {
+      if (d.notes && !readLocal(NOTES_KEY(teamId))) setNotes(d.notes); // notes typed in this browser are newer
+      if (d.meeting_date) setMeetingDate(d.meeting_date);
+      if (d.first_review_date) setReviewDate(d.first_review_date);
+      // model drafts use *_is_suggestion; drafts saved by the manager use *_ai_suggestion
+      setReviewDateAi(Boolean(d.first_review_date_is_suggestion ?? d.first_review_date_ai_suggestion));
+      if (d.focus_items) setFocus(d.focus_items);
+      if (d.commitments)
+        setRows(
+          d.commitments.map((c) => ({
+            item: c.item_id ?? "",
+            text: c.text,
+            owner: c.owner_member_id ? String(c.owner_member_id) : "",
+            due: c.due_date ?? "",
+            ai: Boolean(c.is_suggestion ?? c.ai_suggestion),
+            dueAi: Boolean(c.due_date_is_suggestion ?? c.due_date_ai_suggestion),
+            commitmentId: c.commitment_id ?? undefined,
+            carriedOver: Boolean(c.carried_over),
+          })),
+        );
+    });
+    return () => cancelAnimationFrame(id);
+  }, [meeting, dirty, teamId]);
   const saveTeam = async (names: string[]) => {
     const r = await api.saveMembers(teamId, names);
     setMembers(r.members);
     if (!r.message) setEditTeam(false);
     return r.message;
+  };
+  const addOwner = async () => {
+    const name = newOwner.trim();
+    if (!name) return;
+    const existing = members.filter((p) => !p.is_manager).map((p) => p.display_name);
+    const error = await saveTeam(existing.includes(name) ? existing : [...existing, name]);
+    if (!error) setNewOwner("");
   };
   const meetingOn = meetingDate || state?.demo_today || "";
 
@@ -156,6 +294,7 @@ export default function MeetingPage() {
     return () => cancelAnimationFrame(id);
   }, [teamId]);
   const typeNotes = (v: string) => {
+    setDirty(true);
     setNotes(v);
     writeLocal(NOTES_KEY(teamId), v);
   };
@@ -164,10 +303,21 @@ export default function MeetingPage() {
     meeting_date: meetingOn,
     notes,
     first_review_date: reviewDate || null, // default (meeting date + 30 days) is set by the server
+    first_review_date_ai_suggestion: reviewDateAi,
     focus_items: focus,
+    key_points: meeting?.draft?.extraction?.key_points ?? [],
+    quotes: meeting?.draft?.extraction?.quotes ?? [],
     commitments: rows
       .filter((r) => r.text.trim())
-      .map((r) => ({ item_id: r.item || null, text: r.text, owner_member_id: r.owner ? Number(r.owner) : null, due_date: r.due || null, ai_suggestion: Boolean(r.ai) })),
+      .map((r) => ({
+        item_id: r.item || null,
+        text: r.text,
+        owner_member_id: r.owner ? Number(r.owner) : null,
+        due_date: r.due || null,
+        ai_suggestion: Boolean(r.ai),
+        due_date_ai_suggestion: Boolean(r.dueAi && r.due),
+        ...(r.carriedOver && r.commitmentId ? { commitment_id: r.commitmentId, carried_over: true } : {}),
+      })),
   });
   // Plan-check warnings (SPEC v1.7 5.2): a missing owner or due date only warns; it never blocks Confirm.
   const listed = rows.filter((r) => r.text.trim());
@@ -177,11 +327,14 @@ export default function MeetingPage() {
   ];
   const toggleFocus = (id: string) => {
     const next = focus.includes(id) ? focus.filter((x) => x !== id) : focus.length < 3 ? [...focus, id] : focus;
-    setFocus(next);
-    setRows(rows.map((r) => (r.item && !next.includes(r.item) ? { ...r, item: "" } : r)));
+    setDirty(true);
+    setFocus(next); // a row whose item is not a focus item keeps it and says so; Confirm asks to link it (SPEC 5.2)
   };
   const filled = rows.filter((r) => r.text.trim()).length;
-  const update = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const update = (i: number, patch: Partial<Row>) => {
+    setDirty(true);
+    setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  };
 
   // Task 03 A4: the back end reads .txt and .pdf (2 MB max); .docx answers UPLOAD_DOCX_PENDING until the team approves
   // python-docx. The text goes into the notes box to check; nothing is saved until "Organize notes".
@@ -204,6 +357,8 @@ export default function MeetingPage() {
     }
   }
 
+  if (!flow.open) return <LockedStep screen={5} title="Record what the team decided" />;
+  if (flow.readOnly) return <ConfirmedMeeting />;
   const bar =
     tab === 1 ? (
       <ActionBar label="Part 1 of 2" next="Then check who does what by when">
@@ -213,10 +368,21 @@ export default function MeetingPage() {
       </ActionBar>
     ) : (
       <ActionBar label="Part 2 of 2" next={`Saves the plan and schedules the first review${reviewDate ? ` on ${reviewDate}` : ""}`}>
-        <Button variant="dark" busy={pending === "save_meeting_draft"} busyLabel="Saving…" onClick={() => run("save_meeting_draft", body())}>
+        <Button
+          variant="dark"
+          busy={pending === "save_meeting_draft"}
+          busyLabel="Saving…"
+          onClick={() => run("save_meeting_draft", body()).then((r) => r?.ok && setDirty(false))}
+        >
           Save draft
         </Button>
-        <Button variant="primary" icon="arrow" busy={pending === "confirm_meeting"} busyLabel="Confirming…" onClick={() => run("confirm_meeting", body())}>
+        <Button
+          variant="primary"
+          icon="arrow"
+          busy={pending === "confirm_meeting"}
+          busyLabel="Confirming…"
+          onClick={() => run("confirm_meeting", body()).then((r) => r?.ok && router.push("/track?confirmed=1"))}
+        >
           Confirm meeting record
         </Button>
       </ActionBar>
@@ -253,7 +419,14 @@ export default function MeetingPage() {
                     hint="PDF or text file"
                     icon={
                       <svg width="20" height="20" viewBox="0 0 20 20">
-                        <path d="M10 13V3.5M6 7l4-4 4 4M3.5 13v3.5h13V13" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                        <path
+                          d="M10 13V3.5M6 7l4-4 4 4M3.5 13v3.5h13V13"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          fill="none"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
                       </svg>
                     }
                   />
@@ -274,7 +447,15 @@ export default function MeetingPage() {
 
                 <div className="mt-5 flex items-center gap-3 text-muted">
                   Meeting date
-                  <DateField label="Meeting date" value={meetingOn} onChange={setMeetingDate} className="text-ink" />
+                  <DateField
+                    label="Meeting date"
+                    value={meetingOn}
+                    onChange={(d) => {
+                      setDirty(true);
+                      setMeetingDate(d);
+                    }}
+                    className="text-ink"
+                  />
                 </div>
                 <textarea
                   value={notes}
@@ -285,7 +466,12 @@ export default function MeetingPage() {
                   className="voice mt-3 w-full resize-y bg-[#fcfcfb] p-4 text-[1.0625rem] leading-relaxed"
                 />
                 <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <Button variant="outline" busy={pending === "organize_notes"} busyLabel="Organizing…" onClick={() => run("organize_notes", body())}>
+                  <Button
+                    variant="outline"
+                    busy={pending === "organize_notes"}
+                    busyLabel="Organizing…"
+                    onClick={() => run("organize_notes", body()).then((r) => r?.ok && setDirty(false))}
+                  >
                     Organize notes
                   </Button>
                   <span className="t-small max-w-[60ch] text-muted">{m("NOTES_AI_NOTE")} Kept in this browser as you type.</span>
@@ -297,15 +483,42 @@ export default function MeetingPage() {
                 <div className="grid gap-6 md:grid-cols-2">
                   <div>
                     <h3 className="font-semibold">Key points</h3>
-                    <p className="t-small mt-2 text-muted">After Organize notes.</p>
+                    {meeting?.draft?.extraction?.key_points?.length ? (
+                      <ul className="t-small mt-2 list-disc pl-4">
+                        {meeting.draft.extraction.key_points.map((p) => (
+                          <li key={p}>{p}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="t-small mt-2 text-muted">After Organize notes.</p>
+                    )}
                   </div>
                   <div>
                     <h3 className="font-semibold">
                       What the team said <span className="font-normal text-muted">· word for word</span>
                     </h3>
-                    <p className="t-small mt-2 text-muted">After Organize notes. Names become “Team member”.</p>
+                    {meeting?.draft?.extraction?.quotes?.length ? (
+                      <ul className="t-small mt-2 space-y-1">
+                        {meeting.draft.extraction.quotes.map((q) => (
+                          <li key={q.text}>“{q.text}”</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="t-small mt-2 text-muted">After Organize notes. Names become “Team member”.</p>
+                    )}
                   </div>
                 </div>
+                {meeting?.draft?.extraction?.suggestions?.map((s) => (
+                  <p key={s} className="t-small mt-2 text-fall">
+                    AI suggestion · {s}
+                  </p>
+                ))}
+                {/* SPEC 6.6 step 5: words the model flagged as possible names that were not on the team list */}
+                {meeting?.draft?.extraction?.possible_names?.length ? (
+                  <p role="status" className="t-small mt-3 rounded-lg bg-fall-bg px-3 py-2 text-ink">
+                    {m("NAMES_TO_CHECK").replace("{names}", meeting.draft.extraction.possible_names.join(", "))}
+                  </p>
+                ) : null}
                 <Note>AI draft · edit before you confirm</Note>
               </TaskCard>
             </>
@@ -331,6 +544,12 @@ export default function MeetingPage() {
                 ))}
                 {cards.length === 0 && <span className="t-small text-muted">Set a business goal in step 1 first.</span>}
               </div>
+              {/* Order on this tab: focus items first, then link each commitment to one of them (SPEC 5.2) */}
+              {cards.length > 0 && focus.length === 0 && (
+                <p role="status" className="t-small mb-3 rounded-lg bg-fall-bg px-3 py-2 text-ink">
+                  First tick 1 to 3 focus items above. Each commitment then links to one of them.
+                </p>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="t-small text-left text-muted">
@@ -346,24 +565,64 @@ export default function MeetingPage() {
                     {rows.map((r, i) => (
                       <tr key={i} className="border-b border-line">
                         <td className="py-3 pr-3">
-                          <select value={r.item} onChange={(e) => update(i, { item: e.target.value })} aria-label="Q12 item" className="px-2 font-semibold">
-                            <option value="">{focus.length ? "Item…" : "Pick focus items first"}</option>
-                            {focus.map((id) => (
-                              <option key={id} value={id}>
-                                {id}
-                              </option>
-                            ))}
-                          </select>
+                          {r.carriedOver ? (
+                            // a brought carry-over keeps its item (SPEC 5.2); it need not be a focus item
+                            <span className="px-2 font-semibold" title="Carried over from an earlier cycle">
+                              {r.item}
+                            </span>
+                          ) : (
+                            <>
+                              {/* only focus items can be chosen; nothing until a focus item is ticked */}
+                              <select
+                                value={focus.includes(r.item) ? r.item : ""}
+                                disabled={!focus.length}
+                                onChange={(e) => update(i, { item: e.target.value })}
+                                aria-label={`Focus item for commitment ${i + 1}`}
+                                className="px-2 font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                              >
+                                <option value="">{focus.length ? "Item…" : "Focus first"}</option>
+                                {focus.map((id) => (
+                                  <option key={id} value={id}>
+                                    {id}
+                                  </option>
+                                ))}
+                              </select>
+                              {r.item && !focus.includes(r.item) && (
+                                <p className="t-caption mt-1 text-fall">
+                                  AI linked it to {r.item}: tick {r.item} above or choose another
+                                </p>
+                              )}
+                            </>
+                          )}
                         </td>
                         <td className="w-full min-w-[240px] py-3 pr-3">
-                          <input value={r.text} onChange={(e) => update(i, { text: e.target.value })} aria-label="Action" placeholder="What will be done" className="w-full px-3 font-semibold" />
+                          <input
+                            value={r.text}
+                            readOnly={r.carriedOver}
+                            onChange={(e) => update(i, { text: e.target.value })}
+                            aria-label="Action"
+                            placeholder="What will be done"
+                            className="w-full px-3 font-semibold"
+                          />
+                          {r.carriedOver && <p className="t-caption mt-1 text-muted">Carried over · keeps its progress</p>}
                           {r.ai && (
                             <span className="t-caption mt-1.5 flex items-center gap-2">
                               <span className="rounded-full bg-fall-bg px-2 py-0.5 font-semibold text-fall">AI suggestion</span>
-                              <button type="button" onClick={() => update(i, { ai: false })} className="cursor-pointer font-semibold text-action hover:underline">
+                              <button
+                                type="button"
+                                onClick={() => update(i, { ai: false })}
+                                className="cursor-pointer font-semibold text-action hover:underline"
+                              >
                                 Accept
                               </button>
-                              <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="cursor-pointer text-muted hover:text-ink hover:underline">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDirty(true);
+                                  setRows(rows.filter((_, j) => j !== i));
+                                }}
+                                className="cursor-pointer text-muted hover:text-ink hover:underline"
+                              >
                                 Remove
                               </button>
                             </span>
@@ -371,7 +630,12 @@ export default function MeetingPage() {
                         </td>
                         <td className="py-3 pr-3">
                           {/* owner from the team member list, or none (used only for reminders and the plan check) */}
-                          <select value={r.owner} onChange={(e) => update(i, { owner: e.target.value })} aria-label="Owner" className="w-40 px-2 font-semibold">
+                          <select
+                            value={r.owner}
+                            onChange={(e) => update(i, { owner: e.target.value })}
+                            aria-label={`Owner for commitment ${i + 1}`}
+                            className="w-40 px-2 font-semibold"
+                          >
                             <option value="">No owner</option>
                             {members.map((p) => (
                               <option key={p.member_id} value={String(p.member_id)}>
@@ -379,12 +643,45 @@ export default function MeetingPage() {
                               </option>
                             ))}
                           </select>
+                          {!r.owner && <p className="t-caption mt-1 text-fall">This commitment has no owner yet.</p>}
                         </td>
                         <td className="py-3 pr-3">
-                          <DateField label="Due date" value={r.due} onChange={(d) => update(i, { due: d })} placeholder="Due date" className="w-40" />
+                          <DateField
+                            label="Due date"
+                            value={r.due}
+                            onChange={(d) => update(i, { due: d, dueAi: false })}
+                            placeholder="Due date"
+                            className="w-40"
+                          />
+                          {r.dueAi && r.due && (
+                            <span className="t-caption mt-1.5 flex items-center gap-2">
+                              <span className="rounded-full bg-fall-bg px-2 py-0.5 font-semibold text-fall">AI suggestion</span>
+                              <button
+                                type="button"
+                                onClick={() => update(i, { dueAi: false })}
+                                className="cursor-pointer font-semibold text-action hover:underline"
+                              >
+                                Accept
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => update(i, { due: "", dueAi: false })}
+                                className="cursor-pointer text-muted hover:text-ink hover:underline"
+                              >
+                                Remove
+                              </button>
+                            </span>
+                          )}
                         </td>
                         <td className="py-3 text-right">
-                          <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="t-small cursor-pointer text-muted underline hover:text-ink">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDirty(true);
+                              setRows(rows.filter((_, j) => j !== i));
+                            }}
+                            className="t-small cursor-pointer text-muted underline hover:text-ink"
+                          >
                             Remove
                           </button>
                         </td>
@@ -396,7 +693,10 @@ export default function MeetingPage() {
               <div className="mt-4 flex flex-wrap items-center gap-4">
                 <button
                   type="button"
-                  onClick={() => setRows([...rows, { ...EMPTY_ROW, item: focus.length === 1 ? focus[0] : "" }])}
+                  onClick={() => {
+                    setDirty(true);
+                    setRows([...rows, { ...EMPTY_ROW, item: focus.length === 1 ? focus[0] : "" }]);
+                  }}
                   className="press min-h-10 cursor-pointer rounded-lg border border-dashed border-[#9a9c99] px-4 hover:bg-soft"
                 >
                   + Add a commitment
@@ -404,9 +704,47 @@ export default function MeetingPage() {
                 <button type="button" onClick={() => setEditTeam(!editTeam)} className="t-small cursor-pointer font-semibold text-action hover:underline">
                   Edit team list
                 </button>
+                <div className="flex items-center gap-2">
+                  <input
+                    value={newOwner}
+                    onChange={(e) => setNewOwner(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && addOwner()}
+                    aria-label="Add commitment owner"
+                    placeholder="Add an owner"
+                    className="min-h-10 w-36 px-3"
+                  />
+                  <Button variant="outline" onClick={addOwner}>
+                    Add owner
+                  </Button>
+                </div>
                 <div className="ml-auto flex items-center gap-3 font-semibold">
                   First review
-                  <DateField label="First review" value={reviewDate} onChange={setReviewDate} placeholder="30 days after" className="min-h-11 w-44 font-semibold" />
+                  <DateField
+                    label="First review"
+                    value={reviewDate}
+                    onChange={(d) => {
+                      setDirty(true);
+                      setReviewDate(d);
+                      setReviewDateAi(false);
+                    }}
+                    placeholder="30 days after"
+                    className="min-h-11 w-44 font-semibold"
+                  />
+                  {reviewDateAi && (
+                    <span className="t-caption flex items-center gap-2 font-normal">
+                      <span className="rounded-full bg-fall-bg px-2 py-0.5 font-semibold text-fall">AI suggestion</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDirty(true);
+                          setReviewDateAi(false);
+                        }}
+                        className="cursor-pointer font-semibold text-action hover:underline"
+                      >
+                        Accept
+                      </button>
+                    </span>
+                  )}
                 </div>
               </div>
               {editTeam && <TeamListEditor members={members} onSave={saveTeam} onClose={() => setEditTeam(false)} />}

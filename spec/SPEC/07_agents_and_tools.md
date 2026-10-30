@@ -115,6 +115,17 @@ Rules for the output:
 
 **Draft and fallback:** code builds the draft from the carried-over commitments brought at step 1, then the model's commitments. Fallback: carried-over commitments only.
 
+> **Pending team approval (task 06, `SPEC_PATCH_7_4`, 2026-10-27; `spec/OPEN_ITEMS.md` #52).** The merged code already
+> follows this; if the team rejects it, delete this block and remove the three fields (#52 lists where).
+> - Output adds `first_review_date | None`, `first_review_date_is_suggestion` and `CommitmentDraft.is_assigned_action`.
+> - A review, check-in or progress review that the notes schedule is not a commitment: its date goes to
+>   `first_review_date`. It is a commitment only when the notes explicitly assign it as an action
+>   (`is_assigned_action = true`, with `answers_quote` quoting the assignment).
+> - `first_review_date_is_suggestion = true` when the date is not stated in the notes. Code uses `first_review_date`
+>   as the default first review date only when the manager has not set one; a suggested date is shown as "AI suggestion".
+> - Carried-over commitments in the draft keep their `commitment_id` and are marked as carried over; Confirm meeting
+>   record moves them to the new cycle (5.2) instead of creating new rows.
+
 `review_summary`.
 - Input: team-confirmed statuses, the two answers, `KpiEvidence` (status and direction only), Q12 evidence item ids, the goal label.
 - Output `ReviewSummary {text, citation_ids}`.

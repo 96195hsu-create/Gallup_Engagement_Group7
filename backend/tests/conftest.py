@@ -7,6 +7,18 @@ from llm import client
 
 
 @pytest.fixture(autouse=True)
+def _step_modes_never_call_azure(monkeypatch):
+    """pytest never calls the real model (AGENTS, SPEC 13): no test sees the key, so every step-screen mode falls back
+    unless the test installs a FakeLLM with client.set_llm. (Found 2026-10-27: a test that created a kit before
+    installing its FakeLLM reached Azure.)"""
+    for name in ("GW_AZURE_OPENAI_KEY", "AZURE_OPENAI_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    client.set_llm(None)
+    yield
+    client.set_llm(None)
+
+
+@pytest.fixture(autouse=True)
 def _chat_never_calls_azure():
     """pytest never calls the real model (AGENTS, SPEC 13). The Orchestrator chat builds its own Azure client whenever
     the key is in the environment, so every test starts with a chat model that is unavailable; a test that needs a

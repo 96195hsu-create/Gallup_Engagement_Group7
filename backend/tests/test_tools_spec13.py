@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from tools.levels import level_scores
-from tools.plan_check import CommitmentIn, check_plan, is_manager
+from tools.plan_check import CommitmentIn, check_plan
 from tools.ranking import rank_items
 from tools.stats import ItemStat, change, fmt_change, fmt_mean, fmt_percentile, is_decline, overall_mean
 
@@ -82,12 +82,13 @@ def test_6_excluded(stats):
 
 
 def test_11_plan_check():
-    rows = [CommitmentIn(key=str(i), owner_name=o, owner_is_manager=m, due_date=date(2026, 11, 30))
-            for i, (o, m) in enumerate([("me", True), ("Sarah", True), ("Priya", False)])]
+    """SPEC 13 test 11. Owners are team_members ids; code sets owner_is_manager from the member list (the name
+    matching of earlier versions is void, task 06 Part 5)."""
+    rows = [CommitmentIn(key=str(i), owner_member_id=o, owner_is_manager=m, due_date=date(2026, 11, 30))
+            for i, (o, m) in enumerate([(1, True), (1, True), (2, False)])]
     pc = check_plan(rows, date(2026, 11, 14))
     assert [f.code for f in pc.flags] == ["manager_heavy"]
     assert pc.manager_count == 2 and pc.count == 3
-    assert is_manager("sarah", "Sarah Chen")
 
 
 def test_2_ranking_ignores_goal_and_decline(app_db, no_llm):

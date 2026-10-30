@@ -1,29 +1,39 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { DateField } from "./DateField";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { FLOW, isOpen as stepOpen, type Screen } from "@/lib/flow";
 import { useTeam } from "@/lib/team";
 import { CheckIcon, ChevronIcon } from "./ui";
 
-// Two-level stepper: 4 phases, 7 steps (ui_reference J). Steps 3 and 4 are Demo 1 concepts: visible, never links (O.2).
-type Step = { n: number; name: string; href?: string };
+// Two-level stepper: 4 phases, 7 steps (ui_reference J). Steps 3 and 4 (SPEC 15.2) are optional. A step that is not
+// open yet (lib/flow.ts) is shown but is not a link; its tooltip says what to finish first.
+type Step = { n: Screen; name: string; href: string; optional?: boolean };
 const PHASES: { n: number; name: string; hint: string; steps: Step[] }[] = [
   { n: 1, name: "Learn", hint: "Survey results", steps: [{ n: 1, name: "Read the results", href: "/results" }] },
   {
     n: 2,
     name: "Meet",
     hint: "With the team",
-    steps: [{ n: 2, name: "Plan the meeting", href: "/kit" }, { n: 3, name: "Invite the team" }, { n: 4, name: "Gather input" }],
+    steps: [
+      { n: 2, name: "Plan the meeting", href: "/kit" },
+      { n: 3, name: "Invite the team", href: "/invite", optional: true },
+      { n: 4, name: "Gather input", href: "/input", optional: true },
+    ],
   },
   { n: 3, name: "Commit", hint: "Agree on actions", steps: [{ n: 5, name: "Record what was agreed", href: "/meeting" }] },
   {
     n: 4,
     name: "Fulfill",
     hint: "Follow through",
-    steps: [{ n: 6, name: "Track actions", href: "/track" }, { n: 7, name: "Review and decide", href: "/review" }],
+    steps: [
+      { n: 6, name: "Track actions", href: "/track" },
+      { n: 7, name: "Review and decide", href: "/review" },
+    ],
   },
 ];
 const TOP = [
@@ -41,9 +51,11 @@ export function displayStep(specStep: number): number {
 }
 
 function TopLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  const { confirmLeave } = useTeam();
   return (
     <Link
       href={href}
+      onClick={(e) => !confirmLeave() && e.preventDefault()}
       aria-current={active ? "page" : undefined}
       className={`block rounded-lg px-3 py-2 text-[1.0625rem] ${active ? "bg-tint font-semibold text-action" : "text-ink hover:bg-soft"}`}
     >
@@ -61,12 +73,13 @@ function PhaseTile({ n, state }: { n: number; state: "done" | "current" | "later
   );
 }
 
-function StepDot({ n, state }: { n: number; state: "done" | "current" | "later" | "soon" }) {
+function StepDot({ n, state }: { n: number; state: "done" | "current" | "later" | "locked" | "optional" }) {
   const style = {
     done: "bg-brand text-white",
     current: "border-2 border-brand bg-surface text-action",
     later: "border border-muted/60 bg-surface text-muted",
-    soon: "border border-dashed border-muted/70 bg-surface text-muted",
+    locked: "border border-dashed border-muted/70 bg-surface text-muted",
+    optional: "border border-dashed border-action bg-surface text-action",
   }[state];
   return (
     <span className={`z-[1] flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.75rem] font-semibold ${style}`} aria-hidden>
@@ -77,27 +90,42 @@ function StepDot({ n, state }: { n: number; state: "done" | "current" | "later" 
 
 export function Sidebar() {
   const path = usePathname();
-  const { state, refresh } = useTeam();
-  const current = displayStep(state?.cycle.step ?? 0);
+  const { state, refresh, confirmLeave } = useTeam();
+  const step = state?.cycle.step ?? 0;
+  const current = displayStep(step);
   const phaseOf = (pathName: string) => PHASES.find((p) => p.steps.some((s) => s.href === pathName))?.n;
   const currentPhase = PHASES.find((p) => p.steps.some((s) => s.n === current))!.n;
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const isOpen = (n: number) => open[n] ?? (n === currentPhase || n === phaseOf(path));
 
-  const stepState = (s: Step) => (!s.href ? "soon" : s.n < current ? "done" : s.n === current ? "current" : "later");
+  const optionalDone = (n: Screen) => (n === 3 ? Boolean(state?.cycle.invite_sent_on) : Boolean(state?.cycle.form_opened_on));
+  const stepState = (s: Step) =>
+    !stepOpen(s.n, step)
+      ? "locked"
+      : s.optional
+        ? optionalDone(s.n) || step >= 4
+          ? "done"
+          : "optional"
+        : s.n < current
+          ? "done"
+          : s.n === current
+            ? "current"
+            : "later";
   const phaseState = (p: (typeof PHASES)[number]) => {
-    const built = p.steps.filter((s) => s.href);
+    const built = p.steps.filter((s) => !s.optional);
     if (built.every((s) => s.n < current)) return "done";
     return p.n === currentPhase ? "current" : "later";
   };
 
   return (
     <aside className="sticky top-0 hidden h-screen w-[240px] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-3.5 py-6 md:flex">
-      <Link href="/" className="px-3 pb-6 text-[1.1875rem]">
-        State of the <span className="font-bold">Team</span>
+      <Link href="/" className="px-3 pb-6" aria-label="EnvolAI home" onClick={(e) => !confirmLeave() && e.preventDefault()}>
+        <Image src="/envolai-logo.png" alt="EnvolAI" width={176} height={81} priority />
       </Link>
       {TOP.map((l) => (
-        <TopLink key={l.href} href={l.href} active={path === l.href}>{l.name}</TopLink>
+        <TopLink key={l.href} href={l.href} active={path === l.href}>
+          {l.name}
+        </TopLink>
       ))}
 
       <div className="mt-6 flex items-center px-3 pb-2">
@@ -144,26 +172,31 @@ export function Sidebar() {
                     <>
                       <StepDot n={s.n} state={st} />
                       <span className="flex-1">{s.name}</span>
-                      {st === "soon" && (
-                        <span title="Coming in Demo 1" className="t-caption rounded-full bg-chip px-2 py-0.5 font-semibold text-muted">
-                          Soon
-                        </span>
+                      {st === "optional" && <span className="t-caption rounded-full bg-chip px-2 py-0.5 font-semibold text-muted">Optional</span>}
+                      {st === "locked" && (
+                        <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" className="text-muted">
+                          <rect x="2" y="5.5" width="8" height="5.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                          <path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                        </svg>
                       )}
                       {st === "current" && !here && <span className="t-caption rounded-full bg-tint px-2 py-0.5 font-semibold text-action">Now</span>}
                     </>
                   );
                   return (
                     <li key={s.n}>
-                      {s.href ? (
+                      {st !== "locked" ? (
                         <Link
                           href={s.href}
+                          onClick={(e) => !confirmLeave() && e.preventDefault()}
                           aria-current={here ? "page" : undefined}
                           className={`relative flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 ${here ? "bg-tint font-semibold" : st === "current" ? "font-semibold hover:bg-soft" : "hover:bg-soft"}`}
                         >
                           {body}
                         </Link>
                       ) : (
-                        <span className="flex items-center gap-2.5 px-1.5 py-1.5 text-muted">{body}</span>
+                        <span title={FLOW[s.n].locked} aria-disabled className="flex cursor-not-allowed items-center gap-2.5 px-1.5 py-1.5 text-muted">
+                          {body}
+                        </span>
                       )}
                     </li>
                   );
@@ -176,7 +209,9 @@ export function Sidebar() {
 
       <p className="t-small mt-6 px-3 pb-2 text-muted">Records</p>
       {RECORDS.map((r) => (
-        <TopLink key={r.href} href={r.href} active={path === r.href}>{r.name}</TopLink>
+        <TopLink key={r.href} href={r.href} active={path === r.href}>
+          {r.name}
+        </TopLink>
       ))}
 
       <div className="mt-auto px-3 pt-6">
@@ -206,11 +241,7 @@ export function Sidebar() {
 /** Below 768 px the sidebar becomes a top bar (ui_reference, responsive rule). */
 export function MobileNav() {
   const path = usePathname();
-  const links = [
-    ...TOP,
-    ...PHASES.flatMap((p) => p.steps.filter((s) => s.href).map((s) => ({ href: s.href!, name: `${s.n} ${s.name}` }))),
-    ...RECORDS,
-  ];
+  const links = [...TOP, ...PHASES.flatMap((p) => p.steps.map((s) => ({ href: s.href, name: `${s.n} ${s.name}` }))), ...RECORDS];
   return (
     <nav className="flex gap-1 overflow-x-auto border-b border-line bg-surface px-2 py-2 md:hidden" aria-label="Screens">
       {links.map((l) => (

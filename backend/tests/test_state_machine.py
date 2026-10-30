@@ -1,5 +1,6 @@
 """SPEC 13 test 8 (Demo 0 actions): allowed and disallowed steps with the messages of 5.3.1 / 5.3.8."""
 
+import json
 import sqlite3
 
 import pytest
@@ -78,8 +79,13 @@ def test_kit_and_notes_requirements(app_db, no_llm):
         assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 25}).message \
             == "First, choose a meeting length."
         assert run_action(con, "T006", "organize_notes", {"notes": "  "}).message == "First, add the meeting notes."
-        with pytest.raises(NotBuilt):  # all checks pass; the body is built in Part B
-            run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 60})
+        assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q01"], "minutes": 30}).message == tick
+        assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07", "Q07"], "minutes": 30}).message == tick
+        # all checks pass: Coach generate_kit runs (template fallback without a key) and writes the kit draft
+        assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 60}).ok
+        kit = json.loads(con.execute("SELECT json FROM drafts WHERE kind='kit' ORDER BY draft_id DESC LIMIT 1").fetchone()[0])
+        assert sum(a["minutes"] for a in kit["agenda"]) == 60 and kit["ticked_items"] == ["Q12", "Q07"]
+        assert active_cycle(con, "T006")["step"] == 2
 
 
 def test_blocked_actions_write_nothing(app_db, no_llm):
@@ -96,24 +102,34 @@ def test_every_spec_action_is_registered():
     assert set(ACTIONS) == {"set_goal", "use_new_survey", "change_goal", "generate_kit", "save_kit_edits",
                             "organize_notes", "save_meeting_draft", "confirm_meeting", "reschedule_review",
                             "save_review_draft", "draft_review_summary", "confirm_review", "keep_going",
-                            "adjust_plan", "new_focus"}
+                            "adjust_plan", "new_focus", "update_progress", "reminder_settings", "open_review",
+                            "carryover_choice",
+                            # optional steps 3 and 4 (SPEC 15.2, core/team_input.py)
+                            "draft_invite", "send_invite", "remind_invite", "open_form", "add_sample_responses",
+                            "group_form_questions", "add_form_questions"}
     assert gate("set_goal", 0, None) is None
 
 
+def _goal_set_then_at_step(team: str, step: int) -> None:
+    """Set goal first so the cycle has its three items (focus items must be this cycle's items, SPEC 5.3.10)."""
+    with connect() as con:
+        assert run_action(con, team, "set_goal", {"metric_id": "turnover_rate"}).ok
+    _at_step(team, step)
+
+
 def test_first_review_date_defaults_to_meeting_plus_30_days(app_db, no_llm):
-    _at_step("T006", 3)
+    _goal_set_then_at_step("T006", 3)
     body = {"meeting_date": "2026-10-14", "focus_items": ["Q07"],
             "commitments": [{"text": "x", "item_id": "Q07", "due_date": "2026-11-01"}]}
-    with connect() as con, pytest.raises(NotBuilt):  # every requirement met, incl. the defaulted review date
-        run_action(con, "T006", "confirm_meeting", body)
     with connect() as con:
-        assert run_action(con, "T006", "confirm_meeting", {"commitments": body["commitments"], "focus_items": ["Q07"]}) \
-            .message == "First, set the first review date."
+        assert run_action(con, "T006", "confirm_meeting", body).ok  # defaulted review date is persisted
+    with connect() as con:
+        assert "The meeting is already recorded" in run_action(con, "T006", "confirm_meeting", {"commitments": body["commitments"], "focus_items": ["Q07"]}).message
 
 
 def test_confirm_meeting_with_a_missing_owner_is_not_blocked(app_db, no_llm):
     """Task 03 A9 / SPEC v1.7 5.2: no owner and no due date only warn; focus items and links are required."""
-    _at_step("T006", 3)
+    _goal_set_then_at_step("T006", 3)
     no_owner = [{"text": "Weekly round-robin in the stand-up", "item_id": "Q07"}]  # no owner, no due date
     base = {"meeting_date": "2026-10-14", "commitments": no_owner}
     with connect() as con:
@@ -121,13 +137,16 @@ def test_confirm_meeting_with_a_missing_owner_is_not_blocked(app_db, no_llm):
             == "First, choose one to three focus items the team will work on."
         assert run_action(con, "T006", "confirm_meeting", {**base, "focus_items": ["Q01", "Q02", "Q07", "Q12"]}).message \
             == "First, choose one to three focus items the team will work on."
+        # SPEC 5.3.10: focus items are this cycle's items (T006: Q12, Q07, Q02)
+        assert run_action(con, "T006", "confirm_meeting", {**base, "focus_items": ["Q01"]}).message \
+            == "First, choose one to three focus items the team will work on."
         assert run_action(con, "T006", "confirm_meeting", {**base, "focus_items": ["Q02"]}).message \
             == "First, link each commitment to one of the focus items."
         ai = [{**no_owner[0], "ai_suggestion": True}]
         assert run_action(con, "T006", "confirm_meeting", {**base, "commitments": ai, "focus_items": ["Q07"]}).message \
             == "First, accept or remove each AI suggestion."
-    with connect() as con, pytest.raises(NotBuilt):  # every requirement met without an owner: not blocked
-        run_action(con, "T006", "confirm_meeting", {**base, "focus_items": ["Q07"]})
+    with connect() as con:
+        assert run_action(con, "T006", "confirm_meeting", {**base, "focus_items": ["Q07"]}).ok
 
 
 def test_change_goal_asks_first_and_needs_a_different_metric(app_db, no_llm):

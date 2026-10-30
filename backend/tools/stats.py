@@ -135,3 +135,16 @@ def fmt_kpi(metric_id: str, value: Decimal | None) -> str:
         return f"{(value * 100).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)}%"
     step = Decimal("0.01") if display == "dec2" else Decimal("0.1")  # SPEC 2.2: rates such as safety incidents, 2 dp
     return str(value.quantize(step, rounding=ROUND_HALF_UP))
+
+
+def kpi_change(metric_id: str, value: Decimal, prev: Decimal) -> dict:
+    """Change since the previous period, in display units ("pts" for rates), and whether it is better.
+    Business results have no decline threshold (SPEC), so the verdict is only better / worse / same."""
+    _, better, display = config.KPIS[metric_id]
+    delta = (value - prev) * (100 if display == "pct1" else 1)
+    step = Decimal("0.01") if display == "dec2" else Decimal("0.1")
+    r = delta.quantize(step, rounding=ROUND_HALF_UP)
+    unit = " pts" if display == "pct1" else ""
+    text = f"{Decimal(0).quantize(step)}{unit}" if r == 0 else f"+{r}{unit}" if r > 0 else f"−{abs(r)}{unit}"
+    verdict = "same" if r == 0 else "better" if (r < 0) == (better == "lower") else "worse"
+    return {"change": text, "verdict": verdict}

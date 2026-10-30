@@ -16,10 +16,19 @@ def _spec_catalog() -> dict[str, str]:
     return out
 
 
+def _demo1_catalog() -> dict[str, str]:
+    """SPEC 15 messages written as `KEY` = "text" (steps 3 and 4 were built early: spec/OPEN_ITEMS.md #60)."""
+    text = (SPEC.parent / "15_demo1.md").read_text()
+    return dict(re.findall(r'`([A-Z][A-Z0-9_]+)` = "([^"]+)"', text))
+
+
 def test_catalog_matches_spec_word_for_word():
     spec = _spec_catalog()
     assert {k: MESSAGES[k] for k in spec} == spec
-    assert set(MESSAGES) - set(spec) == {"NOT_BUILT"}  # skeleton text, listed in spec/OPEN_ITEMS.md
+    demo1 = {k: v for k, v in _demo1_catalog().items() if k in MESSAGES}
+    assert demo1 == {"FORM_HIDDEN": "Answers show once {n} or more people have responded. Answers are anonymous."}
+    assert {k: MESSAGES[k] for k in demo1} == demo1
+    assert set(MESSAGES) - set(spec) - set(demo1) == {"NOT_BUILT"}  # skeleton text, listed in spec/OPEN_ITEMS.md
 
 
 def test_removed_keys_are_gone():

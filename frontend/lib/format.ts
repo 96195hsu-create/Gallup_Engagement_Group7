@@ -43,3 +43,11 @@ export const LEVEL_RANGE: Record<string, string> = {
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
+
+/** The day after `today` (YYYY-MM-DD): meetings and form closing dates must be after today. */
+export function tomorrow(today: string | undefined) {
+  if (!today) return undefined;
+  const d = new Date(`${today}T00:00:00`);
+  d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}

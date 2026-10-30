@@ -71,8 +71,18 @@ class ChatReply:
     chunk_ids: list[str] = field(default_factory=list)
     values: list[Value] = field(default_factory=list)  # keep for the next turns' number check
     check_failures: list[str] = field(default_factory=list)
+    rejected_text: str | None = None  # the rewrite that still failed the check: logged in agent_calls, never shown
     tokens_in: int = 0
     tokens_out: int = 0
+
+
+CITATION = re.compile(r"\s*[\[(](?:d\d{2}-p\d+-\d+(?:[,;]\s*)?)+[\])]")
+
+
+def strip_citations(text: str) -> str:
+    """Passage ids the model writes inline ("[d02-p2-2]") are removed: the reply's sources show the document and page
+    (SPEC 6.2), and the ids are not numbers for the number check."""
+    return CITATION.sub("", text)
 
 
 def replace_names(text: str, names: list[str]) -> str:
@@ -126,7 +136,7 @@ def chat(message: str, ctx: ChatContext, deps: ChatDeps) -> ChatReply:
             tokens_in += turn.tokens_in
             tokens_out += turn.tokens_out
             if not turn.tool_calls:
-                answer = turn.text
+                answer = strip_citations(turn.text) if turn.text else turn.text
                 break
             for call in turn.tool_calls:
                 items.append({"type": "function_call", "call_id": call.call_id, "name": call.name,
@@ -156,17 +166,21 @@ def chat(message: str, ctx: ChatContext, deps: ChatDeps) -> ChatReply:
             turn = deps.llm.respond(instructions=instructions, items=items, tools=[])
             tokens_in += turn.tokens_in
             tokens_out += turn.tokens_out
-            answer = turn.text or ""
+            answer = strip_citations(turn.text or "")
             failures = (check_chat_answer(answer, check_ctx) + _sql_check(answer, tools)) if answer else ["empty rewrite"]
             if failures:
                 return fixed("OUTPUT_CHECK_FAILED", counted=True, tool_log=log, sql_log=tools.sql_log,
-                             check_failures=failures, tokens_in=tokens_in, tokens_out=tokens_out)
+                             chunk_ids=list(tools.chunks), check_failures=failures, rejected_text=answer,
+                             tokens_in=tokens_in, tokens_out=tokens_out)
     except ContentFiltered:
-        return fixed("CONTENT_FILTERED", counted=True, tool_log=log, tokens_in=tokens_in, tokens_out=tokens_out)
+        return fixed("CONTENT_FILTERED", counted=True, tool_log=log, chunk_ids=list(tools.chunks), tokens_in=tokens_in,
+                     tokens_out=tokens_out)
     except ModelUnavailable:
-        return fixed("MODEL_UNAVAILABLE", counted=True, tool_log=log, tokens_in=tokens_in, tokens_out=tokens_out)
+        return fixed("MODEL_UNAVAILABLE", counted=True, tool_log=log, chunk_ids=list(tools.chunks), tokens_in=tokens_in,
+                     tokens_out=tokens_out)
     except Exception:  # never crash the request (SPEC 10); the caller logs the call
-        return fixed("MODEL_UNAVAILABLE", counted=True, tool_log=log, tokens_in=tokens_in, tokens_out=tokens_out,
+        return fixed("MODEL_UNAVAILABLE", counted=True, tool_log=log, chunk_ids=list(tools.chunks), tokens_in=tokens_in,
+                     tokens_out=tokens_out,
                      check_failures=["unexpected error"])
 
     return ChatReply(text=answer, fixed_key=None, stored_message=stored, counted=True, sources=_sources(tools),
@@ -203,7 +217,8 @@ def _sources(tools: ChatTools) -> list[dict]:
             label = f"Data source: {s['page']}" + (f" {s['year']}" if s.get("year") else "")
             out.append({"kind": "data", "label": label, "page": s["page"]})
         elif s["kind"] == "gallup":
-            out.append({"kind": "gallup", "label": f"{s['title']}, p. {s['page']}", "chunk_id": s["chunk_id"]})
+            out.append({"kind": "gallup", "label": f"{s['title']}, p. {s['page']}", "chunk_id": s["chunk_id"],
+                        "excerpt": s.get("excerpt", "")})
         elif s["kind"] == "history":
             when = s.get("date") or ""
             label = f"Decision History: {when}" + (f", cycle {s['cycle']}" if s.get("cycle") else "")

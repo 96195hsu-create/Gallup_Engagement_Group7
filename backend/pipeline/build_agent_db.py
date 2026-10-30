@@ -131,8 +131,12 @@ def build(app_db: Path | None = None, agent_db: Path | None = None) -> dict[str,
     finally:
         src.close()
     out.close()
-    os.chmod(tmp, 0o444)  # agent tools only read it
+    # Windows cannot replace the previous read-only file. Make it writable only for
+    # the atomic swap, then restore read-only permissions on the completed agent DB.
+    if agent_db.exists():
+        os.chmod(agent_db, 0o666)
     os.replace(tmp, agent_db)
+    os.chmod(agent_db, 0o444)  # agent tools only read it
     return counts
 
 

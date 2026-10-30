@@ -1,9 +1,173 @@
-"""Conversation Coach (SPEC v1.7 7.3): generate_kit; adjust_kit is Demo 1. Skeleton: not built yet (P5).
-Gallup questions in chat are the Orchestrator's (7.1)."""
+"""Conversation Coach (SPEC 7.3). Code supplies inputs and saves any draft.
+
+Entry points used by `core.dispatch.write_kit`:
+    kit_chunks(linked_items, ticked_items, search, item_text, k_item=3, k_agenda=2) -> list[dict]
+    generate_kit(call, *, goal_label, linked_items, chunks, total_minutes, ctx, ticked_items=None) -> ModeResult
+
+- `linked_items`: this cycle's three items, each {"item_id", "role", "manager_driven", ...}.
+- `ticked_items`: the topics the manager ticked (the strength is always included). None = every linked item.
+- `total_minutes` must be one of config.KIT_MINUTES_OPTIONS (SPEC 2.4: 20, 30, 45, 60).
+
+Contract (SPEC 7.3, 6.6):
+- inside the shared output guard (`GuardContext.extra_checks`, so the runner regenerates once with the reasons):
+  a ticked manager-driven item requires a non-empty `self_reflection`;
+- then code: the agenda is scaled to the chosen length (`_scale_agenda`); questions about an item that is not ticked
+  are dropped; `self_reflection` is emptied when no ticked item is manager-driven; the required-reflection rule is
+  checked again as a safety net.
+Fallback: the template agenda scaled to the length; no questions or guidance.
+
+Gallup questions are answered by the Orchestrator chat (SPEC 6.1).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+
+from agents.schemas import AgendaItem, FormThemes, Kit
+from core.agent_runner import ModeCall, ModeResult
+from guard.output import GuardContext
+
+AGENT = "coach"
+DEFAULT_MINUTES_OPTIONS = (20, 30, 45, 60)
+MANAGER_DRIVEN = {"Q04", "Q05", "Q06", "Q11"}  # SPEC 2.1; used when an item carries no manager_driven flag
+CHUNK_FIELDS = ("chunk_id", "doc", "title", "page_or_section", "text")
 
 
-def generate_kit(*args, **kwargs):
-    raise NotImplementedError("Conversation Coach generate_kit: phase P5")
+def minutes_options() -> tuple[int, ...]:
+    try:
+        import config
+        return tuple(getattr(config, "KIT_MINUTES_OPTIONS", DEFAULT_MINUTES_OPTIONS))
+    except ImportError:  # pragma: no cover
+        return DEFAULT_MINUTES_OPTIONS
+
+
+def _scale_agenda(agenda: list[AgendaItem], total: int) -> list[AgendaItem]:
+    """SPEC 7.3: floor; at least 1; hand out the rest by largest fractional part (ties: earlier item); if step 2 made
+    the total too large, take back from the smallest fractional part with more than 1 minute (ties: later item)."""
+    weights = [item.minutes for item in agenda]
+    denominator = sum(weights)
+    allocated = [max(1, total * weight // denominator) for weight in weights]
+    remainders = [total * weight % denominator for weight in weights]
+    while sum(allocated) > total:
+        i = min((i for i, n in enumerate(allocated) if n > 1), key=lambda i: (remainders[i], -i))
+        allocated[i] -= 1
+    for i in sorted(range(len(agenda)), key=lambda i: (-remainders[i], i))[:total - sum(allocated)]:
+        allocated[i] += 1
+    return [item.model_copy(update={"minutes": minutes}) for item, minutes in zip(agenda, allocated)]
+
+
+def _fallback(total_minutes: int) -> Kit:
+    agenda = [
+        AgendaItem(title="Goal and purpose", minutes=5, purpose="Set the purpose of the conversation."),
+        AgendaItem(title="What's working (strength)", minutes=5, purpose="Discuss what is working."),
+        AgendaItem(title="Opportunities", minutes=15, purpose="Discuss opportunities together."),
+        AgendaItem(title="Commitments and next review", minutes=5, purpose="Discuss next steps and review."),
+    ]
+    return Kit(goal_framing=None, goal_framing_citation_ids=[], agenda=_scale_agenda(agenda, total_minutes),
+               self_reflection=[], questions_to_explore=[], guidance=[], citation_ids=[])
+
+
+def _ticked(linked_items: list[dict], ticked_items: list[str] | None) -> set[str]:
+    ids = {i.get("item_id") for i in linked_items if i.get("item_id")}
+    if ticked_items is None:
+        return ids
+    strength = {i.get("item_id") for i in linked_items if i.get("role") == "strength"}
+    return (set(ticked_items) & ids) | strength  # the strength is always included (SPEC 6.6)
+
+
+def self_reflection_required(linked_items: list[dict], ticked: set[str]) -> bool:
+    return any(i.get("item_id") in ticked and i.get("manager_driven", i.get("item_id") in MANAGER_DRIVEN)
+               for i in linked_items)
+
+
+def kit_chunks(linked_items: list[dict], ticked_items: list[str] | None, search, item_text: dict[str, str],
+               k_item: int = 3, k_agenda: int = 2) -> list[dict]:
+    """SPEC 7.3 retrieval: per ticked topic search(query=<item text>, item_id=<id>, k=RAG_K_KIT_ITEM) (the SPEC 11
+    fallback is inside the retriever), plus search(query="state of the team conversation agenda", doc="d03",
+    k=RAG_K_KIT_AGENDA). Duplicates dropped; only the fields a model may see."""
+    ticked = _ticked(linked_items, ticked_items)
+    found: list[dict] = []
+    for item in linked_items:
+        if item.get("item_id") in ticked:
+            found += list(search(query=item_text.get(item["item_id"], item["item_id"]), item_id=item["item_id"],
+                                 k=k_item) or [])[:k_item]
+    found += list(search(query="state of the team conversation agenda", doc="d03", k=k_agenda) or [])[:k_agenda]
+    seen: dict[str, dict] = {}
+    for c in found:
+        if c.get("chunk_id") and c.get("text") and c["chunk_id"] not in seen:
+            seen[c["chunk_id"]] = {k: c.get(k) for k in CHUNK_FIELDS}
+    return list(seen.values())
+
+
+def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[dict], chunks: list[dict],
+                 total_minutes: int, ctx: GuardContext, ticked_items: list[str] | None = None) -> ModeResult:
+    """Generate an editable kit from application-prepared inputs, or return the template fallback."""
+    options = minutes_options()
+    if total_minutes not in options:
+        raise ValueError(f"Meeting length must be one of {options} minutes")
+    ticked = _ticked(linked_items, ticked_items)
+    payload = {"goal": goal_label, "linked_items": linked_items, "ticked_items": sorted(ticked),
+               "chunks": [{k: c[k] for k in CHUNK_FIELDS if k in c} for c in chunks],
+               "total_minutes": total_minutes}
+    required = self_reflection_required(linked_items, ticked)
+
+    def check(output) -> list[str]:
+        if required and isinstance(output, Kit) and not [q for q in output.self_reflection
+                                                         if q.item_id is None or q.item_id in ticked]:
+            return ["self_reflection is required for a ticked manager-driven item"]
+        return []
+
+    guarded = dataclasses.replace(ctx, extra_checks=[*ctx.extra_checks, check]) if hasattr(ctx, "extra_checks") else ctx
+    result = call(AGENT, "generate_kit", Kit, payload, guarded)
+    if result.source != "model":
+        return ModeResult(_fallback(total_minutes), "fallback", result.error)
+    kit = result.output
+    if not isinstance(kit, Kit) or not kit.agenda or len(kit.agenda) > total_minutes or any(
+        item.minutes <= 0 for item in kit.agenda
+    ):
+        return ModeResult(_fallback(total_minutes), "fallback", result.error or "GUARD_FAILED")
+
+    def on_ticked(questions):
+        return [q for q in questions if q.item_id is None or q.item_id in ticked]
+
+    questions = on_ticked(kit.questions_to_explore)
+    reflection = on_ticked(kit.self_reflection) if required else []
+    if check(kit):
+        return ModeResult(_fallback(total_minutes), "fallback",
+                          "GUARD_FAILED: self_reflection is required for a ticked manager-driven item")
+    fixed = kit.model_copy(update={"agenda": _scale_agenda(kit.agenda, total_minutes),
+                                   "questions_to_explore": questions, "self_reflection": reflection})
+    return ModeResult(fixed, result.source, result.error)
+
+
+def form_theme_failures(themes: FormThemes, n_questions: int) -> list[str]:
+    """Each theme lists valid question indexes; a question is in at most one theme; no empty theme."""
+    seen: set[int] = set()
+    failures = []
+    for t in themes.themes:
+        if not t.question_indexes:
+            failures.append(f"theme {t.title!r} has no questions")
+        for i in t.question_indexes:
+            if not 0 <= i < n_questions:
+                failures.append(f"question index {i} does not exist")
+            elif i in seen:
+                failures.append(f"question {i} is in two themes")
+            seen.add(i)
+    return failures
+
+
+def form_themes(call: ModeCall, *, questions: list[str], ctx: GuardContext) -> ModeResult:
+    """Step 4 `form_themes` (SPEC 15.2): group the team's anonymous questions into `FormThemes`. It never guesses who
+    asked or why. Fallback: none here; the page lists the questions as they are."""
+    def check(output) -> list[str]:
+        return form_theme_failures(output, len(questions)) if isinstance(output, FormThemes) else []
+
+    guarded = dataclasses.replace(ctx, extra_checks=[*ctx.extra_checks, check])
+    result = call(AGENT, "form_themes", FormThemes,
+                  {"questions": [{"index": i, "text": q} for i, q in enumerate(questions)]}, guarded)
+    if result.source == "model" and isinstance(result.output, FormThemes) and check(result.output):
+        return ModeResult(None, "fallback", "GUARD_FAILED")
+    return result
 
 
 def adjust_kit(*args, **kwargs):

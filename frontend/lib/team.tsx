@@ -41,7 +41,12 @@ interface TeamCtx {
   minN: number | null; // MIN_N from the backend (task 03 A1); null until loaded
   lineMax: number; // most items a line chart may hold (backend LINE_MAX_ITEMS)
   maxCharts: number; // most charts shown at once on Survey overview (backend MAX_CHARTS)
+  // Unsaved edits on the current page (steps 5 and 7). Leaving the page or switching team asks first.
+  setUnsaved: (unsaved: boolean) => void;
+  confirmLeave: () => boolean;
 }
+
+const LEAVE = "You have changes on this page that are not saved. Leave without saving?";
 
 const Ctx = createContext<TeamCtx | null>(null);
 
@@ -55,6 +60,14 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   const [minN, setMinN] = useState<number | null>(null);
   const [lineMax, setLineMax] = useState(5);
   const [maxCharts, setMaxCharts] = useState(3);
+  const [unsaved, setUnsaved] = useState(false);
+  const confirmLeave = useCallback(() => !unsaved || window.confirm(LEAVE), [unsaved]);
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault(); // browser's own "leave site?" dialog
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
 
   useEffect(() => {
     api.teams().then(setTeams).catch(() => setError(OFFLINE));
@@ -88,6 +101,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(() => load(teamId), [teamId, load]);
 
   const setTeamId = (id: string) => {
+    setUnsaved(false);
     memoryTeam = id;
     try {
       localStorage.setItem(STORAGE_KEY, id);
@@ -95,7 +109,7 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   };
 
-  return <Ctx.Provider value={{ teams, teamId, setTeamId, state, refresh, version, error, m, minN, lineMax, maxCharts }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ teams, teamId, setTeamId, state, refresh, version, error, m, minN, lineMax, maxCharts, setUnsaved, confirmLeave }}>{children}</Ctx.Provider>;
 }
 
 export function useTeam(): TeamCtx {

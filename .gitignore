@@ -27,3 +27,8 @@ frontend/tsconfig.tsbuildinfo
 # misc
 .DS_Store
 *.db-journal
+__MACOSX/
+.Rhistory
+
+# RAG index built locally from the Gallup PDFs (rag/ingest.py)
+/backend/rag/chunks.jsonl

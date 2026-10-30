@@ -4,6 +4,25 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-27 · Steps 3 and 4, step rules
+
+| document | where | status |
+| --- | --- | --- |
+| SPEC 15.2 (steps 3 and 4, Demo 1) | `core/team_input.py`, `/invite`, `/input`, `/form` | built early as optional, simulated steps; choices in OPEN_ITEMS #60 |
+| New prompts | `plan_followup/invite_message.md`, `coach/form_themes.md` (version 1) | "Must not" team-owned |
+| Rules for moving between steps | `frontend/lib/flow.ts`; `docs/USER_GUIDE.md` | OPEN_ITEMS #61 |
+
+## 2026-10-27 · Agent handoffs (task 06)
+
+| document | where | status |
+| --- | --- | --- |
+| Task 06 (integrate the four handoffs) | `spec/tasks/06_INTEGRATE_AGENT_HANDOFFS.md` | done; record in `docs/log/PROGRESS.md` |
+| `SPEC_PATCH_7_4` (three `MeetingDraft` fields) | `spec/SPEC/07_agents_and_tools.md` 7.4, as a pending block | **needs team approval** (OPEN_ITEMS #52) |
+| Handoff prompts | `coach/generate_kit.md` v3, `plan_followup/extract_notes.md` v2, `review_summary.md` v2 | "Must not" sections still team-owned (#56) |
+
+Code: steps 2 and 5–7 now run their agents end to end (kit, notes, plan check, reminders, review summary); RAG feeds
+the cards, the kit and the chat. New for managers: `docs/USER_GUIDE.md`. Open questions: #4, #52–59.
+
 ## 2026-10-26 · Orchestrator + Results Analysis handoff
 
 | document | where | status |

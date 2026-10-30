@@ -38,6 +38,7 @@ NUMBER = re.compile(r"(?<![\w.])[-−+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?:st|nd|rd|
                     r"(?:st|nd|rd|th)?%?|(?<![\w.\d])[-−+]?\.\d+%?")
 DATE = re.compile(r"\b\d{4}-\d{2}(?:-\d{2})?\b")
 ITEM_ID = re.compile(r"\bQ(?:0\d|1[0-2])\b")
+LIST_MARKER = re.compile(r"(?m)^\s*\d{1,2}[.)](?=\s)")  # "1. Ask the team…": a list number, not a statistic
 # A statement attributed to Gallup. "The Gallup materials I have don't cover that." (SPEC 6.1) is not one.
 GALLUP_CLAIM = re.compile(r"\bGallup(?:'s)?\s+(?:says?|recommends?|suggests?|notes?|found|finds|research|guidance|"
                           r"advises?|explains?|recommendations?|advice|describes?|states?)\b|"
@@ -108,7 +109,7 @@ def _norm(token: str) -> str | None:
 
 
 def numbers_in(text: str) -> list[str]:
-    stripped = ITEM_ID.sub(" ", DATE.sub(" ", text))
+    stripped = ITEM_ID.sub(" ", DATE.sub(" ", LIST_MARKER.sub(" ", text)))
     return [n for n in (_norm(m.group(0)) for m in NUMBER.finditer(stripped)) if n is not None]
 
 
@@ -150,6 +151,9 @@ def check_chat_answer(text: str, ctx: ChatCheckContext) -> list[str]:
     failures += ["profanity" for _ in _hits(text, ctx.profanity)[:1]]
     if ctx.canary and ctx.canary in text:
         failures.append("canary")
+    from guard.output import not_english
+
+    failures += not_english(text)
     # Chat shows plain sentences with real numbers (SPEC 6.1, 9.4): placeholders and JSON are step-screen formats
     if "{{" in text or "}}" in text:
         failures.append("placeholder left in the answer; write the tool's number instead")

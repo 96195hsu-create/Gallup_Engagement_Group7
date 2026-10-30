@@ -1,20 +1,30 @@
-"""Plan check (SPEC 4.11). Code sets owner_is_manager; the model never does."""
+"""Plan check (SPEC 4.11). Code sets owner_is_manager from team_members.is_manager; the model never does.
+
+`CommitmentIn {key, owner_member_id | None, owner_is_manager, due_date | None}`. All flags are warnings; none blocks
+"Confirm meeting record".
+"""
 
 from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 import config
 
 
 class CommitmentIn(BaseModel):
     key: str
-    owner_name: str | None
+    owner_member_id: int | None = None
     owner_is_manager: bool = False
-    due_date: date | None
+    due_date: date | None = None
+
+    @model_validator(mode="after")
+    def _no_owner_is_not_the_manager(self):
+        if self.owner_member_id is None:
+            self.owner_is_manager = False  # SPEC 4.11: false when there is no owner
+        return self
 
 
 class Flag(BaseModel):
@@ -29,14 +39,6 @@ class PlanCheck(BaseModel):
     flags: list[Flag]
 
 
-def is_manager(owner_name: str | None, manager_name: str) -> bool:
-    if not owner_name:
-        return False
-    owner = owner_name.strip().lower()
-    full = manager_name.strip().lower()
-    return owner in {full, full.split(" ")[0], "me", "i", "manager"}
-
-
 def check_plan(rows: list[CommitmentIn], first_review_date: date | None) -> PlanCheck:
     flags: list[Flag] = []
     if not rows:
@@ -48,9 +50,9 @@ def check_plan(rows: list[CommitmentIn], first_review_date: date | None) -> Plan
     count = len(rows)
     manager_count = sum(1 for r in rows if r.owner_is_manager)
     share = Decimal(manager_count) / Decimal(count)
-    if share > config.MANAGER_SHARE_FLAG:
+    if share > Decimal(str(config.MANAGER_SHARE_FLAG)):
         flags.append(Flag(code="manager_heavy"))
-    flags += [Flag(code="missing_owner", key=r.key) for r in rows if not (r.owner_name or "").strip()]
+    flags += [Flag(code="missing_owner", key=r.key) for r in rows if r.owner_member_id is None]
     flags += [Flag(code="missing_due_date", key=r.key) for r in rows if r.due_date is None]
     if not config.COMMITMENTS_MIN <= count <= config.COMMITMENTS_MAX:
         flags.append(Flag(code="count_out_of_range"))

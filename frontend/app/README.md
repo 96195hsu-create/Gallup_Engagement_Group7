@@ -9,6 +9,9 @@ Screens. Each folder is one URL and holds a single `page.tsx`. Screen designs: `
 | `page.tsx` | `/` Home dashboard |
 | `results/` | `/results` Step 1: read the results |
 | `kit/` | `/kit` Step 2: plan the meeting |
+| `invite/` | `/invite` Step 3 (optional, simulated): invite the team |
+| `input/` | `/input` Step 4 (optional): gather the team's anonymous questions |
+| `form/` | `/form?team=…` The team's anonymous pre-meeting form (what team members see; no sidebar) |
 | `meeting/` | `/meeting` Step 5: record what was agreed |
 | `track/` | `/track` Step 6: track actions |
 | `review/` | `/review` Step 7: review and decide |

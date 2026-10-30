@@ -1,4 +1,4 @@
-# State of the Team Agent — GW DNSC 4289 Group 7
+# EnvolAI (State of the Team Agent) — GW DNSC 4289 Group 7
 
 > **Synthetic demo data only.** No real people, teams or Gallup client data.
 
@@ -21,18 +21,18 @@ How one AI answer is put together, and where each part lives:
 
 | question | where | status |
 | --- | --- | --- |
-| **System prompt** | Two files sent together as the model's instructions: `spec/prompts/shared_rules.md` (rules for every AI call) + `spec/prompts/<agent>/<mode>.md` (one job). `backend/llm/prompt_loader.py` joins them; `backend/llm/client.py` sends them. Which button runs which prompt: [spec/prompts/README.md](spec/prompts/README.md) | 2 job prompts in use (`results_analysis/card_rationales.md`, `orchestrator/chat.md`); `shared_rules.md` and every "Must not" section still to be written by the team |
+| **System prompt** | Two files sent together as the model's instructions: `spec/prompts/shared_rules.md` (rules for every AI call) + `spec/prompts/<agent>/<mode>.md` (one job). `backend/llm/prompt_loader.py` joins them; `backend/llm/client.py` sends them. Which button runs which prompt: [spec/prompts/README.md](spec/prompts/README.md) | 5 job prompts in use (`results_analysis/card_rationales.md`, `coach/generate_kit.md`, `plan_followup/extract_notes.md`, `plan_followup/review_summary.md`, `orchestrator/chat.md`); `shared_rules.md` and every "Must not" section still to be written by the team |
 | **What the AI is given** (the input) | Step screens: a JSON message built by code from the database in `backend/core/dispatch.py`, with placeholders such as `{{Q02.mean}}`, never raw numbers. Chat: the message (names replaced), the last 4 turns, the step, page and this cycle's items (`backend/core/chat_service.py`), then tool results the model asks for (`backend/tools/chat_tools.py`) | in use |
-| **RAG** | The four Gallup PDFs in `backend/rag/sources/` (git-ignored; copy them from the team drive). Search: `backend/rag/retriever.py`, BM25 as in `spec/SPEC/10_model_and_rag.md`. Used by Gallup questions in chat and by the meeting kit | **not built yet** (phase P5): search returns nothing, so a Gallup question gets the fixed reply "The Gallup materials I have don't cover that." |
+| **RAG** | The four Gallup PDFs in `backend/rag/sources/` (git-ignored; copy them from the team drive). Search: `backend/rag/retriever.py`, BM25 as in `spec/SPEC/10_model_and_rag.md`. Build the index once with `uv run python rag/ingest.py` (from `backend/`; details in [README_RAG.md](README_RAG.md)) | BM25 over d01–d04; used by the cards, the kit and the chat. Without the index, search returns nothing and every page still works |
 | **SQL** | Tables of the app database: `backend/pipeline/app_schema.sql`, explained in `backend/pipeline/data_dictionary.md`. Data cleaning: `backend/pipeline/02–05_*.sql`. Queries the app runs: fixed SQL inside the Python in `backend/core/` and `backend/api/views.py` | Chat (task 04): the model may write one SELECT (`sql_sandbox`, `backend/tools/chat_tools.py` → `backend/tools/sql_tool.py`). It runs only in an in-memory copy of the session team's rows of `data/agent.db` (`backend/tools/sandbox.py`): SELECT only, sandbox tables only, 100 rows, 1 s. `data/agent.db` is built by `backend/pipeline/build_agent_db.py`. Everything else reads the database with fixed SQL in code |
 | **The database** | `data/app.db` on your computer, built by `backend/pipeline/build_app_db.py`; `data/agent.db` (read-only, for the chat tools), built from it by `backend/pipeline/build_agent_db.py` | Both in use (task 03 B1) |
 | **Model, endpoint, key** | Key only in the environment variable `GW_AZURE_OPENAI_KEY` (never in `.env` or any file). Deployment (`gpt-5.4`), API version, reasoning effort: `backend/config.py`. The call itself: `backend/llm/client.py` (step screens), `backend/llm/chat_client.py` (chat, function calling) | in use |
-| **Agents and the orchestrator** | Four agents in `backend/agents/`; the Orchestrator chat (`agents/orchestrator.py`, team handoff 2026-10-26) is wired to the API by `backend/core/chat_service.py` | Orchestrator `chat` (tools, output check) and Results Analysis in use; Coach and Plan & Follow-up later |
+| **Agents and the orchestrator** | Four agents in `backend/agents/`; the Orchestrator chat (`agents/orchestrator.py`, team handoff 2026-10-26) is wired to the API by `backend/core/chat_service.py` | All four in use: Orchestrator `chat`, Results Analysis `card_rationales`, Coach `generate_kit`, Plan & Follow-up `extract_notes` and `review_summary` (task 06) |
 | **Guardrails** | Code: `backend/guard/` (step screens: `output.py`; chat: `chat_output.py`). Word lists: `spec/word_lists/` | in use; word lists still to be written by the team |
 | **Log of every AI call** | Table `agent_calls` in `data/app.db` (never holds the key) | in use |
 | **AI without a key** (tests, offline demo) | `backend/llm/fake_responses.py`, turned on by `LLM_MODE=fake` | in use |
 | **Embeddings** | Not used in Demo 0 (optional in `spec/SPEC/10_model_and_rag.md`) | — |
-| **Screens** | `frontend/app/<screen>/page.tsx`; what each shows: `spec/ui_reference.md` | in use |
+| **Screens** | `frontend/app/<screen>/page.tsx`; what each shows: `spec/ui_reference.md`; how a manager uses them: [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | in use |
 
 ## Where things are
 

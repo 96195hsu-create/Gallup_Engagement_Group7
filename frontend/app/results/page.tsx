@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, DraftLabel, Empty, Note, Page, PageHeader, QPill, TaskCard, TextLink } from "@/components/ui";
+import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, DraftLabel, Empty, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
 import { useAction } from "@/components/useAction";
-import { api, type CardRow, type ItemRow, type Results } from "@/lib/api";
+import { api, type CardRow, type Carryover, type ItemRow, type Results } from "@/lib/api";
 import { LEVEL_NAME, LEVEL_ORDER, splitPercentile } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -193,6 +193,72 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
 }
 
 /** Step 1 of 7 (SPEC steps 0 and 1): set the goal, read the three picks. */
+const STATUS_TEXT: Record<string, string> = { not_started: "Not started", in_progress: "In progress", done: "Done" };
+const CHOICE_TEXT: Record<Carryover["choice"], string> = { bring: "Bring into this cycle", close_with_reason: "Closed", decide_later: "Decide later" };
+
+/** "Still open from Cycle n" (SPEC 5.2 Carry-over choice, 6.6 step 1): unfinished commitments of the last cycle.
+ *  Nothing is brought until the manager chooses; "Bring" puts it in the kit's "Last time" and the meeting draft. */
+function StillOpen() {
+  const data = useData(api.carryovers);
+  const { run, feedback, pending } = useAction();
+  const [closing, setClosing] = useState<number | null>(null);
+  const [reason, setReason] = useState("");
+  const rows = data?.carryovers ?? [];
+  if (!rows.length) return null;
+  const choose = async (row: Carryover, choice: Carryover["choice"], why?: string) => {
+    const r = await run("carryover_choice", { carryover_id: row.carryover_id, choice, reason: why });
+    if (r?.ok) {
+      setClosing(null);
+      setReason("");
+    }
+  };
+  return (
+    <Panel
+      title={`Still open from Cycle ${rows[0].from_cycle}`}
+      aside={rows.some((r) => r.choice === "decide_later") && data?.editable ? <span className="t-small rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">Choose for each</span> : undefined}
+    >
+      <p className="t-small mb-3 text-muted">Unfinished commitments from the last cycle. Bring the ones the team still wants; nothing comes along until you choose.</p>
+      <ul className="space-y-2">
+        {rows.map((r) => (
+          <li key={r.carryover_id} className="rounded-lg border border-line p-3">
+            <p className="flex flex-wrap items-center gap-2">
+              <QPill id={r.item_id} size="sm" />
+              <span className="font-semibold">{r.text}</span>
+              <span className="t-small text-muted">· {STATUS_TEXT[r.status] ?? r.status}</span>
+            </p>
+            <p className="t-small mt-1">
+              Now: <span className="font-semibold">{CHOICE_TEXT[r.choice]}</span>
+              {r.reason ? ` · ${r.reason}` : ""}
+            </p>
+            {data?.editable && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button variant={r.choice === "bring" ? "primary" : "outline"} busy={pending === "carryover_choice"} onClick={() => choose(r, "bring")}>
+                  Bring it
+                </Button>
+                <Button variant="outline" onClick={() => setClosing(closing === r.carryover_id ? null : r.carryover_id)}>
+                  Close it
+                </Button>
+                <Button variant="outline" onClick={() => choose(r, "decide_later")}>
+                  Decide later
+                </Button>
+                {closing === r.carryover_id && (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why close it?" aria-label="Reason for closing" className="min-h-10 w-56 px-3" />
+                    <Button variant="dark" onClick={() => choose(r, "close_with_reason", reason)}>
+                      Close with this reason
+                    </Button>
+                  </span>
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {feedback}
+    </Panel>
+  );
+}
+
 export default function ResultsPage() {
   const { state, m } = useTeam();
   const results = useData(api.results);
@@ -232,6 +298,8 @@ export default function ResultsPage() {
           {state.new_survey_notice}
         </p>
       )}
+
+      <StillOpen />
 
       <TaskCard n={1} title="Choose this cycle’s business goal" status={goalSet && !editing ? "done" : "now"}>
         {state?.goal && !editing ? (

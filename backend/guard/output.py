@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
 from pydantic import BaseModel
 
 import config
-from agents.schemas import PROSE, Guidance, KitQuestion
+from agents.schemas import PROSE, Guidance, KitQuestion, MeetingDraft
 from guard.defaults import CAUSAL, EFFECTIVENESS, INDIVIDUAL, LEAK_IDENTIFIERS, POSSIBLE_CAUSES
 from guard.wordlists import team_list
 from tools.ranking import RankingResult
@@ -24,6 +24,11 @@ DIGIT_WORDS = "zero|one|two|three|four|five|six|seven|eight|nine"
 SPELLED_DECIMAL = rf"\b(?:{DIGIT_WORDS}) point (?:{DIGIT_WORDS})\b"
 PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z0-9_]+)\.([a-z_]+)\s*\}\}")
 ITEM_ID = re.compile(r"\bQ(?:0\d|1[0-2])\b")
+ACTION_ASSIGNMENT_PREFIX = re.compile(r"^\s*(?:team member|[A-Z][a-z]+)\s+(?:will|is to|should)\s+", re.IGNORECASE)
+ACTION_DATE_WORDING = re.compile(
+    r"\b(?:by|on|starting|starts? on)\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\b",
+    re.IGNORECASE,
+)
 
 PLACEHOLDER_FIELDS = {
     **{i: {"mean", "prev_mean", "change", "percentile"} for i in config.ITEM_IDS},
@@ -46,6 +51,9 @@ class GuardContext:
     ranking: RankingResult | None = None
     goal_latest_available: bool = True
     profanity: list[str] | None = None
+    # Agent-specific output contracts (e.g. SPEC 9.2 rule 1 for this cycle's items). Each takes the output and returns
+    # failure reasons; they run inside validate_output so a failure gets the one regeneration with reasons (SPEC 9.2).
+    extra_checks: list[Callable[[BaseModel], list[str]]] = field(default_factory=list)
 
 
 @dataclass
@@ -145,11 +153,35 @@ def validate_output(output: BaseModel, ctx: GuardContext) -> GuardResult:
         got = [(c.item_id, c.role) for c in output.cards]  # type: ignore[attr-defined]
         if got != expected:
             failures.append(f"cards must be exactly {expected}")
+    if ctx.mode == "extract_notes" and isinstance(output, MeetingDraft):
+        notes = "\n".join(ctx.non_stat_inputs)
+        for quote in output.quotes:
+            if quote.text not in notes:
+                failures.append("meeting quote is not an exact substring of the notes")
+        for commitment in output.commitments:
+            if commitment.answers_quote and commitment.answers_quote not in notes:
+                failures.append("commitment quote is not an exact substring of the notes")
+            if not commitment.is_suggestion and commitment.text not in notes and not commitment.answers_quote:
+                failures.append("agreed commitment lacks support in the notes")
+            if ACTION_ASSIGNMENT_PREFIX.search(commitment.text):
+                failures.append("commitment text must contain only the action, without an owner or assignment phrase")
+            if ACTION_DATE_WORDING.search(commitment.text):
+                failures.append("commitment text must not include its due-date wording")
+            if commitment.answers_quote and ACTION_DATE_WORDING.search(commitment.answers_quote) and commitment.due_date is None:
+                failures.append("an explicitly stated commitment due date must be returned in due_date")
+            review_action = re.search(r"\b(review|check[- ]?in)\b.*\b(progress|plan|commitments?)\b", commitment.text, re.I)
+            if review_action and not commitment.is_assigned_action:
+                failures.append("scheduled review belongs in first_review_date, not commitments")
+            if review_action and commitment.is_assigned_action and not (commitment.answers_quote and re.search(r"\b(assign|owner|responsible|will)\b", commitment.answers_quote, re.I)):
+                failures.append("a review commitment needs an explicit assigned action in the notes")
+        if any(i not in {f"Q{x:02d}" for x in range(13)} for i in output.focus_items):
+            failures.append("invalid focus item")
 
     for path, text, prose, owner in _strings(output):
         failures += [f"{path}: {h}" for h in _leaks(text, ctx, prose)]
         if not prose:
             continue
+        failures += [f"{path}: {f}" for f in not_english(text)]
         failures += [f"{path}: ungrounded number {t!r}; use a placeholder" for t in _grounded_numbers(text, ctx)]
         failures += [f"{path}: invalid placeholder {p}" for p in _placeholders(text, ctx)]
         failures += [f"{path}: unverified quote {q!r}" for q in _quotes(text, ctx)]
@@ -179,7 +211,19 @@ def validate_output(output: BaseModel, ctx: GuardContext) -> GuardResult:
             if name in type(owner).model_fields and getattr(owner, name) and not getattr(owner, f"{name}_citation_ids"):
                 failures.append(f"{name} needs a citation")
 
+    for check in ctx.extra_checks:
+        failures += list(check(output))
+
     return GuardResult(not failures, failures)
+
+
+def not_english(text: str) -> list[str]:
+    """Prose and chat are English (shared rules). A letter from another script (for example a stray word the model
+    switched language on) fails, so the runner regenerates once. Punctuation, symbols and accented Latin letters pass."""
+    import unicodedata
+
+    other = sorted({ch for ch in text if ch.isalpha() and not unicodedata.name(ch, "").startswith("LATIN")})
+    return [f"write in English only (found {''.join(other[:5])!r})"] if other else []
 
 
 def _nested(model: BaseModel, cls: type) -> Iterator[Any]:

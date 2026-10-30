@@ -7,6 +7,7 @@ Next.js 16 + Tailwind web app. It only shows strings the backend already formatt
 | `app/` | One folder per screen (Next.js App Router), plus layout and design tokens |
 | `components/` | Shared UI pieces |
 | `lib/` | API client, data hooks, per-browser conveniences |
+| `public/` | Static files: the EnvolAI logo |
 | `AGENTS.md` | Next.js's own notes for coding agents (this version differs from older Next.js) |
 | `next.config.ts`, `tsconfig.json`, `eslint.config.mjs` | Build (with the `/api` proxy), TypeScript and lint settings |
 | `package.json`, `package-lock.json` | Dependencies (`npm install`) and scripts |

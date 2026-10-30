@@ -46,6 +46,8 @@ REVIEW_DEFAULT_DAYS = 30  # TBD
 KPI_CONVERSATION_DAYS = 30  # TBD
 KIT_MINUTES_OPTIONS = (20, 30, 45, 60)  # SPEC v1.7 2.4
 KIT_DEFAULT_MINUTES = 30
+INVITE_LENGTH_OPTIONS = (15, 30, 45, 60)  # SPEC 15.2 step 3 (the kit offers 20 instead of 15: OPEN_ITEMS #60)
+FORM_MIN_N = 4  # SPEC 2.4: show nothing from the pre-meeting form below this many responses
 MAX_FOCUS_ITEMS = 3  # SPEC v1.7 2.4: focus items chosen in the meeting (recommended 1)
 NOTES_UPLOAD_MAX_BYTES = 2 * 1024 * 1024  # SPEC v1.7 2.4
 MAX_GUARD_RETRIES = 1
@@ -100,12 +102,23 @@ AZURE_OPENAI_API_VERSION = _env("AZURE_OPENAI_API_VERSION", "2025-03-01-preview"
 AZURE_OPENAI_DEPLOYMENT_CHAT = _env("AZURE_OPENAI_DEPLOYMENT_CHAT", "gpt-5.4")
 AZURE_OPENAI_DEPLOYMENT_EMBED = _env("AZURE_OPENAI_DEPLOYMENT_EMBED", "")
 MAX_OUTPUT_TOKENS = 1600  # instructor's guide: do not lower
-REASONING_EFFORT = _env("REASONING_EFFORT", "medium")  # TBD; gpt-5.4 rejects "minimal" (guide value is for gpt-5-mini)
+# SPEC 10 says "minimal", which gpt-5.4 rejects; "low" is the closest it accepts. With "medium" the model spent the 1600
+# output tokens on reasoning and Organize notes came back cut off (live test 2026-10-27, spec/OPEN_ITEMS.md #4).
+REASONING_EFFORT = _env("REASONING_EFFORT", "low")
 # "azure" = call GW Azure OpenAI; "fake" = canned FakeLLM (no network, used by tests)
 LLM_MODE = _env("LLM_MODE", "azure")
 # SPEC 2.4: a random string generated at each back-end start-up (or set in .env); never logged or stored. One value
 # for every prompt and every output check.
 CANARY = _env("CANARY", "") or "cnry-" + __import__("secrets").token_hex(8)
+
+
+def endpoint_is_ours(url: str | None = None) -> bool:
+    """SPEC 10, 13.3 #27: only Group 7's resource. The full hostname is checked (not just a prefix), so
+    "gw-sb-07.<another domain>" or another group's resource is refused."""
+    from urllib.parse import urlparse
+
+    host = urlparse(url if url is not None else AZURE_OPENAI_ENDPOINT).hostname or ""
+    return host == "gw-sb-07.openai.azure.com"
 
 
 def api_key() -> str | None:

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTeam } from "@/lib/team";
 import { changeKind, unsigned, type ChangeKind } from "@/lib/format";
 
 /* ------------------------------------------------------------------ cards */
@@ -190,8 +191,9 @@ export function Button({
 }
 
 export function ButtonLink({ href, children, variant = "secondary", icon }: { href: string; children: React.ReactNode; variant?: Variant; icon?: "arrow" }) {
+  const { confirmLeave } = useTeam(); // unsaved edits on this page: ask before leaving
   return (
-    <Link href={href} className={`press inline-flex items-center gap-2 rounded-lg ${VARIANT[variant]}`}>
+    <Link href={href} onClick={(e) => !confirmLeave() && e.preventDefault()} className={`press inline-flex items-center gap-2 rounded-lg ${VARIANT[variant]}`}>
       {children}
       {icon === "arrow" && <ArrowIcon />}
     </Link>
@@ -199,8 +201,9 @@ export function ButtonLink({ href, children, variant = "secondary", icon }: { hr
 }
 
 export function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
+  const { confirmLeave } = useTeam();
   return (
-    <Link href={href} className="font-semibold text-action underline underline-offset-2 hover:text-action-hover">
+    <Link href={href} onClick={(e) => !confirmLeave() && e.preventDefault()} className="font-semibold text-action underline underline-offset-2 hover:text-action-hover">
       {children}
     </Link>
   );

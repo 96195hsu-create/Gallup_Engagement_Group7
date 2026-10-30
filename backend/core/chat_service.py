@@ -58,18 +58,20 @@ def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str
     if reply.counted:
         _insert(con, "agent_calls", {
             "ts": now, "team_id": team_id, "agent": orchestrator.AGENT, "mode": orchestrator.MODE,
-            "prompt_version": _host_prompt_version(), "deployment": _setting("LLM_DEPLOYMENT", "gpt-5.4"),
+            "prompt_version": _host_prompt_version(), "deployment": _setting("AZURE_OPENAI_DEPLOYMENT_CHAT", "gpt-5.4"),
             "input_json": json.dumps({"message": reply.stored_message, "screen": active_screen}),
             "tool_calls_json": json.dumps(reply.tool_log), "sql_json": json.dumps(reply.sql_log),
             "retrieved_chunk_ids": json.dumps(reply.chunk_ids),
-            "output_json": json.dumps({"text": reply.text, "fixed": reply.fixed_key}),
+            "output_json": json.dumps({"text": reply.text, "fixed": reply.fixed_key,
+                                       **({"rejected": reply.rejected_text} if reply.rejected_text else {})}),
             "guard_result_json": json.dumps(reply.check_failures),
             "latency_ms": int((datetime.now(timezone.utc) - started).total_seconds() * 1000),
             "tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out})
     return {"reply": text, "ai": reply.text is not None,
             "button": SCREEN_KEY.get((reply.button or {}).get("page", "")),
             "sources": [{"kind": s["kind"], "label": s["label"],
-                         **({"screen": SCREEN_KEY[s["page"]]} if s.get("page") in SCREEN_KEY else {})}
+                         **({"screen": SCREEN_KEY[s["page"]]} if s.get("page") in SCREEN_KEY else {}),
+                         **({"excerpt": s["excerpt"]} if s.get("excerpt") else {})}
                         for s in reply.sources] if reply.text else [],
             "table": reply.table if reply.text else None}
 
@@ -194,11 +196,16 @@ def _host_agent_db_path() -> Path:
 
 
 def _host_search():
+    """`search_gallup_docs` uses rag.qa_service.retrieve_evidence (search() plus the hierarchy query); the SPEC 11
+    item fallback lives in rag.retriever.search. Returns None when the rag package is missing (no passages)."""
     try:
-        from rag.retriever import search
+        from rag.qa_service import retrieve_evidence
     except ImportError:  # pragma: no cover
         return None
-    return search
+
+    def search_docs(query, item_id=None, level=None, doc=None, k=3):
+        return retrieve_evidence(query, k=k, item_id=item_id, level=level, doc=doc)
+    return search_docs
 
 
 def _host_sql(team_id: str):

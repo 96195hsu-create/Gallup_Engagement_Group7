@@ -8,17 +8,21 @@ team-survey below the threshold (SPEC 4.9).
 from __future__ import annotations
 
 import sqlite3
+import json
 
 import config
+from agents import coach
 from agents import results_analysis
+from agents import plan_followup
 from core import clock
 from core.agent_runner import mode_caller
 from core.records import new_draft
+from core.messages import msg
+from core.team_members import all_names, replace_names
 from core.results import team_results
 from core.state_machine import current_ranking
 from guard.output import GuardContext
 from rag.retriever import search
-from tools.chat_tools import AgentData
 from tools.model_tools import Session, ranking_view
 from tools.ranking import RankingResult
 
@@ -55,27 +59,22 @@ def guard_context(s: Session, mode: str, inputs: list[str]) -> GuardContext:
                         non_stat_inputs=inputs + ranks + ["12"])
 
 
-def _agent_history(team_id: str) -> list[dict]:
-    """The team's Decision History rows from agent.db; none when agent.db has not been built yet."""
-    try:
-        return AgentData(config.AGENT_DB, team_id).rows("history") if config.AGENT_DB.exists() else []
-    except sqlite3.Error:
-        return []
-
-
 def write_cards(con: sqlite3.Connection, cycle_id: int, team_id: str) -> None:
     """Results Analysis card_rationales -> a `cards` draft (model or fallback)."""
     s = session(con, team_id, cycle_id)
     if s.ranking is None or s.results is None or s.results.hidden:
         return
+    from rag.retriever import search
+
     view = ranking_view(s)
     goal_label = config.KPIS[s.goal["metric_id"]][0] if s.goal else None
     picks = results_analysis.picks_from_view(view)
     item_text = {r["item_id"]: r["text"] for r in con.execute("SELECT item_id, text FROM items")}
-    # SPEC 7.2: Gallup passages per pick (none when backend/rag/sources/ is empty) and the picks' Decision History
-    # from agent.db: names replaced, recorded scores and organization means left out (SPEC 3.3)
+    # SPEC 7.2: per pick search(item text, item_id, k=RAG_K_CARD); the SPEC 11 fallback is inside search()
     chunks = results_analysis.card_chunks(picks, search, item_text, k=config.RAG_K_CARD)
-    history = results_analysis.history_for_model(_agent_history(team_id), [p["item_id"] for p in picks])
+    # Decision History for the picks from agent.db (names replaced, no recorded means, no owners; SPEC 3.3)
+    history = results_analysis.history_for_model(results_analysis.history_from_agent_db(config.AGENT_DB, team_id),
+                                                 [p["item_id"] for p in picks])
     ctx = guard_context(s, "card_rationales", [goal_label or ""] + results_analysis.history_texts(history))
     ctx.allowed_chunks = {c["chunk_id"]: c["text"] for c in chunks}
     result = results_analysis.card_rationales(
@@ -85,3 +84,170 @@ def write_cards(con: sqlite3.Connection, cycle_id: int, team_id: str) -> None:
     rk_id = con.execute("SELECT ranking_id FROM cycles WHERE cycle_id=?", (cycle_id,)).fetchone()[0]
     goal_id = s.goal["goal_id"] if s.goal else None
     new_draft(con, cycle_id, "cards", result.source, cards.model_dump_json(), {"ranking_id": rk_id, "goal_id": goal_id})
+
+
+def write_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str:
+    """Create the kit (SPEC 5.2, 7.3): Coach generate_kit -> a `kit` draft (model or template fallback).
+
+    body: {"opportunities": [1 or 2 opportunity ids], "minutes": one of KIT_MINUTES_OPTIONS}. The strength is always
+    included. Code adds "Last time on {item}" (Decision History from agent.db, names already replaced) and the
+    brought carry-overs; "Questions from the team" stays empty until Demo 1. Returns the draft source."""
+    from rag.retriever import search
+
+    s = session(con, cycle["team_id"], cycle["cycle_id"])
+    linked = json.loads(cycle["linked_items_json"] or "[]")
+    meta = {r["item_id"]: dict(r) for r in con.execute("SELECT item_id, text, manager_driven FROM items")}
+    linked_items = [{"item_id": i, "role": "strength" if n == 0 else "opportunity",
+                     "manager_driven": bool(meta.get(i, {}).get("manager_driven"))} for n, i in enumerate(linked)]
+    ticked = linked[:1] + [o for o in (body.get("opportunities") or []) if o in linked[1:]]
+    minutes = int(body["minutes"])
+    goal_label = config.KPIS[s.goal["metric_id"]][0] if s.goal else None
+    chunks = coach.kit_chunks(linked_items, ticked, search, {i: m["text"] for i, m in meta.items()},
+                              k_item=config.RAG_K_KIT_ITEM, k_agenda=config.RAG_K_KIT_AGENDA)
+    ctx = guard_context(s, "generate_kit", [goal_label or "", str(minutes)])
+    ctx.allowed_chunks = {c["chunk_id"]: c["text"] for c in chunks}
+    result = coach.generate_kit(mode_caller(con, cycle["team_id"]), goal_label=goal_label, linked_items=linked_items,
+                                chunks=chunks, total_minutes=minutes, ctx=ctx, ticked_items=ticked)
+    # "Last time on {item}": Decision History rows and earlier app commitments for the ticked items (agent.db: names
+    # replaced, no owners, no recorded means)
+    history = results_analysis.history_from_agent_db(config.AGENT_DB, cycle["team_id"])
+    carried_texts = {c["text"] for c in _brought_carryovers(con, cycle["cycle_id"])}
+    last_time = [h for h in results_analysis.history_for_model(history, ticked)
+                 if not (h.get("kind") == "commitment"
+                         and (h.get("cycle_no", h.get("cycle")) == cycle["cycle_number"]  # this cycle is not "last time"
+                              or h.get("action_text") in carried_texts))]  # brought carry-overs are listed separately
+    # Source labels for "Gallup" questions and guidance (SPEC 6.6): document and page of every passage given
+    sources = [{k: c.get(k) for k in ("chunk_id", "doc", "title", "page_or_section")} for c in chunks]
+    carryovers = [{k: c[k] for k in ("commitment_id", "text", "item_id", "due_date", "progress", "status")}
+                  for c in _brought_carryovers(con, cycle["cycle_id"])]  # no owners on the kit
+    payload = {**result.output.model_dump(mode="json"), "ticked_items": ticked, "minutes": minutes,
+               "sources": sources, "last_time": last_time, "carryovers": carryovers,
+               "questions_from_team": [], "model_error": result.error}
+    new_draft(con, cycle["cycle_id"], "kit", result.source, json.dumps(payload),
+              {"ticked_items": ticked, "minutes": minutes, "goal_id": s.goal["goal_id"] if s.goal else None})
+    return result.source
+
+
+def _cycle_items(con: sqlite3.Connection, cycle_id: int) -> list[dict]:
+    row = con.execute("SELECT linked_items_json FROM cycles WHERE cycle_id=?", (cycle_id,)).fetchone()
+    ids = json.loads(row["linked_items_json"]) if row else []
+    return [dict(r) for r in con.execute("SELECT item_id, short_name FROM items WHERE item_id IN (%s)" % ",".join("?" * len(ids)), ids)] if ids else []
+
+
+def _table_columns(con: sqlite3.Connection, table: str) -> set[str]:
+    return {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+
+
+def _brought_carryovers(con: sqlite3.Connection, cycle_id: int) -> list[dict]:
+    """Commitments the manager chose to bring into this cycle at step 1 (SPEC 5.2 Carry-over choice). Returns [] while
+    the Part B `carryovers` table does not exist yet (task 03); see docs/OPEN_ITEMS.md."""
+    if not {"commitment_id", "to_cycle_id", "choice"} <= _table_columns(con, "carryovers"):
+        return []
+    rows = con.execute(
+        "SELECT c.commitment_id, c.text, c.item_id, c.due_date, c.owner_member_id, c.progress, c.status FROM carryovers k "
+        "JOIN commitments c ON c.commitment_id = k.commitment_id WHERE k.to_cycle_id=? AND k.choice='bring' "
+        "ORDER BY c.commitment_id", (cycle_id,))
+    return [dict(r) for r in rows]
+
+
+EMPTY_EXTRACTION = {"key_points": [], "quotes": [], "focus_items": [], "first_review_date": None,
+                    "first_review_date_is_suggestion": False, "commitments": [], "suggestions": [], "possible_names": [],
+                    "citation_ids": []}
+
+
+def organize_notes(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
+    """Prepare private context, call the agent, then save a versioned meeting draft (SPEC 7.4, 5.2).
+
+    Draft = the carried-over commitments brought at step 1 (marked `carried_over`, they keep their id, owner and due
+    date), then the model's commitments. Fallback (model unavailable or contract failure) = the carried-over
+    commitments only. First review date: the manager's, else a date from the notes (an "AI suggestion" when the notes
+    did not state it), else meeting date + REVIEW_DEFAULT_DAYS. The plan check runs on the draft (SPEC 5.2)."""
+    from datetime import date, timedelta
+
+    from core.state_machine import ActionResult, _plan_payload
+    names = all_names(con, cycle["team_id"])
+    notes = replace_names(body.get("notes", ""), names)
+    meeting_date = body.get("meeting_date") or clock.today().isoformat()
+    kit = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='kit' ORDER BY version DESC LIMIT 1", (cycle["cycle_id"],)).fetchone()
+    carryovers = _brought_carryovers(con, cycle["cycle_id"])
+    ctx = guard_context(session(con, cycle["team_id"], cycle["cycle_id"]), "extract_notes", [notes, meeting_date])
+    # the kit given to the model carries its passages' ids; citing one of them is not an unknown citation (SPEC 9.2)
+    ctx.allowed_chunks = {c["chunk_id"]: "" for c in (json.loads(kit["json"]).get("sources") or [] if kit else [])}
+    result = plan_followup.extract_notes(mode_caller(con, cycle["team_id"]), meeting_date=meeting_date, notes=notes,
+                                         cycle_items=_cycle_items(con, cycle["cycle_id"]), kit=json.loads(kit["json"]) if kit else None,
+                                         carryovers=carryovers, ctx=ctx)
+    extraction = result.output.model_dump(mode="json") if result.output else dict(EMPTY_EXTRACTION)
+    brought = [{"commitment_id": c["commitment_id"], "text": c["text"], "item_id": c["item_id"], "due_date": c["due_date"],
+                "owner_member_id": c["owner_member_id"], "carried_over": True, "is_suggestion": False} for c in carryovers]
+    if body.get("first_review_date") and not body.get("first_review_date_ai_suggestion"):  # the manager's own date
+        review_date, review_suggestion = body["first_review_date"], False
+    elif extraction.get("first_review_date"):
+        review_date, review_suggestion = extraction["first_review_date"], bool(extraction.get("first_review_date_is_suggestion"))
+    else:
+        review_date = (date.fromisoformat(meeting_date) + timedelta(days=config.REVIEW_DEFAULT_DAYS)).isoformat()
+        review_suggestion = False
+    commitments = brought + extraction["commitments"]
+    payload = {"meeting_date": meeting_date, "notes": notes, "first_review_date": review_date,
+               "first_review_date_is_suggestion": review_suggestion,
+               "focus_items": extraction["focus_items"], "commitments": commitments, "extraction": extraction,
+               "model_error": result.error}
+    payload["plan_check"] = _plan_payload(con, cycle, {"commitments": commitments, "first_review_date": review_date})
+    new_draft(con, cycle["cycle_id"], "meeting_draft", result.source, json.dumps(payload), {})
+    con.execute("UPDATE cycles SET step=3 WHERE cycle_id=?", (cycle["cycle_id"],))
+    # The draft is safely retained, but the manager must not mistake an empty fallback for an extraction.
+    return ActionResult(True, step=3, message=None if result.error is None else msg("MODEL_UNAVAILABLE"))
+
+
+def _review_evidence_for_model(con: sqlite3.Connection, s, cycle: sqlite3.Row, held_date: str) -> tuple[dict | None, list[str]]:
+    """SPEC 4.12 KPI evidence reduced to status and direction (tools.evidence.model_view); Q12 evidence item ids.
+    Display values never reach the model (SPEC 4.13, 7.4)."""
+    from datetime import date
+    from decimal import Decimal
+
+    from tools import evidence
+
+    kpi = None
+    if s.goal is not None:
+        metric = s.goal["metric_id"]
+        years = [(int(r["year"]), date.fromisoformat(r["available_on"]))
+                 for r in con.execute("SELECT year, available_on FROM business_years")]
+        values = {int(r["year"]): Decimal(str(r["value"])) for r in con.execute(
+            "SELECT year, value FROM kpi_values WHERE team_id=? AND metric_id=? AND value IS NOT NULL",
+            (s.team_id, metric))}
+        kpi = evidence.kpi_evidence(metric, config.KPIS[metric][1], int(s.goal["baseline_year"]),
+                                    date.fromisoformat(s.goal["set_on"]), date.fromisoformat(held_date), years, values,
+                                    change_is_zero=lambda before, after: _kpi_change_is_zero(metric, before, after))
+    q12: list = []  # TODO(task 03/05): q12_evidence needs the survey list with MIN_N; empty for the demo (no newer survey)
+    view = evidence.model_view(kpi, q12)
+    return view["kpi"], view["q12_items"]
+
+
+def _kpi_change_is_zero(metric_id: str, before, after) -> bool:
+    """SPEC 2.2: "same" when the DISPLAYED change is 0; the same rule as the Survey overview (views._kpi_change)."""
+    from tools.stats import kpi_change
+    return kpi_change(metric_id, after, before)["verdict"] == "same"
+
+
+def draft_review_summary(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
+    from core.state_machine import ActionResult
+    s = session(con, cycle["team_id"], cycle["cycle_id"])
+    texts = {str(r["commitment_id"]): r["text"] for r in con.execute(
+        "SELECT commitment_id, text FROM commitments WHERE cycle_id=? AND retired=0", (cycle["cycle_id"],))}
+    # The team-confirmed statuses being drafted at step 7 (not the stored progress / status columns).
+    statuses = [{"text": texts[k], "status": v} for k, v in (body.get("statuses") or {}).items() if k in texts]
+    answers = {"did_we_do_it": body.get("answer_did_we_do_it", ""), "did_it_help": body.get("answer_did_it_help", "")}
+    held_date = body.get("held_date") or clock.today().isoformat()
+    kpi_view, q12_items = _review_evidence_for_model(con, s, cycle, held_date)
+    goal_label = config.KPIS[s.goal["metric_id"]][0] if s.goal else None
+    result = plan_followup.review_summary(mode_caller(con, cycle["team_id"]), statuses=statuses, answers=answers,
+                                          kpi_evidence=kpi_view, q12_items=q12_items, goal_label=goal_label,
+                                          # the commitment texts are inputs too, so quoting one is not an unverified quote
+                                          ctx=guard_context(s, "review_summary",
+                                                            list(answers.values()) + [x["text"] for x in statuses]))
+    from api.views import review_evidence
+    # Fallback: the manager writes the summary (SPEC 7.4), so a failed call keeps what was typed.
+    summary = result.output.text if result.output else body.get("summary_text", "")
+    payload = {**body, "summary_text": summary, "evidence": review_evidence(con, cycle["team_id"]),
+               "model_error": result.error}
+    new_draft(con, cycle["cycle_id"], "review_draft", result.source, json.dumps(payload), {}, cycle["review_round"])
+    return ActionResult(True, step=5, message=result.error)

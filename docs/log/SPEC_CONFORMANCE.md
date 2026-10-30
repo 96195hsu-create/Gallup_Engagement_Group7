@@ -61,8 +61,9 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 4.8 | level scores, lowest-percentile item | `tools/levels.py` | ✅ | `test_3_levels` |
 | 4.9 | results survey; MIN_N hides everything, no agent call | `api/views.results_survey`, `core/results.py`, `core/dispatch.py` | ✅ | `test_7_min_n` (3 and 4 respondents) |
 | 4.10 | ranking, average ranks, tie-breaks, `Pick`, excluded | `tools/ranking.py` | ✅ | `test_1_*`, `test_6_excluded`, `test_2_ranking_ignores_goal_and_decline` |
-| 4.11 | `is_manager`, `check_plan` flags | `tools/plan_check.py` | ✅ (not yet called by an action: P3) | `test_11_plan_check` |
-| 4.12 | `kpi_evidence` (annual) | `tools/evidence.py` | ✅ | `test_12_kpi_evidence_annual` |
+| 4.11 | `check_plan` flags (owners are member ids; name matching is void) | `tools/plan_check.py`, run at Organize notes, Save draft and Confirm meeting record | ✅ | `test_11_plan_check`, `test_plan_tools.py` |
+| 4.12 | `kpi_evidence` (years, `next_value`), `model_view` for `review_summary` | `tools/evidence.py` | ✅ (Q12 evidence: OPEN_ITEMS #54) | `test_12_kpi_evidence_annual`, `test_plan_tools.py` |
+| 4.15 | Reminder previews, regenerated on every change | `tools/reminders.py` | ✅ | `test_plan_tools.py`, `test_agent_handoffs.py` |
 | 4.13 | `q12_evidence` | `tools/evidence.py` | ✅ | `test_q12_evidence_needs_newer_survey_above_min_n` |
 | 4.13 | `evidence_values` display strings | — | ⏳ P3 | — |
 | 4.14 | product success measures, Metrics page | — | ➖ | — |
@@ -83,6 +84,8 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 5.3.4 | no model output changes step / record / preference | router returns text only | ✅ | `test_chat_with_fake_llm` |
 | 5.3.5 | MIN_N: goal written, step 1, no ranking; MIN_N requirement string | `_set_goal`, `ranking_requirement` | ✅ | `test_7_min_n`, `test_ranking_requirement_strings` |
 | 5.3.7 | commitment reconciliation | — | ⏳ P3 (Adjust the plan / edit not in Demo 0) | — |
+
+| 5.2 | Keep going, New focus, Carry-over choice; Change goal "No" closes with `cycle_close` and carry-overs | `core/state_machine.py` | ✅ 2026-10-28 | `test_cycle_end.py` |
 
 ## SPEC 6: requests and screens
 
@@ -112,10 +115,10 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 7 | agents never read/write tables or call each other | ✅ `agents/*` have no DB access; `core/dispatch.py` builds inputs and writes drafts | grep: no `con.` in `agents/` |
 | 7 | prompt per mode, `version:` first line, shared rules first | ✅ `spec/prompts/`, `llm/prompt_loader.py` | — |
 | 7.1 | Orchestrator `chat`: tools, at most 3 calls, `request_handoff` → `{available: false, page}` | ✅ task 04 | `test_at_most_three_tool_calls_per_message`, `test_handoff_*` |
-| 7.3 | Coach `generate_kit` (`gallup_qa` removed: chat is the Orchestrator's) | ⏳ P5 (`tools/agenda.scale_minutes` ready: test 16) | `test_16_agenda_minutes` |
-| 7.2 | Results Analysis `card_rationales` (ids/roles = ranking; fallback CARD_FALLBACK) | ✅; RAG chunks and history inputs empty until P5 | `test_card_rationales_*` |
+| 7.3 | Coach `generate_kit`: ticked topics, 20–60 minutes, self-reflection rule, passages via `kit_chunks`, template fallback | ✅ task 06 (`agents/coach.py`, `dispatch.write_kit`, `GET /kit`) | `test_coach.py`, `test_kit_and_notes_requirements`, `test_kit_route_offers_the_lengths_and_the_draft` |
+| 7.2 | Results Analysis `card_rationales` (ids/roles = ranking; fallback CARD_FALLBACK) | ✅ with Gallup passages, Decision History and app commitments, explanation (task 06) | `test_results_analysis.py` |
 | 7.3 | `adjust_kit` | ➖ | — |
-| 7.4 | Plan & Follow-up `extract_notes`, `review_summary` | ⏳ P5 | — |
+| 7.4 | Plan & Follow-up `extract_notes`, `review_summary` | ✅ task 06; three output fields pending team approval (OPEN_ITEMS #52) | `test_plan_followup.py`, `test_plan_tools.py`, `test_agent_handoffs.py` |
 | 7.4 | `plan_check_text`, assistant modes | ➖ (template texts) | — |
 
 ## SPEC 8: tools
@@ -185,6 +188,14 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 14 | ✅ | `test_14_input_guard` |
 | 15 | ➖ | — |
 | 16 | ✅ | `test_16_agenda_minutes` |
+
+## SPEC 15: Demo 1 (built early)
+
+| § | requirement | where | status | test |
+| --- | --- | --- | --- | --- |
+| 15.2 | Step 3 Invite the team: date, time, length, place; free/busy counts; `invite_message` (no survey numbers, template fallback); `invites`; replies and Remind | `core/team_input.py`, `/invite` | ✅ optional and simulated (OPEN_ITEMS #60) | `test_team_input.py` |
+| 15.2 | Step 4 Gather input: anonymous form, closes at the meeting, `FORM_HIDDEN` below FORM_MIN_N, random order, `form_themes`, "Add to the meeting kit" | `core/team_input.py`, `/input`, `/form` | ✅ optional (OPEN_ITEMS #60) | `test_team_input.py` |
+| 15.1, 15.3 | Several cycles, Adjust the plan, Reschedule, Edit record, `adjust_kit`, `plan_check_text`, assistant modes | — | ➖ | — |
 
 ## AGENTS.md hard rules
 

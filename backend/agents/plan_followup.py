@@ -1,13 +1,101 @@
-"""Plan & Follow-up Agent (SPEC 7.4): extract_notes, plan_check_text, review_summary, assistant_*.
-Skeleton: not built yet (P5)."""
+"""Plan & Follow-up Agent (SPEC 7.4). Database access stays in core.dispatch; this module only builds the mode input
+and applies the agent's own output contract after the shared runner (schema + output guard + one retry).
+
+extract_notes contract (SPEC 7.4, 9.2 rule 1), on top of the guard's exact-quote checks:
+- focus_items: 0 to 3, all from this cycle's items; commitment item ids are this cycle's items (or None);
+- a suggested commitment (is_suggestion) quotes the notes in answers_quote;
+- every possible_names entry occurs in the notes.
+The contract runs inside the shared output guard (`GuardContext.extra_checks`), so a failure gets the runner's one
+regeneration with the reasons (SPEC 9.2); it is checked again afterwards as a safety net. A final failure returns
+source "fallback" with "GUARD_FAILED: ..."; the caller then builds the draft from the carried-over commitments only
+(SPEC 7.4 "Draft and fallback").
+
+review_summary receives only statuses, the two answers, KPI evidence status and direction, Q12 evidence item ids
+and the goal label (SPEC 7.4); never display values.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import re
+
+from agents.schemas import Invite, MeetingDraft, ReviewSummary
+from core.agent_runner import ModeCall, ModeResult
+from guard.output import GuardContext
+
+AGENT = "plan_followup"
+MAX_FOCUS_ITEMS = 3
 
 
-def extract_notes(*args, **kwargs):
-    raise NotImplementedError("Plan & Follow-up extract_notes: phase P5")
+def contract_failures(draft: MeetingDraft, notes: str, cycle_item_ids: set[str]) -> list[str]:
+    failures = []
+    if len(draft.focus_items) > MAX_FOCUS_ITEMS:
+        failures.append("more than 3 focus items")
+    failures += [f"focus item {i} is not one of this cycle's items" for i in draft.focus_items if i not in cycle_item_ids]
+    for c in draft.commitments:
+        if c.item_id is not None and c.item_id not in cycle_item_ids:
+            failures.append(f"commitment item {c.item_id} is not one of this cycle's items")
+        if c.is_suggestion and not c.answers_quote:
+            failures.append("a suggested commitment must quote the notes in answers_quote")
+    for name in draft.possible_names:
+        if not name.strip() or not re.search(rf"(?<!\w){re.escape(name.strip())}(?!\w)", notes, re.IGNORECASE):
+            failures.append(f"possible name {name!r} does not occur in the notes")
+    return failures
 
 
-def review_summary(*args, **kwargs):
-    raise NotImplementedError("Plan & Follow-up review_summary: phase P5")
+def extract_notes(call: ModeCall, *, meeting_date: str, notes: str, cycle_items: list[dict],
+                  kit: dict | None, carryovers: list[dict], ctx: GuardContext) -> ModeResult:
+    """`notes` must already have names replaced (code, before this call). `carryovers` = commitments brought at
+    step 1: [{"text", "item_id", "due_date"}] (no owners)."""
+    item_ids = {i["item_id"] for i in cycle_items if i.get("item_id")}
+
+    def check(output) -> list[str]:
+        return contract_failures(output, notes, item_ids) if isinstance(output, MeetingDraft) else []
+
+    guarded = dataclasses.replace(ctx, extra_checks=[*ctx.extra_checks, check]) if hasattr(ctx, "extra_checks") else ctx
+    result = call(AGENT, "extract_notes", MeetingDraft, {
+        "meeting_date": meeting_date, "notes": f"<notes>{notes}</notes>",
+        "cycle_items": cycle_items, "kit": kit,
+        "carryovers": [{k: c.get(k) for k in ("text", "item_id", "due_date")} for c in carryovers],
+    }, guarded)
+    if result.source != "model" or not isinstance(result.output, MeetingDraft):
+        return result
+    failures = check(result.output)
+    if failures:
+        return ModeResult(None, "fallback", "GUARD_FAILED: " + "; ".join(failures))
+    return result
+
+
+def review_summary(call: ModeCall, *, statuses: list[dict], answers: dict, kpi_evidence: dict | None,
+                   q12_items: list[str], goal_label: str | None, ctx: GuardContext) -> ModeResult:
+    """`kpi_evidence` = {"status", "direction"} only (tools.evidence.model_view); `q12_items` = item ids only."""
+    if kpi_evidence is not None and set(kpi_evidence) - {"status", "direction"}:
+        raise ValueError("review_summary receives only KPI evidence status and direction (SPEC 7.4)")
+    return call(AGENT, "review_summary", ReviewSummary, {
+        "statuses": [{"text": s.get("text"), "status": s.get("status")} for s in statuses],
+        "answers": {"did_we_do_it": answers.get("did_we_do_it", ""), "did_it_help": answers.get("did_it_help", "")},
+        "evidence": {"kpi": kpi_evidence, "q12_items": list(q12_items)},
+        "goal_label": goal_label,
+    }, ctx)
+
+
+def invite_template(*, meeting_date: str, start_time: str, length_min: int, location: str | None) -> dict:
+    """SPEC 15.2 fallback: a template invitation. Only the meeting date, time and length appear; no survey numbers."""
+    where = f" in {location.strip()}" if location and location.strip() else ""
+    return {"subject": f"Team conversation on {meeting_date}",
+            "body": (f"Hello team,\n\nLet's meet on {meeting_date} at {start_time} for {length_min} minutes{where} to talk "
+                     "about how we work together and what we want to try next. There is nothing to prepare. If you "
+                     "like, add a question beforehand through the team's anonymous form.\n\nThank you"),
+            "citation_ids": []}
+
+
+def invite_message(call: ModeCall, *, meeting_date: str, start_time: str, length_min: int, location: str | None,
+                   ctx: GuardContext) -> ModeResult:
+    """Step 3 `invite_message` (SPEC 15.2): `Invite {subject, body, citation_ids}`. The input has no survey data at all,
+    so the text can hold no survey numbers; the guard allows only the date, time and length (ctx.non_stat_inputs).
+    Fallback (source "fallback"): the caller uses `invite_template`."""
+    return call(AGENT, "invite_message", Invite, {"meeting_date": meeting_date, "start_time": start_time,
+                                                   "length_min": length_min, "location": location or None}, ctx)
 
 
 def plan_check_text(*args, **kwargs):

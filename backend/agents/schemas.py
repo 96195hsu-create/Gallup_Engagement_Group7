@@ -69,27 +69,46 @@ class Kit(BaseModel):
     citation_ids: list[str]
 
 
-class QA(BaseModel):
-    answer: Prose
+class FormTheme(BaseModel):  # SPEC 15.2 step 4
+    title: Prose
+    question_indexes: list[int]
+
+
+class FormThemes(BaseModel):
+    themes: list[FormTheme]
     citation_ids: list[str]
-    found: bool
 
 
 # ---------------------------------------------------------------- 7.4 Plan & Follow-up
-class Reason(BaseModel):
-    quote: str  # exact substring of the notes
+class Quote(BaseModel):
+    text: str  # exact substring of the replaced notes
 
 
 class CommitmentDraft(BaseModel):
     text: str
-    owner_name: str
+    item_id: ItemId | None
     due_date: date | None
+    due_date_is_suggestion: bool
+    answers_quote: str | None
+    is_suggestion: bool
+    is_assigned_action: bool
 
 
 class MeetingDraft(BaseModel):
-    reasons: list[Reason]
-    chosen_items: list[ItemId]
+    key_points: list[Prose]
+    quotes: list[Quote]
+    focus_items: list[ItemId]
+    first_review_date: date | None
+    first_review_date_is_suggestion: bool
     commitments: list[CommitmentDraft]
+    suggestions: list[str]
+    possible_names: list[str]
+    citation_ids: list[str]
+
+
+class Invite(BaseModel):  # SPEC 15.2 step 3
+    subject: Prose
+    body: Prose
     citation_ids: list[str]
 
 
@@ -109,12 +128,3 @@ class AssistantReply(BaseModel):
     options_for_team: list[Prose]
     citation_ids: list[str]
 
-
-# ---------------------------------------------------------------- 7.5 Interface
-class ScreenAction(BaseModel):
-    action: Literal["show_view", "set_level_filter", "pin", "unpin", "save_team_default",
-                    "reset_to_system_default", "unsupported"]
-    view: Literal["cross_period_trends", "need_levels", "response_distribution", "goal_kpi_trend"] | None
-    item: ItemId | None
-    level: Literal["all", "basic", "individual", "teamwork", "growth"] | None
-    citation_ids: list[str]

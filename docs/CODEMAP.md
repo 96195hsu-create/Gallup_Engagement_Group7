@@ -49,3 +49,27 @@ Before task 03: kept in the browser only (`localStorage` key `sota.overview.favo
 - `cd frontend && npm run check`: passes.
 - Dev servers: back end on port 8000 (`/api/health` 200), front end on port 3000 (200). Azure mode with a key present.
 - Demo team in the UI: Support Center - Evening (`T006`). No "Juniper" in the front end or back end code.
+
+## Agent handoffs (task 06, 2026-10-27)
+
+What exists after the merge. Removed earlier (2026-10-26) and not brought back: `core/router.py`, `tools/executor.py`,
+`guard/chat_check.py`; `5_app_integration/sql_tool.py` is `backend/tools/sql_tool.py` here (`config.SQL_TOOL_PATH`).
+
+| piece | where | exports / role |
+| --- | --- | --- |
+| Chat (one stack) | `core/chat_service.py` → `agents/orchestrator.py`; `tools/chat_tools.py`; `guard/chat_output.py`; `core/usage.py`; `llm/chat_client.py` (function calling) | `chat_service.chat`; `orchestrator.chat`, `strip_citations`; `ChatTools`, `AgentData`, `excerpt`; `check_chat_answer`; `check_usage` |
+| SQL sandbox | `tools/sql_tool.py` → `tools/sandbox.py` | `answer_query` |
+| RAG | `rag/retriever.py`, `rag/qa_service.py`, `rag/ingest.py` | `search`, `for_model`, `LEVEL_NAMES`; `retrieve_evidence` (chat); index `rag/chunks.jsonl` (git-ignored) |
+| Results Analysis | `agents/results_analysis.py`; `core/dispatch.write_cards` | `card_rationales`, `picks_from_view`, `card_chunks`, `history_from_agent_db`, `history_for_model` |
+| Conversation Coach | `agents/coach.py`; `core/dispatch.write_kit`; `GET /api/teams/{id}/kit` (`views.kit`) | `generate_kit`, `kit_chunks`, `minutes_options` |
+| Plan & Follow-up | `agents/plan_followup.py`; `core/dispatch.organize_notes`, `draft_review_summary`; `tools/plan_check.py`, `tools/evidence.py`, `tools/reminders.py` | `extract_notes`, `review_summary`, `contract_failures`; `check_plan`; `kpi_evidence`, `model_view`; `schedule` |
+| Step 5–7 actions | `core/state_machine.py` | `generate_kit`, `organize_notes`, `save_meeting_draft`, `confirm_meeting`, `update_progress`, `reminder_settings`, `open_review`, `save_review_draft`, `draft_review_summary`, `confirm_review` |
+| Step 5–7 data | `GET /api/teams/{id}/meeting`, `/track`, `/review` (`api/views.py`) | drafts, members, commitments, reminder previews, review evidence |
+| Guard hook | `guard/output.py` | `GuardContext.extra_checks` (agent contracts get the one regeneration), `not_english` |
+| KPI change rule | `tools/stats.kpi_change` (moved from `api/views.py`) | used by the Survey overview and the review evidence |
+| Settings | `config.py` | `AGENT_DB`, `KIT_MINUTES_OPTIONS` (20, 30, 45, 60), `KIT_DEFAULT_MINUTES`, `RAG_K_CARD` / `RAG_K_KIT_ITEM` / `RAG_K_KIT_AGENDA` / `RAG_K_CHAT`, `REASONING_EFFORT`, `endpoint_is_ours()` |
+| Steps 3–4 (optional) | `core/team_input.py`; `GET /invite`, `/input`, `/form`, `POST /form`; pages `app/invite`, `app/input`, `app/form` | `invite_view`, `form_view`, `submit_response`, `requirements`, `ACTIONS` |
+| Step rules (screens) | `frontend/lib/flow.ts`, `frontend/components/flow.tsx` | `FLOW`, `useStep`, `LockedStep`, `ReadOnlyBanner`, `useUnsaved` |
+| Tables | `pipeline/app_schema.sql` | `carryovers` exists (B1); nothing writes it until the Carry-over choice (task 03) |
+
+Baseline before task 06: `cd backend && uv run pytest -q` → 225 passed; `cd frontend && npm run check` passes.

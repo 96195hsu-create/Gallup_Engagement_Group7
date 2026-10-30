@@ -12,9 +12,11 @@ import config
 from core import clock
 from core.messages import msg
 from core.results import current_survey_id, surveys, team_results
+from core import team_input
 from core.state_machine import active_cycle, current_goal, current_ranking, kpi_available
 from tools.ranking import RankingResult
 from tools.stats import change, fmt_change, fmt_kpi, fmt_mean, fmt_percentile, fmt_rank, percentile_band
+from tools.stats import kpi_change as _kpi_change  # moved to tools.stats (task 06): core code uses it too
 
 
 def _pct(part: int, whole: int) -> str | None:
@@ -60,7 +62,10 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
         "team": dict(team),
         "demo_today": clock.today().isoformat(),
         "cycle": {"cycle_id": cycle["cycle_id"], "cycle_number": cycle["cycle_number"], "step": cycle["step"],
-                  "next_review_date": cycle["next_review_date"]},
+                  "next_review_date": cycle["next_review_date"],
+                  # optional steps 3 and 4 (SPEC 15.2): done once the invitation is sent / the form is opened
+                  "invite_sent_on": (i := team_input.invite_row(con, cycle["cycle_id"])) and i["sent_on"],
+                  "form_opened_on": (f := team_input.form_row(con, cycle["cycle_id"])) and f["opened_on"]},
         "goal": None if goal is None else {
             "metric_id": goal["metric_id"], "label": config.KPIS[goal["metric_id"]][0],
             "baseline": fmt_kpi(goal["metric_id"], Decimal(goal["baseline_value"])) if goal["baseline_value"] else None,
@@ -171,19 +176,6 @@ def scores(con: sqlite3.Connection, team_id: str) -> dict:
             "years": years, "kpis": kpis, "evidence_note": msg("EVIDENCE_NOTE"), "hidden_message": msg("RESULTS_HIDDEN")}
 
 
-def _kpi_change(metric_id: str, value: Decimal, prev: Decimal) -> dict:
-    """Change since the previous period, in display units ("pts" for rates), and whether it is better.
-    Business results have no decline threshold (SPEC), so the verdict is only better / worse / same."""
-    _, better, display = config.KPIS[metric_id]
-    delta = (value - prev) * (100 if display == "pct1" else 1)
-    step = Decimal("0.01") if display == "dec2" else Decimal("0.1")
-    r = delta.quantize(step, rounding=ROUND_HALF_UP)
-    unit = " pts" if display == "pct1" else ""
-    text = f"{Decimal(0).quantize(step)}{unit}" if r == 0 else f"+{r}{unit}" if r > 0 else f"−{abs(r)}{unit}"
-    verdict = "same" if r == 0 else "better" if (r < 0) == (better == "lower") else "worse"
-    return {"change": text, "verdict": verdict}
-
-
 # Dataset decision text: "2025-Annual results: Q07 (…) was one of the items where the team was furthest below the
 # organization average (team 3.08 vs organization 3.47, from 53 responses). …"
 _REASON = re.compile(r"^(\d{4})-Annual results: .*furthest below the organization average "
@@ -210,10 +202,101 @@ def history(con: sqlite3.Connection, team_id: str) -> dict:
              "followups": [{"followup_date": f["date"], "outcome_status": f["outcome_label"],
                             "qualitative_feedback": f["note"]} for f in json.loads(a["follow_ups_json"])]}
             for a in con.execute("SELECT * FROM earlier_actions WHERE team_id=? ORDER BY decided_on DESC", (team_id,))]
-    cycles = [dict(c) for c in con.execute("SELECT * FROM cycles WHERE team_id=? ORDER BY cycle_id DESC", (team_id,))]
+    # Decision History needs cycle context, not operational reminder/owner settings.
+    cycles = [dict(c) for c in con.execute(
+        "SELECT cycle_id,team_id,cycle_number,step,status,started_on,closed_on,next_review_date "
+        "FROM cycles WHERE team_id=? ORDER BY cycle_id DESC", (team_id,)
+    )]
     for c in cycles:
         c["goals"] = [{**dict(g), "label": config.KPIS[g["metric_id"]][0]} for g in con.execute(
             "SELECT * FROM goals WHERE cycle_id=? ORDER BY goal_id", (c["cycle_id"],))]
-        c["records"] = [dict(x) for x in con.execute("SELECT record_id, kind, version, confirmed_on, replaced_by "
-                                                     "FROM records WHERE cycle_id=? ORDER BY record_id", (c["cycle_id"],))]
+        rows = [dict(x) for x in con.execute("SELECT record_id, kind, version, json, confirmed_on, replaced_by "
+                                             "FROM records WHERE cycle_id=? ORDER BY record_id", (c["cycle_id"],))]
+        c["records"] = [{k: r[k] for k in ("record_id", "kind", "version", "confirmed_on", "replaced_by")} for r in rows]
+        meeting = next((json.loads(r["json"]) for r in reversed(rows) if r["kind"] == "meeting"), None)
+        review = next((json.loads(r["json"]) for r in reversed(rows) if r["kind"] == "review"), None)
+        decision = next((json.loads(r["json"]) for r in reversed(rows) if r["kind"] == "decision"), None)
+        commitments = [dict(r) for r in con.execute("SELECT commitment_id,item_id,text,due_date,progress,status,answers_quote FROM commitments WHERE cycle_id=? AND retired=0 ORDER BY commitment_id", (c["cycle_id"],))]
+        c["meeting"] = None if meeting is None else {k: meeting.get(k) for k in ("meeting_date", "focus_items", "key_points", "quotes", "first_review_date")}
+        c["commitments"] = commitments
+        c["review"] = None if review is None else {k: review.get(k) for k in ("held_date", "answer_did_we_do_it", "answer_did_it_help", "summary_text", "evidence", "statuses")}
+        c["decision"] = decision
     return {"cycles": cycles, "past_decisions": past}
+
+
+def _draft(con: sqlite3.Connection, cycle_id: int, kind: str, review_round: int | None = None) -> dict | None:
+    row = con.execute("SELECT json,source,needs_review FROM drafts WHERE cycle_id=? AND kind=? AND review_round IS ? ORDER BY version DESC LIMIT 1",
+                      (cycle_id, kind, review_round)).fetchone()
+    return None if not row else {**json.loads(row["json"]), "source": row["source"], "needs_review": bool(row["needs_review"])}
+
+
+def meeting(con: sqlite3.Connection, team_id: str) -> dict:
+    cycle = active_cycle(con, team_id)
+    return {"draft": _draft(con, cycle["cycle_id"], "meeting_draft"), "cycle_items": _linked_items(con, cycle),
+            "members": __import__("core.team_members", fromlist=["members"]).members(con, team_id),
+            "next_review_date": cycle["next_review_date"]}
+
+
+def kit(con: sqlite3.Connection, team_id: str) -> dict:
+    """Step 2 (SPEC 6.6): the current kit draft, this cycle's items with their role, and the meeting length options."""
+    cycle = active_cycle(con, team_id)
+    items = _linked_items(con, cycle)
+    for n, item in enumerate(items):
+        item["role"] = "strength" if n == 0 else "opportunity"
+    return {"draft": _draft(con, cycle["cycle_id"], "kit"), "cycle_items": items,
+            "minutes_options": list(config.KIT_MINUTES_OPTIONS),
+            "default_minutes": config.KIT_DEFAULT_MINUTES}
+
+
+def _linked_items(con, cycle) -> list[dict]:
+    ids = json.loads(cycle["linked_items_json"])
+    if not ids:
+        return []
+    rows = {r["item_id"]: dict(r) for r in con.execute("SELECT item_id,short_name FROM items WHERE item_id IN (%s)" % ",".join("?" * len(ids)), ids)}
+    return [rows[i] for i in ids if i in rows]
+
+
+def track(con: sqlite3.Connection, team_id: str) -> dict:
+    cycle = active_cycle(con, team_id)
+    commitments = [dict(r) for r in con.execute("SELECT c.commitment_id,c.item_id,c.text,c.due_date,c.progress,c.status,m.display_name AS owner FROM commitments c LEFT JOIN team_members m ON c.owner_member_id=m.member_id WHERE c.cycle_id=? AND c.retired=0 ORDER BY c.commitment_id", (cycle["cycle_id"],))]
+    reminders = []
+    done = sum(c["status"] == "done" for c in commitments)
+    for r in con.execute("SELECT r.*,c.text FROM reminders r LEFT JOIN commitments c USING(commitment_id) WHERE r.cycle_id=? ORDER BY scheduled_on,reminder_id", (cycle["cycle_id"],)):
+        if r["kind"] == "monday_summary":
+            text = msg("MONDAY_SUMMARY", done=str(done), count=str(len(commitments)), date=cycle["next_review_date"] or "—")
+        elif r["kind"] == "overdue":
+            text = msg("REMINDER_OVERDUE", commitment=r["text"], date=next(c["due_date"] for c in commitments if c["commitment_id"] == r["commitment_id"]))
+        else:
+            text = msg("REMINDER_OWNER", commitment=r["text"], date=next(c["due_date"] for c in commitments if c["commitment_id"] == r["commitment_id"]))
+        reminders.append({"kind": r["kind"], "recipient": r["recipient"], "scheduled_on": r["scheduled_on"], "text": text})
+    return {"commitments": commitments, "reminders": reminders, "next_review_date": cycle["next_review_date"],
+            "owner_reminders_on": bool(cycle["owner_reminders_on"]), "monday_summary_on": bool(cycle["monday_summary_on"])}
+
+
+def review_evidence(con: sqlite3.Connection, team_id: str) -> dict:
+    cycle = active_cycle(con, team_id)
+    goal = current_goal(con, cycle["cycle_id"])
+    return {"kpi": {"label": config.KPIS[goal["metric_id"]][0], "before": fmt_kpi(goal["metric_id"], Decimal(goal["baseline_value"])),
+                     "next_value": msg("NEXT_VALUE", year=str((goal["baseline_year"] or 0) + 1))} if goal else None,
+            "items": json.loads(cycle["focus_item_ids_json"]), "note": msg("EVIDENCE_NOTE")}
+
+
+def carryovers(con: sqlite3.Connection, team_id: str) -> dict:
+    """Step 1 "Still open from Cycle n" (SPEC 6.6): commitments carried into this cycle and the manager's choice."""
+    cycle = active_cycle(con, team_id)
+    rows = [dict(r) for r in con.execute(
+        "SELECT k.carryover_id, k.choice, k.reason, c.commitment_id, c.item_id, c.text, c.progress, c.status, "
+        "c.due_date, f.cycle_number AS from_cycle FROM carryovers k JOIN commitments c USING (commitment_id) "
+        "JOIN cycles f ON f.cycle_id = k.from_cycle_id WHERE k.to_cycle_id=? ORDER BY k.carryover_id", (cycle["cycle_id"],))]
+    return {"carryovers": rows, "editable": 1 <= cycle["step"] <= 3}
+
+
+def review(con: sqlite3.Connection, team_id: str) -> dict:
+    cycle = active_cycle(con, team_id)
+    commitments = [dict(r) for r in con.execute("SELECT commitment_id,item_id,text,progress,status,due_date FROM commitments WHERE cycle_id=? AND retired=0 ORDER BY commitment_id", (cycle["cycle_id"],))]
+    confirmed = con.execute("SELECT json FROM records WHERE cycle_id=? AND kind='review' AND replaced_by IS NULL ORDER BY record_id DESC LIMIT 1", (cycle["cycle_id"],)).fetchone()
+    confirmed_body = json.loads(confirmed["json"]) if confirmed else None
+    if confirmed_body and confirmed_body.get("review_round", 1) != cycle["review_round"]:
+        confirmed_body = None  # Keep going started a new round: its review is not confirmed yet
+    return {"draft": confirmed_body or _draft(con, cycle["cycle_id"], "review_draft", cycle["review_round"]), "confirmed": bool(confirmed_body),
+            "commitments": commitments, "evidence": review_evidence(con, team_id)}

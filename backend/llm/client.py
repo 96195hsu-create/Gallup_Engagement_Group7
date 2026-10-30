@@ -152,7 +152,7 @@ def get_llm() -> LLM | None:
         from llm.fake_responses import demo_fake_llm
 
         _llm = demo_fake_llm()
-    elif config.api_key():
+    elif config.api_key() and config.endpoint_is_ours():  # another endpoint: every mode uses its fallback
         _llm = AzureLLM()
     return _llm
 

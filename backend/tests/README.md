@@ -30,5 +30,13 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_results_analysis.py` | Results Analysis handoff: card order and placeholders, history allow-list, fallbacks, ranks of the picks only |
 | `test_usage.py` | Chat usage limits count only messages sent to the model |
 | `test_chat_history.py` | A refused message never appears in later chat history |
+| `test_rag.py` | RAG retriever (teammate handoff): chunk ids, filters, the SPEC 11 fallback inside `search()`, index cache, `for_model()` |
+| `test_rag_qa.py` | `retrieve_evidence` for chat (hierarchy questions merged by rank fusion); no model call anywhere in `rag/` |
+| `test_coach.py` | Conversation Coach handoff: lengths 20–60 from config, ticked topics only, self-reflection rule, template fallback, `kit_chunks` |
+| `test_plan_followup.py` | Plan & Follow-up handoff: steps 5–7 end to end, notes contract, owners, reminders, review and history |
+| `test_plan_tools.py` | Plan check, reminders and review evidence (no values reach `review_summary`) |
+| `test_cycle_end.py` | After the review: Keep going (next round, back to step 6), New focus and Change goal "No" (close, carry-overs, new cycle at step 1), Carry-over choice |
+| `test_team_input.py` | Optional steps 3 and 4: open after the kit, close with the meeting; invitation without survey numbers; simulated replies; anonymous form hidden below 4 answers; questions into the kit; theme indexes |
+| `test_agent_handoffs.py` | Task 06 integration: brought carry-overs move (forged ids ignored), owners from this team only, suggested dates block Confirm, no KPI value in `review_summary`, notes may cite the kit's passages, `GET /kit` |
 | `chat_fixtures.py` | Helpers for the handoff tests: a temporary agent.db and scripted models (not a test file) |
 | `fixtures/` | Small hand-made inputs for tests |

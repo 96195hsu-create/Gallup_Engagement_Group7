@@ -69,7 +69,8 @@ What exists after the merge. Removed earlier (2026-10-26) and not brought back: 
 | KPI change rule | `tools/stats.kpi_change` (moved from `api/views.py`) | used by the Survey overview and the review evidence |
 | Settings | `config.py` | `AGENT_DB`, `KIT_MINUTES_OPTIONS` (20, 30, 45, 60), `KIT_DEFAULT_MINUTES`, `RAG_K_CARD` / `RAG_K_KIT_ITEM` / `RAG_K_KIT_AGENDA` / `RAG_K_CHAT`, `REASONING_EFFORT`, `endpoint_is_ours()` |
 | Steps 3–4 (optional) | `core/team_input.py`; `GET /invite`, `/input`, `/form`, `POST /form`; pages `app/invite`, `app/input`, `app/form` | `invite_view`, `form_view`, `submit_response`, `requirements`, `ACTIONS` |
-| Step rules (screens) | `frontend/lib/flow.ts`, `frontend/components/flow.tsx` | `FLOW`, `useStep`, `LockedStep`, `ReadOnlyBanner`, `useUnsaved` |
+| Stage, Edit and reconciliation (task 07) | `core/state_machine.py` | `stage`, `_set_stage`, `_edit_meeting`, `_edit_tracking`, `_edit_review`, `_cancel_edit`, `_confirm_meeting`, `_new_record` |
+| Step rules (screens) | `frontend/lib/flow.ts`, `frontend/components/flow.tsx` | `FLOW`, `useStep`, `LockedStep`, `StepBanner`, `useUnsaved`; examples in `components/previews.tsx` |
 | Tables | `pipeline/app_schema.sql` | `carryovers` exists (B1); nothing writes it until the Carry-over choice (task 03) |
 
 Baseline before task 06: `cd backend && uv run pytest -q` → 225 passed; `cd frontend && npm run check` passes.

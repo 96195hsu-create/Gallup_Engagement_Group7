@@ -14,6 +14,7 @@ client = TestClient(app)
 def _reviewed(con):
     """T006 cycle 1 with two confirmed commitments, one reviewed as done; returns their ids (open, done)."""
     run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+    run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30})
     run_action(con, "T006", "organize_notes", {"notes": "notes", "meeting_date": "2026-10-14"})
     body = {"meeting_date": "2026-10-14", "first_review_date": "2026-11-13", "focus_items": ["Q07"],
             "commitments": [{"item_id": "Q07", "text": "Keep a shared idea log", "due_date": "2026-10-21"},
@@ -22,6 +23,7 @@ def _reviewed(con):
     ids = [r[0] for r in con.execute("SELECT commitment_id FROM commitments ORDER BY commitment_id")]
     review = {"held_date": "2026-11-13", "answer_did_we_do_it": "Partially", "answer_did_it_help": "Yes",
               "statuses": {str(ids[0]): "in_progress", str(ids[1]): "done"}}
+    assert run_action(con, "T006", "open_review", {}).ok
     assert run_action(con, "T006", "confirm_review", review).ok
     return ids
 

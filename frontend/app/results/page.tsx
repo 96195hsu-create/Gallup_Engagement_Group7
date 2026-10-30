@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, DraftLabel, Empty, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type Carryover, type ItemRow, type Results } from "@/lib/api";
+import { HREF, currentScreen } from "@/lib/flow";
 import { LEVEL_NAME, LEVEL_ORDER, splitPercentile } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -276,15 +277,16 @@ export default function ResultsPage() {
     if (r?.ok) stopEditing();
   }
   const step = state?.cycle.step ?? 0;
+  const now = currentScreen(state?.cycle.stage ?? 0);
   const cards = step >= 1 ? results?.cards ?? [] : [];
   const goalSet = Boolean(state?.goal);
 
   return (
     <Page
       bar={
-        <ActionBar next="Pick the topics and get an agenda and questions">
-          <ButtonLink href="/kit" variant="primary" icon="arrow">
-            Plan the meeting
+        <ActionBar next={now > 2 ? "This step is done. Carry on where the cycle is." : "Pick the topics and get an agenda and questions"}>
+          <ButtonLink href={now > 2 ? HREF[now] : "/kit"} variant="primary" icon="arrow">
+            {now > 2 ? `Go to step ${now}` : "Plan the meeting"}
           </ButtonLink>
         </ActionBar>
       }

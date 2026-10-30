@@ -1,17 +1,17 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { Brand } from "./Brand";
 import { DateField } from "./DateField";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { FLOW, isOpen as stepOpen, type Screen } from "@/lib/flow";
+import { FLOW, currentScreen, isOpen as stepOpen, type Screen } from "@/lib/flow";
 import { useTeam } from "@/lib/team";
 import { CheckIcon, ChevronIcon } from "./ui";
 
 // Two-level stepper: 4 phases, 7 steps (ui_reference J). Steps 3 and 4 (SPEC 15.2) are optional. A step that is not
-// open yet (lib/flow.ts) is shown but is not a link; its tooltip says what to finish first.
+// open yet (lib/flow.ts) shows a lock and opens as a preview; its tooltip says what to finish first.
 type Step = { n: Screen; name: string; href: string; optional?: boolean };
 const PHASES: { n: number; name: string; hint: string; steps: Step[] }[] = [
   { n: 1, name: "Learn", hint: "Survey results", steps: [{ n: 1, name: "Read the results", href: "/results" }] },
@@ -44,11 +44,6 @@ const RECORDS = [
   { href: "/scores", name: "Score record" },
   { href: "/history", name: "Decision history" },
 ];
-
-/** SPEC cycles.step (0–5) → the display step it waits on. Display labels only; SPEC steps are unchanged. */
-export function displayStep(specStep: number): number {
-  return [1, 1, 2, 5, 6, 7][specStep] ?? 1;
-}
 
 function TopLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   const { confirmLeave } = useTeam();
@@ -91,19 +86,21 @@ function StepDot({ n, state }: { n: number; state: "done" | "current" | "later" 
 export function Sidebar() {
   const path = usePathname();
   const { state, refresh, confirmLeave } = useTeam();
-  const step = state?.cycle.step ?? 0;
-  const current = displayStep(step);
+  const stage = state?.cycle.stage ?? 0;
+  const current = currentScreen(stage);
+  const editing = state?.cycle.reopened_from != null;
   const phaseOf = (pathName: string) => PHASES.find((p) => p.steps.some((s) => s.href === pathName))?.n;
   const currentPhase = PHASES.find((p) => p.steps.some((s) => s.n === current))!.n;
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const isOpen = (n: number) => open[n] ?? (n === currentPhase || n === phaseOf(path));
 
+  const stale = (n: Screen) => state?.stale.some((s) => s.screen === n);
   const optionalDone = (n: Screen) => (n === 3 ? Boolean(state?.cycle.invite_sent_on) : Boolean(state?.cycle.form_opened_on));
   const stepState = (s: Step) =>
-    !stepOpen(s.n, step)
+    !stepOpen(s.n, stage)
       ? "locked"
       : s.optional
-        ? optionalDone(s.n) || step >= 4
+        ? optionalDone(s.n) || stage >= 4
           ? "done"
           : "optional"
         : s.n < current
@@ -119,8 +116,8 @@ export function Sidebar() {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-[240px] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-3.5 py-6 md:flex">
-      <Link href="/" className="px-3 pb-6" aria-label="EnvolAI home" onClick={(e) => !confirmLeave() && e.preventDefault()}>
-        <Image src="/envolai-logo.png" alt="EnvolAI" width={176} height={81} priority />
+      <Link href="/" className="px-3 pb-5" aria-label="EnvolAI home" onClick={(e) => !confirmLeave() && e.preventDefault()}>
+        <Brand />
       </Link>
       {TOP.map((l) => (
         <TopLink key={l.href} href={l.href} active={path === l.href}>
@@ -179,25 +176,25 @@ export function Sidebar() {
                           <path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
                         </svg>
                       )}
-                      {st === "current" && !here && <span className="t-caption rounded-full bg-tint px-2 py-0.5 font-semibold text-action">Now</span>}
+                      {stale(s.n) && <span title="Something earlier changed" className="h-2 w-2 rounded-full bg-fall-bar" />}
+                      {s.n === current && editing ? (
+                        <span className="t-caption rounded-full bg-tint px-2 py-0.5 font-semibold text-action">Editing</span>
+                      ) : (
+                        st === "current" && !here && <span className="t-caption rounded-full bg-tint px-2 py-0.5 font-semibold text-action">Now</span>
+                      )}
                     </>
                   );
                   return (
                     <li key={s.n}>
-                      {st !== "locked" ? (
-                        <Link
-                          href={s.href}
-                          onClick={(e) => !confirmLeave() && e.preventDefault()}
-                          aria-current={here ? "page" : undefined}
-                          className={`relative flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 ${here ? "bg-tint font-semibold" : st === "current" ? "font-semibold hover:bg-soft" : "hover:bg-soft"}`}
-                        >
-                          {body}
-                        </Link>
-                      ) : (
-                        <span title={FLOW[s.n].locked} aria-disabled className="flex cursor-not-allowed items-center gap-2.5 px-1.5 py-1.5 text-muted">
-                          {body}
-                        </span>
-                      )}
+                      <Link
+                        href={s.href}
+                        title={st === "locked" ? `Preview. ${FLOW[s.n].locked}` : undefined}
+                        onClick={(e) => !confirmLeave() && e.preventDefault()}
+                        aria-current={here ? "page" : undefined}
+                        className={`relative flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 ${here ? "bg-tint font-semibold" : st === "current" ? "font-semibold hover:bg-soft" : st === "locked" ? "text-muted hover:bg-soft" : "hover:bg-soft"}`}
+                      >
+                        {body}
+                      </Link>
                     </li>
                   );
                 })}
@@ -243,7 +240,10 @@ export function MobileNav() {
   const path = usePathname();
   const links = [...TOP, ...PHASES.flatMap((p) => p.steps.map((s) => ({ href: s.href, name: `${s.n} ${s.name}` }))), ...RECORDS];
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-line bg-surface px-2 py-2 md:hidden" aria-label="Screens">
+    <nav className="flex items-center gap-1 overflow-x-auto border-b border-line bg-surface px-2 py-2 md:hidden" aria-label="Screens">
+      <Link href="/" className="shrink-0 px-2" aria-label="EnvolAI home">
+        <Brand />
+      </Link>
       {links.map((l) => (
         <Link
           key={l.href}

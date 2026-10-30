@@ -56,6 +56,13 @@
 | PLAN_FLAG_no_review_date | Set a date to review progress with the team. |
 | PLAN_FLAG_no_commitments | No commitments yet. Add the commitments the team agreed on. |
 | PLAN_OK | The plan has owners, due dates and a review date. |
+| PREVIEW_NOTE | Example content, so you can see what this step holds. Nothing here is your team's data, and nothing can be changed. |
+| EDIT_KIT_NOTE | Changing the kit does not change the meeting record or the commitments. Earlier versions are kept. |
+| EDIT_MEETING_CONFIRM | Steps 6 and 7 lock until you confirm this record again. Unchanged commitments stay as they are, a changed one keeps its progress, and a removed one is retired. If the review was opened, you open and confirm it again. Earlier versions stay in the history. |
+| EDIT_TRACKING_CONFIRM | Step 7 locks until you open the review again. The team's answers and the summary are kept, and the statuses update from step 6. You then confirm the review again. |
+| EDIT_REVIEW_CONFIRM | The confirmed review stays in place until you confirm the new version. Cancel keeps it as it is. |
+| EDITING_MEETING | You are editing the confirmed meeting record. Steps 6 and 7 are locked until you confirm it. |
+| EDITING_REVIEW | You are editing the confirmed review. What next is locked until you confirm it. |
 
 Notes on the table:
 - In `NEXT_VALUE`, {year} = the year of the current survey + 1 (Demo: "Next value: 2027 survey").

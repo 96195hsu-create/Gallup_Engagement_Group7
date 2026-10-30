@@ -1,5 +1,6 @@
 "use client";
 
+import { Brand } from "@/components/Brand";
 import { TrendChart } from "@/components/charts";
 import Link from "next/link";
 import { ButtonLink, Card, CheckIcon, Empty, Note, QPill, TextLink } from "@/components/ui";
@@ -9,15 +10,17 @@ import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 import { KIND_BAR } from "@/components/ui";
 
-// The banner points to the step the cycle waits on (SPEC cycles.step 0–5). One green button.
+// The banner points to the step the cycle waits on (lib/flow.ts stage 0–6). One green button.
 const NEXT = [
   { title: "Read the results and set this cycle’s goal", text: "Choose a business goal, then read the three items to talk about.", href: "/results", cta: "Read the results" },
   { title: "Prepare the team conversation", text: "Get an agenda and the questions to ask.", href: "/kit", cta: "Plan the meeting" },
   { title: "Prepare the team conversation", text: "Check the agenda and the questions, then hold the meeting.", href: "/kit", cta: "Plan the meeting" },
   { title: "Record what the team decided", text: "Add your meeting notes, then check the commitments.", href: "/meeting", cta: "Record the meeting" },
   { title: "Keep the commitments moving", text: "Update statuses and nudge owners before the review.", href: "/track", cta: "Open the tracker" },
-  { title: "Choose the next step with your team", text: "Keep going, adjust the plan, or pick a new focus.", href: "/review", cta: "Open the review" },
+  { title: "Check in with the team", text: "Confirm the statuses and record the team’s two answers.", href: "/review", cta: "Open the review" },
+  { title: "Choose the next step with your team", text: "Keep going, or start a new focus.", href: "/review", cta: "Open the review" },
 ];
+const EDITING = { title: "Finish your edit", text: "Later steps are locked until you confirm it again, or cancel it.", cta: "Go to the edit" };
 
 function Arrow() {
   return (
@@ -29,8 +32,8 @@ function Arrow() {
 
 const VALUE = "text-[1.125rem] font-semibold leading-snug";
 
-// Which tile the cycle is on, per SPEC cycles.step 0–5: goal, focus items (read, plan), commitments (record), review.
-const CURRENT_TILE = [0, 1, 1, 2, 3, 3];
+// Which tile the cycle is on, per stage: goal, focus items (read, plan), commitments (record), review.
+const CURRENT_TILE = [0, 1, 1, 2, 3, 3, 3];
 
 type TileState = "done" | "now" | "later";
 
@@ -64,11 +67,11 @@ export default function Home() {
   const { state } = useTeam();
   const results = useData(api.results);
   const scores = useData(api.scores);
-  const step = state?.cycle.step ?? 0;
-  const next = NEXT[step];
-  const tile = (i: number): TileState => (i < CURRENT_TILE[step] ? "done" : i === CURRENT_TILE[step] ? "now" : "later");
+  const stage = state?.cycle.stage ?? 0;
+  const next = state?.cycle.reopened_from != null ? { ...NEXT[stage], ...EDITING } : NEXT[stage];
+  const tile = (i: number): TileState => (i < CURRENT_TILE[stage] ? "done" : i === CURRENT_TILE[stage] ? "now" : "later");
   const action = { href: next.href, text: next.cta };
-  const cards = step >= 1 ? results?.cards ?? [] : [];
+  const cards = stage >= 1 ? results?.cards ?? [] : [];
   const flagged = cards.find((c) => c.decline);
   const focusId = flagged?.item_id;
 
@@ -82,9 +85,10 @@ export default function Home() {
 
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-12">
+      <Brand size="lg" tagline />
       <section className="relative flex flex-wrap items-center gap-6 overflow-hidden rounded-[10px] bg-bar px-8 py-8 text-white">
         <span className="absolute inset-y-0 left-0 w-2 bg-brand" aria-hidden />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(100%,300px)] flex-1">
           <span className="t-small inline-flex rounded-full bg-[#7fd1a5] px-3 py-0.5 font-semibold text-ink">Your next step</span>
           <h1 className="mt-3 text-[1.75rem] font-bold leading-tight">{next.title}</h1>
           <p className="mt-2 text-white/80">
@@ -120,7 +124,7 @@ export default function Home() {
           </GlanceTile>
           <Arrow />
           <GlanceTile label="Commitments" state={tile(2)} action={action}>
-            <p className={VALUE}>{step >= 4 ? "Agreed" : "None yet"}</p>
+            <p className={VALUE}>{stage >= 4 ? "Agreed" : "None yet"}</p>
           </GlanceTile>
           <Arrow />
           <GlanceTile label="Review" state={tile(3)} action={action}>

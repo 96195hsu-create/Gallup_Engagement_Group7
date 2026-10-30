@@ -91,7 +91,7 @@ def write_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str:
 
     body: {"opportunities": [1 or 2 opportunity ids], "minutes": one of KIT_MINUTES_OPTIONS}. The strength is always
     included. Code adds "Last time on {item}" (Decision History from agent.db, names already replaced) and the
-    brought carry-overs; "Questions from the team" stays empty until Demo 1. Returns the draft source."""
+    brought carry-overs; "Questions from the team" stay from the kit it replaces. Returns the draft source."""
     from rag.retriever import search
 
     s = session(con, cycle["team_id"], cycle["cycle_id"])
@@ -120,9 +120,11 @@ def write_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str:
     sources = [{k: c.get(k) for k in ("chunk_id", "doc", "title", "page_or_section")} for c in chunks]
     carryovers = [{k: c[k] for k in ("commitment_id", "text", "item_id", "due_date", "progress", "status")}
                   for c in _brought_carryovers(con, cycle["cycle_id"])]  # no owners on the kit
+    earlier = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='kit' ORDER BY version DESC LIMIT 1", (cycle["cycle_id"],)).fetchone()
     payload = {**result.output.model_dump(mode="json"), "ticked_items": ticked, "minutes": minutes,
                "sources": sources, "last_time": last_time, "carryovers": carryovers,
-               "questions_from_team": [], "model_error": result.error}
+               "questions_from_team": json.loads(earlier["json"]).get("questions_from_team", []) if earlier else [],
+               "model_error": result.error}
     new_draft(con, cycle["cycle_id"], "kit", result.source, json.dumps(payload),
               {"ticked_items": ticked, "minutes": minutes, "goal_id": s.goal["goal_id"] if s.goal else None})
     return result.source

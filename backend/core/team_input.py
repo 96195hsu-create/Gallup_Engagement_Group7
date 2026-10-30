@@ -86,8 +86,9 @@ def _form_options(con, cycle: sqlite3.Row) -> list[dict]:
 
 def _form_is_open(form: sqlite3.Row | None, cycle: sqlite3.Row) -> bool:
     # the form closes at the meeting start (the demo clock has days only, so it accepts answers until the day before),
-    # and at the latest when the meeting record is confirmed (internal step 4)
-    return form is not None and cycle["step"] < 4 and clock.today().isoformat() < (form["closes_at"] or "")[:10]
+    # and at the latest when the meeting record is confirmed (internal step 4); editing that record does not reopen it
+    return form is not None and cycle["step"] < 4 and cycle["reopened_from"] is None \
+        and clock.today().isoformat() < (form["closes_at"] or "")[:10]
 
 
 def form_view(con, cycle: sqlite3.Row) -> dict:
@@ -189,7 +190,8 @@ def send_invite(con, cycle: sqlite3.Row, body: dict):
     replies = {"accepted": accepted, "maybe": maybe, "declined": declined,
                "no_reply": max(total - accepted - maybe - declined, 0), "simulated": True}
     names = all_names(con, cycle["team_id"])
-    message = {"subject": replace_names(body["subject"].strip(), names), "body": replace_names(body["body"].strip(), names)}
+    message = {"subject": replace_names(body["subject"].strip(), names), "body": replace_names(body["body"].strip(), names),
+               "kit_minutes": _kit(con, cycle["cycle_id"])["minutes"]}  # the length may differ on purpose; a later change may not
     with transaction(con):
         con.execute("INSERT INTO invites (cycle_id, meeting_date, start_time, length_min, location, message, sent_on, "
                     "replies_json) VALUES (?,?,?,?,?,?,?,?)",

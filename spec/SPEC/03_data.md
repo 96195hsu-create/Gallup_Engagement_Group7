@@ -25,7 +25,7 @@ Individual answers, employee rows, age and tenure fields MUST NOT enter `app.db`
 | business_years | year, available_on | |
 | kpi_values | team_id, year, metric_id, value | The 8 metrics of 2.2. A metric that does not apply has no row (NULL). |
 | earlier_actions | action_id, team_id, item_id, decided_on, what_was_done, owner_role, due_date, status, outcome_assessment, follow_ups_json, team_score, org_average | The dataset's decisions from before the app. `follow_ups_json` = [{date, outcome_label, note}]. Read-only. `outcome_assessment` is shown as "Assessment at the time". |
-| cycles | cycle_id, team_id, cycle_number, ranking_id, linked_items_json, focus_item_ids_json, step (1 to 7), status (`active`/`closed`), close_reason, started_on, closed_on, next_review_date, review_round, owner_reminders_on, monday_summary_on | See below the table. |
+| cycles | cycle_id, team_id, cycle_number, ranking_id, linked_items_json, focus_item_ids_json, step (1 to 7), status (`active`/`closed`), close_reason, started_on, closed_on, next_review_date, review_round, review_opened, reopened_from (task 07), owner_reminders_on, monday_summary_on | See below the table. |
 | goals | goal_id, cycle_id, metric_id, baseline_year, baseline_value, set_on, replaced_on | Goal history. The current goal has `replaced_on` null. |
 | rankings | ranking_id, team_id, survey_id, json (`RankingResult`), created_on | Once per team and survey; shared by every cycle of the team. |
 | carryovers | carryover_id, commitment_id, from_cycle_id, to_cycle_id, choice (`bring`/`close_with_reason`/`decide_later`), reason, decided_on | |

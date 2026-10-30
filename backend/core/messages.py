@@ -53,6 +53,13 @@ MESSAGES = {
     "PLAN_FLAG_no_review_date": "Set a date to review progress with the team.",
     "PLAN_FLAG_no_commitments": "No commitments yet. Add the commitments the team agreed on.",
     "PLAN_OK": "The plan has owners, due dates and a review date.",
+    "PREVIEW_NOTE": "Example content, so you can see what this step holds. Nothing here is your team's data, and nothing can be changed.",
+    "EDIT_KIT_NOTE": "Changing the kit does not change the meeting record or the commitments. Earlier versions are kept.",
+    "EDIT_MEETING_CONFIRM": "Steps 6 and 7 lock until you confirm this record again. Unchanged commitments stay as they are, a changed one keeps its progress, and a removed one is retired. If the review was opened, you open and confirm it again. Earlier versions stay in the history.",
+    "EDIT_TRACKING_CONFIRM": "Step 7 locks until you open the review again. The team's answers and the summary are kept, and the statuses update from step 6. You then confirm the review again.",
+    "EDIT_REVIEW_CONFIRM": "The confirmed review stays in place until you confirm the new version. Cancel keeps it as it is.",
+    "EDITING_MEETING": "You are editing the confirmed meeting record. Steps 6 and 7 are locked until you confirm it.",
+    "EDITING_REVIEW": "You are editing the confirmed review. What next is locked until you confirm it.",
     # SKELETON ONLY (not in SPEC 6.4; spec/OPEN_ITEMS.md): an action whose step checks passed but whose body is not
     # built yet. Remove when every Demo 0 action is built.
     "NOT_BUILT": "This part of the cycle isn't available in the preview yet.",
@@ -94,15 +101,18 @@ REQUIREMENTS = {
     "form_open": ("open the form, and keep it open until the meeting", None),
     "form_min_n": ("wait until 4 or more people have responded", None),
     "questions_chosen": ("choose the questions to add", None),
+    # Edit on a finished step (task 07; not in SPEC 6.4)
+    "editing": ("use Edit on a finished step", None),
 }
 
-# SPEC 5.3.1 step map for actions pressed before their allowed steps
+# SPEC 5.3.1 step map for actions pressed before their allowed stages (state_machine.stage)
 STEP_MAP = {
     0: "set a Business Goal",
     1: "organize the meeting notes",
     2: "organize the meeting notes",
     3: "confirm the meeting record",
-    4: "confirm the review",
+    4: "open the review",
+    5: "confirm the review",
 }
 
 SCREEN_NAMES = {1: "Results", 2: "Conversation Kit", 3: "After the Meeting", 4: "Review"}

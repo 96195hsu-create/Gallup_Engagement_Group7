@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
+import { Brand } from "@/components/Brand";
 import { Button, Card, QPill } from "@/components/ui";
 import { api, errorText, type TeamForm } from "@/lib/api";
 
@@ -53,8 +53,8 @@ function TeamFormPage() {
 
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 py-10">
-      <Image src="/envolai-logo.png" alt="EnvolAI" width={120} height={55} priority className="mb-3" />
-      <p className="t-small text-muted">Pre-meeting questions</p>
+      <Brand />
+      <p className="t-small mt-6 text-muted">Pre-meeting questions</p>
       <h1 className="t-section mt-1 text-[1.75rem]">{form?.team_name ?? "Team form"}</h1>
       <p className="mt-2 text-muted">
         Anonymous: your name, the time and the order of answers are not stored. Your manager sees answers only once {form?.min_n ?? 4} or more people have

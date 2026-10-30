@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
-import { LockedStep, ReadOnlyBanner, useStep } from "@/components/flow";
+import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { ActionBar, Button, ButtonLink, DraftLabel, Empty, Note, Page, PageHeader, QPill, Tag, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api } from "@/lib/api";
@@ -71,7 +71,7 @@ export default function InputPage() {
       <PageHeader step={4} title="Gather input" pills={<Tag>Optional · anonymous</Tag>}>
         Ask the team which topic to start with and what they want to raise. No names, times or order are kept.
       </PageHeader>
-      {flow.readOnly && <ReadOnlyBanner screen={4} />}
+      <StepBanner screen={4} />
 
       <TaskCard n={1} title="Open the team’s form" status={form ? "done" : flow.readOnly ? "todo" : "now"}>
         {!form ? (

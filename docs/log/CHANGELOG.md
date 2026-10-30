@@ -4,6 +4,18 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-10-30 · Strict flow, team decisions
+
+| document | where | status |
+| --- | --- | --- |
+| Task 07 (strict flow, previews, Edit) | `spec/tasks/07_STRICT_FLOW.md` | done; record in `docs/log/PROGRESS.md` |
+| AGENTS.md rules 5 and 18 | `AGENTS.md` | updated (OPEN_ITEMS #60, #61) |
+| `SPEC_PATCH_7_4` | `spec/SPEC/07_agents_and_tools.md` 7.4 | approved (OPEN_ITEMS #52) |
+| SPEC 6.4 | `PREVIEW_NOTE`, `EDIT_KIT_NOTE`, `EDIT_MEETING_CONFIRM`, `EDIT_TRACKING_CONFIRM`, `EDIT_REVIEW_CONFIRM`, `EDITING_MEETING`, `EDITING_REVIEW` | added |
+| Product name | EnvolAI (OPEN_ITEMS #63) | decided |
+
+Code: `cycles.review_opened` and `cycles.reopened_from` are new, so `data/app.db` needs a rebuild.
+
 ## 2026-10-27 · Steps 3 and 4, step rules
 
 | document | where | status |

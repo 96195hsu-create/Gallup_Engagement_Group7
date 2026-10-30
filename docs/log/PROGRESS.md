@@ -2,6 +2,21 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Strict flow, previews, Edit, brand (task 07, 2026-10-30)
+
+- Plan: the user decided OPEN_ITEMS #52, #60, #61 and #63. Later steps are previews, finished steps are read-only with
+  Edit, and a change to an earlier step must reach everything after it.
+- Changes: `stage()` and `cycles.review_opened` / `reopened_from`; `edit_meeting`, `edit_tracking`, `edit_review`,
+  `cancel_edit`; record versions with `replaced_by`; commitments reconciled as SPEC 15.3; a confirmed review keeps its
+  evidence; Change goal rewrites the cards; the kit keeps the team's questions; `state.stale`; `lib/flow.ts`,
+  `components/flow.tsx`, `components/previews.tsx`, `components/Brand.tsx`; AGENTS.md rules 5 and 18.
+- Found on the way: a regenerated kit lost "Questions from the team"; a confirmed review showed the current goal's
+  evidence after Change goal; the open review ignored later status changes on step 6.
+- Test: `cd backend && uv run pytest -q` → 350 passed; `cd frontend && npm run check` passes. Browser walk-through on T001 with the real model: previews, Edit the meeting record (changed row kept its
+  progress, versions 1 and 2 linked), Open the review, Confirm, Edit the review, Cancel, Edit the kit, phone width. The
+  databases were restored afterwards.
+- Not checked: paper print of the new kit header.
+
 ## Rename to EnvolAI (2026-10-30)
 
 - Changes: logo in the sidebar, team form and printed kit (`frontend/public/`), favicon, browser title, API title,

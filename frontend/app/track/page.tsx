@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { LockedStep, ReadOnlyBanner, useStep } from "@/components/flow";
+import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { ActionBar, Button, CheckIcon, Empty, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, type Commitment } from "@/lib/api";
@@ -78,14 +78,13 @@ function TrackContent() {
   const inProgress = commitments.filter((c) => c.progress === "in_progress").length;
   const review = track?.next_review_date ?? state?.cycle.next_review_date;
   const days = daysUntil(state?.demo_today, review);
-  const step = state?.cycle.step ?? 0;
   const owners = track?.owner_reminders_on ?? true;
   const monday = track?.monday_summary_on ?? true;
   const settings = (patch: { owner_reminders_on?: boolean; monday_summary_on?: boolean }) =>
     run("reminder_settings", { owner_reminders_on: owners, monday_summary_on: monday, ...patch });
   // The review screen opens with a draft of today's statuses (SPEC 5.2 open_review); after a confirmed review it is read-only.
   const openReview = async () => {
-    if (step === 4) {
+    if (!flow.readOnly) {
       const r = await run("open_review");
       if (!r?.ok) return;
     }
@@ -98,7 +97,7 @@ function TrackContent() {
       bar={
         <ActionBar next={review ? `Check in with the team on ${review}` : "Check in with the team at the review"}>
           <Button variant="primary" icon="arrow" busy={pending === "open_review"} busyLabel="Opening…" onClick={openReview}>
-            Open the review
+            {flow.readOnly ? "Go to step 7" : "Open the review"}
           </Button>
         </ActionBar>
       }
@@ -110,13 +109,13 @@ function TrackContent() {
       >
         Keep statuses current and nudge owners in time.
       </PageHeader>
-      {flow.readOnly && <ReadOnlyBanner screen={6} />}
+      <StepBanner screen={6} />
       {params.get("confirmed") === "1" && !flow.readOnly && <Note className="mt-0">Meeting record confirmed. Your commitments are ready to track.</Note>}
 
       <TaskCard
         n={1}
         title="Keep statuses up to date"
-        status={step === 4 ? "now" : "todo"}
+        status={flow.readOnly ? "done" : "now"}
         aside={
           commitments.length ? (
             <span className="t-small text-muted">

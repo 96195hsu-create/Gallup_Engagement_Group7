@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { ActionBar, Button, ButtonLink, Card, CheckIcon, DraftLabel, Empty, Note, Page, PageHeader, QPill, Tag } from "@/components/ui";
-import { LockedStep, ReadOnlyBanner, useStep } from "@/components/flow";
+import { Brand } from "@/components/Brand";
+import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type KitData, type KitQuestion } from "@/lib/api";
 import { MEETING_DATE_KEY, readLocal, writeLocal } from "@/lib/local";
@@ -111,8 +111,8 @@ function PrintKit({ draft, team, goal, date }: { draft: KitDraft; team: string; 
     [...new Set(list.map((q) => q.item_id ?? "General"))].map((id) => ({ id, qs: list.filter((q) => (q.item_id ?? "General") === id) }));
   return (
     <article className="hidden text-[11pt] print:block leading-snug text-black">
-      <Image src="/envolai-logo-tagline.png" alt="EnvolAI: turn insights into meaningful action" width={150} height={78} className="mb-3" />
-      <h1 className="text-[18pt] font-bold">Team conversation kit</h1>
+      <Brand tagline />
+      <h1 className="mt-3 text-[18pt] font-bold">Team conversation kit</h1>
       <p className="mt-1">
         {team}
         {goal ? ` · Goal: ${goal}` : ""} · {draft.minutes} minutes · Topics: {draft.ticked_items.join(", ")}
@@ -236,6 +236,8 @@ export default function KitPage() {
   const results = useData(api.results);
   const kit = useData(api.kit);
   const flow = useStep(2);
+  const [editingKit, setEditingKit] = useState(false); // Edit on a finished kit: changed in place, nothing after it depends on it
+  const readOnly = flow.readOnly && !editingKit;
   const draft = kit?.draft ?? null;
   const scores = useData(api.scores);
   const history = useData(api.history);
@@ -280,7 +282,10 @@ export default function KitPage() {
 
   async function createKit() {
     const r = await run("generate_kit", { opportunities, minutes });
-    if (r?.ok) setPart(2);
+    if (r?.ok) {
+      setPart(2);
+      setEditingKit(false);
+    }
   }
 
   const fallbackNote = "The AI draft was unavailable, so this kit has the template agenda only. Add your own questions.";
@@ -425,7 +430,7 @@ export default function KitPage() {
   const tabIndex = Math.min(tab, tabs.length - 1);
 
   const bars: Record<Part, React.ReactNode> = {
-    1: flow.readOnly ? (
+    1: readOnly ? (
       <ActionBar label="Step 1 of 3" next="The kit stays as it was used">
         <Button variant="primary" icon="arrow" onClick={() => setPart(2)}>
           See the kit
@@ -469,7 +474,19 @@ export default function KitPage() {
           Three short steps. Nothing is sent to the team.
         </PageHeader>
 
-        {flow.readOnly && <ReadOnlyBanner screen={2} />}
+        {editingKit ? (
+          <div role="status" className="t-small flex flex-wrap items-center gap-3 rounded-lg border-2 border-brand bg-tint/40 px-4 py-3">
+            <p className="min-w-0 flex-1">
+              <span className="font-semibold">Editing · </span>
+              {m("EDIT_KIT_NOTE")}
+            </p>
+            <Button variant="outline" onClick={() => setEditingKit(false)}>
+              Stop editing
+            </Button>
+          </div>
+        ) : (
+          <StepBanner screen={2} onEdit={() => setEditingKit(true)} />
+        )}
         <Stepper part={part} setPart={setPart} />
 
         {part === 1 && (
@@ -498,7 +515,7 @@ export default function KitPage() {
                         <input
                           type="checkbox"
                           checked={on}
-                          disabled={flow.readOnly}
+                          disabled={readOnly}
                           onChange={() => setTicked(on ? opportunities.filter((x) => x !== c.item_id) : [...opportunities, c.item_id])}
                           className="mt-1 h-5 min-h-0 w-5 shrink-0 accent-[var(--brand)]"
                         />
@@ -518,7 +535,7 @@ export default function KitPage() {
             )}
             <label className="mt-5 flex items-center gap-3">
               Meeting length
-              <select value={minutes} disabled={flow.readOnly} onChange={(e) => setMinutes(Number(e.target.value))} className="px-3 font-semibold">
+              <select value={minutes} disabled={readOnly} onChange={(e) => setMinutes(Number(e.target.value))} className="px-3 font-semibold">
                 {(kit?.minutes_options ?? [minutes]).map((mins) => (
                   <option key={mins} value={mins}>
                     {mins} minutes
@@ -536,7 +553,7 @@ export default function KitPage() {
               <div className="min-w-0 flex-1">
                 <h2 className="t-section">Check the kit</h2>
                 <p className="mt-1 text-muted">
-                  {flow.readOnly
+                  {readOnly
                     ? "The kit as it was used in the meeting."
                     : "Go through the parts on the left. Editing the kit comes in a later version; Regenerate makes a new draft."}
                 </p>
@@ -545,8 +562,8 @@ export default function KitPage() {
                 {(draft?.kit_source ?? draft?.source) === "model" ? <DraftLabel /> : draft ? <Tag>Template</Tag> : null}
                 {draft ? `${draft.minutes} min · ${draft.ticked_items.join(", ")}` : "No kit yet"}
               </span>
-              {!flow.readOnly && (
-                <Button busy={pending === "generate_kit"} busyLabel="Regenerating…" onClick={() => run("generate_kit", { opportunities, minutes })}>
+              {!readOnly && (
+                <Button busy={pending === "generate_kit"} busyLabel="Regenerating…" onClick={createKit}>
                   Regenerate
                 </Button>
               )}
@@ -569,7 +586,6 @@ export default function KitPage() {
               </div>
               <div role="tabpanel">
                 <h3 className="t-section mb-3">{tabs[tabIndex].name}</h3>
-                {draft?.needs_review && <Note className="mb-3 mt-0">This kit was created before the goal changed. Regenerate to update it.</Note>}
                 {tabs[tabIndex].body}
               </div>
             </div>

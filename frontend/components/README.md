@@ -15,4 +15,6 @@ UI pieces used by several screens.
 | `linked.tsx` | "Linked Q12 items" strip under a page title |
 | `DateField.tsx` | Date input that always shows English |
 | `useAction.tsx` | Runs a SPEC 5.2 button action and shows feedback next to it |
-| `flow.tsx` | Step rules on screen: `useStep`, the locked-step page, the read-only banner, the unsaved-edits guard (`lib/flow.ts`) |
+| `flow.tsx` | Step rules on screen: `useStep`, the preview of a locked step, the read-only and editing banners, the unsaved-edits guard (`lib/flow.ts`) |
+| `previews.tsx` | Example content for each step while it is locked |
+| `Brand.tsx` | The EnvolAI mark and name |

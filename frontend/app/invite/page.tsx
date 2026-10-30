@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
-import { LockedStep, ReadOnlyBanner, useStep, useUnsaved } from "@/components/flow";
+import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { ActionBar, Button, ButtonLink, DraftLabel, Note, Page, PageHeader, Tag, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, type InviteData } from "@/lib/api";
@@ -117,7 +117,7 @@ export default function InvitePage() {
       <PageHeader step={3} title="Invite the team" pills={<Tag>Optional · simulated, nothing is sent</Tag>}>
         Pick a time most people are free, then send a short invitation. You can also skip this and invite the team your own way.
       </PageHeader>
-      {flow.readOnly && <ReadOnlyBanner screen={3} />}
+      <StepBanner screen={3} />
 
       <TaskCard n={1} title="When and where" status={locked ? "done" : "now"}>
         <div className="flex flex-wrap items-end gap-4">

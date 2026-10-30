@@ -64,7 +64,7 @@ Some files are not in Git. Add them yourself; nobody can create them for you.
 | 2 | Gallup PDFs | Copy the four PDFs (`01_…` to `04_…`, team drive) into `backend/rag/sources/` | 4 PDFs there |
 | 3 | Key and `.env` | Put the group key in your shell, never in a file of this repo: add `export GW_AZURE_OPENAI_KEY="your_key"` to `~/.zshrc` and open a new terminal (AGENTS rule 12). Copy `.env.example` to `.env` for the non-secret settings only, and set `CANARY` to any random text | `echo ${GW_AZURE_OPENAI_KEY:+set}` prints `set`; `uv run python scripts/smoke_azure.py` (in `backend/`) prints `ok` |
 | 4 | Python packages | `cd backend`, then `uv sync` | `backend/.venv/` exists |
-| 5 | App database | In `backend/`: `uv run python pipeline/build_app_db.py`. It runs the cleaning pipeline, then builds the app database; run again to reset the demo | prints six `ok` checks; `data/app.db` exists |
+| 5 | App database | In `backend/`: `uv run python pipeline/build_app_db.py`. It runs the cleaning pipeline, then builds the app database; run again to reset the demo, and after a change to the database tables (as on 2026-10-30) | prints six `ok` checks; `data/app.db` exists |
 | 6 | Web packages | `cd frontend`, then `npm install` | `frontend/node_modules/` exists |
 
 Without step 3 the app still runs, but every model answer uses its fallback. Without steps 1 and 5 nothing runs.

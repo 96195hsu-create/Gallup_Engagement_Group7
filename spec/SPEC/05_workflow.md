@@ -74,6 +74,7 @@ Choosing items, charts or the Compare pair on Survey overview and Score record a
 
    When the action's own first unmet requirement belongs to an earlier step, its requirement string is used instead. For example, Save kit edits at step 1 → "create the conversation kit".
 2. Buttons are never greyed out, with one exception: KPIs the team has no data for are greyed in the goal selector. There are no error dialogs. Every page opens at any step; an empty page shows its empty-state text. Each page has one primary button.
+   > **Changed 2026-10-30 (`spec/tasks/07_STRICT_FLOW.md`):** a step not reached yet is a preview, a finished step is read-only with Edit, and the allowed steps in 5.2 are tightened as that file lists.
 3. Nothing is deleted. Drafts are versioned; records are replaced only through a new version.
 4. **No model output changes a step, writes a draft or record by itself, or changes a preference.** Agents return JSON or tool calls; code validates them and performs the action. Chat never moves a step or writes a record.
 5. "Ranking exists" means `cycles.ranking_id` is set.

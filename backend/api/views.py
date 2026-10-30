@@ -13,7 +13,7 @@ from core import clock
 from core.messages import msg
 from core.results import current_survey_id, surveys, team_results
 from core import team_input
-from core.state_machine import active_cycle, current_goal, current_ranking, kpi_available
+from core.state_machine import active_cycle, current_goal, current_ranking, kpi_available, stage
 from tools.ranking import RankingResult
 from tools.stats import change, fmt_change, fmt_kpi, fmt_mean, fmt_percentile, fmt_rank, percentile_band
 from tools.stats import kpi_change as _kpi_change  # moved to tools.stats (task 06): core code uses it too
@@ -50,6 +50,26 @@ def results_survey(con: sqlite3.Connection, team_id: str) -> tuple[str | None, b
     return current, False
 
 
+def _stale(con: sqlite3.Connection, cycle: sqlite3.Row) -> list[dict]:
+    """Work an earlier change has overtaken (SPEC 3.2 needs_review): which step shows it, and the fixed notice."""
+    cid, at = cycle["cycle_id"], stage(cycle)
+    kit = _draft(con, cid, "kit")
+    found = []
+    if kit and kit["needs_review"]:
+        found.append((2, "the conversation kit"))
+    if at <= 3 and cycle["reopened_from"] is None:
+        invite, form = team_input.invite_row(con, cid), team_input.form_row(con, cid)
+        if kit and invite and json.loads(invite["message"]).get("kit_minutes", kit["minutes"]) != kit["minutes"]:
+            found.append((3, "the invitation (the kit's meeting length changed)"))
+        if kit and form and set(json.loads(form["votes_json"] or "{}")) - set(kit["ticked_items"]):
+            found.append((4, "the team's form (the kit's topics changed)"))
+        if (draft := _draft(con, cid, "meeting_draft")) and draft["needs_review"]:
+            found.append((5, "the meeting draft"))
+    if at == 5 and (draft := _draft(con, cid, "review_draft", cycle["review_round"])) and draft["needs_review"]:
+        found.append((7, "the review summary"))
+    return [{"screen": screen, "text": msg("REVIEW_DRAFTS_NOTICE", draft_list=name)} for screen, name in found]
+
+
 def state(con: sqlite3.Connection, team_id: str) -> dict:
     cycle = active_cycle(con, team_id)
     goal = current_goal(con, cycle["cycle_id"])
@@ -62,10 +82,13 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
         "team": dict(team),
         "demo_today": clock.today().isoformat(),
         "cycle": {"cycle_id": cycle["cycle_id"], "cycle_number": cycle["cycle_number"], "step": cycle["step"],
+                  # the flow rules' one scale (state_machine.stage); reopened_from: the stage Cancel returns to
+                  "stage": stage(cycle), "reopened_from": cycle["reopened_from"],
                   "next_review_date": cycle["next_review_date"],
                   # optional steps 3 and 4 (SPEC 15.2): done once the invitation is sent / the form is opened
                   "invite_sent_on": (i := team_input.invite_row(con, cycle["cycle_id"])) and i["sent_on"],
                   "form_opened_on": (f := team_input.form_row(con, cycle["cycle_id"])) and f["opened_on"]},
+        "stale": _stale(con, cycle),
         "goal": None if goal is None else {
             "metric_id": goal["metric_id"], "label": config.KPIS[goal["metric_id"]][0],
             "baseline": fmt_kpi(goal["metric_id"], Decimal(goal["baseline_value"])) if goal["baseline_value"] else None,
@@ -288,7 +311,7 @@ def carryovers(con: sqlite3.Connection, team_id: str) -> dict:
         "SELECT k.carryover_id, k.choice, k.reason, c.commitment_id, c.item_id, c.text, c.progress, c.status, "
         "c.due_date, f.cycle_number AS from_cycle FROM carryovers k JOIN commitments c USING (commitment_id) "
         "JOIN cycles f ON f.cycle_id = k.from_cycle_id WHERE k.to_cycle_id=? ORDER BY k.carryover_id", (cycle["cycle_id"],))]
-    return {"carryovers": rows, "editable": 1 <= cycle["step"] <= 3}
+    return {"carryovers": rows, "editable": 1 <= cycle["step"] <= 3 and cycle["reopened_from"] is None}
 
 
 def review(con: sqlite3.Connection, team_id: str) -> dict:
@@ -296,7 +319,8 @@ def review(con: sqlite3.Connection, team_id: str) -> dict:
     commitments = [dict(r) for r in con.execute("SELECT commitment_id,item_id,text,progress,status,due_date FROM commitments WHERE cycle_id=? AND retired=0 ORDER BY commitment_id", (cycle["cycle_id"],))]
     confirmed = con.execute("SELECT json FROM records WHERE cycle_id=? AND kind='review' AND replaced_by IS NULL ORDER BY record_id DESC LIMIT 1", (cycle["cycle_id"],)).fetchone()
     confirmed_body = json.loads(confirmed["json"]) if confirmed else None
-    if confirmed_body and confirmed_body.get("review_round", 1) != cycle["review_round"]:
-        confirmed_body = None  # Keep going started a new round: its review is not confirmed yet
+    if confirmed_body and (cycle["step"] != 5 or confirmed_body.get("review_round", 1) != cycle["review_round"]):
+        confirmed_body = None  # Keep going started a new round, or Edit reopened it: not confirmed now
+    evidence = (confirmed_body or {}).get("evidence") or review_evidence(con, team_id)  # a record keeps its own values
     return {"draft": confirmed_body or _draft(con, cycle["cycle_id"], "review_draft", cycle["review_round"]), "confirmed": bool(confirmed_body),
-            "commitments": commitments, "evidence": review_evidence(con, team_id)}
+            "commitments": commitments, "evidence": evidence}

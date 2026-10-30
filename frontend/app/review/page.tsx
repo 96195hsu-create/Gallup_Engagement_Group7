@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LinkedItems } from "@/components/linked";
 import { ActionBar, Button, ButtonLink, CheckIcon, Empty, Fold, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
-import { LockedStep, useStep, useUnsaved } from "@/components/flow";
+import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { useAction } from "@/components/useAction";
 import { api } from "@/lib/api";
 import { useTeam } from "@/lib/team";
@@ -194,6 +194,12 @@ export default function ReviewPage() {
   const [dirty, setDirty] = useState(false);
   const flow = useStep(7);
   useUnsaved(dirty && !review?.confirmed);
+  // Cancel on an edit drops what was typed: the confirmed review shows again
+  useEffect(() => {
+    if (!flow.readOnly) return;
+    const id = requestAnimationFrame(() => setDirty(false));
+    return () => cancelAnimationFrame(id);
+  }, [flow.readOnly]);
   const edit =
     <T,>(set: (v: T) => void) =>
     (v: T) => {
@@ -256,9 +262,10 @@ export default function ReviewPage() {
       }
     >
       <PageHeader step={7} title="Check in with the team" />
+      <StepBanner screen={7} />
 
       {/* SPEC 5.2 / 6.6: after Confirm review, the cycle's next step is chosen here (ui_reference rule 8) */}
-      {confirmed && step === 5 && <WhatNext cycleNumber={state?.cycle.cycle_number ?? 1} heldDate={review?.draft?.held_date ?? state?.demo_today ?? ""} />}
+      {confirmed && flow.stage === 6 && <WhatNext cycleNumber={state?.cycle.cycle_number ?? 1} heldDate={review?.draft?.held_date ?? state?.demo_today ?? ""} />}
 
       {cards.length > 0 && (
         <LinkedItems
@@ -292,7 +299,7 @@ export default function ReviewPage() {
         )}
       </TaskCard>
 
-      <TaskCard n={2} title="Record the team’s answers" status={step === 4 ? "now" : "todo"}>
+      <TaskCard n={2} title="Record the team’s answers" status={confirmed ? "done" : "now"}>
         <div className="grid gap-6 md:grid-cols-2">
           <Answer
             question="Did we do what we said?"

@@ -14,7 +14,9 @@ export interface TeamState {
   team: Team & { headcount: number; manager_name: string };
   demo_today: string;
   // invite_sent_on / form_opened_on: optional steps 3 and 4 (SPEC 15.2), null until done
-  cycle: { cycle_id: number; cycle_number: number; step: number; next_review_date: string | null; invite_sent_on?: string | null; form_opened_on?: string | null };
+  // stage: the flow rules' one scale (lib/flow.ts); reopened_from: the stage Cancel returns to while a record is edited
+  cycle: { cycle_id: number; cycle_number: number; step: number; stage: number; reopened_from: number | null; next_review_date: string | null; invite_sent_on?: string | null; form_opened_on?: string | null };
+  stale: { screen: number; text: string }[]; // work an earlier change has overtaken (SPEC 3.2 needs_review)
   goal: { metric_id: string; label: string; baseline: string | null; baseline_period: string | null; set_on: string } | null;
   survey: { survey_id: string; n: number; eligible: number };
   new_survey_notice: string | null;

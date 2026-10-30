@@ -30,8 +30,8 @@ All data in the demo is synthetic.
 | 3 (optional) | Invite the team | Pick date, start time, length and place; **Draft the invitation** (or write it); **Send invitation** | Simulated free/busy ("64 of 72 people are free"), an invitation with no survey numbers, simulated replies and a **Remind** button. Nothing is sent |
 | 4 (optional) | Gather input | **Open the form** (it closes at the meeting); share the team's form link; optionally **Add 5 sample answers (demo)** | Votes on where to start and the team's questions, shown only from 4 answers, in random order and without names; **Group into themes** (AI draft); **Add chosen questions to the kit** puts them under "Questions from the team" |
 | 5 | Record what was agreed | Paste or upload the notes (.txt or .pdf, 2 MB max), **Organize notes**, then check the commitments: 1–3 focus items, an item and an owner for each commitment, due dates, first review date. **Confirm meeting record** | Key points, the team's words quoted exactly, draft commitments and a plan check (warnings only) |
-| 6 | Track actions | Set Not started / In progress / Done as work moves; switch reminders on or off | Progress, days to the review and reminder previews |
-| 7 | Review and decide | **Open the review** from step 6, confirm each status with the team, click Yes / Partially / No for the two questions, optionally **Draft review summary**, then **Confirm review** | The evidence side by side (statuses, the team's answers, the goal's next value) and a read-only review record |
+| 6 | Track actions | Set Not started / In progress / Done as work moves; switch reminders on or off; **Open the review** when it is time | Progress, days to the review and reminder previews |
+| 7 | Review and decide | Confirm each status with the team, click Yes / Partially / No for the two questions, optionally **Draft review summary**, then **Confirm review** | The evidence side by side (statuses, the team's answers, the goal's next value) and a read-only review record |
 
 The team's form (step 4) is a separate page without the app's menus: `/form?team=…`. Team members answer there
 anonymously; it never shows other people's answers. Step 2's "Get ready" part links to steps 3 and 4.
@@ -51,22 +51,48 @@ later**. Adjust the plan is marked "Soon".
 
 ## Moving between steps
 
-The sidebar shows every step. A step opens only when the work before it exists, and a finished step becomes
-read-only, so nothing can be changed out of order:
+Every step is always in one of three states:
 
-| step | opens when | becomes read-only when |
-| --- | --- | --- |
-| 1 Read the results | always | never (Change goal stays available) |
-| 2 Plan the meeting | the goal is set | the meeting record is confirmed (you can still read and print the kit) |
-| 3 Invite the team, 4 Gather input (optional) | the kit exists | the meeting record is confirmed (the form also closes on its date) |
-| 5 Record what was agreed | the goal is set | the meeting record is confirmed (the page then shows the confirmed record) |
-| 6 Track actions | the meeting record is confirmed | the review is confirmed |
-| 7 Review and decide | the meeting record is confirmed | the review is confirmed |
+- **Not reached yet: a preview.** The sidebar shows a lock. The page says what the step is for and shows example content,
+  so you can see what is ahead. Nothing on it can be used, and one button takes you to the work that opens it.
+- **The current step.** You can change it.
+- **Finished: read-only.** What was decided stays visible. Where a change is possible, a button lets you edit it.
 
-- A step that is not open yet shows a lock in the sidebar. Opening it shows what to finish first and a button to go there.
-- Steps 3 and 4 are optional: step 5 never waits for them.
-- On steps 5 and 7, changes you have not saved are kept when a button is blocked. Leaving the page or switching
-  team asks first ("Leave without saving?").
+| step | opens when | becomes read-only when | to change it afterwards |
+| --- | --- | --- | --- |
+| 1 Read the results | always | the goal is set | **Change goal** |
+| 2 Plan the meeting | the goal is set | the notes are organized (you can still read and print the kit) | **Edit the kit** |
+| 3 Invite the team, 4 Gather input (optional) | the kit exists | the meeting record is confirmed (the form also closes on its date) | not possible: the meeting has happened |
+| 5 Record what was agreed | the kit exists | the meeting record is confirmed | **Edit the meeting record** |
+| 6 Track actions | the meeting record is confirmed | you open the review | **Edit the statuses** |
+| 7 Review and decide | you open the review from step 6 | the review is confirmed | **Edit the review** |
+
+Steps 3 and 4 are optional: step 5 never waits for them.
+
+### When you change a finished step
+
+The app tells you what will happen and asks first. The later steps lock until you confirm the step again, so they can
+never show something older than the step before them.
+
+- **Edit the meeting record:** steps 6 and 7 lock. When you confirm, an unchanged commitment stays as it is, a changed
+  one keeps its progress, a removed one is retired and a new one starts at Not started. Reminders update. If the review
+  had been opened, open and confirm it again: your answers and summary are kept. **Cancel, keep it as it was** returns
+  you to where you were.
+- **Edit the statuses:** step 7 locks. When you open the review again, it takes the new statuses and keeps your answers
+  and summary. If the statuses changed, the summary is marked for a second look. You then confirm the review again.
+- **Edit the review:** What next locks. The confirmed review stands until you confirm the new version, and **Cancel, keep
+  it as it was** keeps it unchanged.
+- **Edit the kit:** nothing else moves, because nothing depends on the kit after the meeting. Questions from the team stay
+  in the new kit. If its length or topics no longer match a sent invitation or the form's votes, those steps say so.
+- **Change goal:** the cards are rewritten at once. The kit and an open review are marked for a second look; a confirmed
+  review keeps the values it was confirmed with.
+
+Records are never overwritten: each change is a new version, and earlier versions stay in the history. After **Keep
+going**, an earlier round's review stays as it was. A closed cycle can no longer be changed.
+
+Something marked for a second look shows a yellow dot in the sidebar and a notice on its step. On steps 5 and 7, changes
+you have not saved are kept when a button is blocked. Leaving the page or switching team asks first ("Leave without
+saving?").
 
 ## Printing the kit
 

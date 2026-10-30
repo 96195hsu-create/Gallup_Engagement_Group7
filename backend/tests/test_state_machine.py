@@ -18,9 +18,9 @@ def _at_step(team: str, step: int) -> None:
 # (action, a step after its allowed steps, the NOT_NOW reason)
 NOT_NOW = [
     ("set_goal", 1, "The goal is already set. Use Change goal to change it."),
-    ("organize_notes", 4, "The meeting is already recorded. To change the plan, confirm a review and then choose Adjust the plan."),
-    ("save_meeting_draft", 4, "The meeting is already recorded. To change the plan, confirm a review and then choose Adjust the plan."),
-    ("confirm_meeting", 5, "The meeting is already recorded. To change the plan, confirm a review and then choose Adjust the plan."),
+    ("organize_notes", 4, "The meeting is already recorded. To change it, use Edit on step 5."),
+    ("save_meeting_draft", 4, "The meeting is already recorded. To change it, use Edit on step 5."),
+    ("confirm_meeting", 5, "The meeting is already recorded. To change it, use Edit on step 5."),
     ("save_review_draft", 5, "This review is already confirmed. Choose what to do next on the Review screen."),
     ("draft_review_summary", 5, "This review is already confirmed. Choose what to do next on the Review screen."),
     ("confirm_review", 5, "This review is already confirmed. Choose what to do next on the Review screen."),
@@ -41,7 +41,7 @@ def test_after_allowed_steps_is_not_now(app_db, no_llm, action, step, reason):
     ("keep_going", 0, {}, "First, set a Business Goal."),
     ("new_focus", 2, {}, "First, organize the meeting notes."),
     ("save_review_draft", 3, {}, "First, confirm the meeting record."),
-    ("keep_going", 4, {}, "First, confirm the review."),
+    ("keep_going", 4, {}, "First, open the review."),
 ])
 def test_before_allowed_steps(app_db, no_llm, action, step, body, expected):
     _at_step("T006", step)
@@ -78,7 +78,7 @@ def test_kit_and_notes_requirements(app_db, no_llm):
         assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07", "Q02", "Q01"], "minutes": 30}).message == tick
         assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 25}).message \
             == "First, choose a meeting length."
-        assert run_action(con, "T006", "organize_notes", {"notes": "  "}).message == "First, add the meeting notes."
+        assert run_action(con, "T006", "organize_notes", {"notes": "x"}).message == "First, create the conversation kit."
         assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q01"], "minutes": 30}).message == tick
         assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07", "Q07"], "minutes": 30}).message == tick
         # all checks pass: Coach generate_kit runs (template fallback without a key) and writes the kit draft
@@ -86,6 +86,7 @@ def test_kit_and_notes_requirements(app_db, no_llm):
         kit = json.loads(con.execute("SELECT json FROM drafts WHERE kind='kit' ORDER BY draft_id DESC LIMIT 1").fetchone()[0])
         assert sum(a["minutes"] for a in kit["agenda"]) == 60 and kit["ticked_items"] == ["Q12", "Q07"]
         assert active_cycle(con, "T006")["step"] == 2
+        assert run_action(con, "T006", "organize_notes", {"notes": "  "}).message == "First, add the meeting notes."
 
 
 def test_blocked_actions_write_nothing(app_db, no_llm):
@@ -103,7 +104,7 @@ def test_every_spec_action_is_registered():
                             "organize_notes", "save_meeting_draft", "confirm_meeting", "reschedule_review",
                             "save_review_draft", "draft_review_summary", "confirm_review", "keep_going",
                             "adjust_plan", "new_focus", "update_progress", "reminder_settings", "open_review",
-                            "carryover_choice",
+                            "carryover_choice", "edit_meeting", "edit_tracking", "edit_review", "cancel_edit",
                             # optional steps 3 and 4 (SPEC 15.2, core/team_input.py)
                             "draft_invite", "send_invite", "remind_invite", "open_form", "add_sample_responses",
                             "group_form_questions", "add_form_questions"}
@@ -168,7 +169,9 @@ def test_change_goal_yes_keeps_cycle_and_both_goal_rows(app_db, no_llm):
         goals = con.execute("SELECT metric_id, replaced_on FROM goals WHERE cycle_id=? ORDER BY goal_id", (cid,)).fetchall()
         assert [(g["metric_id"], g["replaced_on"] is None) for g in goals] == [("turnover_rate", False), ("quality_score", True)]
         assert active_cycle(con, "T006")["cycle_id"] == cid
-        assert con.execute("SELECT MIN(needs_review) FROM drafts WHERE cycle_id=? AND kind='cards'", (cid,)).fetchone()[0] == 1
+        # the old cards are marked and a new version speaks of the new goal (task 07)
+        flags = [r[0] for r in con.execute("SELECT needs_review FROM drafts WHERE cycle_id=? AND kind='cards' ORDER BY version", (cid,))]
+        assert flags == [1, 0]
 
 
 def test_change_goal_no_closes_cycle_and_starts_new_one_at_step_1(app_db, no_llm):

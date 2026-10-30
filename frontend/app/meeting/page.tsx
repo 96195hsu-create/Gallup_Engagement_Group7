@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
-import { LockedStep, ReadOnlyBanner, useStep, useUnsaved } from "@/components/flow";
+import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { ActionBar, ButtonLink, Button, CheckIcon, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, errorText, type Member } from "@/lib/api";
@@ -177,7 +177,7 @@ function ConfirmedMeeting() {
       }
     >
       <PageHeader step={5} title="Record what the team decided" />
-      <ReadOnlyBanner screen={5} />
+      <StepBanner screen={5} />
       <TaskCard
         n={1}
         title="Confirmed commitments"
@@ -218,7 +218,7 @@ export default function MeetingPage() {
   const { run, feedback, pending } = useAction();
   const router = useRouter();
   const cards = (state?.cycle.step ?? 0) >= 1 ? (results?.cards ?? []) : [];
-  const [tab, setTab] = useState<1 | 2>(1);
+  const [chosenTab, setTab] = useState<1 | 2 | null>(null);
   const [source, setSource] = useState<"type" | "upload">("type");
   const [notes, setNotes] = useState("");
   const [uploadMsg, setUploadMsg] = useState("");
@@ -232,6 +232,13 @@ export default function MeetingPage() {
   const [dirty, setDirty] = useState(false);
   const flow = useStep(5);
   useUnsaved(dirty && !flow.readOnly);
+  const tab = chosenTab ?? (flow.editing ? 2 : 1); // an edit is about the commitments
+  // Cancel on an edit drops what was typed: the confirmed record shows again
+  useEffect(() => {
+    if (!flow.readOnly) return;
+    const id = requestAnimationFrame(() => setDirty(false));
+    return () => cancelAnimationFrame(id);
+  }, [flow.readOnly]);
   const [editTeam, setEditTeam] = useState(false);
   useEffect(() => {
     api
@@ -316,7 +323,8 @@ export default function MeetingPage() {
         due_date: r.due || null,
         ai_suggestion: Boolean(r.ai),
         due_date_ai_suggestion: Boolean(r.dueAi && r.due),
-        ...(r.carriedOver && r.commitmentId ? { commitment_id: r.commitmentId, carried_over: true } : {}),
+        // the row's id: a brought carry-over keeps it, and Edit reconciles against it (SPEC 15.3)
+        ...(r.commitmentId ? { commitment_id: r.commitmentId, carried_over: Boolean(r.carriedOver) } : {}),
       })),
   });
   // Plan-check warnings (SPEC v1.7 5.2): a missing owner or due date only warns; it never blocks Confirm.
@@ -393,6 +401,9 @@ export default function MeetingPage() {
       <PageHeader step={5} title="Record what the team decided">
         Add the notes, then check who does what by when.
       </PageHeader>
+      <div className="mb-6 space-y-3 empty:hidden">
+        <StepBanner screen={5} />
+      </div>
 
       <div className="grid items-start gap-6 md:grid-cols-[230px_1fr]">
         <SideTabs tab={tab} setTab={setTab} notesStatus={notes.trim() ? "Notes added" : null} commitStatus={filled ? `${filled} to check` : null} />
@@ -465,17 +476,21 @@ export default function MeetingPage() {
                   aria-label="Meeting notes"
                   className="voice mt-3 w-full resize-y bg-[#fcfcfb] p-4 text-[1.0625rem] leading-relaxed"
                 />
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <Button
-                    variant="outline"
-                    busy={pending === "organize_notes"}
-                    busyLabel="Organizing…"
-                    onClick={() => run("organize_notes", body()).then((r) => r?.ok && setDirty(false))}
-                  >
-                    Organize notes
-                  </Button>
-                  <span className="t-small max-w-[60ch] text-muted">{m("NOTES_AI_NOTE")} Kept in this browser as you type.</span>
-                </div>
+                {flow.editing ? (
+                  <Note>The notes stay with this record. Organize notes is off while you edit, so it cannot replace the commitments.</Note>
+                ) : (
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Button
+                      variant="outline"
+                      busy={pending === "organize_notes"}
+                      busyLabel="Organizing…"
+                      onClick={() => run("organize_notes", body()).then((r) => r?.ok && setDirty(false))}
+                    >
+                      Organize notes
+                    </Button>
+                    <span className="t-small max-w-[60ch] text-muted">{m("NOTES_AI_NOTE")} Kept in this browser as you type.</span>
+                  </div>
+                )}
                 {feedback}
               </TaskCard>
 

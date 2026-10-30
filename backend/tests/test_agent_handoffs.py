@@ -13,6 +13,7 @@ MEETING = {"meeting_date": "2026-10-14", "first_review_date": "2026-11-13", "foc
 def _confirmed_cycle(con, owner=None, metric="turnover_rate"):
     """T006 cycle 1 with one confirmed commitment on Q07; returns its commitment id."""
     run_action(con, "T006", "set_goal", {"metric_id": metric})
+    run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30})
     run_action(con, "T006", "organize_notes", {"notes": "notes", "meeting_date": "2026-10-14"})
     body = {**MEETING, "commitments": [{"item_id": "Q07", "text": "Keep a shared idea log", "due_date": "2026-10-21",
                                         "owner_member_id": owner}]}
@@ -58,6 +59,7 @@ def test_unaccepted_suggested_dates_block_confirm(app_db, no_llm):
     """SPEC 5.2: "No AI suggestion left unaccepted" covers a suggested due date and a suggested first review date."""
     with connect() as con:
         run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30})
         run_action(con, "T006", "organize_notes", {"notes": "notes", "meeting_date": "2026-10-14"})
         row = {"item_id": "Q07", "text": "Keep a shared idea log", "due_date": "2026-10-21"}
         blocked = "First, accept or remove each AI suggestion."
@@ -108,6 +110,7 @@ def test_notes_may_cite_the_kits_passages(app_db, monkeypatch):
             kit = {"agenda": [], "sources": [{"chunk_id": "d03-p2-3", "doc": "d03", "title": "t", "page_or_section": 2}]}
             con.execute("INSERT INTO drafts (cycle_id, kind, version, source, json, created_at) "
                         "VALUES (?, 'kit', 1, 'model', ?, '2026-10-14')", (cycle["cycle_id"], json.dumps(kit)))
+            con.execute("UPDATE cycles SET step=2 WHERE cycle_id=?", (cycle["cycle_id"],))
             r = run_action(con, "T006", "organize_notes", {"notes": "The team agreed to focus on Q07.",
                                                           "meeting_date": "2026-10-14"})
             stored = json.loads(con.execute("SELECT json FROM drafts WHERE kind='meeting_draft' "

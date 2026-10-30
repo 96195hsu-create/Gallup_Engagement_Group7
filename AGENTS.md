@@ -58,6 +58,7 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 1. The human starts a task with: "Read AGENTS.md, then do spec/tasks/<task file>." Do only that task.
    - `spec/tasks/03_ALIGN_WITH_HANDBOOK.md` — align the web app with SPEC v1.7 (Part A: A1–A14 small changes; Part B: the real back end, one phase per pull request).
    - `spec/tasks/04_CHAT_ASSISTANT.md` — the chat assistant (Orchestrator, 8 data tools, Text-to-SQL sandbox, output check).
+   - `spec/tasks/07_STRICT_FLOW.md` — the strict flow: previews, read-only steps, Edit and what follows from it.
    Tasks 01 and 02 were deleted on 2026-10-22; do not build from copies of them.
 2. Loop until the task's Definition of Done is met: **plan → build → test → fix → repeat**. Log each iteration in `docs/log/PROGRESS.md` (plan, changes, test command and result, next step).
 3. Never claim something works unless you ran it. Unfinished work is listed in `docs/log/PROGRESS.md` and the task's summary file.
@@ -161,8 +162,10 @@ subfolder. Keep them true:
 4. **Tool arguments.** Tool schemas shown to a model never include `team_id` or `cycle_id`. The executor injects them from the session and ignores them if the model sends them.
    - Agent tools read only `agent.db`, through a per-query in-memory sandbox holding only the session team's rows.
    - SQL rules: SELECT only, one statement, 100 rows, 1 s (SPEC 8.3).
-5. Only the actions in SPEC 5.2 change `cycles.step`, and only at their allowed steps.
-   - Never lock pages or grey out buttons. The one exception: KPIs a team has no data for are greyed in the goal selector.
+5. Only the actions in SPEC 5.2 and `spec/tasks/07_STRICT_FLOW.md` change `cycles.step`, and only at their allowed stages.
+   - The flow is strict (team decision 2026-10-30). A step not reached yet is a preview with no controls. A finished step is read-only, with an Edit button where a change is possible; Edit locks the later steps until the step is confirmed again, and what came after is updated, never left stale.
+   - One table holds these rules: `frontend/lib/flow.ts`. The back end enforces the same order.
+   - On a step that is open, buttons are never greyed out; a blocked button explains what is missing. The one other exception: KPIs a team has no data for are greyed in the goal selector.
    - Never let model output or chat change the step, write a record or change a preference.
 6. Model output only creates drafts, and only code writes them. Chat answers are not drafts. Never overwrite or delete a record; a record changes only as a new version (SPEC 3.2).
 7. Call the model only after a button click or a chat send, never on page load, route change or dropdown change. Reuse saved step outputs instead of regenerating them; the GW quota is small.
@@ -200,12 +203,11 @@ subfolder. Keep them true:
     - Labels: "AI draft" for content waiting for confirmation, "AI-generated" for chat answers, "AI suggestion" inside notes drafts.
 16. The Business Goal and the Decline Indicator never affect ranking or tie-breaks. Percentiles are always labelled Synthetic Benchmark.
 17. Business dates come from `backend/core/clock.today()`, never `date.today()` directly.
-18. Demo 1 features (SPEC 0.2, 15) are not built. Show them as "Soon" where the UI has a place for them. In chat, the assistant says they are not available yet and shows a "Go to" button. Demo 1 features:
-    - invitations and the pre-meeting form;
+18. Demo 1 features (SPEC 0.2, 15) are not built. Show them as "Soon" where the UI has a place for them. In chat, the assistant says they are not available yet and shows a "Go to" button. Steps 3 and 4 (invitations and the pre-meeting form) were built early as optional, simulated steps (team decision 2026-10-30). Demo 1 features:
     - several cycles;
     - Action Assistant and `adjust_kit` hand-offs;
     - Adjust the plan;
-    - record editing;
+    - record editing from Decision History (Edit on steps 5 to 7 is built: task 07);
     - real email or calendar sending.
 19. Execution statuses are Not started / In progress / Done (`not_started` / `in_progress` / `done`) for both step 6 progress and the team-confirmed review status. Never "Partly" / "Not done", and never a score.
 20. **Names and owners.**

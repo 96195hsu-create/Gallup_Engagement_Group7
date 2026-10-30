@@ -80,10 +80,10 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 5.2 | Change goal (SAME_DISCUSSION_QUESTION; Yes: new goal row, `replaced_on`, drafts `needs_review`; No: decision record at step 5, close cycle, new cycle as Set goal) | `_change_goal`, Results goal card | ✅ | `test_change_goal_*` |
 | 5.2 | Use new survey, Adjust the plan, Reschedule, Edit record, Regenerate | checks done; bodies not built | ➖ | — |
 | 5.3.1 / 5.3.8 | NOT_NOW → first unmet requirement → step map; nothing written | `gate`, `run_action` | ✅ | `test_after_allowed_steps_is_not_now`, `test_before_allowed_steps`, `test_requirement_comes_before_step_map`, `test_blocked_actions_write_nothing` |
-| 5.3.2 | buttons never greyed; all screens open at any step; chat on every screen; step indicator | `frontend/` | ✅ | browser check |
+| 5.3.2 | changed by task 07: a step not reached is a preview, a finished step is read-only with Edit; no grey buttons on an open step; chat on every screen; step indicator | `frontend/lib/flow.ts`, `components/flow.tsx` | ✅ 2026-10-30 | `test_strict_flow.py`, browser check |
 | 5.3.4 | no model output changes step / record / preference | router returns text only | ✅ | `test_chat_with_fake_llm` |
 | 5.3.5 | MIN_N: goal written, step 1, no ranking; MIN_N requirement string | `_set_goal`, `ranking_requirement` | ✅ | `test_7_min_n`, `test_ranking_requirement_strings` |
-| 5.3.7 | commitment reconciliation | — | ⏳ P3 (Adjust the plan / edit not in Demo 0) | — |
+| 5.3.7 | commitment reconciliation | `_confirm_meeting` (Edit on step 5, rules of SPEC 15.3) | ✅ 2026-10-30; Adjust the plan not built | `test_strict_flow.py` |
 
 | 5.2 | Keep going, New focus, Carry-over choice; Change goal "No" closes with `cycle_close` and carry-overs | `core/state_machine.py` | ✅ 2026-10-28 | `test_cycle_end.py` |
 
@@ -205,7 +205,7 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 2 Pydantic per mode + `validate_output` | ✅ | `agents/schemas.py`, `core/agent_runner.py` |
 | 3 five agents; no DB in agents | ✅ (fixed 2026-10-14: runner and router moved to `core/`) | `core/dispatch.py` |
 | 4 no team_id/cycle_id in tool schemas | ✅ | `test_13_*` |
-| 5 only 5.2 buttons move the step; nothing greyed | ✅ | `core/state_machine.py` |
+| 5 only the listed actions move the step; strict flow (task 07) | ✅ | `core/state_machine.py`, `frontend/lib/flow.ts` |
 | 6 model output only drafts; records never overwritten | ✅ drafts; records P3 | `core/records.py` |
 | 7 model only on click or chat | ✅ | `api/main.py` (POST only) |
 | 8 Decimal, dtype=str, ROUND_HALF_UP, average ranks | ✅ | `tools/`, `api/views._pct` |

@@ -451,7 +451,11 @@ export default function HistoryPage() {
             <div className="flex flex-wrap items-center gap-3 p-6">
               <h2 className="text-[1.1875rem] font-semibold">Cycle {c.cycle_number}</h2>
               {current ? <Tag tone="green">Current cycle</Tag> : <Tag>Closed</Tag>}
-              <span className="t-small text-muted">Started {c.started_on}</span>
+              <span className="t-small text-muted">
+                Started {c.started_on}
+                {c.closed_on && ` · Closed ${c.closed_on}`}
+                {c.close_reason && ` · ${c.close_reason === "new focus" ? "finished" : c.close_reason}`}
+              </span>
             </div>
             <div className="grid border-t border-line md:grid-cols-3">
               <div className="border-line p-5 md:border-r">

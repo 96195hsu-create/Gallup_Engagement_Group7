@@ -167,7 +167,7 @@ subfolder. Keep them true:
    - One table holds these rules: `frontend/lib/flow.ts`. The back end enforces the same order.
    - On a step that is open, buttons are never greyed out; a blocked button explains what is missing. The one other exception: KPIs a team has no data for are greyed in the goal selector.
    - Never let model output or chat change the step, write a record or change a preference.
-6. Model output only creates drafts, and only code writes them. Chat answers are not drafts. Never overwrite or delete a record; a record changes only as a new version (SPEC 3.2).
+6. Model output only creates drafts, and only code writes them. Chat answers are not drafts. Never overwrite or delete a record; a record changes only as a new version (SPEC 3.2). Delete this cycle hides a cycle and keeps its rows (`cycles.deleted_on`).
 7. Call the model only after a button click or a chat send, never on page load, route change or dropdown change. Reuse saved step outputs instead of regenerating them; the GW quota is small.
 8. **Arithmetic.**
    - Use `decimal.Decimal` or `fractions.Fraction` for every computed number that is displayed or compared to a threshold.
@@ -202,8 +202,8 @@ subfolder. Keep them true:
     - Fixed chat messages are used only in the five SPEC cases; other chat replies are model text that passed the output check.
     - Labels: "AI draft" for content waiting for confirmation, "AI-generated" for chat answers, "AI suggestion" inside notes drafts.
 16. The Business Goal and the Decline Indicator never affect ranking or tie-breaks. Percentiles are always labelled Synthetic Benchmark.
-17. Business dates come from `backend/core/clock.today()`, never `date.today()` directly.
-18. Demo 1 features (SPEC 0.2, 15) are not built. Show them as "Soon" where the UI has a place for them. In chat, the assistant says they are not available yet and shows a "Go to" button. Steps 3 and 4 (invitations and the pre-meeting form) were built early as optional, simulated steps (team decision 2026-10-30). Demo 1 features:
+17. Business dates come from `backend/core/clock.today()`, never `date.today()` directly. It follows the computer's date unless `DEMO_TODAY` is set.
+18. Demo 1 features (SPEC 0.2, 15) are not built. Show them as "Soon" where the UI has a place for them. In chat, the assistant says they are not available yet and shows a "Go to" button. Steps 3 and 4 (invitations and the pre-meeting form) were built early as optional, simulated steps (team decision 2026-10-30), and Close cycle (SPEC 15.1) was built early (2026-11-01). Demo 1 features:
     - several cycles;
     - Action Assistant and `adjust_kit` hand-offs;
     - Adjust the plan;

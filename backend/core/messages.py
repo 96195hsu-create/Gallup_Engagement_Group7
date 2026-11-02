@@ -18,7 +18,7 @@ MESSAGES = {
     "RESULTS_HIDDEN": "Results are hidden because this team has fewer than 4 members.",
     "INSUFFICIENT_DATA": "Insufficient data",
     "KPI_NOT_AVAILABLE": "This team has no data for this metric.",
-    "NEW_SURVEY_NOTICE": "A newer survey is available. Choose New focus after your next review to use it.",
+    "NEW_SURVEY_NOTICE": "A newer survey is available. Choose Finish this cycle after your next review to use it.",
     "VIEW_HIDDEN": "That view isn't available for this team.",
     "CONFIRM_SAVE_FAVORITE": "Save the current view as this team's Favorite view?",
     "CONFIRM_RESET_FAVORITE": "Reset this team's view to the Default view?",
@@ -60,6 +60,10 @@ MESSAGES = {
     "EDIT_REVIEW_CONFIRM": "The confirmed review stays in place until you confirm the new version. Cancel keeps it as it is.",
     "EDITING_MEETING": "You are editing the confirmed meeting record. Steps 6 and 7 are locked until you confirm it.",
     "EDITING_REVIEW": "You are editing the confirmed review. What next is locked until you confirm it.",
+    # Ending a cycle at any point (team decision 2026-11-01; not in SPEC 6.4)
+    "FINISH_CYCLE_CONFIRM": "This cycle goes into Decision history. The next cycle starts at step 1 with the same goal, and you can change the goal there. Unfinished commitments wait on step 1, where you choose which to bring.",
+    "CLOSE_CYCLE_CONFIRM": "This cycle goes into Decision history as it stands, and what you confirmed stays there. The next cycle starts at step 1 with the same goal, and you can change the goal there. Unfinished commitments wait on step 1, where you choose which to bring.",
+    "DELETE_CYCLE_CONFIRM": "This cycle disappears from the app: its goal, kit, notes, commitments and review leave Decision history and chat. You start again by setting a goal. This cannot be undone in the app.",
     # SKELETON ONLY (not in SPEC 6.4; spec/OPEN_ITEMS.md): an action whose step checks passed but whose body is not
     # built yet. Remove when every Demo 0 action is built.
     "NOT_BUILT": "This part of the cycle isn't available in the preview yet.",
@@ -103,6 +107,8 @@ REQUIREMENTS = {
     "questions_chosen": ("choose the questions to add", None),
     # Edit on a finished step (task 07; not in SPEC 6.4)
     "editing": ("use Edit on a finished step", None),
+    # Close this cycle (SPEC 15.1 requires a reason; the dialog shows the message)
+    "close_reason": ("write why you are closing this cycle", None),
 }
 
 # SPEC 5.3.1 step map for actions pressed before their allowed stages (state_machine.stage)

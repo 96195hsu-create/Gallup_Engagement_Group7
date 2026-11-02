@@ -47,7 +47,7 @@ _REVIEW_OPEN = "The review is open, so step 6 is read-only. To change a status, 
 # Allowed stages (`stage()` below; SPEC 5.2 as tightened by task 07). Each action body sets its own stage change.
 ACTIONS: dict[str, ActionSpec] = {
     "set_goal": ActionSpec(0, 0, "The goal is already set. Use Change goal to change it."),
-    "use_new_survey": ActionSpec(1, 1, "Results are already loaded for this cycle. To use a newer survey, choose New focus after a review."),
+    "use_new_survey": ActionSpec(1, 1, "Results are already loaded for this cycle. To use a newer survey, choose Finish this cycle after a review."),
     "change_goal": ActionSpec(1, 6),
     "generate_kit": ActionSpec(1, 6),
     "save_kit_edits": ActionSpec(2, 6),
@@ -78,6 +78,10 @@ ACTIONS: dict[str, ActionSpec] = {
     "edit_tracking": ActionSpec(5, 6),
     "edit_review": ActionSpec(6, 6),
     "cancel_edit": ActionSpec(3, 5),
+    # Ending a cycle at any point (team decision 2026-11-01). New focus is "Finish this cycle" on screen. Close this
+    # cycle is SPEC 15.1 built early, for a cycle that stops before its review is confirmed.
+    "close_cycle": ActionSpec(1, 5, "This review is confirmed. Use Finish this cycle on step 7."),
+    "delete_cycle": ActionSpec(1, 6),
 }
 # While a confirmed meeting record is being edited, the steps that fed it stay closed
 _CLOSED_WHILE_EDITING = {*team_input.ACTIONS, "organize_notes", "carryover_choice"}
@@ -114,7 +118,7 @@ def active_cycle(con: sqlite3.Connection, team_id: str) -> sqlite3.Row:
     row = con.execute("SELECT * FROM cycles WHERE team_id=? AND status='active'", (team_id,)).fetchone()
     if row:
         return row
-    number = con.execute("SELECT COUNT(*) FROM cycles WHERE team_id=?", (team_id,)).fetchone()[0] + 1
+    number = con.execute("SELECT COUNT(*) FROM cycles WHERE team_id=? AND deleted_on IS NULL", (team_id,)).fetchone()[0] + 1
     # OR IGNORE + the unique index: if two requests race, the second one reads the first one's cycle
     con.execute("INSERT OR IGNORE INTO cycles (team_id, cycle_number, step, status, started_on) VALUES (?,?,0,'active',?)",
                 (team_id, number, clock.today().isoformat()))
@@ -234,6 +238,7 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
             ("carryover_reason", lambda: body.get("choice") != "close_with_reason" or bool((body.get("reason") or "").strip())),
         ],
         "cancel_edit": [("editing", lambda: cycle["reopened_from"] is not None)],
+        "close_cycle": [("close_reason", lambda: bool((body.get("reason") or "").strip()))],
         "reschedule_review": [("date_after_today", lambda: bool(body.get("date"))
                                and date.fromisoformat(body["date"]) > clock.today())],
         "confirm_review": [
@@ -302,6 +307,10 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return _keep_going(con, cycle)
     if action == "new_focus":
         return _new_focus(con, cycle)
+    if action == "close_cycle":
+        return _close_cycle(con, cycle, body["reason"])
+    if action == "delete_cycle":
+        return _delete_cycle(con, cycle)
     if action == "carryover_choice":
         return _carryover_choice(con, cycle, body)
     if action == "edit_meeting":
@@ -608,9 +617,13 @@ def _close_and_start(con: sqlite3.Connection, cycle: sqlite3.Row, choice: str, r
                         (cid, "decision", json.dumps({"choice": choice, "on": today}), today))
         con.execute("INSERT INTO records (cycle_id, kind, version, json, confirmed_on) VALUES (?,?,1,?,?)",
                     (cid, "cycle_close", json.dumps({"reason": reason, "on": today}), today))
-        open_ids = [r[0] for r in con.execute(
+        carried = [(r[0], cid) for r in con.execute(
             "SELECT commitment_id FROM commitments WHERE cycle_id=? AND retired=0 AND status != 'done' "
             "ORDER BY commitment_id", (cid,))]
+        # still waiting here (never decided, or brought but not confirmed): they keep waiting in the next cycle
+        carried += [tuple(r) for r in con.execute(
+            "SELECT k.commitment_id, k.from_cycle_id FROM carryovers k JOIN commitments c USING (commitment_id) "
+            "WHERE k.to_cycle_id=? AND k.choice != 'close_with_reason' AND c.cycle_id != ? ORDER BY k.carryover_id", (cid, cid))]
         con.execute("UPDATE cycles SET status='closed', close_reason=?, closed_on=? WHERE cycle_id=?", (reason, today, cid))
         schedule_reminders(con, cid)  # SPEC 4.15: a closed cycle keeps no reminder rows
         log_event(con, team_id, cid, None, choice, {"metric_id": metric_id, "reason": reason})
@@ -618,9 +631,45 @@ def _close_and_start(con: sqlite3.Connection, cycle: sqlite3.Row, choice: str, r
     result = _set_goal(con, active_cycle(con, team_id), metric_id)  # the new cycle starts at step 0, then Set goal
     new_id = active_cycle(con, team_id)["cycle_id"]
     with transaction(con):
-        con.executemany("INSERT INTO carryovers (commitment_id, from_cycle_id, to_cycle_id, choice, decided_on) "
-                        "VALUES (?,?,?,'decide_later',?)", [(c, cid, new_id, today) for c in open_ids])
+        _carry_over(con, carried, new_id, today)
     return result
+
+
+def _carry_over(con: sqlite3.Connection, carried: list[tuple[int, int]], to_cycle: int, today: str) -> None:
+    con.executemany("INSERT INTO carryovers (commitment_id, from_cycle_id, to_cycle_id, choice, decided_on) "
+                    "VALUES (?,?,?,'decide_later',?)", [(c, source, to_cycle, today) for c, source in carried])
+
+
+def _close_cycle(con: sqlite3.Connection, cycle: sqlite3.Row, reason: str) -> ActionResult:
+    """Close this cycle: as New focus, for a cycle that stops before its review is confirmed. What was confirmed stays in
+    Decision history; the reason is the manager's (SPEC 15.1), with names replaced like every other stored text."""
+    goal = current_goal(con, cycle["cycle_id"])
+    text = replace_names(reason.strip(), all_names(con, cycle["team_id"]))
+    return _close_and_start(con, cycle, "close_cycle", text, goal["metric_id"])
+
+
+def _delete_cycle(con: sqlite3.Connection, cycle: sqlite3.Row) -> ActionResult:
+    """Delete this cycle: it leaves every screen, chat and agent.db, and the team starts again at step 0. Records are
+    never deleted (AGENTS rule 6), so the rows stay, marked `deleted_on`. Commitments it brought in go back to the cycle
+    they came from and wait in the new one."""
+    team_id, cid = cycle["team_id"], cycle["cycle_id"]
+    today = clock.today().isoformat()
+    with transaction(con):
+        con.execute("UPDATE commitments SET retired=0, cycle_id=(SELECT from_cycle_id FROM carryovers k WHERE "
+                    "k.commitment_id=commitments.commitment_id AND k.to_cycle_id=?) WHERE cycle_id=? AND commitment_id IN "
+                    "(SELECT commitment_id FROM carryovers WHERE to_cycle_id=?)", (cid, cid, cid))
+        carried = [tuple(r) for r in con.execute(
+            "SELECT k.commitment_id, k.from_cycle_id FROM carryovers k JOIN commitments c USING (commitment_id) "
+            "WHERE k.to_cycle_id=? AND c.status != 'done' ORDER BY k.carryover_id", (cid,))]
+        con.execute("UPDATE cycles SET status='closed', close_reason='deleted', closed_on=?, deleted_on=? WHERE cycle_id=?",
+                    (today, today, cid))
+        schedule_reminders(con, cid)  # SPEC 4.15: a closed cycle keeps no reminder rows
+        log_event(con, team_id, cid, None, "delete_cycle", {"stage": stage(cycle)})
+    build_agent_db.build()
+    new_id = active_cycle(con, team_id)["cycle_id"]
+    with transaction(con):
+        _carry_over(con, carried, new_id, today)
+    return ActionResult(True, step=0)
 
 
 def _keep_going(con: sqlite3.Connection, cycle: sqlite3.Row) -> ActionResult:

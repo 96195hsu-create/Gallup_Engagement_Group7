@@ -2,6 +2,18 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Ending a cycle, and the real date (2026-11-01)
+
+- Plan: the user got stuck on T005 after Confirm review. What next was at the top of a long page, the bar had no button,
+  "New focus" did not say it ended the cycle, and nothing could stop or delete a half-done cycle. The date was fixed at
+  2026-10-14. OPEN_ITEMS #64.
+- Changes: `clock.today()` follows the computer; reminders regenerate when the date moves; **Finish this cycle** in the
+  sticky bar; `close_cycle`, `delete_cycle`, `cycles.deleted_on`; `components/ManageCycle.tsx` on Home and in the sidebar;
+  every step shows done after the review; `core/db.py` adds new columns to an older `app.db`.
+- Found on the way: a cycle that closed before its meeting lost the carry-overs still waiting in it. They now wait in
+  the next cycle. This also applied to Change goal "No".
+- Test: `cd backend && uv run pytest -q` → 360 passed; `cd frontend && npm run check` passes. Browser on a copy of T005 with the real model: Finish from the bar, Close with and without a reason, Delete, carry-overs kept, Decision history. The database was restored afterwards.
+
 ## Strict flow, previews, Edit, brand (task 07, 2026-10-30)
 
 - Plan: the user decided OPEN_ITEMS #52, #60, #61 and #63. Later steps are previews, finished steps are read-only with

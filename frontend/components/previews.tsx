@@ -142,7 +142,7 @@ function Review() {
         </ul>
       </TaskCard>
       <TaskCard n={3} title="What next?">
-        <p>Keep going for another round, choose a new focus, or change the goal. This is how the cycle ends or continues.</p>
+        <p>Finish this cycle, keep going for another round, or change the goal.</p>
       </TaskCard>
     </>
   );

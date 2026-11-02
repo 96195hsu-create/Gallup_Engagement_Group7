@@ -18,3 +18,4 @@ UI pieces used by several screens.
 | `flow.tsx` | Step rules on screen: `useStep`, the preview of a locked step, the read-only and editing banners, the unsaved-edits guard (`lib/flow.ts`) |
 | `previews.tsx` | Example content for each step while it is locked |
 | `Brand.tsx` | The EnvolAI mark and name |
+| `ManageCycle.tsx` | Finish, close or delete the current cycle, and the note after one closes |

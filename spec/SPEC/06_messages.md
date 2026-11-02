@@ -21,7 +21,7 @@
 | RESULTS_HIDDEN | Results are hidden because this team has fewer than 4 members. |
 | INSUFFICIENT_DATA | Insufficient data |
 | KPI_NOT_AVAILABLE | This team has no data for this metric. |
-| NEW_SURVEY_NOTICE | A newer survey is available. Choose New focus after your next review to use it. |
+| NEW_SURVEY_NOTICE | A newer survey is available. Choose Finish this cycle after your next review to use it. |
 | VIEW_HIDDEN | That view isn't available for this team. |
 | CONFIRM_SAVE_FAVORITE | Save the current view as this team's Favorite view? |
 | CONFIRM_RESET_FAVORITE | Reset this team's view to the Default view? |
@@ -63,6 +63,9 @@
 | EDIT_REVIEW_CONFIRM | The confirmed review stays in place until you confirm the new version. Cancel keeps it as it is. |
 | EDITING_MEETING | You are editing the confirmed meeting record. Steps 6 and 7 are locked until you confirm it. |
 | EDITING_REVIEW | You are editing the confirmed review. What next is locked until you confirm it. |
+| FINISH_CYCLE_CONFIRM | This cycle goes into Decision history. The next cycle starts at step 1 with the same goal, and you can change the goal there. Unfinished commitments wait on step 1, where you choose which to bring. |
+| CLOSE_CYCLE_CONFIRM | This cycle goes into Decision history as it stands, and what you confirmed stays there. The next cycle starts at step 1 with the same goal, and you can change the goal there. Unfinished commitments wait on step 1, where you choose which to bring. |
+| DELETE_CYCLE_CONFIRM | This cycle disappears from the app: its goal, kit, notes, commitments and review leave Decision history and chat. You start again by setting a goal. This cannot be undone in the app. |
 
 Notes on the table:
 - In `NEXT_VALUE`, {year} = the year of the current survey + 1 (Demo: "Next value: 2027 survey").

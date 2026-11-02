@@ -32,6 +32,7 @@ These are listed in task 03 Part A.
   - Home, Survey overview;
   - "This cycle", with "Open all" and the 4 phases / 7 steps (collapsible; the current step tagged "Now"; steps 3 and 4 dashed, grey, "Soon", not links);
   - Records: Score record, Decision History;
+  - under the steps, **Close or delete this cycle** (once a goal is set);
   - at the bottom, a **Demo date** picker and "Synthetic demo data".
 - **Header:**
   - team switcher (all 38 teams in demo mode);
@@ -98,7 +99,7 @@ These are listed in task 03 Part A.
 - 2 the two text boxes ("Did we do what we said?" / "Did it make a difference?");
 - "See the evidence side by side" ("71.8 before · Next value: 2027 survey");
 - "Summary for the record (AI draft)";
-- Save draft / Confirm review, then Keep going / New focus / Change goal (Adjust the plan "Soon").
+- Save draft / Confirm review, then Finish this cycle / Keep going / Change goal (Adjust the plan "Soon"). The sticky bar holds Finish this cycle and Keep going.
 
 **Score record (`/scores`):**
 - "Download CSV";

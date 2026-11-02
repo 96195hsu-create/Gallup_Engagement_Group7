@@ -62,7 +62,7 @@ Demo 0 is the smallest version that runs one cycle end to end. Features marked *
 | Steps | 1, 2, 5, 6, 7 | 3 Invite the team, 4 Gather input. The sidebar shows them as "Soon"; they are not links. |
 | Pages | Dashboard, Survey overview (Default and Favorite), Score record, Decision History | Metrics page, multi-cycle Dashboard |
 | Cycles | One active cycle per team | Up to 3; cycle picker per commitment |
-| Step 7 options | Keep going, New focus, Change goal | Adjust the plan |
+| Step 7 options | Finish this cycle, Keep going, Change goal | Adjust the plan |
 | Other actions | Set goal, Change goal, carry-over choice, kit, notes, commitments, team member list, track, reminder previews, review | Start a new cycle, Close cycle, Reschedule review, Edit confirmed record, Regenerate |
 | Chat | Full free conversation: Orchestrator with the 8 data tools (including `calculate` and `sql_sandbox`) and Gallup retrieval | Hand-offs to `adjust_kit` and the Action Assistant modes. In Demo 0 the assistant says these are not available yet and shows a "Go to" button. |
 | Agent modes | Orchestrator `chat`; Results Analysis `card_rationales`; Coach `generate_kit`; Plan & Follow-up `extract_notes`, `review_summary` | Coach `adjust_kit`, `form_themes`; Plan & Follow-up `plan_check_text` (Demo 0 uses template text), `invite_message`, `assistant_unstick`, `assistant_prep_review`, `assistant_update` |

@@ -69,7 +69,7 @@ export const FLOW: Record<Screen, Rule> = {
     lockedGoTo: 6,
     does: "With the team, confirm each status and record two answers. Then choose how the cycle continues.",
     readOnlyFrom: 6,
-    readOnly: "This review is confirmed. Choose what next on this page.",
+    readOnly: "This review is confirmed. Finish this cycle or keep going with the buttons at the bottom.",
     edit: { label: "Edit the review", action: "edit_review", confirm: "EDIT_REVIEW_CONFIRM" },
   },
 };

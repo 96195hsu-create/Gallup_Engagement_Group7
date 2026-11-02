@@ -107,8 +107,9 @@ function Answer({
  *  It does not repeat the tracker (ui_reference M) and never presents evidence as cause. */
 type Choice = "keep_going" | "new_focus";
 
-/** The three ways on after a confirmed review. Each says what will happen and asks once before it runs. */
-function WhatNext({ cycleNumber, heldDate }: { cycleNumber: number; heldDate: string }) {
+/** The ways on after a confirmed review. Each says what will happen and asks once before it runs. The sticky bar and the
+ *  panel at the top share this state, so the choice can be made from either. */
+function useWhatNext(cycleNumber: number, heldDate: string) {
   const router = useRouter();
   const { run, feedback, pending } = useAction();
   const [picked, setPicked] = useState<Choice | null>(null);
@@ -119,27 +120,32 @@ function WhatNext({ cycleNumber, heldDate }: { cycleNumber: number; heldDate: st
   })();
   const options: { key: Choice; title: string; text: string; yes: string; go: string }[] = [
     {
+      key: "new_focus",
+      title: "Finish this cycle",
+      text: `Close cycle ${cycleNumber} and start cycle ${cycleNumber + 1} at step 1 with the same goal. Unfinished commitments wait there; you choose which to bring.`,
+      yes: `Yes, finish cycle ${cycleNumber}`,
+      go: "/results",
+    },
+    {
       key: "keep_going",
       title: "Keep going",
       text: `The same commitments continue for another round. You go back to step 6, and the next check-in is on ${next || "the held date + 30 days"}.`,
       yes: "Yes, keep going",
       go: "/track",
     },
-    {
-      key: "new_focus",
-      title: "New focus",
-      text: `Close cycle ${cycleNumber} and start cycle ${cycleNumber + 1} at step 1 with the same goal. Unfinished commitments are carried over; you choose on step 1 whether to bring each one.`,
-      yes: `Yes, close cycle ${cycleNumber}`,
-      go: "/results",
-    },
   ];
   async function confirm(o: (typeof options)[number]) {
     const r = await run(o.key);
     if (r?.ok) router.push(o.go);
   }
+  return { options, picked, setPicked, confirm, pending, feedback, chosen: options.find((o) => o.key === picked) };
+}
+
+function WhatNext({ choice }: { choice: ReturnType<typeof useWhatNext> }) {
+  const { options, picked, setPicked, confirm, pending, feedback } = choice;
   return (
     <Panel title="What next?">
-      <p className="t-small -mt-1 mb-4 text-muted">The review is confirmed. Choose how this cycle continues.</p>
+      <p className="t-small -mt-1 mb-4 text-muted">The review is confirmed. Choose how this cycle ends or continues.</p>
       <div className="grid gap-3 md:grid-cols-3">
         {options.map((o) => (
           <div key={o.key} className={`flex flex-col rounded-[10px] p-4 ${picked === o.key ? "border-2 border-brand bg-tint/40" : "border border-line"}`}>
@@ -148,10 +154,10 @@ function WhatNext({ cycleNumber, heldDate }: { cycleNumber: number; heldDate: st
             <div className="mt-3 flex flex-wrap gap-2">
               {picked === o.key ? (
                 <>
-                  <Button variant="primary" busy={pending === o.key} busyLabel="Working…" onClick={() => confirm(o)}>
+                  <Button variant="outline" busy={pending === o.key} busyLabel="Working…" onClick={() => confirm(o)}>
                     {o.yes}
                   </Button>
-                  <Button variant="outline" onClick={() => setPicked(null)}>
+                  <Button variant="secondary" onClick={() => setPicked(null)}>
                     Cancel
                   </Button>
                 </>
@@ -165,7 +171,7 @@ function WhatNext({ cycleNumber, heldDate }: { cycleNumber: number; heldDate: st
         ))}
         <div className="flex flex-col rounded-[10px] border border-line p-4">
           <p className="font-semibold">Change goal</p>
-          <p className="t-small mt-1 flex-1 text-muted">Pick another business goal on step 1. “No, start a new cycle” closes this cycle the same way as New focus.</p>
+          <p className="t-small mt-1 flex-1 text-muted">Pick another business goal on step 1. “No, start a new cycle” closes this cycle the same way as Finish this cycle.</p>
           <div className="mt-3">
             <ButtonLink href="/results">Go to step 1</ButtonLink>
           </div>
@@ -240,17 +246,37 @@ export default function ReviewPage() {
   };
   const kpi = review?.evidence.kpi;
   const counts = Object.values(statuses);
+  const choice = useWhatNext(state?.cycle.cycle_number ?? 1, review?.draft?.held_date ?? state?.demo_today ?? "");
+  const choosing = confirmed && flow.stage === 6;
 
   if (!flow.open) return <LockedStep screen={7} title="Check in with the team" />;
   return (
     <Page
       bar={
-        confirmed ? (
-          <ActionBar next="Choose what next at the top of this page">
-            <span className="t-small font-semibold text-white">Review confirmed · read-only</span>
+        choosing ? (
+          <ActionBar label={choice.chosen ? choice.chosen.title : "Review confirmed"} next={choice.chosen ? choice.chosen.text : "Finish this cycle, or keep going for another round."}>
+            {choice.chosen ? (
+              <>
+                <Button variant="dark" onClick={() => choice.setPicked(null)}>
+                  Cancel
+                </Button>
+                <Button variant="primary" icon="check" busy={choice.pending === choice.chosen.key} busyLabel="Working…" onClick={() => choice.chosen && choice.confirm(choice.chosen)}>
+                  {choice.chosen.yes}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="dark" onClick={() => choice.setPicked("keep_going")}>
+                  Keep going
+                </Button>
+                <Button variant="primary" icon="check" onClick={() => choice.setPicked("new_focus")}>
+                  Finish this cycle
+                </Button>
+              </>
+            )}
           </ActionBar>
         ) : (
-          <ActionBar next="Then choose: keep going, adjust the plan, or a new focus">
+          <ActionBar next="Then finish this cycle, or keep going for another round">
             <Button variant="dark" busy={pending === "save_review_draft"} busyLabel="Saving…" onClick={() => save("save_review_draft")}>
               Save draft
             </Button>
@@ -265,7 +291,7 @@ export default function ReviewPage() {
       <StepBanner screen={7} />
 
       {/* SPEC 5.2 / 6.6: after Confirm review, the cycle's next step is chosen here (ui_reference rule 8) */}
-      {confirmed && flow.stage === 6 && <WhatNext cycleNumber={state?.cycle.cycle_number ?? 1} heldDate={review?.draft?.held_date ?? state?.demo_today ?? ""} />}
+      {choosing && <WhatNext choice={choice} />}
 
       {cards.length > 0 && (
         <LinkedItems

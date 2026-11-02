@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Brand } from "./Brand";
 import { DateField } from "./DateField";
+import { ManageCycle } from "./ManageCycle";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -89,6 +90,7 @@ export function Sidebar() {
   const stage = state?.cycle.stage ?? 0;
   const current = currentScreen(stage);
   const editing = state?.cycle.reopened_from != null;
+  const reviewed = stage === 6; // every step is done; what is left is to finish the cycle or keep going
   const phaseOf = (pathName: string) => PHASES.find((p) => p.steps.some((s) => s.href === pathName))?.n;
   const currentPhase = PHASES.find((p) => p.steps.some((s) => s.n === current))!.n;
   const [open, setOpen] = useState<Record<number, boolean>>({});
@@ -103,14 +105,14 @@ export function Sidebar() {
         ? optionalDone(s.n) || stage >= 4
           ? "done"
           : "optional"
-        : s.n < current
+        : s.n < current || reviewed
           ? "done"
           : s.n === current
             ? "current"
             : "later";
   const phaseState = (p: (typeof PHASES)[number]) => {
     const built = p.steps.filter((s) => !s.optional);
-    if (built.every((s) => s.n < current)) return "done";
+    if (reviewed || built.every((s) => s.n < current)) return "done";
     return p.n === currentPhase ? "current" : "later";
   };
 
@@ -203,6 +205,9 @@ export function Sidebar() {
           );
         })}
       </nav>
+      <div className="px-3 pt-3">
+        <ManageCycle />
+      </div>
 
       <p className="t-small mt-6 px-3 pb-2 text-muted">Records</p>
       {RECORDS.map((r) => (

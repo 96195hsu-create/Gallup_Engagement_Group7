@@ -89,6 +89,8 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
                   "invite_sent_on": (i := team_input.invite_row(con, cycle["cycle_id"])) and i["sent_on"],
                   "form_opened_on": (f := team_input.form_row(con, cycle["cycle_id"])) and f["opened_on"]},
         "stale": _stale(con, cycle),
+        "last_closed": (c := con.execute("SELECT cycle_number, closed_on FROM cycles WHERE team_id=? AND status='closed' "
+                                         "AND deleted_on IS NULL ORDER BY cycle_id DESC LIMIT 1", (team_id,)).fetchone()) and dict(c),
         "goal": None if goal is None else {
             "metric_id": goal["metric_id"], "label": config.KPIS[goal["metric_id"]][0],
             "baseline": fmt_kpi(goal["metric_id"], Decimal(goal["baseline_value"])) if goal["baseline_value"] else None,
@@ -227,8 +229,8 @@ def history(con: sqlite3.Connection, team_id: str) -> dict:
             for a in con.execute("SELECT * FROM earlier_actions WHERE team_id=? ORDER BY decided_on DESC", (team_id,))]
     # Decision History needs cycle context, not operational reminder/owner settings.
     cycles = [dict(c) for c in con.execute(
-        "SELECT cycle_id,team_id,cycle_number,step,status,started_on,closed_on,next_review_date "
-        "FROM cycles WHERE team_id=? ORDER BY cycle_id DESC", (team_id,)
+        "SELECT cycle_id,team_id,cycle_number,step,status,close_reason,started_on,closed_on,next_review_date "
+        "FROM cycles WHERE team_id=? AND deleted_on IS NULL ORDER BY cycle_id DESC", (team_id,)
     )]
     for c in cycles:
         c["goals"] = [{**dict(g), "label": config.KPIS[g["metric_id"]][0]} for g in con.execute(

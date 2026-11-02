@@ -36,7 +36,7 @@ def _mask(text: str, frozen: dict[str, str]) -> str:
 
 def read_decision_history(con: sqlite3.Connection, team_id: str, item_id: str | None = None) -> list[HistoryEntry]:
     entries = []
-    for c in con.execute("SELECT cycle_id FROM cycles WHERE team_id=? ORDER BY cycle_id DESC", (team_id,)):
+    for c in con.execute("SELECT cycle_id FROM cycles WHERE team_id=? AND deleted_on IS NULL ORDER BY cycle_id DESC", (team_id,)):
         cid = c["cycle_id"]
         records = con.execute("SELECT kind, json, frozen_values_json FROM records WHERE cycle_id=? AND replaced_by IS NULL "
                               "ORDER BY record_id", (cid,)).fetchall()

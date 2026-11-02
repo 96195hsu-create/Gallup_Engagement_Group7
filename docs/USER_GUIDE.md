@@ -38,16 +38,26 @@ anonymously; it never shows other people's answers. Step 2's "Get ready" part li
 
 ## After the review
 
-After **Confirm review**, step 7 shows "What next?" at the top:
+After **Confirm review**, every step shows as done. The bar at the bottom of step 7 and "What next?" at the top offer:
 
+- **Finish this cycle**: closes this cycle and starts the next one at step 1 with the same goal.
 - **Keep going**: the same commitments continue for another round. You go back to step 6; the next check-in is the
   review date + 30 days.
-- **New focus**: closes this cycle and starts the next one at step 1 with the same goal.
 - **Change goal**: on step 1; "No, start a new cycle" closes this cycle the same way.
 
-After New focus or Change goal "No", step 1 shows "Still open from Cycle n": for each unfinished commitment choose
+After Finish this cycle or Change goal "No", step 1 shows "Still open from Cycle n": for each unfinished commitment choose
 **Bring it** (it goes into the kit's "Last time" and the meeting draft), **Close it** (with a reason) or **Decide
 later**. Adjust the plan is marked "Soon".
+
+## Ending a cycle early
+
+Once a goal is set, **Close or delete this cycle** is on Home and in the sidebar, at any step:
+
+- **Close this cycle** asks why, keeps everything you confirmed in Decision history, and starts the next cycle at step 1
+  with the same goal. You can change the goal there. Unfinished commitments wait on step 1, as after a review.
+- **Delete this cycle** removes it from the app: its goal, kit, notes, commitments and review leave Decision history and
+  chat, and you start again by setting a goal. This cannot be undone in the app. Commitments it brought in from an earlier
+  cycle are not lost: they wait on step 1 of the next cycle. The records stay in the database and are never shown again.
 
 ## Moving between steps
 
@@ -128,5 +138,6 @@ A missing owner or due date only warns. Owners get reminders only when the commi
 ## Demo controls
 
 - **Team** (top bar): switch between the 38 synthetic teams. Each team keeps its own cycle.
-- **Demo date** (bottom left): moves "today" forward to show reminders, overdue items and the next survey. It can
-  only move forward.
+- **Demo date** (bottom left): the date follows your computer, so it is right each day. Pick a later date to show
+  reminders, overdue items and the next survey. It can only move forward, and it returns to the real date when the
+  backend restarts or the real date catches up.

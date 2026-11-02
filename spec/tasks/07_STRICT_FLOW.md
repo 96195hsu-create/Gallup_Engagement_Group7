@@ -36,6 +36,22 @@ and tightens the allowed steps in SPEC 5.2; AGENTS.md rules 5 and 18 were update
 While a meeting record is being edited, steps 3 and 4, Organize notes and the carry-over choice stay closed. A later
 round after Keep going does not replace an earlier round's review. After a cycle closes, nothing in it can be edited.
 
+## Ending a cycle (added 2026-11-01, OPEN_ITEMS #64)
+
+The strict flow left the manager with no visible way out of a confirmed review or a half-done cycle. A cycle can now end
+at any point:
+
+| where | button | what it does |
+| --- | --- | --- |
+| Step 7, once the review is confirmed: sticky bar and What next | **Finish this cycle** (`new_focus`) | Closes the cycle; the next one starts at step 1 with the same goal |
+| Home and the sidebar, stages 1 to 5 | **Close this cycle** (`close_cycle`, needs a reason) | The same, without a `decision`. SPEC 15.1 built early |
+| Home and the sidebar, stages 1 to 6 | **Delete this cycle** (`delete_cycle`) | Sets `cycles.deleted_on`. The cycle leaves every screen, chat and `agent.db`; rows stay (AGENTS rule 6). The next cycle starts with no goal |
+
+After a confirmed review the sidebar shows every step as done, and Home says the cycle is ready to finish. Closing or
+deleting a cycle never loses a commitment: carry-overs that were still waiting move to the next cycle, and commitments a
+deleted cycle brought in return to the cycle they came from. `core/db.py` adds new columns to an older `app.db`, so
+pulling this change does not reset a team's demo.
+
 Actions added to SPEC 5.2: `edit_meeting`, `edit_tracking`, `edit_review`, `cancel_edit`. Actions tightened:
 `organize_notes` needs a kit; `update_progress` and `reminder_settings` stop when the review opens; `save_review_draft`,
 `draft_review_summary` and `confirm_review` need the review open.

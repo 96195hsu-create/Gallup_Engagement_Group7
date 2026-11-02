@@ -4,6 +4,13 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-01 · Ending a cycle, and the real date
+
+| document | where | status |
+| --- | --- | --- |
+| Finish, Close and Delete this cycle | `spec/tasks/07_STRICT_FLOW.md`, SPEC 5.2, 6.4, `docs/USER_GUIDE.md` | done (OPEN_ITEMS #64) |
+| The date follows the computer | SPEC 2.3, 2.4, `AGENTS.md` rule 17 | done (OPEN_ITEMS #64) |
+
 ## 2026-10-30 · Strict flow, team decisions
 
 | document | where | status |

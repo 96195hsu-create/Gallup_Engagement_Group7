@@ -178,7 +178,7 @@ Nothing is sent to the team. The team confirms the focus items in the meeting. I
   `EVIDENCE_NOTE` sits beside every number.
 - Summary for the record (AI draft).
 - "Save draft", "Confirm review".
-- Then Keep going, New focus, Change goal (Adjust the plan shown as "Soon" in Demo 0).
+- Then Finish this cycle (`new_focus`), Keep going, Change goal (Adjust the plan shown as "Soon" in Demo 0). The first two are also in the sticky bar, so they stay in reach at the bottom of the page.
 
 **Decision History** (`/history`):
 - Item filter.

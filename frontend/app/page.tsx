@@ -1,6 +1,7 @@
 "use client";
 
 import { Brand } from "@/components/Brand";
+import { CycleClosedNote, ManageCycle } from "@/components/ManageCycle";
 import { TrendChart } from "@/components/charts";
 import Link from "next/link";
 import { ButtonLink, Card, CheckIcon, Empty, Note, QPill, TextLink } from "@/components/ui";
@@ -18,7 +19,7 @@ const NEXT = [
   { title: "Record what the team decided", text: "Add your meeting notes, then check the commitments.", href: "/meeting", cta: "Record the meeting" },
   { title: "Keep the commitments moving", text: "Update statuses and nudge owners before the review.", href: "/track", cta: "Open the tracker" },
   { title: "Check in with the team", text: "Confirm the statuses and record the team’s two answers.", href: "/review", cta: "Open the review" },
-  { title: "Choose the next step with your team", text: "Keep going, or start a new focus.", href: "/review", cta: "Open the review" },
+  { title: "This cycle is ready to finish", text: "The review is confirmed. Finish this cycle, or keep going for another round.", href: "/review", cta: "Finish or keep going" },
 ];
 const EDITING = { title: "Finish your edit", text: "Later steps are locked until you confirm it again, or cancel it.", cta: "Go to the edit" };
 
@@ -33,7 +34,7 @@ function Arrow() {
 const VALUE = "text-[1.125rem] font-semibold leading-snug";
 
 // Which tile the cycle is on, per stage: goal, focus items (read, plan), commitments (record), review.
-const CURRENT_TILE = [0, 1, 1, 2, 3, 3, 3];
+const CURRENT_TILE = [0, 1, 1, 2, 3, 3, 4];
 
 type TileState = "done" | "now" | "later";
 
@@ -86,6 +87,7 @@ export default function Home() {
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-12">
       <Brand size="lg" tagline />
+      <CycleClosedNote />
       <section className="relative flex flex-wrap items-center gap-6 overflow-hidden rounded-[10px] bg-bar px-8 py-8 text-white">
         <span className="absolute inset-y-0 left-0 w-2 bg-brand" aria-hidden />
         <div className="min-w-[min(100%,300px)] flex-1">
@@ -102,7 +104,10 @@ export default function Home() {
       </section>
 
       <Card className="p-6">
-        <h2 className="t-section mb-4">This cycle at a glance</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="t-section">This cycle at a glance</h2>
+          <ManageCycle />
+        </div>
         <div className="flex flex-col gap-3 md:flex-row">
           <GlanceTile label="Goal" state={tile(0)} action={action}>
             <p className={VALUE}>{state?.goal?.label ?? "Not set"}</p>

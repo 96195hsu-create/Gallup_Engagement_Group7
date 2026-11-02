@@ -17,6 +17,7 @@ export interface TeamState {
   // stage: the flow rules' one scale (lib/flow.ts); reopened_from: the stage Cancel returns to while a record is edited
   cycle: { cycle_id: number; cycle_number: number; step: number; stage: number; reopened_from: number | null; next_review_date: string | null; invite_sent_on?: string | null; form_opened_on?: string | null };
   stale: { screen: number; text: string }[]; // work an earlier change has overtaken (SPEC 3.2 needs_review)
+  last_closed: { cycle_number: number; closed_on: string } | null; // the latest cycle that ended (a deleted one never shows)
   goal: { metric_id: string; label: string; baseline: string | null; baseline_period: string | null; set_on: string } | null;
   survey: { survey_id: string; n: number; eligible: number };
   new_survey_notice: string | null;
@@ -102,6 +103,7 @@ export interface History {
     cycle_number: number;
     step: number;
     status: string;
+    close_reason: string | null;
     started_on: string;
     closed_on: string | null;
     next_review_date: string | null;

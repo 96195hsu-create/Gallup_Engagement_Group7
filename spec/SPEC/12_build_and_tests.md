@@ -124,7 +124,7 @@ This counts as reported, not weakened; the team updates the expected value.
     - Each Demo 0 row of 5.2 is tested at an allowed step and, where one exists, at a disallowed step with the 5.3.1 message.
     - Navigation and chat never change a step; no agent output changes a step.
     - Organize notes from step 2 works; Confirm meeting record moves 5 → 6; Open the review moves 6 → 7; Keep going moves 7 → 6.
-    - New focus closes the cycle and opens a new one at step 1.
+    - Finish this cycle (New focus) closes the cycle and opens a new one at step 1.
     - Change goal Yes keeps the cycle and both goal rows; No closes it and starts a new cycle.
     - Confirm meeting record with 0 or 4 focus items, or with an unaccepted AI suggestion, → `MISSING_PREREQ`.
 20. **Records.** Regenerating or editing any draft after confirmation leaves every record row unchanged.

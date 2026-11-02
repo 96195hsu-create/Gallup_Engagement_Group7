@@ -30,7 +30,8 @@ WORD_LISTS_DIR = REPO / "spec" / "word_lists"  # team-owned guard lists
 
 # --- time (SPEC 2.3) -------------------------------------------------------
 DEMO_MODE = True
-DEMO_TODAY = date(2026, 10, 14)  # DEMO PROFILE: after the 2026 results release
+# Unset: the computer's date. DEMO_TODAY=2026-10-14 in .env fixes the date for a rehearsal; the tests fix it this way.
+DEMO_TODAY = date.fromisoformat(os.environ["DEMO_TODAY"]) if os.getenv("DEMO_TODAY") else None
 DEMO_MANAGER = "Demo Manager"  # DEMO PROFILE / TBD: dataset has manager_id only, no names
 
 # --- privacy & thresholds --------------------------------------------------

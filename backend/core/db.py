@@ -15,6 +15,21 @@ from typing import Iterator
 import config
 
 
+# Columns added after the first build, so pulling a change does not reset a team's demo
+_ADDED_COLUMNS = {"review_opened": "INTEGER NOT NULL DEFAULT 0", "reopened_from": "INTEGER", "deleted_on": "TEXT"}
+_upgraded: set[Path] = set()
+
+
+def _upgrade(con: sqlite3.Connection, db: Path) -> None:
+    if db in _upgraded:
+        return
+    have = {r[1] for r in con.execute("PRAGMA table_info(cycles)")}
+    for column, kind in _ADDED_COLUMNS.items():
+        if have and column not in have:
+            con.execute(f"ALTER TABLE cycles ADD COLUMN {column} {kind}")
+    _upgraded.add(db)
+
+
 @contextmanager
 def connect(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     db = path or config.APP_DB
@@ -23,6 +38,7 @@ def connect(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     con = sqlite3.connect(db, timeout=30, isolation_level=None, check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")  # WAL is set once at build time; it is stored in the file
+    _upgrade(con, db)
     try:
         yield con
     finally:

@@ -128,6 +128,7 @@ CREATE TABLE cycles (
     review_round        INTEGER NOT NULL DEFAULT 1,
     review_opened       INTEGER NOT NULL DEFAULT 0,                -- step 7 is open (Open the review); task 07
     reopened_from       INTEGER,                                   -- Edit on a confirmed step: the stage Cancel returns to
+    deleted_on          TEXT,                                      -- Delete this cycle: closed and hidden; its rows stay (AGENTS rule 6)
     owner_reminders_on  INTEGER NOT NULL DEFAULT 1,
     monday_summary_on   INTEGER NOT NULL DEFAULT 1
 );

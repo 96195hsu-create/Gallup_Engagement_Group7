@@ -57,10 +57,10 @@ Where a metric does not apply to a team, the value is **blank (NULL), never 0**.
 
 ### 2.3 Time
 
-- `today()` (in `core/clock.py`) returns `DEMO_TODAY` when `DEMO_MODE` is true, otherwise the system date.
+- `today()` (in `core/clock.py`) returns the computer's date. `DEMO_TODAY` in `.env` fixes the date for a rehearsal (team decision 2026-11-01, OPEN_ITEMS #64).
 - **Every business date** is a `date` from `today()` or entered by the manager. This covers the goal set date, meeting date, due dates, reminder dates, review dates, cycle start and close, and confirmation date.
 - Log timestamps use the system clock. Comparisons are date-to-date.
-- The sidebar's Demo date picker sets `DEMO_TODAY` and can only move forward.
+- The sidebar's Demo date picker moves the date ahead, never back. A date picked ahead holds until the real date reaches it or the backend restarts.
 - **Surveys**: annual full Q12 surveys from the dataset (2024, 2025, 2026); no pulse surveys. A survey's date is its results release date (2026: 2026-09-30).
 - **Current survey** = the latest survey with `date ≤ today()`. **Previous survey of X** = the survey just before X.
 - **Business years**: a year is **available** on date D when its `available_on` (that year's survey date) ≤ D.
@@ -70,7 +70,7 @@ Where a metric does not apply to a team, the value is **blank (NULL), never 0**.
 | name | value | meaning |
 | --- | --- | --- |
 | DEMO_MODE | True | Enables the Demo date picker. |
-| DEMO_TODAY | date(2026, 10, 14) | Initial demo date. |
+| DEMO_TODAY | unset | Unset: the computer's date. Set in `.env` (for example 2026-10-14) to fix the date; the tests do. |
 | DEMO_TEAM | "Support Center - Evening" | Team selected at start-up. |
 | DEMO_MANAGER | "Demo Manager" | The signed-in manager (the dataset has manager ids only). In demo mode the team switcher lists all teams. |
 | MIN_N | 4 | Hide all results of a team-survey when the **team size** for that survey (`team_survey.n_eligible`) is below 4. This is a project decision; the Gallup source is [TBC]. The dataset's own rule is 5; the team keeps 4. One constant, read by the front end through the API, never a literal. |

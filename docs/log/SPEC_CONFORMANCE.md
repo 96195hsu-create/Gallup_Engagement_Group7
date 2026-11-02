@@ -85,7 +85,9 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 5.3.5 | MIN_N: goal written, step 1, no ranking; MIN_N requirement string | `_set_goal`, `ranking_requirement` | ✅ | `test_7_min_n`, `test_ranking_requirement_strings` |
 | 5.3.7 | commitment reconciliation | `_confirm_meeting` (Edit on step 5, rules of SPEC 15.3) | ✅ 2026-10-30; Adjust the plan not built | `test_strict_flow.py` |
 
-| 5.2 | Keep going, New focus, Carry-over choice; Change goal "No" closes with `cycle_close` and carry-overs | `core/state_machine.py` | ✅ 2026-10-28 | `test_cycle_end.py` |
+| 5.2 | Keep going, New focus (button "Finish this cycle"), Carry-over choice; Change goal "No" closes with `cycle_close` and carry-overs | `core/state_machine.py` | ✅ 2026-10-28 | `test_cycle_end.py` |
+| 15.1 | Close cycle (built early, one active cycle only) and Delete this cycle (not in SPEC) | `core/state_machine.py`, `components/ManageCycle.tsx` | ✅ 2026-11-01 | `test_cycle_end.py`, browser check |
+| 2.3 | `today()` follows the computer's date; `DEMO_TODAY` in `.env` fixes it | `core/clock.py` | ✅ 2026-11-01 | `test_cycle_end.py` |
 
 ## SPEC 6: requests and screens
 

@@ -8,6 +8,7 @@ Chat goes through the LangGraph flow (agents/graph.py). Model output never chang
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -17,9 +18,10 @@ from pydantic import BaseModel
 import config
 from api import views
 from core import chat_service, clock, team_input
-from core.db import connect
+from core.db import connect, transaction
 from core.messages import msg
 from core.state_machine import ACTIONS, ActionResult, NotBuilt, active_cycle, run_action
+from tools.reminders import schedule as schedule_reminders
 
 app = FastAPI(title="EnvolAI API", description="Synthetic demo data only.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["*"], allow_headers=["*"])
@@ -53,10 +55,25 @@ def teams() -> list[dict]:
         return views.team_list(con)
 
 
+_reminders_on: date | None = None  # the date the reminders were last regenerated for
+
+
+def _regenerate_reminders(con) -> None:
+    """SPEC 4.15: reminders are regenerated on every today() change, also when the real date moves on."""
+    global _reminders_on
+    if _reminders_on == clock.today():
+        return
+    with transaction(con):
+        for row in con.execute("SELECT cycle_id FROM cycles WHERE status='active'").fetchall():
+            schedule_reminders(con, row["cycle_id"])
+    _reminders_on = clock.today()
+
+
 @app.get("/api/teams/{team_id}/state")
 def team_state(team_id: str) -> dict:
     with connect() as con:
         _team(con, team_id)
+        _regenerate_reminders(con)
         return views.state(con, team_id)
 
 
@@ -303,17 +320,11 @@ def demo_today() -> dict:
 @app.post("/api/demo/today")
 def set_demo_today(body: DemoDate) -> dict:
     """SPEC 2.3: the demo date can only move forward."""
-    from datetime import date
-
     try:
         today = clock.set_demo_today(date.fromisoformat(body.date))
     except ValueError:
         raise HTTPException(400, "The demo date can only move forward.")
-    # SPEC 4.15: reminders are regenerated on every today() change
-    from core.db import transaction
-    from tools.reminders import schedule as schedule_reminders
-    with connect() as con, transaction(con):
-        for row in con.execute("SELECT cycle_id FROM cycles WHERE status='active'").fetchall():
-            schedule_reminders(con, row["cycle_id"])
+    with connect() as con:
+        _regenerate_reminders(con)
     return {"today": today.isoformat()}
 

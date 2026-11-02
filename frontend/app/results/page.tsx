@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CycleClosedNote } from "@/components/ManageCycle";
 import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, DraftLabel, Empty, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type Carryover, type ItemRow, type Results } from "@/lib/api";
@@ -294,6 +295,7 @@ export default function ResultsPage() {
       <PageHeader step={1} title="Read your results">
         Two things to do here, then move on.
       </PageHeader>
+      <CycleClosedNote />
 
       {state?.new_survey_notice && (
         <p className="t-small rounded-lg bg-fall-bg px-4 py-3 text-fall" role="status">

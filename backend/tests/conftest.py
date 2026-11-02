@@ -1,9 +1,12 @@
+import os
 import shutil
 
 import pytest
 
-import config
-from llm import client
+os.environ["DEMO_TODAY"] = "2026-10-14"  # tests run on one fixed date, before config reads it
+
+import config  # noqa: E402
+from llm import client  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

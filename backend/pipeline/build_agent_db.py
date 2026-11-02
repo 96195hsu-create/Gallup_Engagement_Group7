@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import config  # noqa: E402
 from core import clock  # noqa: E402
+from core.db import connect  # noqa: E402
 from core.results import team_results  # noqa: E402
 from core.team_members import replace_names  # noqa: E402
 from tools.ranking import rank_items  # noqa: E402
@@ -87,7 +88,7 @@ def _plans(src: sqlite3.Connection, out: sqlite3.Connection, team_id: str, names
         (team_id, r["cycle_number"], r["item_id"], replace_names(r["text"], names), r["status"], r["due_date"],
          "no" if r["owner_member_id"] is None else "yes")
         for r in src.execute("SELECT c.*, cy.cycle_number FROM commitments c JOIN cycles cy USING (cycle_id) "
-                             "JOIN records rec USING (record_id) WHERE cy.team_id=? AND rec.replaced_by IS NULL "
+                             "JOIN records rec USING (record_id) WHERE cy.team_id=? AND cy.deleted_on IS NULL AND rec.replaced_by IS NULL "
                              "ORDER BY c.commitment_id", (team_id,))])
     rows = []
     for a in src.execute("SELECT * FROM earlier_actions WHERE team_id=? ORDER BY decided_on, action_id", (team_id,)):
@@ -95,7 +96,7 @@ def _plans(src: sqlite3.Connection, out: sqlite3.Connection, team_id: str, names
         rows.append((team_id, None, a["item_id"], replace_names(a["what_was_done"], names), a["decided_on"],
                      follow_ups[-1]["outcome_label"] if follow_ups else None))
     for r in src.execute("SELECT rec.kind, rec.json, rec.confirmed_on, cy.cycle_number FROM records rec "
-                         "JOIN cycles cy USING (cycle_id) WHERE cy.team_id=? AND rec.replaced_by IS NULL "
+                         "JOIN cycles cy USING (cycle_id) WHERE cy.team_id=? AND cy.deleted_on IS NULL AND rec.replaced_by IS NULL "
                          "AND rec.kind IN ('review', 'decision') ORDER BY rec.record_id", (team_id,)):
         body = json.loads(r["json"])
         text = body.get("summary_text") if r["kind"] == "review" else f"Decision: {body['choice'].replace('_', ' ')}"
@@ -106,6 +107,8 @@ def _plans(src: sqlite3.Connection, out: sqlite3.Connection, team_id: str, names
 
 def build(app_db: Path | None = None, agent_db: Path | None = None) -> dict[str, int]:
     app_db, agent_db = Path(app_db or config.APP_DB), Path(agent_db or config.AGENT_DB)
+    with connect(app_db):  # an older app.db gets its new columns first; this run only reads it
+        pass
     src = sqlite3.connect(app_db.resolve().as_uri() + "?mode=ro", uri=True)
     src.row_factory = sqlite3.Row
     fd, tmp_name = tempfile.mkstemp(prefix=agent_db.name + ".", suffix=".tmp", dir=agent_db.parent)

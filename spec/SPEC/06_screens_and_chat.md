@@ -121,7 +121,7 @@ MIN_N applies per survey on both pages.
 
 **Step 2** (`/kit`) has three parts.
 1. Choose topics.
-   - The strength is always included and is discussed first.
+   - The strength is ticked by default and discussed first; the manager can untick it so the time goes to the opportunities (user decision 2026-11-02, OPEN_ITEMS #67).
    - The two opportunities are checkboxes, each showing its change. Tick 1 or 2 (recommended 1; default the first opportunity).
    - Meeting length: 20 / 30 / 45 / 60.
    - Carried-over commitments brought from step 1.

@@ -16,7 +16,7 @@ These are listed in task 03 Part A.
 | Dashboard | "Focus items" (the three picks) | "This cycle's items"; focus items only after the meeting record is confirmed |
 | Survey overview | "Favourite", "☆ Save view" | "Favorite", "Save as favorite" in the "Items & chart" menu |
 | Step 1 goal | four metrics | eight metrics; unavailable ones grey with "This team has no data for this metric." |
-| Step 2 | 20 / 30 / 45 | 20 / 30 / 45 / 60; strength always included, tick 1–2 opportunities |
+| Step 2 | 20 / 30 / 45 | 20 / 30 / 45 / 60; strength ticked by default (can be unticked), tick 1–2 opportunities |
 | Step 5 | "Only what is in your notes is used." | `NOTES_AI_NOTE`; "AI suggestion" tags; owner from the team member list; focus items picker |
 | Step 7 / Dashboard | "Next annual update" | "Next value: 2027 survey" |
 | Decision History | "Team's view" | "Assessment at the time"; no owners on app commitments |
@@ -67,7 +67,7 @@ These are listed in task 03 Part A.
 - Bar button: "Plan the meeting".
 
 **Step 2 (`/kit`):** a 3-part stepper.
-1. Choose topics: the strength is always included; tick 1–2 opportunities; choose the length.
+1. Choose topics: the strength is ticked by default and can be unticked; tick 1–2 opportunities; choose the length.
 2. Check the kit: side tabs for Agenda, Questions to ask, For you before, Last time on Qxx, Gallup guidance. Every line has Edit; "Save kit edits".
 3. Get ready: meeting date, "Print kit", "After the meeting: record it".
 

@@ -62,6 +62,8 @@ MESSAGES = {
     "EDITING_REVIEW": "You are editing the confirmed review. Finish this cycle and Keep going wait until you confirm it.",
     # Step 2 kit, "Last time": the question when the Coach wrote none for a row (not in SPEC 6.4)
     "FOLLOW_UP_TEMPLATE": "What has happened with this since, and what should we keep or change?",
+    # Step 2: Regenerate one part or one question of the kit found nothing different (not in SPEC 6.4)
+    "KIT_PART_UNCHANGED": "The new draft had nothing different here. Try again, or keep this one.",
     # Ending a cycle at any point (team decision 2026-11-01; not in SPEC 6.4)
     "FINISH_CYCLE_CONFIRM": "This cycle goes into Decision history. The next cycle starts at step 1 with the same goal, and you can change the goal there. Unfinished commitments wait on step 1, where you choose which to bring.",
     "CLOSE_CYCLE_CONFIRM": "This cycle goes into Decision history as it stands, and what you confirmed stays there. The next cycle starts at step 1 with the same goal, and you can change the goal there. Unfinished commitments wait on step 1, where you choose which to bring.",
@@ -111,6 +113,7 @@ REQUIREMENTS = {
     "editing": ("use Edit on a finished step", None),
     # Close this cycle (SPEC 15.1 requires a reason; the dialog shows the message)
     "close_reason": ("write why you are closing this cycle", None),
+    "kit_part": ("choose a part of the kit to regenerate", None),
 }
 
 # SPEC 5.3.1 step map for actions pressed before their allowed stages (state_machine.stage)

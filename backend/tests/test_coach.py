@@ -116,7 +116,8 @@ def test_missing_self_reflection_for_a_ticked_manager_driven_item_falls_back():
     assert result.source == "fallback" and result.error.startswith("GUARD_FAILED")
 
 
-def test_strength_is_always_ticked_and_chunks_are_trimmed():
+def test_the_strength_is_a_topic_only_when_ticked_and_chunks_are_trimmed():
+    """OPEN_ITEMS #67 (user decision 2026-11-02): the strength may be left out of the meeting."""
     calls = []
 
     def call(*args):
@@ -128,7 +129,7 @@ def test_strength_is_always_ticked_and_chunks_are_trimmed():
     coach.generate_kit(call, goal_label=None, linked_items=ITEMS, chunks=[chunk], total_minutes=30,
                        ctx=GuardContext(mode="generate_kit"), ticked_items=["Q04"])
     payload = calls[0][3]
-    assert payload["ticked_items"] == ["Q04", "Q12"]
+    assert payload["ticked_items"] == ["Q04"]
     assert set(payload["chunks"][0]) == {"chunk_id", "doc", "title", "page_or_section", "text"}
 
 
@@ -152,7 +153,8 @@ def test_kit_chunks_follow_spec_7_3():
         calls.append((query, item_id, doc, k))
         return [{"chunk_id": f"{doc or 'd01'}-p1-{item_id}", "text": "x", "score": 1.0}]
 
-    chunks = coach.kit_chunks(ITEMS, ["Q07"], search, {"Q12": "Learn and grow", "Q07": "Opinions count"})
+    # the strength is searched when it is ticked (the app ticks it unless the manager leaves it out, OPEN_ITEMS #67)
+    chunks = coach.kit_chunks(ITEMS, ["Q12", "Q07"], search, {"Q12": "Learn and grow", "Q07": "Opinions count"})
     assert calls == [("Learn and grow", "Q12", None, 3), ("Opinions count", "Q07", None, 3),
                      ("state of the team conversation agenda", None, "d03", 2)]
     assert [c["chunk_id"] for c in chunks] == ["d01-p1-Q12", "d01-p1-Q07", "d03-p1-None"]
@@ -176,3 +178,8 @@ def test_follow_ups_keep_one_question_per_given_row():
                                 ctx=GuardContext(mode="generate_kit"), ticked_items=["Q07"], last_time=rows)
     assert seen["last_time"] == [{"ref": 0, **rows[0]}]
     assert [(f.ref, f.text) for f in result.output.follow_ups] == [(0, "What happened since?")]
+
+
+def test_the_template_agenda_has_no_strength_part_when_it_is_left_out():
+    titles = [a.title for a in coach._fallback(30, strength=False).agenda]
+    assert "What's working (strength)" not in titles and sum(a.minutes for a in coach._fallback(30, strength=False).agenda) == 30

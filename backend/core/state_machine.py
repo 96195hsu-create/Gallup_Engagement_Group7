@@ -51,6 +51,7 @@ ACTIONS: dict[str, ActionSpec] = {
     "change_goal": ActionSpec(1, 6),
     "generate_kit": ActionSpec(1, 6),
     "save_kit_edits": ActionSpec(2, 6),
+    "regenerate_kit_part": ActionSpec(2, 6),  # one part or one question of the kit (OPEN_ITEMS #68)
     "organize_notes": ActionSpec(2, 3, _MEETING_DONE),
     "save_meeting_draft": ActionSpec(3, 3, _MEETING_DONE),
     "confirm_meeting": ActionSpec(3, 3, _MEETING_DONE),
@@ -204,13 +205,17 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
         ],
         "generate_kit": [
             ("RANKING", lambda: current_ranking(con, cid) is not None),
-            # SPEC v1.7 6.6 Step 2: the strength is always included; the manager ticks one or two opportunities
-            # distinct ids from this cycle's two opportunities (the strength is always included)
+            # SPEC 6.6 Step 2: one or two distinct opportunities of this cycle; the strength is ticked by default and
+            # may be left out (include_strength, OPEN_ITEMS #67)
             ("opportunities_ticked", lambda: 1 <= len(o := body.get("opportunities") or []) <= 2 and len(set(o)) == len(o)
              and set(o) <= set(json.loads(cycle["linked_items_json"] or "[]")[1:])),
             ("meeting_length", lambda: body.get("minutes") in config.KIT_MINUTES_OPTIONS),
         ],
         "save_kit_edits": [("kit_exists", lambda: _draft(con, cid, "kit") is not None)],
+        "regenerate_kit_part": [
+            ("kit_exists", lambda: _draft(con, cid, "kit") is not None),
+            ("kit_part", lambda: _kit_part_ok(con, cid, body)),
+        ],
         "organize_notes": [
             ("RANKING", lambda: current_ranking(con, cid) is not None),
             ("kit_exists", lambda: _draft(con, cid, "kit") is not None),
@@ -253,6 +258,19 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
     return None
 
 
+def _kit_part_ok(con: sqlite3.Connection, cid: int, body: dict) -> bool:
+    """A part the kit has; an index points at one of its questions (or one "Last time" row)."""
+    from core.dispatch import KIT_PARTS
+    row = _draft(con, cid, "kit")
+    if row is None or body.get("part") not in KIT_PARTS:
+        return False
+    index = body.get("index")
+    if index is None:
+        return body["part"] != "follow_ups" or bool(json.loads(row["json"]).get("last_time"))
+    items = json.loads(row["json"]).get("last_time" if body["part"] == "follow_ups" else body["part"]) or []
+    return body["part"] != "agenda" and isinstance(index, int) and 0 <= index < len(items)
+
+
 def gate(action: str, at: int, unmet: str | None) -> ActionResult | None:
     """SPEC 5.3.8 requirement order, at stage `at`. A blocking result, or None when the action may run."""
     spec = ACTIONS[action]
@@ -285,6 +303,11 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return _change_goal(con, cycle, body["metric_id"], body.get("same_discussion"))
     if action == "generate_kit":
         return _generate_kit(con, cycle, body)
+    if action == "regenerate_kit_part":
+        from core.dispatch import regenerate_kit_part
+        unchanged = regenerate_kit_part(con, cycle, body)
+        log_event(con, cycle["team_id"], cycle["cycle_id"], "kit", "regenerate_kit_part", {"part": body.get("part"), "index": body.get("index")})
+        return ActionResult(True, message=unchanged, step=cycle["step"])
     if action == "organize_notes":
         return _organize_notes(con, cycle, body)
     if action == "save_meeting_draft":

@@ -73,12 +73,12 @@ Fallback: `MODEL_UNAVAILABLE`.
     - `project` → labelled "Project-authored", never mentions Gallup, and is an open question that names no cause.
   - `Guidance {text, kind: "quote"|"summary", citation_ids}`.
   - `self_reflection` is non-empty if and only if a ticked item is manager-driven (Q04, Q05, Q06, Q11).
-  - The agenda starts with the strength. No field exists for causes. "Last time on {item}" and carry-overs are added by code.
+  - The agenda starts with the strength when it is ticked (OPEN_ITEMS #67). No field exists for causes. "Last time on {item}" and carry-overs are added by code.
 - Code fixes the agenda minutes to the chosen length:
   1. Scale each item by length/sum and floor it.
   2. Give each at least 1 minute.
   3. Hand out the remaining minutes one at a time by largest fractional part; ties go to the earlier agenda item.
-- Fallback: a template agenda ("Goal and purpose", "What's working (strength)", "Opportunities", "Commitments and next review") scaled to the length; no questions or guidance.
+- Fallback: a template agenda ("Goal and purpose", "What's working (strength)", "Opportunities", "Commitments and next review"; without the strength part when it is not ticked) scaled to the length; no questions or guidance.
 
 Demo 1: `adjust_kit`, `form_themes` (section 15).
 

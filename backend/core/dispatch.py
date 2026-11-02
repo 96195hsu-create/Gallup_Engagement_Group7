@@ -87,11 +87,61 @@ def write_cards(con: sqlite3.Connection, cycle_id: int, team_id: str) -> None:
 
 
 def write_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str:
-    """Create the kit (SPEC 5.2, 7.3): Coach generate_kit -> a `kit` draft (model or template fallback).
+    """Create the kit (SPEC 5.2, 7.3): Coach generate_kit -> a `kit` draft (model or template fallback). Returns the
+    draft source."""
+    source, payload, meta = _build_kit(con, cycle, body)
+    new_draft(con, cycle["cycle_id"], "kit", source, json.dumps(payload), meta)
+    return source
 
-    body: {"opportunities": [1 or 2 opportunity ids], "minutes": one of KIT_MINUTES_OPTIONS}. The strength is always
-    included. Code adds "Last time on {item}" (Decision History from agent.db, names already replaced) and the
-    brought carry-overs; "Questions from the team" stay from the kit it replaces. Returns the draft source."""
+
+KIT_PARTS = ("agenda", "questions_to_explore", "self_reflection", "follow_ups", "guidance")
+
+
+def regenerate_kit_part(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str | None:
+    """Regenerate one part of the kit, or one question in it, and keep everything else (user request 2026-11-02,
+    OPEN_ITEMS #68). body: {"part": one of KIT_PARTS, "index": the question's position, or none for the whole part}.
+    The Coach writes a new kit for the same topics and length (one model call); code takes only that part from it.
+    Returns a message when nothing changed (the model was unavailable, or it gave no different question)."""
+    row = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='kit' ORDER BY version DESC LIMIT 1", (cycle["cycle_id"],)).fetchone()
+    current = json.loads(row["json"])
+    linked = json.loads(cycle["linked_items_json"] or "[]")
+    ticked = current["ticked_items"]
+    source, new, meta = _build_kit(con, cycle, {"opportunities": [i for i in ticked if i in linked[1:]], "minutes": current["minutes"],
+                                                "include_strength": bool(linked) and linked[0] in ticked})
+    if source != "model":
+        return msg("MODEL_UNAVAILABLE")
+    part, index = body["part"], body.get("index")
+    merged = dict(current)
+    if part == "follow_ups":
+        rows = current["last_time"]
+        fresh = [r["follow_up"] for r in new["last_time"]] if len(new["last_time"]) == len(rows) else []
+        if not fresh:
+            return msg("KIT_PART_UNCHANGED")
+        merged["last_time"] = [{**r, "follow_up": fresh[i]} if index in (None, i) else r for i, r in enumerate(rows)]
+    elif index is None:
+        merged[part] = new[part]
+    else:
+        old = current[part][index]
+        taken = {q["text"] for q in current[part]}
+        other = [q for q in new[part] if q["text"] not in taken]
+        pick = next((q for q in other if q.get("item_id") == old.get("item_id")), None) or (other[0] if other else None)
+        if pick is None:
+            return msg("KIT_PART_UNCHANGED")
+        merged[part] = [pick if i == index else q for i, q in enumerate(current[part])]
+    # every passage a kept or new part cites keeps its source label
+    seen = {c["chunk_id"] for c in current["sources"]}
+    merged["sources"] = current["sources"] + [c for c in new["sources"] if c["chunk_id"] not in seen]
+    merged["citation_ids"] = sorted(set(current.get("citation_ids", [])) | set(new.get("citation_ids", [])))
+    new_draft(con, cycle["cycle_id"], "kit", "model", json.dumps(merged), meta)
+    return None
+
+
+def _build_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> tuple[str, dict, dict]:
+    """The kit for the chosen topics and length: (source, draft payload, draft meta). Nothing is written.
+
+    body: {"opportunities": [1 or 2 opportunity ids], "minutes": one of KIT_MINUTES_OPTIONS, "include_strength": bool}.
+    The strength is in unless include_strength is false (OPEN_ITEMS #67). Code adds "Last time on {item}" (Decision History from agent.db, names already replaced) and the
+    brought carry-overs; "Questions from the team" stay from the kit it replaces."""
     from rag.retriever import search
 
     s = session(con, cycle["team_id"], cycle["cycle_id"])
@@ -99,7 +149,7 @@ def write_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str:
     meta = {r["item_id"]: dict(r) for r in con.execute("SELECT item_id, text, manager_driven FROM items")}
     linked_items = [{"item_id": i, "role": "strength" if n == 0 else "opportunity",
                      "manager_driven": bool(meta.get(i, {}).get("manager_driven"))} for n, i in enumerate(linked)]
-    ticked = linked[:1] + [o for o in (body.get("opportunities") or []) if o in linked[1:]]
+    ticked = (linked[:1] if body.get("include_strength", True) else []) + [o for o in (body.get("opportunities") or []) if o in linked[1:]]
     minutes = int(body["minutes"])
     goal_label = config.KPIS[s.goal["metric_id"]][0] if s.goal else None
     chunks = coach.kit_chunks(linked_items, ticked, search, {i: m["text"] for i, m in meta.items()},
@@ -129,9 +179,7 @@ def write_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str:
                "sources": sources, "last_time": last_time, "carryovers": carryovers,
                "questions_from_team": json.loads(earlier["json"]).get("questions_from_team", []) if earlier else [],
                "model_error": result.error}
-    new_draft(con, cycle["cycle_id"], "kit", result.source, json.dumps(payload),
-              {"ticked_items": ticked, "minutes": minutes, "goal_id": s.goal["goal_id"] if s.goal else None})
-    return result.source
+    return result.source, payload, {"ticked_items": ticked, "minutes": minutes, "goal_id": s.goal["goal_id"] if s.goal else None}
 
 
 def _cycle_items(con: sqlite3.Connection, cycle_id: int) -> list[dict]:

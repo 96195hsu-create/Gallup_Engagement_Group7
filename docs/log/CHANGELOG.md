@@ -4,6 +4,16 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-02 · The strength can be left out of the kit; regenerate part of the kit
+
+| document | where | status |
+| --- | --- | --- |
+| Regenerate one question or one part of the kit | SPEC 5.2, `docs/USER_GUIDE.md` | done (OPEN_ITEMS #68) |
+
+| document | where | status |
+| --- | --- | --- |
+| SPEC 5.2 and 6.6 step 2: the strength is ticked by default, not forced | `spec/SPEC/05_workflow.md`, `06_screens_and_chat.md`, prompt `coach/generate_kit` v5 | done (OPEN_ITEMS #67) |
+
 ## 2026-11-02 · Cycle names, Decision history
 
 | document | where | status |

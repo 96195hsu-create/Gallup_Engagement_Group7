@@ -70,7 +70,17 @@ function sourceLabel(draft: KitDraft, ids: string[], gallup: boolean) {
   return s ? `Gallup · ${s.title}, p. ${s.page_or_section}` : "Gallup";
 }
 
-function Questions({ draft, list }: { draft: KitDraft; list: KitQuestion[] }) {
+/** Replace one question or one follow-up with a new AI draft; the rest of the kit stays (OPEN_ITEMS #68). */
+function ReplaceButton({ onClick, busy }: { onClick?: () => void; busy: boolean }) {
+  if (!onClick) return null;
+  return (
+    <button type="button" disabled={busy} onClick={onClick} className="t-small ml-auto cursor-pointer font-semibold text-action hover:underline disabled:cursor-wait disabled:opacity-60">
+      {busy ? "Replacing…" : "↻ Replace"}
+    </button>
+  );
+}
+
+function Questions({ draft, list, onReplace, busyAt }: { draft: KitDraft; list: KitQuestion[]; onReplace?: (i: number) => void; busyAt?: number | null }) {
   return (
     <ul className="space-y-3">
       {list.map((q, i) => (
@@ -78,6 +88,7 @@ function Questions({ draft, list }: { draft: KitDraft; list: KitQuestion[] }) {
           <p className="flex flex-wrap items-center gap-2">
             {q.item_id && <QPill id={q.item_id} size="sm" />}
             <Tag tone={q.source === "gallup" ? "green" : "neutral"}>{sourceLabel(draft, q.citation_ids, q.source === "gallup")}</Tag>
+            <ReplaceButton onClick={onReplace && (() => onReplace(i))} busy={busyAt === i} />
           </p>
           <p className="voice mt-1.5 text-[1.0625rem]">{q.text}</p>
         </li>
@@ -87,7 +98,7 @@ function Questions({ draft, list }: { draft: KitDraft; list: KitQuestion[] }) {
 }
 
 /** One "Last time on {item}" row: a Decision History row or an earlier app commitment (agent.db, names replaced). */
-function LastTimeItem({ row }: { row: LastTimeRow }) {
+function LastTimeItem({ row, onReplace, busy = false }: { row: LastTimeRow; onReplace?: () => void; busy?: boolean }) {
   const text = row.decision_summary ?? row.action_text ?? row.what_was_done;
   const when = row.date ?? row.decided_on ?? ((row.cycle ?? row.cycle_no) ? `Cycle ${row.cycle ?? row.cycle_no}` : null);
   const status = row.follow_up_label ?? row.assessment_at_the_time ?? (row.status ? String(row.status).replace("_", " ") : null);
@@ -109,6 +120,7 @@ function LastTimeItem({ row }: { row: LastTimeRow }) {
             {row.follow_up.text}
           </span>
           {row.follow_up.source === "model" && <DraftLabel />}
+          <ReplaceButton onClick={onReplace} busy={busy} />
         </p>
       )}
     </li>
@@ -257,9 +269,10 @@ export default function KitPage() {
   const { run, feedback, pending } = useAction();
   const cards = (state?.cycle.step ?? 0) >= 1 ? (results?.cards ?? []) : [];
   const [part, setPart] = useState<Part>(1);
-  // SPEC v1.7 6.6 Step 2: the strength is always included and discussed first; the manager ticks one or two
-  // opportunities (recommended one; the first is ticked by default)
+  // SPEC 6.6 Step 2: the manager ticks one or two opportunities (recommended one; the first is ticked by default). The
+  // strength is ticked by default and discussed first; it can be left out (OPEN_ITEMS #67)
   const [ticked, setTicked] = useState<string[] | null>(null);
+  const [withStrength, setWithStrength] = useState<boolean | null>(null);
   const [chosenMinutes, setMinutes] = useState<number | null>(null);
   const minutes = chosenMinutes ?? draft?.minutes ?? kit?.default_minutes ?? 30;
   const [tab, setTab] = useState(0);
@@ -269,7 +282,8 @@ export default function KitPage() {
   const opps = cards.filter((c) => c.role !== "strength");
   // the kit's own ticks when it exists, else the first opportunity (SPEC 6.6)
   const opportunities = ticked ?? draft?.ticked_items.filter((id) => id !== strength?.item_id) ?? opps.slice(0, 1).map((c) => c.item_id);
-  const selected = [...(strength ? [strength.item_id] : []), ...opportunities];
+  const strengthOn = withStrength ?? (draft ? Boolean(strength && draft.ticked_items.includes(strength.item_id)) : true);
+  const selected = [...(strength && strengthOn ? [strength.item_id] : []), ...opportunities];
   const prevYear = scores && scores.years.length > 1 ? year(scores.years[scores.years.length - 2].survey_id) : null;
   const managerDriven = cards.filter((c) => selected.includes(c.item_id) && c.manager_driven);
   const kitTopics = draft?.ticked_items ?? selected;
@@ -294,18 +308,28 @@ export default function KitPage() {
   };
 
   async function createKit() {
-    const r = await run("generate_kit", { opportunities, minutes });
+    const r = await run("generate_kit", { opportunities, minutes, include_strength: strengthOn });
     if (r?.ok) {
       setPart(2);
       setEditingKit(false);
     }
   }
 
+  // which part (and which question) is being regenerated now
+  const [regen, setRegen] = useState<{ part: string; index?: number } | null>(null);
+  const regenerate = async (part: string, index?: number) => {
+    setRegen({ part, index });
+    await run("regenerate_kit_part", index === undefined ? { part } : { part, index });
+    setRegen(null);
+  };
+  const can = !readOnly && Boolean(draft);
+  const busyAt = (part: string) => (regen?.part === part ? (regen.index ?? null) : null);
   const fallbackNote = "The AI draft was unavailable, so this kit has the template agenda only. Add your own questions.";
   const lastTimeRows = draft ? draft.last_time : [];
-  const tabs = [
+  const tabs: { name: string; part?: string; hint: string; body: React.ReactNode }[] = [
     {
       name: "Agenda",
+      part: "agenda",
       hint: `${draft?.minutes ?? minutes} min`,
       body: draft ? (
         <ol className="space-y-3">
@@ -325,11 +349,12 @@ export default function KitPage() {
     },
     {
       name: "Questions to ask",
+      part: "questions_to_explore",
       hint: draft ? `${draft.questions_to_explore.length} questions` : "From the kit",
       body: (
         <>
           {draft?.questions_to_explore.length ? (
-            <Questions draft={draft} list={draft.questions_to_explore} />
+            <Questions draft={draft} list={draft.questions_to_explore} onReplace={can ? (i) => regenerate("questions_to_explore", i) : undefined} busyAt={busyAt("questions_to_explore")} />
           ) : (
             <Empty title="No questions yet.">
               {(draft?.kit_source ?? draft?.source) === "fallback"
@@ -358,11 +383,12 @@ export default function KitPage() {
       ? [
           {
             name: "For you, before",
+            part: "self_reflection",
             hint: draft ? `${draft.self_reflection.length} questions` : managerDriven.map((c) => c.item_id).join(", "),
             body: draft ? (
               <>
                 <p className="mb-3 text-muted">Think about these before the meeting. They are for you, not the team.</p>
-                <Questions draft={draft} list={draft.self_reflection} />
+                <Questions draft={draft} list={draft.self_reflection} onReplace={can ? (i) => regenerate("self_reflection", i) : undefined} busyAt={busyAt("self_reflection")} />
               </>
             ) : (
               <p>{managerDriven.map((c) => c.item_id).join(" and ")} depend most on you. The kit adds a few questions to think about first.</p>
@@ -372,6 +398,7 @@ export default function KitPage() {
       : []),
     {
       name: `Last time on ${kitTopics.join(", ") || "these topics"}`,
+      part: lastTimeRows.length ? "follow_ups" : undefined,
       hint: draft
         ? lastTimeRows.length || draft.carryovers.length
           ? "Earlier decisions"
@@ -391,7 +418,7 @@ export default function KitPage() {
               </li>
             ))}
             {lastTimeRows.map((row, i) => (
-              <LastTimeItem key={i} row={row} />
+              <LastTimeItem key={i} row={row} onReplace={can ? () => regenerate("follow_ups", i) : undefined} busy={regen?.part === "follow_ups" && regen.index === i} />
             ))}
           </ul>
         ) : (
@@ -415,6 +442,7 @@ export default function KitPage() {
     },
     {
       name: "Gallup guidance",
+      part: "guidance",
       hint: draft ? `${draft.guidance.length + (draft.goal_framing ? 1 : 0)} with sources` : "Sources",
       body:
         draft && (draft.guidance.length || draft.goal_framing) ? (
@@ -505,7 +533,7 @@ export default function KitPage() {
         {part === 1 && (
           <Card className="p-6">
             <h2 className="t-section">What should the meeting cover?</h2>
-            <p className="t-small mt-1 text-muted">The strength is always included. Tick one or two opportunities (one is usually enough).</p>
+            <p className="t-small mt-1 text-muted">Tick one or two opportunities (one is usually enough). The strength opens the meeting unless you untick it.</p>
             {cards.length === 0 ? (
               <div className="mt-4">
                 <Empty title="Set a business goal in step 1 to see this cycle’s three items." />
@@ -513,30 +541,26 @@ export default function KitPage() {
             ) : (
               <div className="mt-4 grid gap-4 md:grid-cols-3">
                 {cards.map((c) => {
-                  const always = c.role === "strength";
+                  const isStrength = c.role === "strength";
                   const on = selected.includes(c.item_id);
                   return (
                     <label
                       key={c.item_id}
-                      className={`flex gap-3 rounded-[10px] p-4 ${always ? "" : "cursor-pointer"} ${on ? "border-2 border-brand bg-tint/40" : "border border-line"}`}
+                      className={`flex cursor-pointer gap-3 rounded-[10px] p-4 ${on ? "border-2 border-brand bg-tint/40" : "border border-line"}`}
                     >
-                      {always ? (
-                        <span className="mt-0.5 shrink-0 font-bold text-action" aria-hidden>
-                          ✓
-                        </span>
-                      ) : (
-                        <input
-                          type="checkbox"
-                          checked={on}
-                          disabled={readOnly}
-                          onChange={() => setTicked(on ? opportunities.filter((x) => x !== c.item_id) : [...opportunities, c.item_id])}
-                          className="mt-1 h-5 min-h-0 w-5 shrink-0 accent-[var(--brand)]"
-                        />
-                      )}
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        disabled={readOnly}
+                        onChange={() =>
+                          isStrength ? setWithStrength(!on) : setTicked(on ? opportunities.filter((x) => x !== c.item_id) : [...opportunities, c.item_id])
+                        }
+                        className="mt-1 h-5 min-h-0 w-5 shrink-0 accent-[var(--brand)]"
+                      />
                       <span>
                         <span className="flex items-center gap-2">
                           <QPill id={c.item_id} decline={c.decline} rise={c.role === "strength"} />
-                          <span className="t-small text-muted">{always ? "Strength · always included, discussed first" : "Opportunity"}</span>
+                          <span className="t-small text-muted">{isStrength ? "Strength · opens the meeting" : "Opportunity"}</span>
                         </span>
                         <span className="voice mt-2 block text-[1.0625rem] leading-snug">{c.text}</span>
                         <span className="t-small mt-1 block text-muted">{topicHint(c, prevYear)}</span>
@@ -568,7 +592,7 @@ export default function KitPage() {
                 <p className="mt-1 text-muted">
                   {readOnly
                     ? "The kit as it was used in the meeting."
-                    : "Go through the parts on the left. Editing the kit comes in a later version; Regenerate makes a new draft."}
+                    : "Go through the parts on the left. Replace one question you don’t like, regenerate one part, or regenerate all."}
                 </p>
               </div>
               <span className="t-small flex items-center gap-2 self-center text-muted">
@@ -577,7 +601,7 @@ export default function KitPage() {
               </span>
               {!readOnly && (
                 <Button busy={pending === "generate_kit"} busyLabel="Regenerating…" onClick={createKit}>
-                  Regenerate
+                  Regenerate all
                 </Button>
               )}
             </div>
@@ -598,7 +622,19 @@ export default function KitPage() {
                 ))}
               </div>
               <div role="tabpanel">
-                <h3 className="t-section mb-3">{tabs[tabIndex].name}</h3>
+                <div className="mb-3 flex flex-wrap items-center gap-3">
+                  <h3 className="t-section">{tabs[tabIndex].name}</h3>
+                  {can && tabs[tabIndex].part && (
+                    <Button
+                      variant="outline"
+                      busy={regen?.part === tabs[tabIndex].part && regen.index === undefined}
+                      busyLabel="Regenerating…"
+                      onClick={() => regenerate(tabs[tabIndex].part!)}
+                    >
+                      ↻ Regenerate this part
+                    </Button>
+                  )}
+                </div>
                 {tabs[tabIndex].body}
               </div>
             </div>

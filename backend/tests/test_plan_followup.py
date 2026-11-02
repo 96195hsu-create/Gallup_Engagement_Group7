@@ -204,3 +204,17 @@ def test_every_last_time_row_in_the_kit_has_a_follow_up_question(app_db, no_llm)
     rows = client.get("/api/teams/T006/kit").json()["draft"]["last_time"]
     assert any(r.get("action_text") == "Keep a shared idea log" for r in rows)
     assert all(r["follow_up"] == {"text": msg("FOLLOW_UP_TEMPLATE"), "source": "template"} for r in rows)
+
+
+def test_the_manager_can_leave_the_strength_out_of_the_kit(app_db, no_llm):
+    """OPEN_ITEMS #67: include_strength false makes a kit about the opportunities only; by default the strength is in."""
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        strength = json.loads(active_cycle(con, "T006")["linked_items_json"])[0]
+        assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 20, "include_strength": False}).ok
+    draft = client.get("/api/teams/T006/kit").json()["draft"]
+    assert draft["ticked_items"] == ["Q07"] and strength not in draft["ticked_items"]
+    assert not any("strength" in a["title"].lower() for a in draft["agenda"])
+    with connect() as con:
+        assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 20}).ok
+    assert client.get("/api/teams/T006/kit").json()["draft"]["ticked_items"] == [strength, "Q07"]

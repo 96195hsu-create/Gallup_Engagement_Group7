@@ -31,7 +31,7 @@ function Plan() {
       <TaskCard n={1} title="What should the meeting cover?">
         <div className="grid gap-3 md:grid-cols-2">
           <p className="rounded-lg border border-line p-3">
-            <QPill id="Q12" size="sm" rise /> <span className="t-small text-muted">Strength · always included, discussed first</span>
+            <QPill id="Q12" size="sm" rise /> <span className="t-small text-muted">Strength · opens the meeting</span>
           </p>
           <p className="rounded-lg border border-line p-3">
             <QPill id="Q07" size="sm" /> <span className="t-small text-muted">Opportunity · tick one or two</span>

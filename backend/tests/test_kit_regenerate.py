@@ -35,7 +35,7 @@ def test_one_question_is_replaced_and_the_rest_stay(app_db, no_llm):
         run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
         assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30, "include_strength": False}).ok
         before = _draft()
-        r = run_action(con, "T006", "regenerate_kit_part", {"part": "questions_to_explore", "index": 1})
+        r = run_action(con, "T006", "regenerate_kit_part", {"part": "questions_to_explore", "indexes": [1]})
     assert r.ok and r.message is None
     after = _draft()
     assert [q["text"] for q in after["questions_to_explore"]] == ["How do we share new ideas?", "What would help us hear quieter voices?"]
@@ -49,7 +49,7 @@ def test_nothing_changes_when_no_different_question_comes_back(app_db, no_llm):
         run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
         run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30, "include_strength": False})
         versions = con.execute("SELECT COUNT(*) FROM drafts WHERE kind='kit'").fetchone()[0]
-        r = run_action(con, "T006", "regenerate_kit_part", {"part": "questions_to_explore", "index": 0})
+        r = run_action(con, "T006", "regenerate_kit_part", {"part": "questions_to_explore", "indexes": [0]})
         assert r.ok and "nothing different" in r.message
         assert con.execute("SELECT COUNT(*) FROM drafts WHERE kind='kit'").fetchone()[0] == versions
 
@@ -60,7 +60,7 @@ def test_a_whole_part_is_replaced_and_a_bad_part_is_refused(app_db, no_llm):
         run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
         run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30, "include_strength": False})
         assert not run_action(con, "T006", "regenerate_kit_part", {"part": "nope"}).ok
-        assert not run_action(con, "T006", "regenerate_kit_part", {"part": "questions_to_explore", "index": 7}).ok
+        assert not run_action(con, "T006", "regenerate_kit_part", {"part": "questions_to_explore", "indexes": [7]}).ok
         assert run_action(con, "T006", "regenerate_kit_part", {"part": "questions_to_explore"}).ok
     assert [q["text"] for q in _draft()["questions_to_explore"]] == ["B?", "C?"]
 
@@ -73,3 +73,30 @@ def test_without_the_model_the_kit_stays_as_it_is(app_db, no_llm):
         r = run_action(con, "T006", "regenerate_kit_part", {"part": "agenda"})
     assert r.ok and r.message  # MODEL_UNAVAILABLE
     assert _draft() == before
+
+
+def test_several_chosen_items_change_in_one_call_and_agenda_minutes_stay(app_db, no_llm):
+    fake = FakeLLM(responses={"Kit": [_kit(["A?", "B?", "C?"]), _kit(["A?", "D?", "E?"])]})
+    set_llm(fake)
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30, "include_strength": False})
+        calls = len(fake.calls)
+        assert run_action(con, "T006", "regenerate_kit_part", {"part": "questions_to_explore", "indexes": [0, 2]}).ok
+        assert len(fake.calls) == calls + 1  # one model call for both
+    # A? came back again, so it gets the first different question; B? was not chosen and stays
+    assert [q["text"] for q in _draft()["questions_to_explore"]] == ["D?", "B?", "E?"]
+
+
+def test_an_agenda_item_gets_new_words_and_keeps_its_minutes(app_db, no_llm):
+    renamed = json.loads(_kit(["A?"]))
+    renamed["agenda"][0] = {"title": "Hearing every idea", "minutes": 5, "purpose": "Start with how ideas are heard."}
+    set_llm(FakeLLM(responses={"Kit": [_kit(["A?"]), json.dumps(renamed)]}))
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30, "include_strength": False})
+        before = _draft()["agenda"]
+        assert run_action(con, "T006", "regenerate_kit_part", {"part": "agenda", "indexes": [0]}).ok
+    after = _draft()["agenda"]
+    assert after[0]["title"] == "Hearing every idea" and after[0]["minutes"] == before[0]["minutes"]
+    assert after[1] == before[1]

@@ -70,27 +70,34 @@ function sourceLabel(draft: KitDraft, ids: string[], gallup: boolean) {
   return s ? `Gallup · ${s.title}, p. ${s.page_or_section}` : "Gallup";
 }
 
-/** Replace one question or one follow-up with a new AI draft; the rest of the kit stays (OPEN_ITEMS #68). */
-function ReplaceButton({ onClick, busy }: { onClick?: () => void; busy: boolean }) {
-  if (!onClick) return null;
+/** Choose an item to regenerate (OPEN_ITEMS #68). Nothing shows while the kit cannot be changed. */
+type Pick = { on: (i: number) => boolean; toggle: (i: number) => void } | null;
+function PickBox({ pick, i, label }: { pick: Pick; i: number; label: string }) {
+  if (!pick) return null;
   return (
-    <button type="button" disabled={busy} onClick={onClick} className="t-small ml-auto cursor-pointer font-semibold text-action hover:underline disabled:cursor-wait disabled:opacity-60">
-      {busy ? "Replacing…" : "↻ Replace"}
-    </button>
+    <input
+      type="checkbox"
+      checked={pick.on(i)}
+      onChange={() => pick.toggle(i)}
+      aria-label={`Choose to regenerate: ${label}`}
+      className="mt-1 h-4 min-h-0 w-4 shrink-0 accent-[var(--brand)]"
+    />
   );
 }
 
-function Questions({ draft, list, onReplace, busyAt }: { draft: KitDraft; list: KitQuestion[]; onReplace?: (i: number) => void; busyAt?: number | null }) {
+function Questions({ draft, list, pick }: { draft: KitDraft; list: KitQuestion[]; pick: Pick }) {
   return (
     <ul className="space-y-3">
       {list.map((q, i) => (
-        <li key={`${q.item_id}-${i}`} className="rounded-lg border border-line p-3">
-          <p className="flex flex-wrap items-center gap-2">
-            {q.item_id && <QPill id={q.item_id} size="sm" />}
-            <Tag tone={q.source === "gallup" ? "green" : "neutral"}>{sourceLabel(draft, q.citation_ids, q.source === "gallup")}</Tag>
-            <ReplaceButton onClick={onReplace && (() => onReplace(i))} busy={busyAt === i} />
-          </p>
-          <p className="voice mt-1.5 text-[1.0625rem]">{q.text}</p>
+        <li key={`${q.item_id}-${i}`} className={`flex gap-3 rounded-lg border p-3 ${pick?.on(i) ? "border-brand bg-tint/40" : "border-line"}`}>
+          <PickBox pick={pick} i={i} label={q.text} />
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-2">
+              {q.item_id && <QPill id={q.item_id} size="sm" />}
+              <Tag tone={q.source === "gallup" ? "green" : "neutral"}>{sourceLabel(draft, q.citation_ids, q.source === "gallup")}</Tag>
+            </p>
+            <p className="voice mt-1.5 text-[1.0625rem]">{q.text}</p>
+          </div>
         </li>
       ))}
     </ul>
@@ -98,7 +105,7 @@ function Questions({ draft, list, onReplace, busyAt }: { draft: KitDraft; list: 
 }
 
 /** One "Last time on {item}" row: a Decision History row or an earlier app commitment (agent.db, names replaced). */
-function LastTimeItem({ row, onReplace, busy = false }: { row: LastTimeRow; onReplace?: () => void; busy?: boolean }) {
+function LastTimeItem({ row, pick, i }: { row: LastTimeRow; pick: Pick; i: number }) {
   const text = row.decision_summary ?? row.action_text ?? row.what_was_done;
   const when = row.date ?? row.decided_on ?? ((row.cycle ?? row.cycle_no) ? `Cycle ${row.cycle ?? row.cycle_no}` : null);
   const status = row.follow_up_label ?? row.assessment_at_the_time ?? (row.status ? String(row.status).replace("_", " ") : null);
@@ -120,7 +127,7 @@ function LastTimeItem({ row, onReplace, busy = false }: { row: LastTimeRow; onRe
             {row.follow_up.text}
           </span>
           {row.follow_up.source === "model" && <DraftLabel />}
-          <ReplaceButton onClick={onReplace} busy={busy} />
+          <PickBox pick={pick} i={i} label={row.follow_up.text} />
         </p>
       )}
     </li>
@@ -315,15 +322,16 @@ export default function KitPage() {
     }
   }
 
-  // which part (and which question) is being regenerated now
-  const [regen, setRegen] = useState<{ part: string; index?: number } | null>(null);
-  const regenerate = async (part: string, index?: number) => {
-    setRegen({ part, index });
-    await run("regenerate_kit_part", index === undefined ? { part } : { part, index });
-    setRegen(null);
-  };
+  // the items chosen in the open part; Regenerate redoes those, or the whole part when none is chosen
+  const [chosen, setChosen] = useState<number[]>([]);
   const can = !readOnly && Boolean(draft);
-  const busyAt = (part: string) => (regen?.part === part ? (regen.index ?? null) : null);
+  const pick: Pick = can
+    ? { on: (i) => chosen.includes(i), toggle: (i) => setChosen((c) => (c.includes(i) ? c.filter((x) => x !== i) : [...c, i])) }
+    : null;
+  const regenerate = async (part: string) => {
+    const r = await run("regenerate_kit_part", chosen.length ? { part, indexes: chosen } : { part });
+    if (r?.ok) setChosen([]);
+  };
   const fallbackNote = "The AI draft was unavailable, so this kit has the template agenda only. Add your own questions.";
   const lastTimeRows = draft ? draft.last_time : [];
   const tabs: { name: string; part?: string; hint: string; body: React.ReactNode }[] = [
@@ -335,6 +343,7 @@ export default function KitPage() {
         <ol className="space-y-3">
           {draft.agenda.map((a, i) => (
             <li key={`${a.title}-${i}`} className="flex gap-4 border-b border-line pb-3 last:border-0">
+              <PickBox pick={pick} i={i} label={a.title} />
               <span className="w-16 shrink-0 font-semibold tabular-nums">{a.minutes} min</span>
               <span>
                 <span className="block font-semibold">{a.title}</span>
@@ -354,7 +363,7 @@ export default function KitPage() {
       body: (
         <>
           {draft?.questions_to_explore.length ? (
-            <Questions draft={draft} list={draft.questions_to_explore} onReplace={can ? (i) => regenerate("questions_to_explore", i) : undefined} busyAt={busyAt("questions_to_explore")} />
+            <Questions draft={draft} list={draft.questions_to_explore} pick={pick} />
           ) : (
             <Empty title="No questions yet.">
               {(draft?.kit_source ?? draft?.source) === "fallback"
@@ -388,7 +397,7 @@ export default function KitPage() {
             body: draft ? (
               <>
                 <p className="mb-3 text-muted">Think about these before the meeting. They are for you, not the team.</p>
-                <Questions draft={draft} list={draft.self_reflection} onReplace={can ? (i) => regenerate("self_reflection", i) : undefined} busyAt={busyAt("self_reflection")} />
+                <Questions draft={draft} list={draft.self_reflection} pick={pick} />
               </>
             ) : (
               <p>{managerDriven.map((c) => c.item_id).join(" and ")} depend most on you. The kit adds a few questions to think about first.</p>
@@ -418,7 +427,7 @@ export default function KitPage() {
               </li>
             ))}
             {lastTimeRows.map((row, i) => (
-              <LastTimeItem key={i} row={row} onReplace={can ? () => regenerate("follow_ups", i) : undefined} busy={regen?.part === "follow_ups" && regen.index === i} />
+              <LastTimeItem key={i} row={row} pick={pick} i={i} />
             ))}
           </ul>
         ) : (
@@ -454,10 +463,13 @@ export default function KitPage() {
               </li>
             )}
             {draft.guidance.map((g, i) => (
-              <li key={i} className="rounded-lg border border-line p-3">
-                <Tag tone="green">{sourceLabel(draft, g.citation_ids, true)}</Tag>
-                <p className={`mt-1.5 ${g.kind === "quote" ? "voice text-[1.0625rem]" : ""}`}>{g.kind === "quote" ? `“${g.text}”` : g.text}</p>
-                {g.kind === "summary" && <p className="t-caption mt-1 text-muted">Summary of the source</p>}
+              <li key={i} className={`flex gap-3 rounded-lg border p-3 ${pick?.on(i) ? "border-brand bg-tint/40" : "border-line"}`}>
+                <PickBox pick={pick} i={i} label={g.text} />
+                <div className="min-w-0 flex-1">
+                  <Tag tone="green">{sourceLabel(draft, g.citation_ids, true)}</Tag>
+                  <p className={`mt-1.5 ${g.kind === "quote" ? "voice text-[1.0625rem]" : ""}`}>{g.kind === "quote" ? `“${g.text}”` : g.text}</p>
+                  {g.kind === "summary" && <p className="t-caption mt-1 text-muted">Summary of the source</p>}
+                </div>
               </li>
             ))}
           </ul>
@@ -592,7 +604,7 @@ export default function KitPage() {
                 <p className="mt-1 text-muted">
                   {readOnly
                     ? "The kit as it was used in the meeting."
-                    : "Go through the parts on the left. Replace one question you don’t like, regenerate one part, or regenerate all."}
+                    : "Go through the parts on the left. Tick what you don’t like and regenerate just those, or a whole part."}
                 </p>
               </div>
               <span className="t-small flex items-center gap-2 self-center text-muted">
@@ -613,7 +625,10 @@ export default function KitPage() {
                     type="button"
                     role="tab"
                     aria-selected={tabIndex === i}
-                    onClick={() => setTab(i)}
+                    onClick={() => {
+                      setTab(i);
+                      setChosen([]);
+                    }}
                     className={`press cursor-pointer rounded-lg px-4 py-2.5 text-left ${tabIndex === i ? "border-l-4 border-brand bg-tint" : "bg-soft hover:bg-chip"}`}
                   >
                     <span className="block font-semibold">{t.name}</span>
@@ -625,14 +640,21 @@ export default function KitPage() {
                 <div className="mb-3 flex flex-wrap items-center gap-3">
                   <h3 className="t-section">{tabs[tabIndex].name}</h3>
                   {can && tabs[tabIndex].part && (
-                    <Button
-                      variant="outline"
-                      busy={regen?.part === tabs[tabIndex].part && regen.index === undefined}
-                      busyLabel="Regenerating…"
-                      onClick={() => regenerate(tabs[tabIndex].part!)}
-                    >
-                      ↻ Regenerate this part
-                    </Button>
+                    <span className="t-small ml-auto flex items-center gap-3">
+                      {chosen.length > 0 && (
+                        <button type="button" onClick={() => setChosen([])} className="cursor-pointer text-muted hover:underline">
+                          Clear
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={pending === "regenerate_kit_part"}
+                        onClick={() => regenerate(tabs[tabIndex].part!)}
+                        className="cursor-pointer font-semibold text-action hover:underline disabled:cursor-wait disabled:opacity-60"
+                      >
+                        {pending === "regenerate_kit_part" ? "Regenerating…" : chosen.length ? `↻ Regenerate ${chosen.length} chosen` : "↻ Regenerate this part"}
+                      </button>
+                    </span>
                   )}
                 </div>
                 {tabs[tabIndex].body}

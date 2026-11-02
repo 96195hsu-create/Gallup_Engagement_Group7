@@ -259,16 +259,16 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
 
 
 def _kit_part_ok(con: sqlite3.Connection, cid: int, body: dict) -> bool:
-    """A part the kit has; an index points at one of its questions (or one "Last time" row)."""
+    """A part the kit has; indexes, when given, point at its items (or its "Last time" rows)."""
     from core.dispatch import KIT_PARTS
     row = _draft(con, cid, "kit")
     if row is None or body.get("part") not in KIT_PARTS:
         return False
-    index = body.get("index")
-    if index is None:
-        return body["part"] != "follow_ups" or bool(json.loads(row["json"]).get("last_time"))
     items = json.loads(row["json"]).get("last_time" if body["part"] == "follow_ups" else body["part"]) or []
-    return body["part"] != "agenda" and isinstance(index, int) and 0 <= index < len(items)
+    chosen = body.get("indexes")
+    if chosen is None:
+        return bool(items) or body["part"] != "follow_ups"
+    return isinstance(chosen, list) and bool(chosen) and all(isinstance(i, int) and 0 <= i < len(items) for i in chosen)
 
 
 def gate(action: str, at: int, unmet: str | None) -> ActionResult | None:
@@ -306,7 +306,7 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
     if action == "regenerate_kit_part":
         from core.dispatch import regenerate_kit_part
         unchanged = regenerate_kit_part(con, cycle, body)
-        log_event(con, cycle["team_id"], cycle["cycle_id"], "kit", "regenerate_kit_part", {"part": body.get("part"), "index": body.get("index")})
+        log_event(con, cycle["team_id"], cycle["cycle_id"], "kit", "regenerate_kit_part", {"part": body.get("part"), "indexes": body.get("indexes")})
         return ActionResult(True, message=unchanged, step=cycle["step"])
     if action == "organize_notes":
         return _organize_notes(con, cycle, body)

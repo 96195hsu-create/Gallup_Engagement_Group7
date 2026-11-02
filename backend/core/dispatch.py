@@ -98,10 +98,11 @@ KIT_PARTS = ("agenda", "questions_to_explore", "self_reflection", "follow_ups", 
 
 
 def regenerate_kit_part(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str | None:
-    """Regenerate one part of the kit, or one question in it, and keep everything else (user request 2026-11-02,
-    OPEN_ITEMS #68). body: {"part": one of KIT_PARTS, "index": the question's position, or none for the whole part}.
-    The Coach writes a new kit for the same topics and length (one model call); code takes only that part from it.
-    Returns a message when nothing changed (the model was unavailable, or it gave no different question)."""
+    """Regenerate one part of the kit, or the chosen items in it, and keep everything else (user request 2026-11-02,
+    OPEN_ITEMS #68). body: {"part": one of KIT_PARTS, "indexes": positions of the items to change, or none for the
+    whole part}. The Coach writes a new kit for the same topics and length (one model call); code takes from it only
+    what was chosen: a different question (same item first), guidance line or follow-up, or a new title and purpose
+    for an agenda item, which keeps its minutes. Returns a message when nothing changed."""
     row = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='kit' ORDER BY version DESC LIMIT 1", (cycle["cycle_id"],)).fetchone()
     current = json.loads(row["json"])
     linked = json.loads(cycle["linked_items_json"] or "[]")
@@ -110,24 +111,30 @@ def regenerate_kit_part(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict)
                                                 "include_strength": bool(linked) and linked[0] in ticked})
     if source != "model":
         return msg("MODEL_UNAVAILABLE")
-    part, index = body["part"], body.get("index")
+    part, chosen = body["part"], body.get("indexes")
     merged = dict(current)
     if part == "follow_ups":
         rows = current["last_time"]
         fresh = [r["follow_up"] for r in new["last_time"]] if len(new["last_time"]) == len(rows) else []
-        if not fresh:
-            return msg("KIT_PART_UNCHANGED")
-        merged["last_time"] = [{**r, "follow_up": fresh[i]} if index in (None, i) else r for i, r in enumerate(rows)]
-    elif index is None:
+        merged["last_time"] = [{**r, "follow_up": fresh[i]} if fresh and (chosen is None or i in chosen) else r for i, r in enumerate(rows)]
+    elif chosen is None:
         merged[part] = new[part]
+    elif part == "agenda":
+        old = current["agenda"]
+        merged["agenda"] = [{**a, "title": new["agenda"][i]["title"], "purpose": new["agenda"][i]["purpose"]}
+                            if i in chosen and i < len(new["agenda"]) else a for i, a in enumerate(old)]
     else:
-        old = current[part][index]
-        taken = {q["text"] for q in current[part]}
-        other = [q for q in new[part] if q["text"] not in taken]
-        pick = next((q for q in other if q.get("item_id") == old.get("item_id")), None) or (other[0] if other else None)
-        if pick is None:
-            return msg("KIT_PART_UNCHANGED")
-        merged[part] = [pick if i == index else q for i, q in enumerate(current[part])]
+        items = list(current[part])
+        taken = {q["text"] for q in items}
+        pool = [q for q in new[part] if q["text"] not in taken]
+        for i in sorted(chosen):
+            pick = next((q for q in pool if q.get("item_id") == items[i].get("item_id")), None) or (pool[0] if pool else None)
+            if pick is not None:
+                items[i] = pick
+                pool.remove(pick)
+        merged[part] = items
+    if merged == current:
+        return msg("KIT_PART_UNCHANGED")
     # every passage a kept or new part cites keeps its source label
     seen = {c["chunk_id"] for c in current["sources"]}
     merged["sources"] = current["sources"] + [c for c in new["sources"] if c["chunk_id"] not in seen]

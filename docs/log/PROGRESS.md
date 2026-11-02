@@ -7,8 +7,8 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Changes: `include_strength` on Create the kit (default true), `coach._ticked` no longer adds the strength, the template
   agenda drops its strength part when it is left out, prompt `coach/generate_kit` v5; the kit page's strength card is a
   checkbox. `regenerate_kit_part` (`dispatch.regenerate_kit_part`, `_build_kit`): one question, one follow-up or one
-  part; Replace and Regenerate this part on the kit page; Regenerate all stays. OPEN_ITEMS #67, #68.
-- Test: `cd backend && uv run pytest -q` → 372 passed; `cd frontend && npm run check` passes.
+  part; a checkbox on every kit item, "Regenerate n chosen" and "Regenerate this part" as small links; Regenerate all stays. OPEN_ITEMS #67, #68.
+- Test: `cd backend && uv run pytest -q` → 374 passed; `cd frontend && npm run check` passes.
 
 
 - Changes: `core/cycle_names.py` (`label`, `rename`), `cycles.name` (added to an older `app.db` on its own),

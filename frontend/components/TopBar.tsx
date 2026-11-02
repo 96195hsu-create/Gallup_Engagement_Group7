@@ -15,11 +15,11 @@ export function TopBar({ onAsk }: { onAsk: () => void }) {
     const goal = state.goal ? `Goal: ${state.goal.label.toLowerCase()}` : survey;
     context =
       {
-        "/": `Cycle ${state.cycle.cycle_number}, ${survey}`,
+        "/": `${state.cycle.label} · ${survey}`,
         "/overview": `${survey} · ${state.survey.n} responses`,
         "/results": `${survey}, ${state.survey.n} of ${state.survey.eligible} responded`,
         "/track": `Today ${state.demo_today}`,
-        "/history": `Cycle ${state.cycle.cycle_number} in progress`,
+        "/history": `Now: ${state.cycle.label}`,
         "/scores": `Every survey for this team`,
       }[path] ?? goal;
   }

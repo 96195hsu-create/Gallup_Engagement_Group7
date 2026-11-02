@@ -15,9 +15,10 @@ export interface TeamState {
   demo_today: string;
   // invite_sent_on / form_opened_on: optional steps 3 and 4 (SPEC 15.2), null until done
   // stage: the flow rules' one scale (lib/flow.ts); reopened_from: the stage Cancel returns to while a record is edited
-  cycle: { cycle_id: number; cycle_number: number; step: number; stage: number; reopened_from: number | null; next_review_date: string | null; invite_sent_on?: string | null; form_opened_on?: string | null };
+  // label: the cycle's name (the manager's, or built from its month and focus items or goal; core/cycle_names.py)
+  cycle: { cycle_id: number; cycle_number: number; label: string; name: string | null; step: number; stage: number; reopened_from: number | null; next_review_date: string | null; invite_sent_on?: string | null; form_opened_on?: string | null };
   stale: { screen: number; text: string }[]; // work an earlier change has overtaken (SPEC 3.2 needs_review)
-  last_closed: { cycle_number: number; closed_on: string } | null; // the latest cycle that ended (a deleted one never shows)
+  last_closed: { cycle_number: number; closed_on: string; label: string } | null; // the latest cycle that ended (a deleted one never shows)
   goal: { metric_id: string; label: string; baseline: string | null; baseline_period: string | null; set_on: string } | null;
   survey: { survey_id: string; n: number; eligible: number };
   new_survey_notice: string | null;
@@ -101,6 +102,8 @@ export interface History {
   cycles: {
     cycle_id: number;
     cycle_number: number;
+    name: string | null;
+    label: string;
     step: number;
     status: string;
     close_reason: string | null;
@@ -183,7 +186,7 @@ export interface InputData {
 }
 export interface TeamForm { team_name: string; open: boolean; closes_at: string | null; options: FormOption[]; max_questions: number; min_n: number }
 
-export interface Carryover { carryover_id: number; choice: "bring" | "close_with_reason" | "decide_later"; reason: string | null; commitment_id: number; item_id: string; text: string; progress: string; status: string; due_date: string | null; from_cycle: number }
+export interface Carryover { carryover_id: number; choice: "bring" | "close_with_reason" | "decide_later"; reason: string | null; commitment_id: number; item_id: string; text: string; progress: string; status: string; due_date: string | null; from_cycle: number; from_label: string }
 
 export interface TrackData { commitments: Commitment[]; reminders: { kind: string; recipient: string; scheduled_on: string; text: string }[]; next_review_date: string | null; focus_items: string[]; owner_reminders_on: boolean; monday_summary_on: boolean }
 export interface ReviewData { draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; summary_text?: string } | null; confirmed: boolean; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string } | null; items: string[]; note: string } }
@@ -256,6 +259,8 @@ export const api = {
   resetView: (t: string) => call<{ favorite: null }>(`/teams/${t}/view`, { method: "DELETE" }),
   // team member list (task 03 A9): owner select and "Edit team list"; names never go to a model
   members: (t: string) => call<{ members: Member[] }>(`/teams/${t}/members`),
+  renameCycle: (t: string, cycleId: number, name: string) =>
+    call<{ name: string | null; label: string }>(`/teams/${t}/cycles/${cycleId}/name`, { method: "PUT", body: JSON.stringify({ name }) }),
   saveMembers: (t: string, names: string[]) =>
     call<{ members: Member[]; message: string | null }>(`/teams/${t}/members`, { method: "PUT", body: JSON.stringify({ names }) }),
   extractNotes: (t: string, filename: string, data_base64: string) =>

@@ -50,6 +50,13 @@ After Finish this cycle or Change goal "No", step 1 shows "Still open from Cycle
 **Bring it** (it goes into the kit's "Last time" and the meeting draft), **Close it** (with a reason) or **Decide
 later**. Adjust the plan is marked "Soon".
 
+## Cycle names
+
+Each cycle has a name, so you can tell them apart: by default the month it started and its focus items (before the
+meeting, its goal), for example "Oct 2026 · Q01 Expectations, Q11 Progress". On Decision history, **Rename** gives it
+your own name; saving an empty name goes back to the default. A cycle shows on Decision history once its meeting record
+is confirmed.
+
 ## Ending a cycle early
 
 Once a goal is set, **Close or delete this cycle** is on Home and in the sidebar, at any step:

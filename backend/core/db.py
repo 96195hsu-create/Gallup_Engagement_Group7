@@ -16,7 +16,7 @@ import config
 
 
 # Columns added after the first build, so pulling a change does not reset a team's demo
-_ADDED_COLUMNS = {"review_opened": "INTEGER NOT NULL DEFAULT 0", "reopened_from": "INTEGER", "deleted_on": "TEXT"}
+_ADDED_COLUMNS = {"review_opened": "INTEGER NOT NULL DEFAULT 0", "reopened_from": "INTEGER", "deleted_on": "TEXT", "name": "TEXT"}
 _upgraded: set[Path] = set()
 
 

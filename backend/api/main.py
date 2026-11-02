@@ -261,6 +261,25 @@ def save_members(team_id: str, body: TeamList) -> dict:
                     "message": msg("MISSING_PREREQ", requirement="enter a name")}
 
 
+class CycleName(BaseModel):
+    name: str
+
+
+@app.put("/api/teams/{team_id}/cycles/{cycle_id}/name")
+def rename_cycle(team_id: str, cycle_id: int, body: CycleName) -> dict:
+    """The manager names a cycle; an empty name goes back to the one code builds (core/cycle_names.py)."""
+    from core import cycle_names
+
+    with connect() as con:
+        _team(con, team_id)
+        try:
+            cycle_names.rename(con, team_id, cycle_id, body.name)
+        except LookupError:
+            raise HTTPException(404, "Unknown cycle")
+        row = con.execute("SELECT * FROM cycles WHERE cycle_id=?", (cycle_id,)).fetchone()
+        return {"name": row["name"], "label": cycle_names.label(con, row)}
+
+
 class NotesFile(BaseModel):
     filename: str
     data_base64: str

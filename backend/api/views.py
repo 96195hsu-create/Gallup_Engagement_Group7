@@ -13,6 +13,7 @@ from core import clock
 from core.messages import msg
 from core.results import current_survey_id, surveys, team_results
 from core import team_input
+from core.cycle_names import label as cycle_label
 from core.state_machine import active_cycle, current_goal, current_ranking, kpi_available, stage
 from tools.ranking import RankingResult
 from tools.stats import change, fmt_change, fmt_kpi, fmt_mean, fmt_percentile, fmt_rank, percentile_band
@@ -82,6 +83,7 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
         "team": dict(team),
         "demo_today": clock.today().isoformat(),
         "cycle": {"cycle_id": cycle["cycle_id"], "cycle_number": cycle["cycle_number"], "step": cycle["step"],
+                  "label": cycle_label(con, cycle), "name": cycle["name"],
                   # the flow rules' one scale (state_machine.stage); reopened_from: the stage Cancel returns to
                   "stage": stage(cycle), "reopened_from": cycle["reopened_from"],
                   "next_review_date": cycle["next_review_date"],
@@ -89,8 +91,9 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
                   "invite_sent_on": (i := team_input.invite_row(con, cycle["cycle_id"])) and i["sent_on"],
                   "form_opened_on": (f := team_input.form_row(con, cycle["cycle_id"])) and f["opened_on"]},
         "stale": _stale(con, cycle),
-        "last_closed": (c := con.execute("SELECT cycle_number, closed_on FROM cycles WHERE team_id=? AND status='closed' "
-                                         "AND deleted_on IS NULL ORDER BY cycle_id DESC LIMIT 1", (team_id,)).fetchone()) and dict(c),
+        "last_closed": (c := con.execute("SELECT * FROM cycles WHERE team_id=? AND status='closed' "
+                                         "AND deleted_on IS NULL ORDER BY cycle_id DESC LIMIT 1", (team_id,)).fetchone())
+                       and {"cycle_number": c["cycle_number"], "closed_on": c["closed_on"], "label": cycle_label(con, c)},
         "goal": None if goal is None else {
             "metric_id": goal["metric_id"], "label": config.KPIS[goal["metric_id"]][0],
             "baseline": fmt_kpi(goal["metric_id"], Decimal(goal["baseline_value"])) if goal["baseline_value"] else None,
@@ -229,10 +232,12 @@ def history(con: sqlite3.Connection, team_id: str) -> dict:
             for a in con.execute("SELECT * FROM earlier_actions WHERE team_id=? ORDER BY decided_on DESC", (team_id,))]
     # Decision History needs cycle context, not operational reminder/owner settings.
     cycles = [dict(c) for c in con.execute(
-        "SELECT cycle_id,team_id,cycle_number,step,status,close_reason,started_on,closed_on,next_review_date "
-        "FROM cycles WHERE team_id=? AND deleted_on IS NULL ORDER BY cycle_id DESC", (team_id,)
+        "SELECT cycle_id,team_id,cycle_number,name,focus_item_ids_json,step,status,close_reason,started_on,closed_on,"
+        "next_review_date FROM cycles WHERE team_id=? AND deleted_on IS NULL ORDER BY cycle_id DESC", (team_id,)
     )]
     for c in cycles:
+        c["label"] = cycle_label(con, c)
+        del c["focus_item_ids_json"]
         c["goals"] = [{**dict(g), "label": config.KPIS[g["metric_id"]][0]} for g in con.execute(
             "SELECT * FROM goals WHERE cycle_id=? ORDER BY goal_id", (c["cycle_id"],))]
         rows = [dict(x) for x in con.execute("SELECT record_id, kind, version, json, confirmed_on, replaced_by "
@@ -312,8 +317,10 @@ def carryovers(con: sqlite3.Connection, team_id: str) -> dict:
     cycle = active_cycle(con, team_id)
     rows = [dict(r) for r in con.execute(
         "SELECT k.carryover_id, k.choice, k.reason, c.commitment_id, c.item_id, c.text, c.progress, c.status, "
-        "c.due_date, f.cycle_number AS from_cycle FROM carryovers k JOIN commitments c USING (commitment_id) "
+        "c.due_date, f.cycle_number AS from_cycle, f.cycle_id AS from_cycle_id FROM carryovers k JOIN commitments c USING (commitment_id) "
         "JOIN cycles f ON f.cycle_id = k.from_cycle_id WHERE k.to_cycle_id=? ORDER BY k.carryover_id", (cycle["cycle_id"],))]
+    for r in rows:
+        r["from_label"] = cycle_label(con, con.execute("SELECT * FROM cycles WHERE cycle_id=?", (r.pop("from_cycle_id"),)).fetchone())
     return {"carryovers": rows, "editable": 1 <= cycle["step"] <= 3 and cycle["reopened_from"] is None}
 
 

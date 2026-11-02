@@ -31,7 +31,7 @@ APP_TABLES = {
     "earlier_actions": "action_id team_id item_id decided_on what_was_done owner_role due_date status "
                        "outcome_assessment follow_ups_json team_score org_average situation notes",
     "cycles": "cycle_id team_id cycle_number ranking_id linked_items_json focus_item_ids_json step status close_reason "
-              "started_on closed_on next_review_date review_round review_opened reopened_from deleted_on owner_reminders_on monday_summary_on",
+              "started_on closed_on next_review_date review_round review_opened reopened_from deleted_on name owner_reminders_on monday_summary_on",
     "goals": "goal_id cycle_id metric_id baseline_year baseline_value set_on replaced_on",
     "rankings": "ranking_id team_id survey_id json created_on",
     "carryovers": "carryover_id commitment_id from_cycle_id to_cycle_id choice reason decided_on",

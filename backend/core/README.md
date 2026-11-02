@@ -18,3 +18,4 @@ The app's own logic: what step a cycle is in, who may change it, and how agents 
 | `db.py` | SQLite connection and short write transactions |
 | `messages.py` | Every fixed chat reply, notice and error (SPEC 6.3), word for word |
 | `clock.py` | Business dates (`today()`); the demo date lives here |
+| `cycle_names.py` | A cycle's name: the manager's, or one built from its start month and focus items or goal |

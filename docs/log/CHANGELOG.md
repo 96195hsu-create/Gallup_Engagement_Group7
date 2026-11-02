@@ -4,6 +4,13 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-02 · Cycle names, Decision history
+
+| document | where | status |
+| --- | --- | --- |
+| Cycle names (built or the manager's), empty cycles hidden on Decision history | SPEC 3.1, `docs/USER_GUIDE.md` | done (OPEN_ITEMS #66) |
+| Decision history: each cycle as a flow of meeting, commitments, review, decision | `frontend/app/history/page.tsx` | done |
+
 ## 2026-11-02 · Follow-up questions, step 7 layout
 
 | document | where | status |

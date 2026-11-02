@@ -2,7 +2,14 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
-## Follow-up questions, step 7 layout (2026-11-02)
+## Cycle names, Decision history (2026-11-02)
+
+- Changes: `core/cycle_names.py` (`label`, `rename`), `cycles.name` (added to an older `app.db` on its own),
+  `PUT /api/teams/{team}/cycles/{id}/name`; the name shows in Decision history, the top bar, the cycle dialog and "Still
+  open from …". Decision history hides a cycle until it has a confirmed record, and shows each cycle as a flow.
+- Test: `cd backend && uv run pytest -q` → 366 passed; `cd frontend && npm run check` passes. Browser: rename and reset
+  on T005.
+
 
 - Plan: the user asked for follow-up questions on earlier decisions (Decision Follow-Up), and a step 7 that shows what
   to do with headings, colors, icons and direction rather than more text.

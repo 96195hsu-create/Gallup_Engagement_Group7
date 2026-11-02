@@ -221,7 +221,7 @@ function StillOpen() {
   };
   return (
     <Panel
-      title={`Still open from Cycle ${rows[0].from_cycle}`}
+      title={`Still open from ${rows[0].from_label}`}
       aside={rows.some((r) => r.choice === "decide_later") && data?.editable ? <span className="t-small rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">Choose for each</span> : undefined}
     >
       <p className="t-small mb-3 text-muted">Unfinished commitments from the last cycle. Bring the ones the team still wants; nothing comes along until you choose.</p>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { StatusDonut } from "@/components/charts";
-import { Card, Empty, Note, QPill, Ring, Tag } from "@/components/ui";
+import { Card, Empty, Note, QPill, Tag } from "@/components/ui";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -34,14 +34,63 @@ function FlowArrow() {
   );
 }
 
+/** The cycle's name, with its number beside it, and Rename. An empty name goes back to the one code builds. */
+function CycleTitle({ c }: { c: Cycle }) {
+  const { teamId, refresh } = useTeam();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [label, setLabel] = useState<string | null>(null);
+  const save = async () => {
+    const r = await api.renameCycle(teamId, c.cycle_id, draft).catch(() => null);
+    if (r) {
+      setLabel(r.label);
+      setEditing(false);
+      await refresh();
+    }
+  };
+  if (editing)
+    return (
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <input autoFocus value={draft} maxLength={60} onChange={(e) => setDraft(e.target.value)} placeholder={c.label} aria-label="Cycle name" className="min-h-10 w-72 px-3 font-semibold" />
+        <button type="submit" className="press t-small min-h-9 cursor-pointer rounded-lg border border-action px-3 font-semibold text-action hover:bg-tint">
+          Save
+        </button>
+        <button type="button" onClick={() => setEditing(false)} className="t-small cursor-pointer text-muted underline hover:text-ink">
+          Cancel
+        </button>
+      </form>
+    );
+  return (
+    <span className="flex flex-wrap items-baseline gap-2">
+      <h2 className="text-[1.1875rem] font-semibold">{label ?? c.label}</h2>
+      <span className="t-small text-muted">Cycle {c.cycle_number}</span>
+      <button
+        type="button"
+        onClick={() => {
+          setDraft(c.name ?? "");
+          setEditing(true);
+        }}
+        className="t-small cursor-pointer font-semibold text-action hover:underline"
+      >
+        Rename
+      </button>
+    </span>
+  );
+}
+
 /** A cycle at a glance: meeting -> commitments -> review -> decision, as pills, dots and a ring. The words of the
  *  record (key points, quotes, summary) open on request. */
 function CycleFlow({ c }: { c: Cycle }) {
   const [open, setOpen] = useState(false);
   const items = c.commitments ?? [];
-  const count = (k: string) => items.filter((x) => x.status === k).length;
   const hasWords = Boolean(c.meeting?.key_points?.length || c.meeting?.quotes?.length || c.review?.summary_text);
-  if (!c.meeting) return <p className="t-small border-t border-line px-6 py-4 text-muted">No confirmed meeting record yet.</p>;
+  if (!c.meeting) return null; // the row above already says "Not recorded yet"
   return (
     <div className="border-t border-line px-6 py-4">
       <div className="flex flex-col gap-2 md:flex-row">
@@ -57,8 +106,7 @@ function CycleFlow({ c }: { c: Cycle }) {
         </Stage>
         <FlowArrow />
         <Stage title="Commitments">
-          <div className="flex items-center gap-3">
-            <Ring done={count("done")} partly={count("in_progress")} total={items.length} size={44} />
+          <div>
             <ul className="t-caption min-w-0 space-y-1">
               {items.map((x) => (
                 <li key={x.commitment_id} className="flex items-center gap-1.5" title={x.text}>
@@ -279,7 +327,7 @@ function Timeline({
         const review = c.review?.held_date;
         return {
           key: `c${c.cycle_id}`,
-          label: `Cycle ${c.cycle_number}`,
+          label: c.label,
           sub: active ? "now" : `closed ${c.closed_on?.slice(0, 7) ?? ""}`,
           from: c.started_on,
           to: c.closed_on ?? due ?? today,
@@ -403,7 +451,9 @@ export default function HistoryPage() {
   if (!history) return null;
   const past = history.past_decisions.filter((d) => item === "all" || d.issue_focus === item);
   const items = [...new Set(history.past_decisions.map((d) => d.issue_focus))].sort();
-  const active = history.cycles.find((c) => c.status === "active");
+  // A cycle shows here once it has a confirmed record; a new, empty cycle has nothing to look back on yet
+  const cycles = history.cycles.filter((c) => c.records.length > 0);
+  const active = cycles.find((c) => c.status === "active");
   // A confirmed current review is authoritative for its cycle. Before confirmation,
   // retain the seeded historical records and label them as historical.
   const currentTracking = active?.review ? (active.commitments ?? []).map((c) => ({ item_id: c.item_id, status: c.status })) : null;
@@ -453,14 +503,14 @@ export default function HistoryPage() {
       {/* Jump to */}
       <Card className="sticky top-2 z-10 flex flex-wrap items-center gap-2 px-5 py-3">
         <span className="t-small mr-1 font-semibold">Jump to</span>
-        {history.cycles.map((c) => (
+        {cycles.map((c) => (
           <button
             key={c.cycle_id}
             type="button"
             onClick={() => jump(`cycle-${c.cycle_number}`)}
             className={`press inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 font-semibold ${c.status === "active" ? "bg-brand text-white" : "border border-line hover:bg-soft"}`}
           >
-            Cycle {c.cycle_number}
+            <span className="max-w-[16rem] truncate">{c.label}</span>
             {c.status === "active" && <span className="t-caption rounded-full bg-white px-1.5 text-action">Now</span>}
           </button>
         ))}
@@ -481,9 +531,9 @@ export default function HistoryPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-5">
           <p className="t-small text-muted">Cycles in this app</p>
-          <p className="t-figure mt-1">{history.cycles.length}</p>
+          <p className="t-figure mt-1">{cycles.length}</p>
           <p className="t-small mt-1 text-muted">
-            {history.cycles.filter((c) => c.status !== "active").length} closed, {active ? 1 : 0} current
+            {cycles.filter((c) => c.status !== "active").length} closed, {active ? 1 : 0} current
           </p>
         </Card>
         <Card className="p-5">
@@ -549,7 +599,7 @@ export default function HistoryPage() {
           Timeline <span className="t-small font-normal text-muted">· click a band to jump to it</span>
         </h2>
         <div className="mt-2 overflow-x-auto">
-          <Timeline past={past} cycles={history.cycles} today={state?.demo_today ?? ""} nextReview={active?.next_review_date ?? null} onJump={jump} />
+          <Timeline past={past} cycles={cycles} today={state?.demo_today ?? ""} nextReview={active?.next_review_date ?? null} onJump={jump} />
         </div>
         <p className="t-caption mt-1 flex flex-wrap gap-x-5 text-muted">
           <span>● decision meeting</span>
@@ -560,12 +610,12 @@ export default function HistoryPage() {
       </Card>
 
       {/* This app's cycles */}
-      {history.cycles.map((c) => {
+      {cycles.map((c) => {
         const current = c.status === "active";
         return (
           <Card key={c.cycle_id} id={`cycle-${c.cycle_number}`} current={current} className="scroll-mt-24 overflow-hidden">
             <div className="flex flex-wrap items-center gap-3 p-6">
-              <h2 className="text-[1.1875rem] font-semibold">Cycle {c.cycle_number}</h2>
+              <CycleTitle c={c} />
               {current ? <Tag tone="green">Current cycle</Tag> : <Tag>Closed</Tag>}
               <span className="t-small text-muted">
                 Started {c.started_on}
@@ -601,7 +651,7 @@ export default function HistoryPage() {
                       ? shown
                           .map(
                             (r) =>
-                              `${r.kind === "meeting" ? "Meeting" : r.kind === "review" ? "Review" : r.kind[0].toUpperCase() + r.kind.slice(1)} v${r.version}`,
+                              `${{ meeting: "Meeting", review: "Review", decision: "Decision", cycle_close: "Closed" }[r.kind] ?? r.kind} v${r.version}`,
                           )
                           .join(" · ")
                       : "Nothing confirmed yet";

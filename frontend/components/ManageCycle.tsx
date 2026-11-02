@@ -43,7 +43,9 @@ export function ManageCycle() {
       </button>
       <dialog ref={dialog} onClose={() => setOpen(false)} aria-label={`End cycle ${n}`} className="m-auto w-[min(92vw,520px)] rounded-[10px] border border-line bg-surface p-6 text-ink backdrop:bg-black/40">
         <div className="flex items-center">
-          <h2 className="t-section">Cycle {n}</h2>
+          <h2 className="t-section">
+            {state?.cycle.label} <span className="t-small font-normal text-muted">Cycle {n}</span>
+          </h2>
           <button type="button" onClick={() => setOpen(false)} className="press t-small ml-auto min-h-8 cursor-pointer rounded-md px-2 text-muted hover:bg-soft">
             Keep working
           </button>
@@ -103,7 +105,7 @@ export function CycleClosedNote() {
   if (!last || (state?.cycle.stage ?? 0) > 1) return null;
   return (
     <p role="status" className="t-small rounded-lg border border-line bg-soft px-4 py-3">
-      <span className="font-semibold">Cycle {last.cycle_number} is closed. </span>
+      <span className="font-semibold">{last.label} (cycle {last.cycle_number}) is closed. </span>
       It is kept in{" "}
       <Link href="/history" className="font-semibold text-action underline">
         Decision history

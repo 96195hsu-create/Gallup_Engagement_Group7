@@ -2,12 +2,128 @@
 
 import { useState } from "react";
 import { StatusDonut } from "@/components/charts";
-import { Card, Empty, Note, QPill, Tag } from "@/components/ui";
+import { Card, Empty, Note, QPill, Ring, Tag } from "@/components/ui";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
 type Past = History["past_decisions"][number];
+type Cycle = History["cycles"][number];
+
+const ANSWER_TONE: Record<string, string> = { Yes: "bg-rise-bg text-rise", Partially: "bg-fall-bg text-fall", No: "bg-flag-bg text-flag" };
+const DOT: Record<string, string> = { done: "bg-brand", in_progress: "bg-fall-bar", not_started: "bg-chip" };
+const firstWord = (text?: string) => (text ?? "").split(".")[0];
+
+function Stage({ title, date, children }: { title: string; date?: string | null; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 flex-1 rounded-lg border border-line p-4">
+      <p className="t-small flex items-center justify-between gap-2 font-semibold text-muted">
+        {title}
+        {date && <span className="font-normal">{date}</span>}
+      </p>
+      <div className="mt-2">{children}</div>
+    </div>
+  );
+}
+
+function FlowArrow() {
+  return (
+    <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" className="hidden shrink-0 self-center text-muted md:block">
+      <path d="M2 8h10M9 4.5L12.5 8 9 11.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** A cycle at a glance: meeting -> commitments -> review -> decision, as pills, dots and a ring. The words of the
+ *  record (key points, quotes, summary) open on request. */
+function CycleFlow({ c }: { c: Cycle }) {
+  const [open, setOpen] = useState(false);
+  const items = c.commitments ?? [];
+  const count = (k: string) => items.filter((x) => x.status === k).length;
+  const hasWords = Boolean(c.meeting?.key_points?.length || c.meeting?.quotes?.length || c.review?.summary_text);
+  if (!c.meeting) return <p className="t-small border-t border-line px-6 py-4 text-muted">No confirmed meeting record yet.</p>;
+  return (
+    <div className="border-t border-line px-6 py-4">
+      <div className="flex flex-col gap-2 md:flex-row">
+        <Stage title="Meeting" date={c.meeting.meeting_date}>
+          <div className="flex flex-wrap gap-1.5">
+            {(c.meeting.focus_items ?? []).map((id) => (
+              <QPill key={id} id={id} size="sm" />
+            ))}
+          </div>
+          <p className="t-caption mt-2 text-muted">
+            {c.meeting.key_points?.length ?? 0} key points · {c.meeting.quotes?.length ?? 0} quotes
+          </p>
+        </Stage>
+        <FlowArrow />
+        <Stage title="Commitments">
+          <div className="flex items-center gap-3">
+            <Ring done={count("done")} partly={count("in_progress")} total={items.length} size={44} />
+            <ul className="t-caption min-w-0 space-y-1">
+              {items.map((x) => (
+                <li key={x.commitment_id} className="flex items-center gap-1.5" title={x.text}>
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[x.status]}`} aria-hidden />
+                  <span className="font-semibold">{x.item_id}</span>
+                  <span className="truncate text-muted">{x.text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Stage>
+        <FlowArrow />
+        <Stage title="Review" date={c.review?.held_date}>
+          {c.review ? (
+            <dl className="t-caption space-y-1.5">
+              {[
+                ["Did we do it?", firstWord(c.review.answer_did_we_do_it)],
+                ["Did it help?", firstWord(c.review.answer_did_it_help)],
+              ].map(([q, a]) => (
+                <div key={q} className="flex items-center justify-between gap-2">
+                  <dt className="text-muted">{q}</dt>
+                  <dd className={`rounded-full px-2 py-0.5 font-semibold ${ANSWER_TONE[a] ?? "bg-chip"}`}>{a || "—"}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="t-caption text-muted">Not yet</p>
+          )}
+        </Stage>
+        {c.decision?.choice && (
+          <>
+            <FlowArrow />
+            <Stage title="Decision">
+              <p className="font-semibold capitalize">{c.decision.choice === "new_focus" ? "Finished" : c.decision.choice.replace("_", " ")}</p>
+            </Stage>
+          </>
+        )}
+      </div>
+      {hasWords && (
+        <>
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="t-small mt-3 cursor-pointer font-semibold text-action hover:underline">
+            {open ? "Hide the record’s words" : "Read the record’s words"}
+          </button>
+          {open && (
+            <div className="t-small mt-2 grid gap-4 md:grid-cols-2">
+              <ul className="list-disc space-y-1 pl-5">
+                {(c.meeting.key_points ?? []).map((k) => (
+                  <li key={k}>{k}</li>
+                ))}
+              </ul>
+              <div className="space-y-1">
+                {(c.meeting.quotes ?? []).map((q) => (
+                  <p key={q.text} className="voice border-l-2 border-line pl-3 text-muted">
+                    {q.text}
+                  </p>
+                ))}
+                {c.review?.summary_text && <p className="mt-2 rounded-lg bg-soft p-3">{c.review.summary_text}</p>}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 // Where the action stands, as an icon pill (records from the team, not a judgement by the assistant). Execution
 // statuses are Not started / In progress / Done (SPEC v1.7, AGENTS rule 19).
 const STATUS: Record<string, { label: string; icon: string; cls: string }> = {
@@ -493,57 +609,7 @@ export default function HistoryPage() {
                 </p>
               </div>
             </div>
-            <div className="space-y-4 border-t border-line px-6 py-4 text-sm">
-              {c.meeting ? (
-                <section>
-                  <h3 className="font-semibold">Meeting record</h3>
-                  <p className="text-muted">
-                    {c.meeting.meeting_date ?? "Date unavailable"} · {(c.meeting.focus_items ?? []).join(", ") || "Focus items unavailable"}
-                  </p>
-                  {(c.meeting.key_points ?? []).map((point) => (
-                    <p key={point} className="mt-1">
-                      {point}
-                    </p>
-                  ))}
-                  {(c.meeting.quotes ?? []).map((quote) => (
-                    <p key={quote.text} className="mt-1 text-muted">
-                      “{quote.text}”
-                    </p>
-                  ))}
-                </section>
-              ) : (
-                <p className="text-muted">No confirmed meeting record yet.</p>
-              )}
-              {c.commitments?.length ? (
-                <section>
-                  <h3 className="font-semibold">Commitments and tracking</h3>
-                  <ul className="mt-1 space-y-1">
-                    {c.commitments.map((commitment) => (
-                      <li key={commitment.commitment_id}>
-                        {commitment.item_id} · {commitment.text} ·{" "}
-                        {commitment.status === "done" ? "Done" : commitment.status === "in_progress" ? "In progress" : "Not started"}
-                        {commitment.due_date ? ` · Due ${commitment.due_date}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-              {c.review ? (
-                <section>
-                  <h3 className="font-semibold">Team review</h3>
-                  <p className="text-muted">{c.review.held_date ?? "Date unavailable"}</p>
-                  <p>Did we do what we said? {c.review.answer_did_we_do_it ?? "Unavailable"}</p>
-                  <p>Did it make a difference? {c.review.answer_did_it_help ?? "Unavailable"}</p>
-                  {c.review.summary_text && <p className="mt-1">{c.review.summary_text}</p>}
-                </section>
-              ) : null}
-              {c.decision?.choice && (
-                <section>
-                  <h3 className="font-semibold">Next decision</h3>
-                  <p>{c.decision.choice.replace("_", " ")}</p>
-                </section>
-              )}
-            </div>
+            <CycleFlow c={c} />
           </Card>
         );
       })}

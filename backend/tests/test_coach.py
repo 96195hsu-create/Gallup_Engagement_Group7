@@ -16,7 +16,7 @@ def kit():
                                             citation_ids=[])],
                questions_to_explore=[KitQuestion(
                    item_id="Q04", text="What helps?", source="gallup", citation_ids=["d01-p1-1"])],
-               guidance=[], citation_ids=["d01-p1-1"])
+               follow_ups=[], guidance=[], citation_ids=["d01-p1-1"])
 
 
 @pytest.mark.parametrize("minutes", [20, 30, 45, 60])
@@ -37,7 +37,7 @@ def test_success_passes_contract_and_scales_agenda(minutes):
     assert (agent, mode, schema) == ("coach", "generate_kit", Kit)
     assert passed_ctx.allowed_chunks == ctx.allowed_chunks and len(passed_ctx.extra_checks) == 1
     assert payload == {"goal": "Goal", "linked_items": items, "ticked_items": ["Q04"], "chunks": chunks,
-                       "total_minutes": minutes}
+                       "total_minutes": minutes, "last_time": []}
     assert result.source == "model" and sum(a.minutes for a in result.output.agenda) == minutes
     assert [a.minutes for a in result.output.agenda] == {20: [5, 15], 30: [8, 22], 45: [11, 34], 60: [15, 45]}[minutes]
     assert result.output.questions_to_explore[0].citation_ids == ["d01-p1-1"]
@@ -157,3 +157,22 @@ def test_kit_chunks_follow_spec_7_3():
                      ("state of the team conversation agenda", None, "d03", 2)]
     assert [c["chunk_id"] for c in chunks] == ["d01-p1-Q12", "d01-p1-Q07", "d03-p1-None"]
     assert all("score" not in c for c in chunks)
+
+
+def test_follow_ups_keep_one_question_per_given_row():
+    from agents.schemas import FollowUp
+
+    seen = {}
+
+    def call(agent, mode, model, payload, ctx):
+        seen.update(payload)
+        out = kit().model_copy(update={"follow_ups": [FollowUp(ref=0, text="What happened since?"),
+                                                      FollowUp(ref=0, text="A second one"),
+                                                      FollowUp(ref=5, text="No such row")]})
+        return ModeResult(out, "model")
+
+    rows = [{"kind": "decision", "item_id": "Q07", "decision_summary": "Weekly idea time"}]
+    result = coach.generate_kit(call, goal_label=None, linked_items=ITEMS, chunks=[], total_minutes=30,
+                                ctx=GuardContext(mode="generate_kit"), ticked_items=["Q07"], last_time=rows)
+    assert seen["last_time"] == [{"ref": 0, **rows[0]}]
+    assert [(f.ref, f.text) for f in result.output.follow_ups] == [(0, "What happened since?")]

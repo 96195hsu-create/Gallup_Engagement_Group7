@@ -230,3 +230,10 @@ def test_carryover_choice_after_the_kit_marks_the_kit(app_db, no_llm):
         row = con.execute("SELECT carryover_id FROM carryovers WHERE commitment_id=?", (ids[0],)).fetchone()
         assert run_action(con, "T006", "carryover_choice", {"carryover_id": row[0], "choice": "bring"}).ok
     assert [s["screen"] for s in _state()["stale"]] == [2]
+
+
+def test_track_gives_the_confirmed_focus_items(app_db, no_llm):
+    """Step 5 shows a confirmed record read-only from the confirmed rows, focus items included."""
+    with connect() as con:
+        _meeting(con)
+    assert client.get("/api/teams/T006/track").json()["focus_items"] == ["Q07"]

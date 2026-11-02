@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LinkedItems } from "@/components/linked";
-import { ActionBar, Button, ButtonLink, CheckIcon, Empty, Fold, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
+import { ActionBar, Button, CheckIcon, DraftLabel, Empty, Note, Page, PageHeader, QPill, Ring, STATUS_TONE, Tag, TaskCard, TextLink } from "@/components/ui";
+import { BarAnchor, Icon, RouteMap, type Part } from "@/components/RouteMap";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { useAction } from "@/components/useAction";
 import { api } from "@/lib/api";
@@ -19,6 +20,7 @@ const CHOICES = [
 ];
 
 const STATUS: Record<string, string> = { not_started: "Not started", in_progress: "In progress", done: "Done" };
+const ANSWER_TONE: Record<string, string> = { Yes: "bg-rise-bg text-rise", Partially: "bg-fall-bg text-fall", No: "bg-flag-bg text-flag" };
 
 /** "Partially. Two of three steps done." -> ["Partially", "Two of three steps done."] */
 function split(text = "") {
@@ -38,7 +40,7 @@ function StatusControl({ value, onSelect, readOnly, label }: { value: string; on
           disabled={readOnly && value !== status}
           onClick={() => !readOnly && onSelect(status)}
           className={`press inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 font-semibold ${readOnly ? "cursor-default" : "cursor-pointer"} ${
-            value === status ? "border-brand bg-brand text-white" : "border-line bg-surface hover:bg-soft disabled:opacity-50"
+            value === status ? STATUS_TONE[status] : "border-line bg-surface hover:bg-soft disabled:opacity-50"
           }`}
         >
           {value === status && <CheckIcon />}
@@ -107,8 +109,8 @@ function Answer({
  *  It does not repeat the tracker (ui_reference M) and never presents evidence as cause. */
 type Choice = "keep_going" | "new_focus";
 
-/** The ways on after a confirmed review. Each says what will happen and asks once before it runs. The sticky bar and the
- *  panel at the top share this state, so the choice can be made from either. */
+/** The ways on after a confirmed review, chosen in the sticky bar so they are always in reach. Each says what will
+ *  happen and asks once before it runs. */
 function useWhatNext(cycleNumber: number, heldDate: string) {
   const router = useRouter();
   const { run, feedback, pending } = useAction();
@@ -118,71 +120,28 @@ function useWhatNext(cycleNumber: number, heldDate: string) {
     d.setDate(d.getDate() + 30);
     return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
   })();
+  // text: what happens, shown in the bar when the choice is confirmed
   const options: { key: Choice; title: string; text: string; yes: string; go: string }[] = [
-    {
-      key: "new_focus",
-      title: "Finish this cycle",
-      text: `Close cycle ${cycleNumber} and start cycle ${cycleNumber + 1} at step 1 with the same goal. Unfinished commitments wait there; you choose which to bring.`,
-      yes: `Yes, finish cycle ${cycleNumber}`,
-      go: "/results",
-    },
     {
       key: "keep_going",
       title: "Keep going",
-      text: `The same commitments continue for another round. You go back to step 6, and the next check-in is on ${next || "the held date + 30 days"}.`,
+      text: `This review is saved. You go back to step 6 with the same commitments, and the next check-in is on ${next || "the held date + 30 days"}.`,
       yes: "Yes, keep going",
       go: "/track",
+    },
+    {
+      key: "new_focus",
+      title: "Finish this cycle",
+      text: `Cycle ${cycleNumber} is saved in Decision history. Cycle ${cycleNumber + 1} starts at step 1 with the same goal; unfinished commitments wait there and you choose which to bring.`,
+      yes: `Yes, finish cycle ${cycleNumber}`,
+      go: "/results",
     },
   ];
   async function confirm(o: (typeof options)[number]) {
     const r = await run(o.key);
     if (r?.ok) router.push(o.go);
   }
-  return { options, picked, setPicked, confirm, pending, feedback, chosen: options.find((o) => o.key === picked) };
-}
-
-function WhatNext({ choice }: { choice: ReturnType<typeof useWhatNext> }) {
-  const { options, picked, setPicked, confirm, pending, feedback } = choice;
-  return (
-    <Panel title="What next?">
-      <p className="t-small -mt-1 mb-4 text-muted">The review is confirmed. Choose how this cycle ends or continues.</p>
-      <div className="grid gap-3 md:grid-cols-3">
-        {options.map((o) => (
-          <div key={o.key} className={`flex flex-col rounded-[10px] p-4 ${picked === o.key ? "border-2 border-brand bg-tint/40" : "border border-line"}`}>
-            <p className="font-semibold">{o.title}</p>
-            <p className="t-small mt-1 flex-1 text-muted">{o.text}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {picked === o.key ? (
-                <>
-                  <Button variant="outline" busy={pending === o.key} busyLabel="Working…" onClick={() => confirm(o)}>
-                    {o.yes}
-                  </Button>
-                  <Button variant="secondary" onClick={() => setPicked(null)}>
-                    Cancel
-                  </Button>
-                </>
-              ) : (
-                <Button variant="outline" onClick={() => setPicked(o.key)}>
-                  {o.title}
-                </Button>
-              )}
-            </div>
-          </div>
-        ))}
-        <div className="flex flex-col rounded-[10px] border border-line p-4">
-          <p className="font-semibold">Change goal</p>
-          <p className="t-small mt-1 flex-1 text-muted">Pick another business goal on step 1. “No, start a new cycle” closes this cycle the same way as Finish this cycle.</p>
-          <div className="mt-3">
-            <ButtonLink href="/results">Go to step 1</ButtonLink>
-          </div>
-        </div>
-      </div>
-      <p className="t-small mt-3 text-muted">
-        Adjust the plan (change the commitments and review again) <span className="t-caption rounded-full bg-chip px-2">Soon</span>
-      </p>
-      {feedback}
-    </Panel>
-  );
+  return { next, picked, setPicked, confirm, pending, feedback, chosen: options.find((o) => o.key === picked) };
 }
 
 export default function ReviewPage() {
@@ -248,13 +207,21 @@ export default function ReviewPage() {
   const counts = Object.values(statuses);
   const choice = useWhatNext(state?.cycle.cycle_number ?? 1, review?.draft?.held_date ?? state?.demo_today ?? "");
   const choosing = confirmed && flow.stage === 6;
+  const answered = Boolean(didWeDoIt && didItHelp);
+  const parts: Part[] = [
+    { id: "part-statuses", icon: "list", title: "Statuses", state: confirmed || answered ? "done" : "now" },
+    { id: "part-answers", icon: "answers", title: "Team’s answers", state: confirmed || answered ? "done" : "now" },
+    { id: "part-evidence", icon: "evidence", title: "Evidence", state: confirmed || answered ? "done" : "todo" },
+    { id: "part-summary", icon: "summary", title: "Summary", state: confirmed || summary.trim() ? "done" : "optional" },
+    { id: "part-confirm", icon: "next", title: confirmed ? "What next ↓" : "Confirm ↓", state: confirmed ? "done" : answered ? "now" : "todo" },
+  ];
 
   if (!flow.open) return <LockedStep screen={7} title="Check in with the team" />;
   return (
     <Page
       bar={
         choosing ? (
-          <ActionBar label={choice.chosen ? choice.chosen.title : "Review confirmed"} next={choice.chosen ? choice.chosen.text : "Finish this cycle, or keep going for another round."}>
+          <ActionBar label={choice.chosen ? choice.chosen.title : "Review confirmed"} next={choice.chosen ? choice.chosen.text : `Commitments done? Not yet: keep going (next check-in ${choice.next || "in 30 days"}). Done: finish this cycle.`}>
             {choice.chosen ? (
               <>
                 <Button variant="dark" onClick={() => choice.setPicked(null)}>
@@ -289,9 +256,8 @@ export default function ReviewPage() {
     >
       <PageHeader step={7} title="Check in with the team" />
       <StepBanner screen={7} />
-
-      {/* SPEC 5.2 / 6.6: after Confirm review, the cycle's next step is chosen here (ui_reference rule 8) */}
-      {choosing && <WhatNext choice={choice} />}
+      {choice.feedback}
+      <RouteMap label="Parts of this check-in" parts={parts} />
 
       {cards.length > 0 && (
         <LinkedItems
@@ -301,7 +267,7 @@ export default function ReviewPage() {
         />
       )}
 
-      <TaskCard n={1} title="Confirm the statuses with the team" aside={<TextLink href="/track">Open the tracker</TextLink>}>
+      <TaskCard n={1} id="part-statuses" status={confirmed || answered ? "done" : "now"} title="Confirm the statuses with the team" aside={<TextLink href="/track">Open the tracker</TextLink>}>
         <p className="t-small mb-4 text-muted">From step 6 · change only if the team disagrees</p>
         {!review?.commitments.length ? (
           <Empty title={m("EMPTY_STEP_7")} />
@@ -325,7 +291,7 @@ export default function ReviewPage() {
         )}
       </TaskCard>
 
-      <TaskCard n={2} title="Record the team’s answers" status={confirmed ? "done" : "now"}>
+      <TaskCard n={2} id="part-answers" title="Record the team’s answers" status={confirmed || answered ? "done" : "now"}>
         <div className="grid gap-6 md:grid-cols-2">
           <Answer
             question="Did we do what we said?"
@@ -352,31 +318,75 @@ export default function ReviewPage() {
         {feedback}
       </TaskCard>
 
-      <Fold title="See the evidence side by side">
-        <div className="grid gap-6 md:grid-cols-3">
-          <div>
-            <h3 className="font-semibold">What we did</h3>
-            <p className="t-small mt-1 text-muted">
-              {counts.length
-                ? `${counts.filter((s) => s === "done").length} done · ${counts.filter((s) => s === "in_progress").length} in progress · ${counts.filter((s) => s === "not_started").length} not started`
-                : "Each commitment’s status."}
-            </p>
+      <TaskCard n={3} id="part-evidence" title="See the evidence side by side" status={confirmed || answered ? "done" : "todo"}>
+        <div className="grid gap-3 md:grid-cols-3">
+          <div className="flex items-center gap-4 rounded-lg border border-line p-4">
+            <Ring done={counts.filter((x) => x === "done").length} partly={counts.filter((x) => x === "in_progress").length} total={counts.length} />
+            <div>
+              <p className="t-small flex items-center gap-1.5 font-semibold text-muted">
+                <Icon name="list" /> What we did
+              </p>
+              <ul className="t-small mt-1 space-y-0.5">
+                {(["done", "in_progress", "not_started"] as const).map((k) => (
+                  <li key={k} className="flex items-center gap-2">
+                    <span className={`h-2.5 w-2.5 rounded-full ${{ done: "bg-brand", in_progress: "bg-fall-bar", not_started: "bg-chip" }[k]}`} aria-hidden />
+                    {counts.filter((x) => x === k).length} {STATUS[k].toLowerCase()}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <div>
-            <h3 className="font-semibold">What the team noticed</h3>
-            <p className="t-small mt-1 text-muted">
-              {didWeDoIt || didItHelp ? `Did we do it: ${didWeDoIt || "—"} · Did it help: ${didItHelp || "—"}` : "The team’s two answers."}
+          <div className="rounded-lg border border-line p-4">
+            <p className="t-small flex items-center gap-1.5 font-semibold text-muted">
+              <Icon name="answers" /> What the team noticed
             </p>
+            <dl className="t-small mt-2 space-y-2">
+              {[
+                ["Did we do it?", didWeDoIt],
+                ["Did it help?", didItHelp],
+              ].map(([q, a]) => (
+                <div key={q} className="flex items-center justify-between gap-2">
+                  <dt>{q}</dt>
+                  <dd className={`rounded-full px-2.5 py-0.5 font-semibold ${a ? ANSWER_TONE[a] : "border border-dashed border-line text-muted"}`}>{a || "—"}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <div>
-            <h3 className="font-semibold">{kpi?.label ?? "Business goal"}</h3>
-            <p className="t-small mt-1 text-muted">{kpi ? `${kpi.before} before · ${kpi.next_value}` : "Set a goal in step 1 first."}</p>
+          <div className="rounded-lg border border-line p-4">
+            <p className="t-small flex items-center gap-1.5 font-semibold text-muted">
+              <Icon name="evidence" /> {kpi?.label ?? "Business goal"}
+            </p>
+            {kpi ? (
+              <div className="mt-2 flex items-center gap-2">
+                <span className="rounded-lg bg-soft px-3 py-2 text-center">
+                  <span className="t-caption block text-muted">Before</span>
+                  <span className="text-[1.125rem] font-semibold">{kpi.before}</span>
+                </span>
+                <svg aria-hidden width="18" height="14" viewBox="0 0 18 14" className="shrink-0 text-muted">
+                  <path d="M1 7h14M11 3l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 2" strokeLinecap="round" />
+                </svg>
+                <span className="t-small flex-1 rounded-lg border border-dashed border-line px-3 py-2 text-muted">{kpi.next_value}</span>
+              </div>
+            ) : (
+              <p className="t-small mt-2 text-muted">Set a goal in step 1 first.</p>
+            )}
           </div>
         </div>
         <Note>{review?.evidence.note ?? m("EVIDENCE_NOTE")}</Note>
-      </Fold>
+      </TaskCard>
 
-      <Fold title="Summary for the record (AI draft)">
+      <TaskCard
+        n={4}
+        id="part-summary"
+        title="Summary for the record"
+        status={confirmed ? "done" : "todo"}
+        aside={
+          <>
+            <DraftLabel />
+            {!confirmed && <Tag>Optional</Tag>}
+          </>
+        }
+      >
         {!confirmed && (
           <Button variant="outline" busy={pending === "draft_review_summary"} busyLabel="Drafting…" onClick={() => save("draft_review_summary")}>
             Draft review summary
@@ -391,8 +401,8 @@ export default function ReviewPage() {
           placeholder="Write the summary, or draft one from the statuses and answers, then edit it"
           aria-label="Review summary"
         />
-      </Fold>
-
+      </TaskCard>
+      <BarAnchor id="part-confirm" />
     </Page>
   );
 }

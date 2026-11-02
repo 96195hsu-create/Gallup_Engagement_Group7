@@ -2,7 +2,17 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
-## Ending a cycle, and the real date (2026-11-01)
+## Follow-up questions, step 7 layout (2026-11-02)
+
+- Plan: the user asked for follow-up questions on earlier decisions (Decision Follow-Up), and a step 7 that shows what
+  to do with headings, colors, icons and direction rather than more text.
+- Changes: `Kit.follow_ups`, `coach.generate_kit(last_time=…)`, prompt v4, `FOLLOW_UP_TEMPLATE`; the kit shows "Ask the
+  team" under each "Last time" row and prints it. Step 7: route map, evidence and summary as numbered parts that are
+  always open, status and answer colors; the choice after the review lives only in the sticky bar. The same route map
+  (`components/RouteMap.tsx`), icons and status colors on steps 1, 3, 4 and 6; all 12 items open on step 1. Sidebar Open all
+  toggles to Close all.
+- Test: `cd backend && uv run pytest -q` → 362 passed; `cd frontend && npm run check` passes. Browser: steps 1, 3, 4, 6, 7 on T005 and step 1 on T006, phone width.
+
 
 - Plan: the user got stuck on T005 after Confirm review. What next was at the top of a long page, the bar had no button,
   "New focus" did not say it ended the cycle, and nothing could stop or delete a half-done cycle. The date was fixed at

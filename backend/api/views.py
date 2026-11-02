@@ -295,6 +295,7 @@ def track(con: sqlite3.Connection, team_id: str) -> dict:
             text = msg("REMINDER_OWNER", commitment=r["text"], date=next(c["due_date"] for c in commitments if c["commitment_id"] == r["commitment_id"]))
         reminders.append({"kind": r["kind"], "recipient": r["recipient"], "scheduled_on": r["scheduled_on"], "text": text})
     return {"commitments": commitments, "reminders": reminders, "next_review_date": cycle["next_review_date"],
+            "focus_items": json.loads(cycle["focus_item_ids_json"] or "[]"),
             "owner_reminders_on": bool(cycle["owner_reminders_on"]), "monday_summary_on": bool(cycle["monday_summary_on"])}
 
 

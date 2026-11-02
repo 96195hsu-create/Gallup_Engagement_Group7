@@ -138,6 +138,7 @@ export interface ActionResult {
 export interface Commitment { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: "not_started" | "in_progress" | "done"; status: "not_started" | "in_progress" | "done"; owner?: string | null }
 // Step 2 kit draft (task 06): the Kit fields plus code-added parts. `sources` labels "Gallup" questions and guidance.
 export interface KitQuestion { item_id: string | null; text: string; source: "gallup" | "project"; citation_ids: string[] }
+export type LastTimeRow = Record<string, string | number | null> & { follow_up?: { text: string; source: "model" | "template" } };
 export interface KitData {
   draft: {
     goal_framing: string | null; goal_framing_citation_ids: string[];
@@ -146,7 +147,8 @@ export interface KitData {
     guidance: { text: string; kind: "quote" | "summary"; citation_ids: string[] }[]; citation_ids: string[];
     ticked_items: string[]; minutes: number;
     sources: { chunk_id: string; doc: string; title: string; page_or_section: number | string }[];
-    last_time: Record<string, string | number | null>[];
+    // follow_up: the question for the team on that row, an AI draft ("model") or the template
+    last_time: LastTimeRow[];
     carryovers: { commitment_id: number; text: string; item_id: string; due_date: string | null; progress: string; status: string }[];
     questions_from_team: string[]; model_error: string | null; source: string; needs_review: boolean;
     kit_source?: string; // set when the manager added the team's questions: the source of the kit itself
@@ -183,7 +185,7 @@ export interface TeamForm { team_name: string; open: boolean; closes_at: string 
 
 export interface Carryover { carryover_id: number; choice: "bring" | "close_with_reason" | "decide_later"; reason: string | null; commitment_id: number; item_id: string; text: string; progress: string; status: string; due_date: string | null; from_cycle: number }
 
-export interface TrackData { commitments: Commitment[]; reminders: { kind: string; recipient: string; scheduled_on: string; text: string }[]; next_review_date: string | null; owner_reminders_on: boolean; monday_summary_on: boolean }
+export interface TrackData { commitments: Commitment[]; reminders: { kind: string; recipient: string; scheduled_on: string; text: string }[]; next_review_date: string | null; focus_items: string[]; owner_reminders_on: boolean; monday_summary_on: boolean }
 export interface ReviewData { draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; summary_text?: string } | null; confirmed: boolean; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string } | null; items: string[]; note: string } }
 
 /** status 0 = the server could not be reached; otherwise the HTTP status. */

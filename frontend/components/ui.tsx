@@ -37,16 +37,18 @@ export function TaskCard({
   title,
   status = "todo",
   aside,
+  id,
   children,
 }: {
   n: number;
   title: React.ReactNode;
   status?: "todo" | "now" | "done";
   aside?: React.ReactNode;
+  id?: string;
   children: React.ReactNode;
 }) {
   return (
-    <Card current={status === "now"} className="p-6">
+    <Card current={status === "now"} id={id} className="scroll-mt-24 p-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <span
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.875rem] font-semibold text-white ${status === "done" ? "bg-brand" : "bg-ink"}`}
@@ -374,6 +376,13 @@ export function Ring({ done, partly = 0, total, size = 64 }: { done: number; par
     </svg>
   );
 }
+
+/** Selected status colors, the same everywhere (and in the evidence ring): done green, in progress amber, not started grey. */
+export const STATUS_TONE: Record<string, string> = {
+  not_started: "border-muted bg-chip text-ink",
+  in_progress: "border-fall-bar bg-fall-bg text-fall",
+  done: "border-brand bg-brand text-white",
+};
 
 /* ------------------------------------------------------------------ small pieces */
 

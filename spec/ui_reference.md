@@ -62,7 +62,7 @@ These are listed in task 03 Part A.
 **Step 1 (`/results`):**
 - a goal card (eight metrics, unavailable ones grey; "Change goal"; "The goal doesn't change the picks.");
 - three item cards;
-- "Why these three?" rank table (Pick, Item, Score rank, Percentile rank, Combined), with an AI explanation marked "AI draft";
+- "Why these three?": a 1–12 ruler (green best end, red lowest end) with the three picks marked, and one line per pick (score rank, percentile rank, combined), with an AI explanation marked "AI draft". The strength card is green, opportunity cards are red;
 - an "Overall … Show all 12 items" card that expands in place.
 - Bar button: "Plan the meeting".
 
@@ -99,7 +99,7 @@ These are listed in task 03 Part A.
 - 2 the two text boxes ("Did we do what we said?" / "Did it make a difference?");
 - "See the evidence side by side" ("71.8 before · Next value: 2027 survey");
 - "Summary for the record (AI draft)";
-- Save draft / Confirm review, then Finish this cycle / Keep going / Change goal (Adjust the plan "Soon"). The sticky bar holds Finish this cycle and Keep going.
+- Save draft / Confirm review, then the sticky bar asks "Are the team's commitments done?" with Keep going / Finish this cycle. Change goal stays on step 1.
 
 **Score record (`/scores`):**
 - "Download CSV";

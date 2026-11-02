@@ -36,6 +36,9 @@ and tightens the allowed steps in SPEC 5.2; AGENTS.md rules 5 and 18 were update
 While a meeting record is being edited, steps 3 and 4, Organize notes and the carry-over choice stay closed. A later
 round after Keep going does not replace an earlier round's review. After a cycle closes, nothing in it can be edited.
 
+A confirmed meeting record shows the same two parts as before (notes, commitments), read-only, with the confirmed
+commitments, owners, due dates and focus items (user request 2026-11-02).
+
 ## Ending a cycle (added 2026-11-01, OPEN_ITEMS #64)
 
 The strict flow left the manager with no visible way out of a confirmed review or a half-done cycle. A cycle can now end

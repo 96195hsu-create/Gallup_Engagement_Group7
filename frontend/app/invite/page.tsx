@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { ActionBar, Button, ButtonLink, DraftLabel, Note, Page, PageHeader, Tag, TaskCard } from "@/components/ui";
+import { BarAnchor, RouteMap } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api, type InviteData } from "@/lib/api";
 import { MEETING_DATE_KEY, readLocal, writeLocal } from "@/lib/local";
@@ -118,8 +119,19 @@ export default function InvitePage() {
         Pick a time most people are free, then send a short invitation. You can also skip this and invite the team your own way.
       </PageHeader>
       <StepBanner screen={3} />
+      <RouteMap
+        label="Parts of this step"
+        finished={flow.readOnly}
+        parts={[
+          { id: "part-when", icon: "calendar", title: "When and where", state: locked ? "done" : "now" },
+          { id: "part-invitation", icon: "mail", title: "The invitation", state: locked ? "done" : text.trim() ? "now" : "todo" },
+          sent
+            ? { id: "part-replies", icon: "people", title: "Replies", state: "done" }
+            : { id: "part-send", icon: "next", title: "Send ↓", state: text.trim() ? "now" : "todo" },
+        ]}
+      />
 
-      <TaskCard n={1} title="When and where" status={locked ? "done" : "now"}>
+      <TaskCard n={1} id="part-when" title="When and where" status={locked ? "done" : "now"}>
         <div className="flex flex-wrap items-end gap-4">
           <label className="flex flex-col gap-1">
             <span className="t-small text-muted">Date</span>
@@ -177,6 +189,8 @@ export default function InvitePage() {
 
       <TaskCard
         n={2}
+        id="part-invitation"
+        status={locked ? "done" : text.trim() ? "now" : "todo"}
         title="The invitation"
         aside={invite?.draft && !sent ? invite.draft.source === "model" ? <DraftLabel /> : <Tag>Template</Tag> : undefined}
       >
@@ -211,7 +225,7 @@ export default function InvitePage() {
       </TaskCard>
 
       {sent && (
-        <TaskCard n={3} title="Replies" aside={<span className="t-small text-muted">Sent {sent.sent_on} · simulated</span>}>
+        <TaskCard n={3} id="part-replies" title="Replies" aside={<span className="t-small text-muted">Sent {sent.sent_on} · simulated</span>}>
           <div className="flex h-3 overflow-hidden rounded-full" aria-hidden>
             {REPLIES.map(([k, , color]) => (
               <span key={k} className={color} style={{ width: `${total ? (Number(sent.replies[k]) / total) * 100 : 0}%` }} />
@@ -238,6 +252,7 @@ export default function InvitePage() {
           {feedback}
         </TaskCard>
       )}
+      <BarAnchor id="part-send" />
     </Page>
   );
 }

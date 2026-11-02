@@ -52,7 +52,7 @@ def test_10_accepts(ctx, why):
 def _kit(text: str) -> Kit:
     return Kit(goal_framing=None, goal_framing_citation_ids=[], agenda=[], self_reflection=[],
                questions_to_explore=[KitQuestion(item_id="Q02", text=text, source="project", citation_ids=[])],
-               guidance=[], citation_ids=[])
+               follow_ups=[], guidance=[], citation_ids=[])
 
 
 def test_10_project_question(ctx):

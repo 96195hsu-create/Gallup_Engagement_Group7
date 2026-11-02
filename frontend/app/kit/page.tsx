@@ -6,7 +6,7 @@ import { ActionBar, Button, ButtonLink, Card, CheckIcon, DraftLabel, Empty, Note
 import { Brand } from "@/components/Brand";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { useAction } from "@/components/useAction";
-import { api, type CardRow, type KitData, type KitQuestion } from "@/lib/api";
+import { api, type CardRow, type KitData, type KitQuestion, type LastTimeRow } from "@/lib/api";
 import { MEETING_DATE_KEY, readLocal, writeLocal } from "@/lib/local";
 import { unsigned, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -87,7 +87,7 @@ function Questions({ draft, list }: { draft: KitDraft; list: KitQuestion[] }) {
 }
 
 /** One "Last time on {item}" row: a Decision History row or an earlier app commitment (agent.db, names replaced). */
-function LastTimeRow({ row }: { row: Record<string, string | number | null> }) {
+function LastTimeItem({ row }: { row: LastTimeRow }) {
   const text = row.decision_summary ?? row.action_text ?? row.what_was_done;
   const when = row.date ?? row.decided_on ?? ((row.cycle ?? row.cycle_no) ? `Cycle ${row.cycle ?? row.cycle_no}` : null);
   const status = row.follow_up_label ?? row.assessment_at_the_time ?? (row.status ? String(row.status).replace("_", " ") : null);
@@ -99,6 +99,18 @@ function LastTimeRow({ row }: { row: Record<string, string | number | null> }) {
       </p>
       {text && <p className="voice mt-1 text-[1.0625rem]">{text}</p>}
       {status && <p className="t-small mt-1 text-muted">{status}</p>}
+      {row.follow_up && (
+        <p className="mt-2 flex items-start gap-2 rounded-lg border-l-4 border-brand bg-tint/40 px-3 py-2">
+          <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" className="mt-1 shrink-0 text-action">
+            <path d="M3 2v6a3 3 0 0 0 3 3h7M10 8l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="flex-1">
+            <span className="t-caption mr-2 font-semibold uppercase tracking-wide text-action">Ask the team</span>
+            {row.follow_up.text}
+          </span>
+          {row.follow_up.source === "model" && <DraftLabel />}
+        </p>
+      )}
     </li>
   );
 }
@@ -182,6 +194,7 @@ function PrintKit({ draft, team, goal, date }: { draft: KitDraft; team: string; 
             {draft.last_time.map((r, i) => (
               <li key={i}>
                 {r.item_id} · {r.date ?? r.decided_on ?? (r.cycle ? `cycle ${r.cycle}` : "")} · {r.decision_summary ?? r.action_text ?? r.what_was_done}
+                {r.follow_up && <div className="italic">→ Ask the team: {r.follow_up.text}</div>}
               </li>
             ))}
           </ul>
@@ -378,7 +391,7 @@ export default function KitPage() {
               </li>
             ))}
             {lastTimeRows.map((row, i) => (
-              <LastTimeRow key={i} row={row} />
+              <LastTimeItem key={i} row={row} />
             ))}
           </ul>
         ) : (

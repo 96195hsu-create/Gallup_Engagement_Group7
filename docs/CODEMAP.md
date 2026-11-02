@@ -16,7 +16,8 @@ Written before the Part A edits, 2026-10-19. Task 03 names old-layout paths (`da
 | Step 7 Review and decide | `frontend/app/review/page.tsx` |
 | Score record | `frontend/app/scores/page.tsx` |
 | Decision history | `frontend/app/history/page.tsx` |
-| Shell: sidebar (steps 3 and 4 "Soon"), top bar, assistant drawer | `frontend/components/Sidebar.tsx`, `TopBar.tsx`, `AssistantDrawer.tsx` |
+| Shell: sidebar (with Close or delete this cycle), top bar, assistant drawer | `frontend/components/Sidebar.tsx`, `TopBar.tsx`, `AssistantDrawer.tsx` |
+| Route map under a step's title, part icons, status colors | `frontend/components/RouteMap.tsx`, `STATUS_TONE` in `ui.tsx` |
 | API client and types | `frontend/lib/api.ts` (all calls go to `/api/*`, proxied to the back end by `frontend/next.config.ts`) |
 
 ## Back end (FastAPI, `backend/`)

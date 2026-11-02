@@ -2,11 +2,13 @@
 
 Entry points used by `core.dispatch.write_kit`:
     kit_chunks(linked_items, ticked_items, search, item_text, k_item=3, k_agenda=2) -> list[dict]
-    generate_kit(call, *, goal_label, linked_items, chunks, total_minutes, ctx, ticked_items=None) -> ModeResult
+    generate_kit(call, *, goal_label, linked_items, chunks, total_minutes, ctx, ticked_items=None, last_time=None) -> ModeResult
 
 - `linked_items`: this cycle's three items, each {"item_id", "role", "manager_driven", ...}.
 - `ticked_items`: the topics the manager ticked (the strength is always included). None = every linked item.
 - `total_minutes` must be one of config.KIT_MINUTES_OPTIONS (SPEC 2.4: 20, 30, 45, 60).
+- `last_time`: the "Last time on {item}" rows (Decision History, names already replaced). The model may write one
+  follow-up question per row (`follow_ups`, by row index); code keeps the first valid one per row.
 
 Contract (SPEC 7.3, 6.6):
 - inside the shared output guard (`GuardContext.extra_checks`, so the runner regenerates once with the reasons):
@@ -14,7 +16,7 @@ Contract (SPEC 7.3, 6.6):
 - then code: the agenda is scaled to the chosen length (`_scale_agenda`); questions about an item that is not ticked
   are dropped; `self_reflection` is emptied when no ticked item is manager-driven; the required-reflection rule is
   checked again as a safety net.
-Fallback: the template agenda scaled to the length; no questions or guidance.
+Fallback: the template agenda scaled to the length; no questions, follow-ups or guidance.
 
 Gallup questions are answered by the Orchestrator chat (SPEC 6.1).
 """
@@ -23,7 +25,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents.schemas import AgendaItem, FormThemes, Kit
+from agents.schemas import AgendaItem, FollowUp, FormThemes, Kit
 from core.agent_runner import ModeCall, ModeResult
 from guard.output import GuardContext
 
@@ -64,7 +66,7 @@ def _fallback(total_minutes: int) -> Kit:
         AgendaItem(title="Commitments and next review", minutes=5, purpose="Discuss next steps and review."),
     ]
     return Kit(goal_framing=None, goal_framing_citation_ids=[], agenda=_scale_agenda(agenda, total_minutes),
-               self_reflection=[], questions_to_explore=[], guidance=[], citation_ids=[])
+               self_reflection=[], questions_to_explore=[], follow_ups=[], guidance=[], citation_ids=[])
 
 
 def _ticked(linked_items: list[dict], ticked_items: list[str] | None) -> set[str]:
@@ -100,7 +102,8 @@ def kit_chunks(linked_items: list[dict], ticked_items: list[str] | None, search,
 
 
 def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[dict], chunks: list[dict],
-                 total_minutes: int, ctx: GuardContext, ticked_items: list[str] | None = None) -> ModeResult:
+                 total_minutes: int, ctx: GuardContext, ticked_items: list[str] | None = None,
+                 last_time: list[dict] | None = None) -> ModeResult:
     """Generate an editable kit from application-prepared inputs, or return the template fallback."""
     options = minutes_options()
     if total_minutes not in options:
@@ -108,7 +111,8 @@ def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[d
     ticked = _ticked(linked_items, ticked_items)
     payload = {"goal": goal_label, "linked_items": linked_items, "ticked_items": sorted(ticked),
                "chunks": [{k: c[k] for k in CHUNK_FIELDS if k in c} for c in chunks],
-               "total_minutes": total_minutes}
+               "total_minutes": total_minutes,
+               "last_time": [{"ref": i, **row} for i, row in enumerate(last_time or [])]}
     required = self_reflection_required(linked_items, ticked)
 
     def check(output) -> list[str]:
@@ -131,12 +135,17 @@ def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[d
         return [q for q in questions if q.item_id is None or q.item_id in ticked]
 
     questions = on_ticked(kit.questions_to_explore)
+    follow_ups: dict[int, FollowUp] = {}
+    for f in kit.follow_ups:  # one per row, and only for a row that was given
+        if 0 <= f.ref < len(last_time or []):
+            follow_ups.setdefault(f.ref, f)
     reflection = on_ticked(kit.self_reflection) if required else []
     if check(kit):
         return ModeResult(_fallback(total_minutes), "fallback",
                           "GUARD_FAILED: self_reflection is required for a ticked manager-driven item")
     fixed = kit.model_copy(update={"agenda": _scale_agenda(kit.agenda, total_minutes),
-                                   "questions_to_explore": questions, "self_reflection": reflection})
+                                   "questions_to_explore": questions, "self_reflection": reflection,
+                                   "follow_ups": [follow_ups[i] for i in sorted(follow_ups)]})
     return ModeResult(fixed, result.source, result.error)
 
 

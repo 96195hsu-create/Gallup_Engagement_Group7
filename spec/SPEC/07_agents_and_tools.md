@@ -65,8 +65,9 @@ Fallback: `MODEL_UNAVAILABLE`.
 - Code retrieves, per ticked topic, `search(query=<item text>, item_id=<id>, k=RAG_K_KIT_ITEM)`.
   - Fallback query, when fewer than 2 chunks come back: item text + level name, no filter.
   - It also retrieves `search(query="state of the team conversation agenda", doc="d03", k=RAG_K_KIT_AGENDA)`.
-- Input: the goal label, the three items with role and manager_driven, the ticked topics, chunks, the meeting length.
-- Output `Kit {goal_framing | None, goal_framing_citation_ids, agenda: [AgendaItem{title, minutes, purpose}], self_reflection: [KitQuestion], questions_to_explore: [KitQuestion], guidance: [Guidance], citation_ids}`.
+- Input: the goal label, the three items with role and manager_driven, the ticked topics, chunks, the meeting length, and `last_time` (the "Last time on {item}" rows, each with a `ref`; added 2026-11-02, OPEN_ITEMS #65).
+- Output `Kit {goal_framing | None, goal_framing_citation_ids, agenda: [AgendaItem{title, minutes, purpose}], self_reflection: [KitQuestion], questions_to_explore: [KitQuestion], follow_ups: [FollowUp{ref, text}], guidance: [Guidance], citation_ids}`.
+  - `FollowUp`: one open question per `last_time` row (what has happened since, what to keep or change). Code keeps the first one per row that exists; a row without one gets `FOLLOW_UP_TEMPLATE`.
   - `KitQuestion {item_id | None, text, source: "gallup"|"project", citation_ids}`:
     - `gallup` → an exact substring of one cited chunk;
     - `project` → labelled "Project-authored", never mentions Gallup, and is an open question that names no cause.

@@ -26,24 +26,25 @@ All data in the demo is synthetic.
 | step | screen | what you do | what you get |
 | --- | --- | --- | --- |
 | 1 | Read the results | Choose the business goal this cycle supports, then **Set goal** | This cycle's three items: one strength and two opportunities (picked by the ranking rule, not by the goal), with "Why these three?" |
-| 2 | Plan the meeting | Tick one or two opportunities (the strength is always in), choose 20 / 30 / 45 / 60 minutes, **Create the kit** | An agenda, questions marked "Gallup" (with document and page) or "Project-authored", "For you, before" when a topic depends mainly on you, "Last time on…", and Gallup guidance with sources |
+| 2 | Plan the meeting | Tick one or two opportunities (the strength is always in), choose 20 / 30 / 45 / 60 minutes, **Create the kit** | An agenda, questions marked "Gallup" (with document and page) or "Project-authored", "For you, before" when a topic depends mainly on you, "Last time on…" with an "Ask the team" follow-up question on each earlier decision, and Gallup guidance with sources |
 | 3 (optional) | Invite the team | Pick date, start time, length and place; **Draft the invitation** (or write it); **Send invitation** | Simulated free/busy ("64 of 72 people are free"), an invitation with no survey numbers, simulated replies and a **Remind** button. Nothing is sent |
 | 4 (optional) | Gather input | **Open the form** (it closes at the meeting); share the team's form link; optionally **Add 5 sample answers (demo)** | Votes on where to start and the team's questions, shown only from 4 answers, in random order and without names; **Group into themes** (AI draft); **Add chosen questions to the kit** puts them under "Questions from the team" |
 | 5 | Record what was agreed | Paste or upload the notes (.txt or .pdf, 2 MB max), **Organize notes**, then check the commitments: 1–3 focus items, an item and an owner for each commitment, due dates, first review date. **Confirm meeting record** | Key points, the team's words quoted exactly, draft commitments and a plan check (warnings only) |
 | 6 | Track actions | Set Not started / In progress / Done as work moves; switch reminders on or off; **Open the review** when it is time | Progress, days to the review and reminder previews |
-| 7 | Review and decide | Confirm each status with the team, click Yes / Partially / No for the two questions, optionally **Draft review summary**, then **Confirm review** | The evidence side by side (statuses, the team's answers, the goal's next value) and a read-only review record |
+| 7 | Review and decide | Follow the route map at the top: confirm each status with the team, click Yes / Partially / No for the two questions, look at the evidence, optionally **Draft review summary**, then **Confirm review** | The evidence side by side (statuses, the team's answers, the goal's next value) and a read-only review record |
 
 The team's form (step 4) is a separate page without the app's menus: `/form?team=…`. Team members answer there
 anonymously; it never shows other people's answers. Step 2's "Get ready" part links to steps 3 and 4.
 
 ## After the review
 
-After **Confirm review**, every step shows as done. The bar at the bottom of step 7 and "What next?" at the top offer:
+After **Confirm review**, every step shows as done. The bar at the bottom of step 7 asks whether the team's commitments are done and offers:
 
 - **Finish this cycle**: closes this cycle and starts the next one at step 1 with the same goal.
 - **Keep going**: the same commitments continue for another round. You go back to step 6; the next check-in is the
   review date + 30 days.
-- **Change goal**: on step 1; "No, start a new cycle" closes this cycle the same way.
+
+To change the business goal instead, use **Change goal** on step 1; "No, start a new cycle" closes this cycle the same way.
 
 After Finish this cycle or Change goal "No", step 1 shows "Still open from Cycle n": for each unfinished commitment choose
 **Bring it** (it goes into the kit's "Last time" and the meeting draft), **Close it** (with a reason) or **Decide
@@ -108,6 +109,13 @@ saving?").
 
 Step 2, part 3, **Print kit** prints the kit only: agenda, questions with their sources, "For you, before", "Last
 time", questions from the team and Gallup guidance. The app's menus and buttons are left out.
+
+## Finding your way on a step
+
+Steps 1, 3, 4, 6 and 7 show a route map under the title: each part of the step in order, with a green check when it
+is done, a green frame on the part to do now, grey for later and a dashed frame for an optional part. Click a part to
+jump to it; the last one points down to the button bar. Steps 2 and 5 show their parts as tabs. Statuses use the same
+colors everywhere: Done green, In progress amber, Not started grey.
 
 ## When a button says "First, …"
 

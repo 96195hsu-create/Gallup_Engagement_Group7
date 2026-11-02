@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { ActionBar, Button, ButtonLink, DraftLabel, Empty, Note, Page, PageHeader, QPill, Tag, TaskCard } from "@/components/ui";
+import { BarAnchor, RouteMap } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api } from "@/lib/api";
 import { MEETING_DATE_KEY, readLocal } from "@/lib/local";
@@ -72,8 +73,17 @@ export default function InputPage() {
         Ask the team which topic to start with and what they want to raise. No names, times or order are kept.
       </PageHeader>
       <StepBanner screen={4} />
+      <RouteMap
+        label="Parts of this step"
+        finished={flow.readOnly}
+        parts={[
+          { id: "part-form", icon: "form", title: "Open the form", state: form ? "done" : flow.readOnly ? "todo" : "now" },
+          { id: "part-said", icon: "answers", title: "What the team said", state: input?.kit_questions.length ? "done" : input?.shown ? "now" : "todo" },
+          { id: "part-next", icon: "next", title: "Add to the kit ↓", state: input?.kit_questions.length ? "done" : input?.shown ? "now" : "todo" },
+        ]}
+      />
 
-      <TaskCard n={1} title="Open the team’s form" status={form ? "done" : flow.readOnly ? "todo" : "now"}>
+      <TaskCard n={1} id="part-form" title="Open the team’s form" status={form ? "done" : flow.readOnly ? "todo" : "now"}>
         {!form ? (
           flow.readOnly ? (
             <p className="text-muted">No form was opened for this cycle.</p>
@@ -117,6 +127,7 @@ export default function InputPage() {
 
       <TaskCard
         n={2}
+        id="part-said"
         title="What the team said"
         status={input?.shown && !flow.readOnly ? "now" : "todo"}
         aside={input?.themes?.source === "model" ? <DraftLabel /> : undefined}
@@ -180,6 +191,7 @@ export default function InputPage() {
           </>
         )}
       </TaskCard>
+      <BarAnchor id="part-next" />
     </Page>
   );
 }

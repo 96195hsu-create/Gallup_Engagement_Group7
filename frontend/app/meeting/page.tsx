@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
-import { ActionBar, ButtonLink, Button, CheckIcon, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
+import { ActionBar, ButtonLink, Button, CheckIcon, Note, Page, PageHeader, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, errorText, type Member } from "@/lib/api";
 import { useTeam } from "@/lib/team";
@@ -88,7 +88,9 @@ function SideTabs({
   setTab,
   notesStatus,
   commitStatus,
+  confirmed,
 }: {
+  confirmed: boolean;
   tab: 1 | 2;
   setTab: (t: 1 | 2) => void;
   notesStatus: string | null;
@@ -96,7 +98,7 @@ function SideTabs({
 }) {
   const tabs = [
     { n: 1 as const, name: "Meeting notes", status: notesStatus, done: Boolean(notesStatus) },
-    { n: 2 as const, name: "Commitments", status: commitStatus, done: false },
+    { n: 2 as const, name: "Commitments", status: commitStatus, done: confirmed },
   ];
   return (
     <div>
@@ -161,60 +163,11 @@ function SourceOption({
 }
 
 /** Step 5 of 7: AI output is a draft; only Confirm writes a record. */
-/** After Confirm meeting record (lib/flow.ts): the confirmed commitments and key points, read-only. */
-function ConfirmedMeeting() {
-  const track = useData(api.track);
-  const meeting = useData(api.meeting);
-  const points = meeting?.draft?.extraction?.key_points ?? [];
-  return (
-    <Page
-      bar={
-        <ActionBar next="Keep the statuses current until the review">
-          <ButtonLink href="/track" variant="primary" icon="arrow">
-            Go to step 6: Track actions
-          </ButtonLink>
-        </ActionBar>
-      }
-    >
-      <PageHeader step={5} title="Record what the team decided" />
-      <StepBanner screen={5} />
-      <TaskCard
-        n={1}
-        title="Confirmed commitments"
-        status="done"
-        aside={<span className="t-small text-muted">First review {track?.next_review_date ?? "—"}</span>}
-      >
-        <ul className="space-y-2">
-          {(track?.commitments ?? []).map((c) => (
-            <li key={c.commitment_id} className="rounded-lg border border-line p-3">
-              <p className="flex flex-wrap items-center gap-2">
-                <QPill id={c.item_id} size="sm" />
-                <span className="font-semibold">{c.text}</span>
-              </p>
-              <p className="t-small mt-1 text-muted">
-                {c.owner ?? "No owner"} · {c.due_date ? `Due ${c.due_date}` : "No due date"}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </TaskCard>
-      {points.length > 0 && (
-        <TaskCard n={2} title="Key points from the notes" status="done">
-          <ul className="list-disc space-y-1 pl-5">
-            {points.map((k) => (
-              <li key={k}>{k}</li>
-            ))}
-          </ul>
-        </TaskCard>
-      )}
-    </Page>
-  );
-}
-
 export default function MeetingPage() {
   const { state, teamId, m } = useTeam();
   const results = useData(api.results);
   const meeting = useData(api.meeting);
+  const track = useData(api.track); // after Confirm: the confirmed commitments and review date
   const { run, feedback, pending } = useAction();
   const router = useRouter();
   const cards = (state?.cycle.step ?? 0) >= 1 ? (results?.cards ?? []) : [];
@@ -252,7 +205,7 @@ export default function MeetingPage() {
   }, [teamId]);
   useEffect(() => {
     const d = meeting?.draft;
-    if (!d || dirty) return;
+    if (!d || dirty || flow.readOnly) return; // a confirmed record is shown from the confirmed rows below
     const id = requestAnimationFrame(() => {
       if (d.notes && !readLocal(NOTES_KEY(teamId))) setNotes(d.notes); // notes typed in this browser are newer
       if (d.meeting_date) setMeetingDate(d.meeting_date);
@@ -275,7 +228,29 @@ export default function MeetingPage() {
         );
     });
     return () => cancelAnimationFrame(id);
-  }, [meeting, dirty, teamId]);
+  }, [meeting, dirty, teamId, flow.readOnly]);
+  useEffect(() => {
+    if (!flow.readOnly || !track) return;
+    const id = requestAnimationFrame(() => {
+      if (track.next_review_date) setReviewDate(track.next_review_date);
+      setFocus(track.focus_items);
+      if (meeting?.draft?.meeting_date) setMeetingDate(meeting.draft.meeting_date);
+      if (meeting?.draft?.notes && !readLocal(NOTES_KEY(teamId))) setNotes(meeting.draft.notes);
+      setReviewDateAi(false);
+      setRows(
+        track.commitments.map((c) => ({
+          item: c.item_id,
+          text: c.text,
+          owner: String(members.find((p) => p.display_name === c.owner)?.member_id ?? ""),
+          due: c.due_date ?? "",
+          ai: false,
+          dueAi: false,
+          commitmentId: c.commitment_id,
+        })),
+      );
+    });
+    return () => cancelAnimationFrame(id);
+  }, [flow.readOnly, track, members, meeting, teamId]);
   const saveTeam = async (names: string[]) => {
     const r = await api.saveMembers(teamId, names);
     setMembers(r.members);
@@ -366,9 +341,14 @@ export default function MeetingPage() {
   }
 
   if (!flow.open) return <LockedStep screen={5} title="Record what the team decided" />;
-  if (flow.readOnly) return <ConfirmedMeeting />;
-  const bar =
-    tab === 1 ? (
+  // A confirmed record shows the same two parts, read-only (Edit is on the banner)
+  const bar = flow.readOnly ? (
+    <ActionBar next="Keep the statuses current until the review">
+      <ButtonLink href="/track" variant="primary" icon="arrow">
+        Go to step 6: Track actions
+      </ButtonLink>
+    </ActionBar>
+  ) : tab === 1 ? (
       <ActionBar label="Part 1 of 2" next="Then check who does what by when">
         <Button variant="primary" icon="arrow" onClick={() => setTab(2)}>
           Check the commitments
@@ -406,8 +386,8 @@ export default function MeetingPage() {
       </div>
 
       <div className="grid items-start gap-6 md:grid-cols-[230px_1fr]">
-        <SideTabs tab={tab} setTab={setTab} notesStatus={notes.trim() ? "Notes added" : null} commitStatus={filled ? `${filled} to check` : null} />
-        <div className="min-w-0 space-y-6">
+        <SideTabs tab={tab} setTab={setTab} notesStatus={notes.trim() ? "Notes added" : null} commitStatus={flow.readOnly ? `${filled} confirmed` : filled ? `${filled} to check` : null} confirmed={flow.readOnly} />
+        <fieldset disabled={flow.readOnly} className="m-0 min-w-0 space-y-6 border-0 p-0">
           {tab === 1 && (
             <>
               <TaskCard n={1} title="Add the meeting" status={notes.trim() ? "done" : "now"}>
@@ -540,7 +520,7 @@ export default function MeetingPage() {
           )}
 
           {tab === 2 && (
-            <TaskCard n={1} title="Check the commitments" status="now">
+            <TaskCard n={1} title="Check the commitments" status={flow.readOnly ? "done" : "now"}>
               {/* Focus items (SPEC v1.7 0.1): 1 to 3 of this cycle's items the team chose; every commitment links to one */}
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <span className="font-semibold">Focus items</span>
@@ -774,7 +754,7 @@ export default function MeetingPage() {
               {feedback}
             </TaskCard>
           )}
-        </div>
+        </fieldset>
       </div>
     </Page>
   );

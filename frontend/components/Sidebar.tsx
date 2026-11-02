@@ -95,6 +95,7 @@ export function Sidebar() {
   const currentPhase = PHASES.find((p) => p.steps.some((s) => s.n === current))!.n;
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const isOpen = (n: number) => open[n] ?? (n === currentPhase || n === phaseOf(path));
+  const allOpen = PHASES.every((p) => isOpen(p.n));
 
   const stale = (n: Screen) => state?.stale.some((s) => s.screen === n);
   const optionalDone = (n: Screen) => (n === 3 ? Boolean(state?.cycle.invite_sent_on) : Boolean(state?.cycle.form_opened_on));
@@ -131,10 +132,11 @@ export function Sidebar() {
         <p className="t-small text-muted">This cycle</p>
         <button
           type="button"
-          onClick={() => setOpen(Object.fromEntries(PHASES.map((p) => [p.n, true])))}
+          onClick={() => setOpen(Object.fromEntries(PHASES.map((p) => [p.n, !allOpen])))}
+          aria-expanded={allOpen}
           className="press t-caption ml-auto cursor-pointer rounded-md border border-line px-2 py-1 text-ink hover:bg-soft"
         >
-          Open all
+          {allOpen ? "Close all" : "Open all"}
         </button>
       </div>
 

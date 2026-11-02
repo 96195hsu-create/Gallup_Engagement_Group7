@@ -3,7 +3,8 @@
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
-import { ActionBar, Button, CheckIcon, Empty, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
+import { ActionBar, Button, CheckIcon, Empty, Note, Page, PageHeader, QPill, Ring, STATUS_TONE, TaskCard } from "@/components/ui";
+import { BarAnchor, RouteMap } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api, type Commitment } from "@/lib/api";
 import { useTeam } from "@/lib/team";
@@ -29,7 +30,8 @@ function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: (
 }
 
 function StatusControl({ value, onSelect, label, readOnly }: { value: string; onSelect: (status: string) => void; label: string; readOnly: boolean }) {
-  if (readOnly) return <p className="t-small mt-2 font-semibold">{STATUS[value as Commitment["progress"]]}</p>;
+  if (readOnly)
+    return <p className={`t-small mt-2 inline-flex rounded-lg border px-3 py-1 font-semibold ${STATUS_TONE[value]}`}>{STATUS[value as Commitment["progress"]]}</p>;
   return (
     <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
       {Object.entries(STATUS).map(([status, text]) => (
@@ -40,7 +42,7 @@ function StatusControl({ value, onSelect, label, readOnly }: { value: string; on
           aria-checked={value === status}
           onClick={() => value !== status && onSelect(status)}
           className={`press inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 font-semibold ${
-            value === status ? "border-brand bg-brand text-white" : "border-line bg-surface hover:bg-soft"
+            value === status ? STATUS_TONE[status] : "border-line bg-surface hover:bg-soft"
           }`}
         >
           {value === status && <CheckIcon />}
@@ -110,17 +112,31 @@ function TrackContent() {
         Keep statuses current and nudge owners in time.
       </PageHeader>
       <StepBanner screen={6} />
+      <RouteMap
+        label="Parts of this step"
+        finished={flow.readOnly}
+        parts={[
+          { id: "part-statuses", icon: "list", title: "Keep statuses current", state: flow.readOnly ? "done" : "now" },
+          { id: "part-reminders", icon: "bell", title: "Reminders", state: flow.readOnly ? "done" : "optional" },
+          { id: "part-review", icon: "next", title: review ? `Review ${review} ↓` : "Open the review ↓", state: flow.readOnly ? "done" : days !== null && days <= 0 ? "now" : "todo" },
+        ]}
+      />
       {params.get("confirmed") === "1" && !flow.readOnly && <Note className="mt-0">Meeting record confirmed. Your commitments are ready to track.</Note>}
 
       <TaskCard
         n={1}
+        id="part-statuses"
         title="Keep statuses up to date"
         status={flow.readOnly ? "done" : "now"}
         aside={
           commitments.length ? (
-            <span className="t-small text-muted">
-              {done} of {commitments.length} done · {inProgress} in progress
-              {days !== null && ` · review ${days > 0 ? `in ${days} days` : days === 0 ? "today" : `${-days} days ago`}`}
+            <span className="flex items-center gap-3">
+              <Ring done={done} partly={inProgress} total={commitments.length} size={48} />
+              {days !== null && (
+                <span className={`t-small rounded-full px-2.5 py-0.5 font-semibold ${days <= 0 ? "bg-flag-bg text-flag" : days <= 7 ? "bg-fall-bg text-fall" : "bg-soft text-muted"}`}>
+                  Review {days > 0 ? `in ${days} days` : days === 0 ? "today" : `${-days} days ago`}
+                </span>
+              )}
             </span>
           ) : null
         }
@@ -152,7 +168,11 @@ function TrackContent() {
         {feedback}
       </TaskCard>
 
-      <TaskCard n={2} title="Reminders">
+      <TaskCard
+        n={2}
+        id="part-reminders"
+        title="Reminders"
+      >
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1">To owners:</span>
           <Toggle label="7 days before · 1 day before · overdue" on={owners} onClick={() => !flow.readOnly && settings({ owner_reminders_on: !owners })} />
@@ -175,6 +195,7 @@ function TrackContent() {
         </ul>
         <Note>{m("REMINDERS_NOTE")}</Note>
       </TaskCard>
+      <BarAnchor id="part-review" />
     </Page>
   );
 }

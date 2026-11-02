@@ -59,12 +59,18 @@ class Guidance(BaseModel):
     citation_ids: list[str]
 
 
+class FollowUp(BaseModel):  # a question on one "Last time" row; `ref` is that row's index in the input
+    ref: int
+    text: Prose
+
+
 class Kit(BaseModel):
     goal_framing: Prose | None
     goal_framing_citation_ids: list[str]
     agenda: list[AgendaItem]
     self_reflection: list[KitQuestion]
     questions_to_explore: list[KitQuestion]
+    follow_ups: list[FollowUp]
     guidance: list[Guidance]
     citation_ids: list[str]
 

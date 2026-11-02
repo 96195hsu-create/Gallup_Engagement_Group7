@@ -115,7 +115,7 @@ MIN_N applies per survey on both pages.
   - verbatim item text, mean, change, percentile and band;
   - "why this item", as AI draft or `CARD_FALLBACK`;
   - the Decline badge.
-- "Why these three?" table (Pick, Item, Score rank, Percentile rank, Combined) with "Rank 1 = best of 12. Combined = average of the two ranks. The goal and the drops never change the picks." and the AI explanation (AI draft).
+- "Why these three?" ruler from 1 (best) to 12 (lowest) with the three picks marked, and per pick its score rank, percentile rank and combined rank (user request 2026-11-02, OPEN_ITEMS #65), with "Rank 1 = best of 12. Combined = average of the two ranks. The goal and the drops never change the picks." and the AI explanation (AI draft).
 - An overall line that expands in place into the 12 items by level.
 - Bar button: "Plan the meeting".
 
@@ -130,7 +130,7 @@ MIN_N applies per survey on both pages.
    - the agenda (minutes; the strength first);
    - Questions to ask (each marked "Gallup" with its source, or "Project-authored");
    - "For you, before" (only if a ticked item is manager-driven);
-   - "Last time on {item}" (code, from Decision History and carry-overs);
+   - "Last time on {item}" (code, from Decision History and carry-overs), each row with an "Ask the team" follow-up question (Coach draft, or `FOLLOW_UP_TEMPLATE`);
    - Gallup guidance (quotes with sources);
    - a "Questions from the team" slot (empty until Demo 1).
 
@@ -167,18 +167,19 @@ Nothing is sent to the team. The team confirms the focus items in the meeting. I
 - "Open the review".
 
 **Step 7** (`/review`):
+- A route map at the top: Statuses → Team's answers → Evidence → Summary → Confirm (after the review: What next). Each part shows done, now or optional, and a click jumps to it. Steps 1, 3, 4 and 6 have the same map (`components/RouteMap.tsx`); steps 2 and 5 keep their own part tabs.
 - This cycle's three items, with the focus items marked.
 - 1 Confirm the statuses with the team: "Tracked" → "Team confirms", Not started / In progress / Done, and "Change one only if the team sees it differently".
 - 2 The team's answers to "Did we do what we said?" and "Did it make a difference?" (free text, no rating).
-- Evidence side by side:
+- 3 Evidence side by side, always open (a ring of statuses, the two answers as colored chips, the goal's value before and a dashed "Next value" box):
   - what we did;
   - what the team noticed;
   - goal KPI and each focus item before/after, or "71.8 before · Next value: 2027 survey".
   
   `EVIDENCE_NOTE` sits beside every number.
-- Summary for the record (AI draft).
+- 4 Summary for the record (AI draft, optional), always open. Selected statuses use the ring's colors: Done green, In progress amber, Not started grey.
 - "Save draft", "Confirm review".
-- Then Finish this cycle (`new_focus`), Keep going, Change goal (Adjust the plan shown as "Soon" in Demo 0). The first two are also in the sticky bar, so they stay in reach at the bottom of the page.
+- Then the sticky bar asks "Are the team's commitments done?" and holds the two answers: Keep going and Finish this cycle (`new_focus`). There is no second copy on the page. Change goal stays on step 1 (team decision 2026-11-02); Adjust the plan is not shown in Demo 0.
 
 **Decision History** (`/history`):
 - Item filter.

@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { CycleClosedNote } from "@/components/ManageCycle";
 import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, DraftLabel, Empty, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
+import { BarAnchor, RouteMap, type Part } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type Carryover, type ItemRow, type Results } from "@/lib/api";
 import { HREF, currentScreen } from "@/lib/flow";
-import { LEVEL_NAME, LEVEL_ORDER, splitPercentile } from "@/lib/format";
+import { LEVEL_NAME, LEVEL_ORDER, changeKind, splitPercentile, unsigned } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
@@ -16,7 +17,7 @@ function RolePill({ card }: { card: CardRow }) {
   return (
     <span
       className={`t-small inline-flex shrink-0 rounded-full px-2.5 py-0.5 font-semibold ${
-        card.decline ? "bg-flag-bar text-white" : card.role === "strength" ? "bg-brand text-white" : "bg-chip text-ink"
+        card.role === "strength" ? "bg-brand text-white" : "bg-flag-bar text-white"
       }`}
     >
       {roleName(card)}
@@ -24,14 +25,14 @@ function RolePill({ card }: { card: CardRow }) {
   );
 }
 
-/** One picked item. The strength gets a green frame, the flagged opportunity a red one; the rest a grey top edge. */
+/** One picked item: the strength in green, each opportunity in red. A drop shows on its change chip. */
 function PickCard({ card }: { card: CardRow }) {
   const [pct, band] = splitPercentile(card.percentile_text);
   const strength = card.role === "strength";
-  const frame = card.decline ? "border-2 border-flag-bar bg-flag-row" : strength ? "border-2 border-brand bg-rise-bg/40" : "border border-line bg-surface";
+  const frame = strength ? "border-2 border-brand bg-rise-bg/40" : "border-2 border-flag-bar bg-flag-row";
   return (
     <article className={`flex flex-col overflow-hidden rounded-[10px] ${frame}`}>
-      <span className={`h-1.5 ${card.decline ? "bg-flag-bar" : strength ? "bg-brand" : "bg-[#a3a5a3]"}`} aria-hidden />
+      <span className={`h-1.5 ${strength ? "bg-brand" : "bg-flag-bar"}`} aria-hidden />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-2">
           <RolePill card={card} />
@@ -69,73 +70,66 @@ function tieLine(c: CardRow) {
   return `Tied with ${c.tied_with.join(", ")} · ${rule}`;
 }
 
-/** Where a rank sits on 1–12 (1 = best, left). Position only; the number beside it is the value. */
-function RankTrack({ rank, tone }: { rank: string | null; tone: string }) {
-  if (!rank) return null;
-  const left = ((Number(rank) - 1) / 11) * 100;
-  return (
-    <span className="relative block h-2 w-24 rounded-full bg-chip" aria-hidden>
-      <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${left}%`, background: tone }} />
-    </span>
-  );
-}
+const at = (rank: string | null) => ((Number(rank ?? 1) - 1) / 11) * 100;
 
-/** Why these three: the three ranks side by side, so the picks can be compared at a glance. */
+/** Why these three, as one ruler: all 12 items rank from best (left, green end) to lowest (right, red end). The
+ *  strength is the best combined rank, the opportunities the two lowest. Positions only; the numbers are below. */
 function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: string | null }) {
-  const flagged = cards.filter((c) => c.decline).map((c) => c.item_id);
+  const flagged = cards.some((c) => c.decline);
   return (
-    <details open className="mt-5 border-t border-line pt-4">
-      <summary className="flex items-center gap-2 font-semibold text-action">
-        <ChevronIcon />
-        Why these three?
-      </summary>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full">
-          <thead className="t-caption text-left text-muted">
-            <tr>
-              <th className="pb-2 pr-3 font-normal">Pick</th>
-              <th className="pb-2 pr-3 font-normal">Item</th>
-              <th className="pb-2 pr-3 text-right font-normal">Score rank</th>
-              <th className="pb-2 pr-3 text-right font-normal">Percentile rank</th>
-              <th className="pb-2 pr-3 text-right font-normal">Combined</th>
-              <th className="pb-2 font-normal">
-                <span className="flex w-24 justify-between">
-                  <span>1</span>
-                  <span>12</span>
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {cards.map((c, i) => {
-              const tone = c.decline ? "var(--flag-bar)" : c.role === "strength" ? "var(--brand)" : "var(--ink)";
-              const tie = tieLine(c);
-              return (
-                <tr key={c.item_id} className="border-t border-line align-middle">
-                  <td className="py-2.5 pr-3">
-                    <RolePill card={c} />
-                  </td>
-                  <td className="py-2.5 pr-3">
-                    <span className="font-bold">{c.item_id}</span> {c.label}
-                    <span className="t-caption block text-muted">
-                      {PLACE[i]}
-                      {tie && ` · ${tie}`}
-                    </span>
-                  </td>
-                  <td className="py-2.5 pr-3 text-right tabular-nums">{c.rank_mean}</td>
-                  <td className="py-2.5 pr-3 text-right tabular-nums">{c.rank_pct}</td>
-                  <td className="py-2.5 pr-3 text-right text-[1.0625rem] font-bold tabular-nums">{c.combined}</td>
-                  <td className="py-2.5">
-                    <RankTrack rank={c.combined} tone={tone} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+    <section className="mt-6 border-t border-line pt-5" aria-label="Why these three">
+      <h3 className="font-semibold">Why these three?</h3>
+
+      <div className="relative mx-3 mt-10 mb-12" role="img" aria-label={cards.map((c) => `${c.item_id} combined rank ${c.combined}`).join(", ")}>
+        <div className="flex h-3 overflow-hidden rounded-full">
+          <span className="w-[18%] bg-rise-bar/70" />
+          <span className="flex-1 bg-chip" />
+          <span className="w-[24%] bg-flag-bar/70" />
+        </div>
+        {cards.map((c, i) => {
+          const strength = c.role === "strength";
+          const below = i === 2; // the two opportunities sit close together: one label above the ruler, one below
+          return (
+            <span key={c.item_id} className="absolute top-1/2 -translate-x-1/2" style={{ left: `${at(c.combined)}%` }}>
+              <span className={`absolute left-1/2 block h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${strength ? "bg-brand" : "bg-flag-bar"}`} />
+              <span
+                className={`t-caption absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 font-bold text-white ${strength ? "bg-brand" : "bg-flag-bar"} ${below ? "top-3" : "-top-9"}`}
+              >
+                {c.item_id}
+              </span>
+            </span>
+          );
+        })}
+        <span className="t-caption absolute -bottom-9 left-0 font-semibold text-rise">1 · Best</span>
+        <span className="t-caption absolute -bottom-9 right-0 font-semibold text-flag">12 · Lowest</span>
       </div>
+
+      <ul className="grid gap-2 md:grid-cols-3">
+        {cards.map((c, i) => {
+          const strength = c.role === "strength";
+          const tie = tieLine(c);
+          return (
+            <li key={c.item_id} className={`flex items-center gap-3 rounded-lg border-l-4 bg-soft px-3 py-2 ${strength ? "border-brand" : "border-flag-bar"}`}>
+              <div className="min-w-0 flex-1">
+                <p className="truncate">
+                  <span className="font-bold">{c.item_id}</span> {c.label}
+                </p>
+                <p className={`t-caption font-semibold ${strength ? "text-rise" : "text-flag"}`}>{PLACE[i]}</p>
+                <p className="t-caption text-muted tabular-nums">
+                  score #{c.rank_mean} · percentile #{c.rank_pct}
+                </p>
+                {tie && <p className="t-caption text-muted">{tie}</p>}
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-[1.375rem] font-bold leading-none tabular-nums">{c.combined}</p>
+                <p className="t-caption text-muted">combined</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
       <p className="t-caption mt-2 text-muted">
-        Rank 1 = best of 12. Combined = average of the two ranks. The goal{flagged.length ? " and the drops" : ""} never change the picks.
+        Rank 1 = best of 12 · the combined rank is the average of the two · the goal{flagged ? " and the drops" : ""} never change the picks.
       </p>
       {explanation && (
         <p className="t-small mt-3 flex flex-wrap items-baseline gap-2">
@@ -143,24 +137,36 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
           <span className="max-w-[80ch]">{explanation}</span>
         </p>
       )}
-    </details>
+    </section>
+  );
+}
+
+/** A change in plain text: grey, or red with "drop" when the decline flag is on (the only color in the list). */
+function QuietChange({ change, decline = false }: { change: string | null; decline?: boolean }) {
+  if (!change || change === "0.00") return <span className="t-small text-muted">{change === "0.00" ? "no change" : "—"}</span>;
+  const up = changeKind(change, false) === "rise";
+  return (
+    <span className={`t-small whitespace-nowrap tabular-nums ${decline ? "font-semibold text-flag" : "text-muted"}`} aria-label={`${up ? "rose" : "fell"} ${unsigned(change)}${decline ? ", decline flag" : ""}`}>
+      {up ? "▲" : "▼"} {unsigned(change)}
+      {decline && " drop"}
+    </span>
   );
 }
 
 /** "Overall …" card that expands in place into all 12 items, grouped by level (ui_reference R). */
 function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNullable<Results["overall"]>; cards: CardRow[] }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const role = (id: string) => cards.find((c) => c.item_id === id);
   const row = (it: ItemRow) => (
     <li key={it.item_id} className="grid grid-cols-[52px_1fr_auto_auto_auto] items-center gap-2 border-t border-line py-1.5">
-      <QPill id={it.item_id} decline={it.decline} size="sm" />
+      <QPill id={it.item_id} rise={role(it.item_id)?.role === "strength"} decline={role(it.item_id)?.role === "opportunity"} size="sm" />
       <span className="leading-tight">
         {it.label}
         {role(it.item_id) && <span className="t-caption block text-muted">{roleName(role(it.item_id)!)}</span>}
       </span>
       <span className="font-semibold">{it.mean}</span>
-      <ChangeChip change={it.change} decline={it.decline} />
-      <span className="text-right"><BandPill text={splitPercentile(it.percentile_text)[0]} band={splitPercentile(it.percentile_text)[1]} /></span>
+      <QuietChange change={it.change} decline={it.decline} />
+      <span className="t-small whitespace-nowrap text-right text-muted">{splitPercentile(it.percentile_text).join(" ")}</span>
     </li>
   );
   const group = (l: string) => (
@@ -173,9 +179,8 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
     <Card className="p-6">
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-[1.125rem] font-semibold">Overall {overall.mean}</span>
-        <ChangeChip change={overall.change} />
-        <BandPill text={splitPercentile(overall.percentile_text)[0]} band={splitPercentile(overall.percentile_text)[1]} />
-        <span className="t-caption text-muted">Synthetic Benchmark</span>
+        <QuietChange change={overall.change} />
+        <span className="t-small text-muted">{splitPercentile(overall.percentile_text).join(" ")} · Synthetic Benchmark</span>
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto flex cursor-pointer items-center gap-1.5 font-semibold text-action">
           <ChevronIcon className={open ? "rotate-90" : ""} />
           {open ? "Hide the 12 items" : "Show all 12 items"}
@@ -281,6 +286,18 @@ export default function ResultsPage() {
   const now = currentScreen(state?.cycle.stage ?? 0);
   const cards = step >= 1 ? results?.cards ?? [] : [];
   const goalSet = Boolean(state?.goal);
+  // read the three items while the cycle is at step 1; after that they are done
+  const itemsState = (state?.cycle.stage ?? 0) > 1 ? "done" : goalSet ? "now" : "todo";
+  const carry = useData(api.carryovers);
+  const waiting = (carry?.carryovers ?? []).length > 0;
+  const parts: Part[] = [
+    ...(waiting
+      ? [{ id: "part-still-open", icon: "history", title: "Still open", state: carry?.carryovers.some((c) => c.choice === "decide_later") && carry.editable ? "now" : "done" } as Part]
+      : []),
+    { id: "part-goal", icon: "goal", title: "Business goal", state: goalSet && !editing ? "done" : "now" },
+    { id: "part-items", icon: "cards", title: "Three items", state: itemsState },
+    { id: "part-next", icon: "next", title: now > 2 ? `Go to step ${now} ↓` : "Plan the meeting ↓", state: goalSet ? "now" : "todo" },
+  ];
 
   return (
     <Page
@@ -303,9 +320,13 @@ export default function ResultsPage() {
         </p>
       )}
 
-      <StillOpen />
+      <RouteMap label="Parts of this step" parts={parts} />
 
-      <TaskCard n={1} title="Choose this cycle’s business goal" status={goalSet && !editing ? "done" : "now"}>
+      <div id="part-still-open" className="scroll-mt-24">
+        <StillOpen />
+      </div>
+
+      <TaskCard n={1} id="part-goal" title="Choose this cycle’s business goal" status={goalSet && !editing ? "done" : "now"}>
         {state?.goal && !editing ? (
           // Set: show the goal plainly, with one obvious way to change it.
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -366,7 +387,7 @@ export default function ResultsPage() {
         {feedback}
       </TaskCard>
 
-      <TaskCard n={2} title="Read the three items to talk about" status={goalSet ? "now" : "todo"}>
+      <TaskCard n={2} id="part-items" title="Read the three items to talk about" status={itemsState}>
         {results?.hidden && <Empty title={results.hidden_message ?? ""} />}
         {results && !results.hidden && cards.length === 0 && (
           <Empty title="The three items appear after you set the goal.">One strength and two opportunities, picked by code from this team’s results.</Empty>
@@ -384,6 +405,7 @@ export default function ResultsPage() {
       </TaskCard>
 
       {results?.overall && results.items && <AllItems items={results.items} overall={results.overall} cards={cards} />}
+      <BarAnchor id="part-next" />
     </Page>
   );
 }

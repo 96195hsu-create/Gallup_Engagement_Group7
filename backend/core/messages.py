@@ -59,7 +59,9 @@ MESSAGES = {
     "EDIT_TRACKING_CONFIRM": "Step 7 locks until you open the review again. The team's answers and the summary are kept, and the statuses update from step 6. You then confirm the review again.",
     "EDIT_REVIEW_CONFIRM": "The confirmed review stays in place until you confirm the new version. Cancel keeps it as it is.",
     "EDITING_MEETING": "You are editing the confirmed meeting record. Steps 6 and 7 are locked until you confirm it.",
-    "EDITING_REVIEW": "You are editing the confirmed review. What next is locked until you confirm it.",
+    "EDITING_REVIEW": "You are editing the confirmed review. Finish this cycle and Keep going wait until you confirm it.",
+    # Step 2 kit, "Last time": the question when the Coach wrote none for a row (not in SPEC 6.4)
+    "FOLLOW_UP_TEMPLATE": "What has happened with this since, and what should we keep or change?",
     # Ending a cycle at any point (team decision 2026-11-01; not in SPEC 6.4)
     "FINISH_CYCLE_CONFIRM": "This cycle goes into Decision history. The next cycle starts at step 1 with the same goal, and you can change the goal there. Unfinished commitments wait on step 1, where you choose which to bring.",
     "CLOSE_CYCLE_CONFIRM": "This cycle goes into Decision history as it stands, and what you confirmed stays there. The next cycle starts at step 1 with the same goal, and you can change the goal there. Unfinished commitments wait on step 1, where you choose which to bring.",

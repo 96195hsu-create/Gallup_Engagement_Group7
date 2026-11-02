@@ -104,18 +104,22 @@ def write_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str:
     goal_label = config.KPIS[s.goal["metric_id"]][0] if s.goal else None
     chunks = coach.kit_chunks(linked_items, ticked, search, {i: m["text"] for i, m in meta.items()},
                               k_item=config.RAG_K_KIT_ITEM, k_agenda=config.RAG_K_KIT_AGENDA)
-    ctx = guard_context(s, "generate_kit", [goal_label or "", str(minutes)])
-    ctx.allowed_chunks = {c["chunk_id"]: c["text"] for c in chunks}
-    result = coach.generate_kit(mode_caller(con, cycle["team_id"]), goal_label=goal_label, linked_items=linked_items,
-                                chunks=chunks, total_minutes=minutes, ctx=ctx, ticked_items=ticked)
     # "Last time on {item}": Decision History rows and earlier app commitments for the ticked items (agent.db: names
-    # replaced, no owners, no recorded means)
+    # replaced, no owners, no recorded means). The Coach writes a follow-up question on each.
     history = results_analysis.history_from_agent_db(config.AGENT_DB, cycle["team_id"])
     carried_texts = {c["text"] for c in _brought_carryovers(con, cycle["cycle_id"])}
     last_time = [h for h in results_analysis.history_for_model(history, ticked)
                  if not (h.get("kind") == "commitment"
                          and (h.get("cycle_no", h.get("cycle")) == cycle["cycle_number"]  # this cycle is not "last time"
                               or h.get("action_text") in carried_texts))]  # brought carry-overs are listed separately
+    ctx = guard_context(s, "generate_kit", [goal_label or "", str(minutes)] + results_analysis.history_texts(last_time))
+    ctx.allowed_chunks = {c["chunk_id"]: c["text"] for c in chunks}
+    result = coach.generate_kit(mode_caller(con, cycle["team_id"]), goal_label=goal_label, linked_items=linked_items,
+                                chunks=chunks, total_minutes=minutes, ctx=ctx, ticked_items=ticked, last_time=last_time)
+    written = {f.ref: f.text for f in result.output.follow_ups}
+    # every row gets a question: the Coach's (an AI draft) or the template
+    last_time = [{**row, "follow_up": {"text": written[i], "source": "model"} if i in written
+                  else {"text": msg("FOLLOW_UP_TEMPLATE"), "source": "template"}} for i, row in enumerate(last_time)]
     # Source labels for "Gallup" questions and guidance (SPEC 6.6): document and page of every passage given
     sources = [{k: c.get(k) for k in ("chunk_id", "doc", "title", "page_or_section")} for c in chunks]
     carryovers = [{k: c[k] for k in ("commitment_id", "text", "item_id", "due_date", "progress", "status")}

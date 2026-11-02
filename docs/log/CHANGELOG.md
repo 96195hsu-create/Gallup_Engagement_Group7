@@ -4,6 +4,15 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-02 · Follow-up questions, step 7 layout
+
+| document | where | status |
+| --- | --- | --- |
+| Follow-up questions on "Last time" | `spec/prompts/coach/generate_kit.md` v4, SPEC 6.6, 7.3 | done (OPEN_ITEMS #65) |
+| Step 7: route map, open evidence and summary, one choice in the bar | SPEC 6.6, `docs/USER_GUIDE.md` | done (OPEN_ITEMS #65) |
+| Route map, icons and status colors on steps 1, 3, 4, 6 | SPEC 6.6, `docs/USER_GUIDE.md` | done (OPEN_ITEMS #65) |
+| Sidebar: Open all / Close all | `frontend/components/Sidebar.tsx` | done |
+
 ## 2026-11-01 · Ending a cycle, and the real date
 
 | document | where | status |

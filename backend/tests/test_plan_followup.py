@@ -186,3 +186,21 @@ def test_history_returns_the_active_cycle_confirmed_statuses_and_items(app_db, n
         from api.views import history
         commitments = history(con, "T006")["cycles"][0]["commitments"]
         assert [(c["item_id"], c["status"]) for c in commitments] == [("Q12", "done"), ("Q07", "done"), ("Q02", "in_progress")]
+
+
+def test_every_last_time_row_in_the_kit_has_a_follow_up_question(app_db, no_llm):
+    """Without the model the kit still asks about each earlier commitment, with the template question."""
+    from core.messages import msg
+
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30})
+        run_action(con, "T006", "organize_notes", {"notes": "notes", "meeting_date": "2026-10-14"})
+        assert run_action(con, "T006", "confirm_meeting", {
+            "meeting_date": "2026-10-14", "first_review_date": "2026-11-13", "focus_items": ["Q07"],
+            "commitments": [{"item_id": "Q07", "text": "Keep a shared idea log", "due_date": "2026-10-21"}]}).ok
+        assert run_action(con, "T006", "close_cycle", {"reason": "Restart"}).ok
+        assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30}).ok
+    rows = client.get("/api/teams/T006/kit").json()["draft"]["last_time"]
+    assert any(r.get("action_text") == "Keep a shared idea log" for r in rows)
+    assert all(r["follow_up"] == {"text": msg("FOLLOW_UP_TEMPLATE"), "source": "template"} for r in rows)

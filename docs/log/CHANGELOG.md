@@ -4,6 +4,12 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-09 · Step 1 says when the card explanations fell back
+
+| document | where | status |
+| --- | --- | --- |
+| Notice and "Write the explanations again" on step 1 | SPEC 5.2, `spec/OPEN_ITEMS.md` #71 | done |
+
 ## 2026-11-05 · Teammates' test feedback (ENV-01 to ENV-09)
 
 | document | where | status |

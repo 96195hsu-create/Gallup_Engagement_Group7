@@ -6,7 +6,7 @@ import { useState } from "react";
 import { api, errorText, SCREENS } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 
-type Feedback = { text: string; screen?: number | null; kind: "warning" | "status" };
+type Feedback = { text: string; screen?: number | null; kind: "warning" | "status"; team: string };
 
 /** Runs a SPEC 5.2 action and shows inline feedback near the control that caused it. */
 export function useAction() {
@@ -21,19 +21,20 @@ export function useAction() {
     setFeedback(null);
     try {
       const r = await api.action(teamId, action, body);
-      if (r.ok && r.message) setFeedback({ text: r.message, kind: "status" });
-      else if (r.not_built && r.message) setFeedback({ text: r.message, kind: "status" });
-      else if (!r.ok && r.message) setFeedback({ text: r.message, screen: r.go_to_screen, kind: "warning" });
+      if (r.ok && r.message) setFeedback({ text: r.message, kind: "status", team: teamId });
+      else if (r.not_built && r.message) setFeedback({ text: r.message, kind: "status", team: teamId });
+      else if (!r.ok && r.message) setFeedback({ text: r.message, screen: r.go_to_screen, kind: "warning", team: teamId });
       await refresh();
       return r;
     } catch (e) {
-      setFeedback({ text: errorText(e), kind: "warning" });
+      setFeedback({ text: errorText(e), kind: "warning", team: teamId });
     } finally {
       setPending(null);
     }
   }
 
-  const element = feedback && (
+  // a message belongs to the team it came from: switching team hides it
+  const element = feedback && feedback.team === teamId && (
     <div
       role="status"
       className={`settle t-small mt-4 flex items-center gap-3 rounded-lg px-4 py-3 ${feedback.kind === "status" ? "bg-soft text-ink" : "bg-fall-bg text-ink"}`}

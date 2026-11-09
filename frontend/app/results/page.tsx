@@ -394,6 +394,14 @@ export default function ResultsPage() {
         )}
         {cards.length > 0 && (
           <>
+            {results?.cards_notice && (
+              <div role="status" className="t-small mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-fall-bg px-4 py-3 text-ink">
+                <span className="min-w-0 flex-1">{results.cards_notice} The explanations below are the standard text.</span>
+                <Button variant="outline" busy={pending === "redo_cards"} busyLabel="Writing…" onClick={() => run("redo_cards")}>
+                  Write the explanations again
+                </Button>
+              </div>
+            )}
             <div className="grid gap-4 md:grid-cols-3">
               {cards.map((c) => (
                 <PickCard key={c.item_id} card={c} />

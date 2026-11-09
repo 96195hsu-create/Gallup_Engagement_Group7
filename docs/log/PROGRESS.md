@@ -2,7 +2,14 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
-## Teammates' test feedback, ENV-01 to ENV-09 (2026-11-05)
+## Step 1 says when the card explanations fell back (2026-11-09)
+
+- Plan: one teammate saw only the standard card text with no reason; the usage-limit notice did not cover step 1.
+- Changes: `write_cards` returns the notice and keeps `model_error` in the cards draft; Set goal and Change goal return
+  it; `views.results` gives `cards_notice`; `redo_cards`; the notice and button on step 1. OPEN_ITEMS #71. An action's message now belongs to its
+  team (`useAction`), so switching team no longer leaves another team's message on screen.
+- Test: `cd backend && uv run pytest -q` → 387 passed; `cd frontend && npm run check` passes. Not checked in the browser.
+
 
 - Plan: the team's modification manual (2026-11-04). Decisions by the user: Action tracking scope, kit lengths for
   invitations, editable key points with removable quotes, ask before re-organizing. OPEN_ITEMS #70.

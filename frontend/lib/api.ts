@@ -73,6 +73,7 @@ export interface Results {
   overall?: { mean: string; prev_mean: string | null; change: string; percentile: number | null; percentile_text: string; band: Band };
   cards?: CardRow[];
   explanation?: string | null; // the model's explanation of the ranking rule (AI draft); null in the fallback
+  cards_notice?: string | null; // why the card explanations are the template (usage limit or AI unavailable)
   items?: ItemRow[];
   levels?: { level: string; name: string; question: string; items: string[]; mean: string; prev_mean: string | null; change: string; lowest_item: string | null }[];
 }

@@ -76,3 +76,39 @@ def test_the_runner_passes_the_reason_on_and_logs_it(app_db):
 def test_the_message_says_it_is_the_usage_limit():
     assert unavailable("RATE_LIMITED") == msg("RATE_LIMITED") and "usage limit" in msg("RATE_LIMITED")
     assert unavailable("MODEL_UNAVAILABLE") == unavailable(None) == msg("MODEL_UNAVAILABLE")
+
+
+def test_step_1_says_why_the_card_explanations_are_the_template_and_can_redo_them(app_db):
+    """User request 2026-11-09: Set goal used to succeed silently when the card explanations fell back."""
+    from fastapi.testclient import TestClient
+
+    from api.main import app
+    from core.db import connect
+    from core.state_machine import run_action
+    from llm.client import LLMResult, set_llm
+
+    class Limited:
+        deployment = "test"
+
+        def structured(self, **_):
+            return LLMResult(False, error="RATE_LIMITED", deployment="test")
+
+    client = TestClient(app)
+    set_llm(Limited())
+    try:
+        with connect() as con:
+            r = run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        assert r.ok and r.message == msg("RATE_LIMITED")
+        results = client.get("/api/teams/T006/results").json()
+        assert results["cards_notice"] == msg("RATE_LIMITED")
+        assert all(c["why_source"] == "fallback" for c in results["cards"])
+
+        set_llm(None)  # the model is still unavailable, for another reason
+        with connect() as con:
+            redo = run_action(con, "T006", "redo_cards", {})
+            assert redo.ok and redo.message == msg("MODEL_UNAVAILABLE")
+            assert con.execute("SELECT COUNT(*) FROM drafts WHERE kind='cards'").fetchone()[0] == 2  # a new version
+            assert con.execute("SELECT step FROM cycles WHERE team_id='T006'").fetchone()[0] == 1  # the step stays
+        assert client.get("/api/teams/T006/results").json()["cards_notice"] == msg("MODEL_UNAVAILABLE")
+    finally:
+        set_llm(None)

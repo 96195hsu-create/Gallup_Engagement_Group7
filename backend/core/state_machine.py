@@ -49,6 +49,7 @@ ACTIONS: dict[str, ActionSpec] = {
     "set_goal": ActionSpec(0, 0, "The goal is already set. Use Change goal to change it."),
     "use_new_survey": ActionSpec(1, 1, "Results are already loaded for this cycle. To use a newer survey, choose Finish this cycle after a review."),
     "change_goal": ActionSpec(1, 6),
+    "redo_cards": ActionSpec(1, 6),  # the card explanations again, when they fell back (user request 2026-11-09)
     "generate_kit": ActionSpec(1, 6),
     "save_kit_edits": ActionSpec(2, 6),
     "regenerate_kit_part": ActionSpec(2, 6),  # one part or one question of the kit (OPEN_ITEMS #68)
@@ -243,6 +244,7 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
             ("carryover_reason", lambda: body.get("choice") != "close_with_reason" or bool((body.get("reason") or "").strip())),
         ],
         "cancel_edit": [("editing", lambda: cycle["reopened_from"] is not None)],
+        "redo_cards": [("RANKING", lambda: current_ranking(con, cid) is not None)],
         "close_cycle": [("close_reason", lambda: bool((body.get("reason") or "").strip()))],
         "reschedule_review": [("date_after_today", lambda: bool(body.get("date"))
                                and date.fromisoformat(body["date"]) > clock.today())],
@@ -301,6 +303,11 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return _set_goal(con, cycle, body["metric_id"])
     if action == "change_goal":
         return _change_goal(con, cycle, body["metric_id"], body.get("same_discussion"))
+    if action == "redo_cards":
+        from core.dispatch import write_cards
+        notice = write_cards(con, cycle["cycle_id"], team_id)
+        log_event(con, team_id, cycle["cycle_id"], "results", "redo_cards", {"fell_back": notice is not None})
+        return ActionResult(True, message=notice, step=cycle["step"])
     if action == "generate_kit":
         return _generate_kit(con, cycle, body)
     if action == "regenerate_kit_part":
@@ -634,8 +641,8 @@ def _change_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str, sa
             con.execute("UPDATE drafts SET needs_review=1 WHERE cycle_id=? AND kind IN ('cards','kit','review_draft')", (cid,))
             log_event(con, team_id, cid, "results", "change_goal", {"metric_id": metric_id, "same_discussion": True})
         from core.dispatch import write_cards
-        write_cards(con, cid, team_id)  # the cards speak of the goal: a new version now, after the commit
-        return ActionResult(True, step=cycle["step"])
+        notice = write_cards(con, cid, team_id)  # the cards speak of the goal: a new version now, after the commit
+        return ActionResult(True, message=notice, step=cycle["step"])
 
     return _close_and_start(con, cycle, "change_goal", "goal changed", metric_id)
 
@@ -785,5 +792,5 @@ def _set_goal(con: sqlite3.Connection, cycle: sqlite3.Row, metric_id: str) -> Ac
     if ranked:  # model call after the commit; until the draft exists, cards show CARD_FALLBACK
         from core.dispatch import write_cards
 
-        write_cards(con, cid, team_id)
+        return ActionResult(True, message=write_cards(con, cid, team_id), step=1)
     return ActionResult(True, step=1)

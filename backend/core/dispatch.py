@@ -59,11 +59,12 @@ def guard_context(s: Session, mode: str, inputs: list[str]) -> GuardContext:
                         non_stat_inputs=inputs + ranks + ["12"])
 
 
-def write_cards(con: sqlite3.Connection, cycle_id: int, team_id: str) -> None:
-    """Results Analysis card_rationales -> a `cards` draft (model or fallback)."""
+def write_cards(con: sqlite3.Connection, cycle_id: int, team_id: str) -> str | None:
+    """Results Analysis card_rationales -> a `cards` draft (model or fallback). Returns the message to show when the
+    model was not used (RATE_LIMITED or MODEL_UNAVAILABLE), else None; the draft keeps the reason (`model_error`)."""
     s = session(con, team_id, cycle_id)
     if s.ranking is None or s.results is None or s.results.hidden:
-        return
+        return None
     from rag.retriever import search
 
     view = ranking_view(s)
@@ -83,7 +84,9 @@ def write_cards(con: sqlite3.Connection, cycle_id: int, team_id: str) -> None:
     cards = result.output or results_analysis.card_fallback(view)
     rk_id = con.execute("SELECT ranking_id FROM cycles WHERE cycle_id=?", (cycle_id,)).fetchone()[0]
     goal_id = s.goal["goal_id"] if s.goal else None
-    new_draft(con, cycle_id, "cards", result.source, cards.model_dump_json(), {"ranking_id": rk_id, "goal_id": goal_id})
+    payload = {**cards.model_dump(mode="json"), "model_error": result.error if result.source != "model" else None}
+    new_draft(con, cycle_id, "cards", result.source, json.dumps(payload), {"ranking_id": rk_id, "goal_id": goal_id})
+    return None if result.source == "model" else unavailable(result.error)
 
 
 def write_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str:

@@ -332,7 +332,11 @@ export default function KitPage() {
     const r = await run("regenerate_kit_part", chosen.length ? { part, indexes: chosen } : { part });
     if (r?.ok) setChosen([]);
   };
-  const fallbackNote = "The AI draft was unavailable, so this kit has the template agenda only. Add your own questions.";
+  // a used-up GW quota says so, so nobody mistakes it for a broken setup (OPEN_ITEMS #69)
+  const fallbackNote =
+    draft?.model_error === "RATE_LIMITED"
+      ? `${m("RATE_LIMITED")} This kit has the template agenda only; Regenerate all when the AI is back.`
+      : "The AI draft was unavailable, so this kit has the template agenda only. Add your own questions.";
   const lastTimeRows = draft ? draft.last_time : [];
   const tabs: { name: string; part?: string; hint: string; body: React.ReactNode }[] = [
     {
@@ -475,7 +479,11 @@ export default function KitPage() {
           </ul>
         ) : (
           <p className="text-muted">
-            {(draft?.kit_source ?? draft?.source) === "fallback" ? fallbackNote : "Quotes with their source appear here once the kit is created."}
+            {(draft?.kit_source ?? draft?.source) === "fallback"
+              ? fallbackNote
+              : draft
+                ? "No verified Gallup source matched these topics, so this kit has no Gallup guidance. Its questions are marked Project-authored."
+                : "Quotes with their source appear here once the kit is created."}
           </p>
         ),
     },
@@ -693,7 +701,7 @@ export default function KitPage() {
               <ReadyCheck
                 on={Boolean(ready.print)}
                 toggle={() => setReady((r) => ({ ...r, print: !r.print }))}
-                title="Print the kit or open it on screen"
+                title="Print the kit or open it on screen (optional)"
                 text={draft ? "Prints the kit only: agenda, questions, guidance and sources" : "Create the kit first"}
                 aside={
                   // buttons are never disabled (SPEC 5.3.2): without a kit, this one goes back to create it
@@ -709,7 +717,7 @@ export default function KitPage() {
                 text="Paper or any document · add them in step 5"
               />
             </ul>
-            <Note>These ticks are only for you; nothing is saved or sent.</Note>
+            <Note>An optional checklist for you: you can go on without ticking everything. The ticks are not saved or sent; the meeting counts as done once its record is confirmed in step 5.</Note>
           </Card>
         )}
       </div>

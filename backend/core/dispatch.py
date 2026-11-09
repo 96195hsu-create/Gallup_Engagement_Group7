@@ -17,7 +17,7 @@ from agents import plan_followup
 from core import clock
 from core.agent_runner import mode_caller
 from core.records import new_draft
-from core.messages import msg
+from core.messages import msg, unavailable
 from core.team_members import all_names, replace_names
 from core.results import team_results
 from core.state_machine import current_ranking
@@ -110,7 +110,7 @@ def regenerate_kit_part(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict)
     source, new, meta = _build_kit(con, cycle, {"opportunities": [i for i in ticked if i in linked[1:]], "minutes": current["minutes"],
                                                 "include_strength": bool(linked) and linked[0] in ticked})
     if source != "model":
-        return msg("MODEL_UNAVAILABLE")
+        return unavailable(new.get("model_error"))
     part, chosen = body["part"], body.get("indexes")
     merged = dict(current)
     if part == "follow_ups":
@@ -240,23 +240,26 @@ def organize_notes(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     extraction = result.output.model_dump(mode="json") if result.output else dict(EMPTY_EXTRACTION)
     brought = [{"commitment_id": c["commitment_id"], "text": c["text"], "item_id": c["item_id"], "due_date": c["due_date"],
                 "owner_member_id": c["owner_member_id"], "carried_over": True, "is_suggestion": False} for c in carryovers]
-    if body.get("first_review_date") and not body.get("first_review_date_ai_suggestion"):  # the manager's own date
-        review_date, review_suggestion = body["first_review_date"], False
+    # First review date (ENV-02): the manager's own pick wins; then a date the notes state; then the default. A date
+    # only counts as the manager's when the manager chose it, so an earlier default never hides the date in the notes.
+    if body.get("first_review_date") and body.get("first_review_date_manual"):
+        review_date, review_suggestion, review_source = body["first_review_date"], False, "manager"
     elif extraction.get("first_review_date"):
         review_date, review_suggestion = extraction["first_review_date"], bool(extraction.get("first_review_date_is_suggestion"))
+        review_source = "notes"
     else:
         review_date = (date.fromisoformat(meeting_date) + timedelta(days=config.REVIEW_DEFAULT_DAYS)).isoformat()
-        review_suggestion = False
+        review_suggestion, review_source = False, "default"
     commitments = brought + extraction["commitments"]
     payload = {"meeting_date": meeting_date, "notes": notes, "first_review_date": review_date,
-               "first_review_date_is_suggestion": review_suggestion,
+               "first_review_date_is_suggestion": review_suggestion, "first_review_date_source": review_source,
                "focus_items": extraction["focus_items"], "commitments": commitments, "extraction": extraction,
                "model_error": result.error}
     payload["plan_check"] = _plan_payload(con, cycle, {"commitments": commitments, "first_review_date": review_date})
     new_draft(con, cycle["cycle_id"], "meeting_draft", result.source, json.dumps(payload), {})
     con.execute("UPDATE cycles SET step=3 WHERE cycle_id=?", (cycle["cycle_id"],))
     # The draft is safely retained, but the manager must not mistake an empty fallback for an extraction.
-    return ActionResult(True, step=3, message=None if result.error is None else msg("MODEL_UNAVAILABLE"))
+    return ActionResult(True, step=3, message=None if result.error is None else unavailable(result.error))
 
 
 def _review_evidence_for_model(con: sqlite3.Connection, s, cycle: sqlite3.Row, held_date: str) -> tuple[dict | None, list[str]]:

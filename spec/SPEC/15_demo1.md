@@ -15,7 +15,7 @@
 ### 15.2 Steps 3 and 4
 
 **Step 3, Invite the team.**
-- The manager chooses date, start time, length (15/30/45/60) and place.
+- The manager chooses date, start time, length (20/30/45/60, the kit's lengths; it starts at the kit's length. Changed from 15/30/45/60 by the user's decision 2026-11-05, OPEN_ITEMS #70) and place.
 - Code shows how many people are free (from free/busy only).
 - Plan & Follow-up `invite_message` drafts `Invite {subject, body, citation_ids}`. It contains no survey numbers; only the meeting date, time and length may appear. Fallback: a template invitation.
 - Send writes `invites(invite_id, cycle_id, meeting_date, start_time, length_min, location, message, sent_on, replies_json)`. In the prototype this is simulated.

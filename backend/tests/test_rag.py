@@ -385,3 +385,21 @@ def test_index_is_cached_and_rebuilt_when_the_file_changes(tmp_path, monkeypatch
     assert [r["chunk_id"] for r in retriever.search("gamma")] == ["d01-p1-1"]
     assert len(calls) == 2  # rebuilt after the change
 
+
+
+def test_a_missing_index_is_built_from_the_pdfs_or_left_alone(tmp_path, monkeypatch):
+    """ENV-03: the index is git-ignored; with the four PDFs it is built on start, without them nothing fails."""
+    from rag import ingest
+
+    out = tmp_path / "chunks.jsonl"
+    monkeypatch.setattr(ingest, "OUTPUT_FILE", out)
+    monkeypatch.setattr(ingest, "SOURCE_DIR", tmp_path / "no-pdfs")
+    assert ingest.ensure_index() is False and not out.exists()
+
+    built = []
+    monkeypatch.setattr(ingest, "SOURCE_DIR", tmp_path)
+    for name in ingest.DOCUMENTS.values():
+        (tmp_path / name).write_bytes(b"%PDF-1.4")
+    monkeypatch.setattr(ingest, "ingest", lambda: (built.append(1), out.write_text("{}\\n")))
+    assert ingest.ensure_index() is True and built == [1]
+    assert ingest.ensure_index() is True and built == [1]  # an existing index is never rebuilt

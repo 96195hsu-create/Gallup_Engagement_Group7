@@ -199,7 +199,7 @@ subfolder. Keep them true:
 15. **User-facing text.**
     - All of it is in English.
     - Every fixed chat message and interface text comes from SPEC 6.4 word for word. To add one, add it to SPEC 6.4 in the same PR.
-    - Fixed chat messages are used only in the five SPEC cases; other chat replies are model text that passed the output check.
+    - Fixed chat messages are used only in the five SPEC cases, plus `RATE_LIMITED` when the GW quota is used up (OPEN_ITEMS #69); other chat replies are model text that passed the output check.
     - Labels: "AI draft" for content waiting for confirmation, "AI-generated" for chat answers, "AI suggestion" inside notes drafts.
 16. The Business Goal and the Decline Indicator never affect ranking or tie-breaks. Percentiles are always labelled Synthetic Benchmark.
 17. Business dates come from `backend/core/clock.today()`, never `date.today()` directly. It follows the computer's date unless `DEMO_TODAY` is set.

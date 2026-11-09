@@ -23,7 +23,7 @@ from decimal import Decimal
 from typing import Any, Callable
 
 from guard.chat_output import ChatCheckContext, Value, check_chat_answer
-from llm.chat_client import ChatLLM, ContentFiltered, ModelUnavailable
+from llm.chat_client import ChatLLM, ContentFiltered, ModelUnavailable, RateLimited
 from tools.chat_tools import ChatTools, dumps
 
 AGENT = "orchestrator"
@@ -60,7 +60,7 @@ class ChatDeps:
 @dataclass
 class ChatReply:
     text: str | None  # model text that passed the check (label "AI-generated"), or None for a fixed message
-    fixed_key: str | None  # REFUSAL_INPUT, MODEL_UNAVAILABLE, CONTENT_FILTERED, OUTPUT_CHECK_FAILED, USAGE_LIMIT_*
+    fixed_key: str | None  # REFUSAL_INPUT, MODEL_UNAVAILABLE, RATE_LIMITED, CONTENT_FILTERED, OUTPUT_CHECK_FAILED, USAGE_LIMIT_*
     stored_message: str  # the manager's message after name replacement (what chat_turns stores)
     counted: bool  # whether the message reached the model (usage limits count only these)
     sources: list[dict] = field(default_factory=list)
@@ -174,6 +174,9 @@ def chat(message: str, ctx: ChatContext, deps: ChatDeps) -> ChatReply:
                              tokens_in=tokens_in, tokens_out=tokens_out)
     except ContentFiltered:
         return fixed("CONTENT_FILTERED", counted=True, tool_log=log, chunk_ids=list(tools.chunks), tokens_in=tokens_in,
+                     tokens_out=tokens_out)
+    except RateLimited:
+        return fixed("RATE_LIMITED", counted=True, tool_log=log, chunk_ids=list(tools.chunks), tokens_in=tokens_in,
                      tokens_out=tokens_out)
     except ModelUnavailable:
         return fixed("MODEL_UNAVAILABLE", counted=True, tool_log=log, chunk_ids=list(tools.chunks), tokens_in=tokens_in,

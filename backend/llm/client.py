@@ -2,7 +2,8 @@
 
 - Resource gw-sb-07 only. Key from GW_AZURE_OPENAI_KEY only; never logged, printed or returned.
 - Responses API, api_version 2025-03-01-preview, max_output_tokens 1600, reasoning effort minimal.
-- Empty output -> wait and retry once. 429 -> backoff (max 2 retries). 5xx -> one retry.
+- Empty output -> wait and retry once. 429 -> backoff (max 2 retries), then RATE_LIMITED (the GW quota or rate is
+  used up for now; OPEN_ITEMS #69). 5xx -> one retry.
 - Content filter -> CONTENT_FILTERED. Missing key or deployment -> MODEL_UNAVAILABLE. Never crash.
 """
 
@@ -25,7 +26,7 @@ class LLMResult:
     ok: bool
     output: BaseModel | None = None
     raw: str | None = None
-    error: str | None = None  # MODEL_UNAVAILABLE | CONTENT_FILTERED | INVALID_OUTPUT | AUTH_ERROR | DEPLOYMENT_NOT_FOUND
+    error: str | None = None  # MODEL_UNAVAILABLE | RATE_LIMITED | CONTENT_FILTERED | INVALID_OUTPUT | AUTH_ERROR | DEPLOYMENT_NOT_FOUND
     latency_ms: int = 0
     deployment: str = ""
 
@@ -58,7 +59,7 @@ class AzureLLM:
                 response = send()
             except openai.RateLimitError:
                 if attempts_429 >= 2:
-                    return None, "MODEL_UNAVAILABLE"
+                    return None, "RATE_LIMITED"
                 attempts_429 += 1
                 time.sleep(2 ** attempts_429)
                 continue

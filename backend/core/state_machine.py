@@ -383,13 +383,28 @@ def _organize_notes(con, cycle, body):
     return organize_notes(con, cycle, body)
 
 
+def _edited_record_text(con, cycle, body: dict) -> dict:
+    """ENV-05: key points the manager edited are stored with names replaced (AGENTS rule 20); a quote stays only when
+    it is the team's exact words from the notes, so an edited text is never shown as a quote."""
+    names = all_names(con, cycle["team_id"])
+    notes = replace_names(body.get("notes") or "", names)
+    points = [replace_names(str(k).strip(), names) for k in body.get("key_points") or [] if str(k).strip()]
+    quotes = [q for q in body.get("quotes") or [] if isinstance(q, dict) and q.get("text") and q["text"] in notes]
+    out = {**body, "key_points": points, "quotes": quotes}
+    if isinstance(body.get("extraction"), dict):
+        out["extraction"] = {**body["extraction"], "key_points": points, "quotes": quotes}
+    return out
+
+
 def _save_meeting_draft(con, cycle, body):
+    body = _edited_record_text(con, cycle, body)
     payload = {**body, "plan_check": _plan_payload(con, cycle, body)}
     new_draft(con, cycle["cycle_id"], "meeting_draft", "manager_edit", json.dumps(payload), {})
     return ActionResult(True, step=3)
 
 
 def _confirm_meeting(con, cycle, body):
+    body = _edited_record_text(con, cycle, body) if "key_points" in body or "quotes" in body else body
     today = clock.today().isoformat()
     team_id, cid = cycle["team_id"], cycle["cycle_id"]
     brought = _brought_ids(con, cid)

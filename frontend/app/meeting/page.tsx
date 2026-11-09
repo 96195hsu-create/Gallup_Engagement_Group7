@@ -178,6 +178,12 @@ export default function MeetingPage() {
   const [meetingDate, setMeetingDate] = useState("");
   const [reviewDate, setReviewDate] = useState("");
   const [reviewDateAi, setReviewDateAi] = useState(false); // first review date taken from the notes but not stated there
+  // where the first review date came from (ENV-02): the manager's pick wins over the notes and the default
+  const [reviewSource, setReviewSource] = useState<"manager" | "notes" | "default" | null>(null);
+  const [replacing, setReplacing] = useState(false); // Organize notes again: asked first (REORGANIZE_CONFIRM)
+  // ENV-05: the manager edits the key points; quotes are the team's exact words, so they can only be removed
+  const [points, setPoints] = useState<string[]>([]);
+  const [quotes, setQuotes] = useState<{ text: string }[]>([]);
   const [rows, setRows] = useState<Row[]>([EMPTY_ROW]);
   const [focus, setFocus] = useState<string[]>([]); // focus items: 1 to 3 of this cycle's items, chosen in the meeting
   const [members, setMembers] = useState<Member[]>([]);
@@ -210,6 +216,9 @@ export default function MeetingPage() {
       if (d.notes && !readLocal(NOTES_KEY(teamId))) setNotes(d.notes); // notes typed in this browser are newer
       if (d.meeting_date) setMeetingDate(d.meeting_date);
       if (d.first_review_date) setReviewDate(d.first_review_date);
+      setReviewSource(d.first_review_date_source ?? (d.first_review_date_manual ? "manager" : null));
+      setPoints(d.extraction?.key_points ?? []);
+      setQuotes(d.extraction?.quotes ?? []);
       // model drafts use *_is_suggestion; drafts saved by the manager use *_ai_suggestion
       setReviewDateAi(Boolean(d.first_review_date_is_suggestion ?? d.first_review_date_ai_suggestion));
       if (d.focus_items) setFocus(d.focus_items);
@@ -286,9 +295,13 @@ export default function MeetingPage() {
     notes,
     first_review_date: reviewDate || null, // default (meeting date + 30 days) is set by the server
     first_review_date_ai_suggestion: reviewDateAi,
+    first_review_date_manual: reviewSource === "manager",
+    first_review_date_source: reviewSource,
     focus_items: focus,
-    key_points: meeting?.draft?.extraction?.key_points ?? [],
-    quotes: meeting?.draft?.extraction?.quotes ?? [],
+    key_points: points.map((k) => k.trim()).filter(Boolean),
+    quotes,
+    // kept with the draft, so Save draft keeps the AI's suggestions and the edited points
+    ...(meeting?.draft?.extraction ? { extraction: { ...meeting.draft.extraction, key_points: points.map((k) => k.trim()).filter(Boolean), quotes } } : {}),
     commitments: rows
       .filter((r) => r.text.trim())
       .map((r) => ({
@@ -464,11 +477,34 @@ export default function MeetingPage() {
                       variant="outline"
                       busy={pending === "organize_notes"}
                       busyLabel="Organizing…"
-                      onClick={() => run("organize_notes", body()).then((r) => r?.ok && setDirty(false))}
+                      onClick={() => (meeting?.draft?.extraction ? setReplacing(true) : run("organize_notes", body()).then((r) => r?.ok && setDirty(false)))}
                     >
                       Organize notes
                     </Button>
                     <span className="t-small max-w-[60ch] text-muted">{m("NOTES_AI_NOTE")} Kept in this browser as you type.</span>
+                  </div>
+                )}
+                {replacing && (
+                  <div className="settle mt-3 rounded-lg border border-line bg-soft p-4" role="group" aria-label="Replace the draft">
+                    <p>{m("REORGANIZE_CONFIRM")}</p>
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      <Button
+                        variant="outline"
+                        busy={pending === "organize_notes"}
+                        busyLabel="Organizing…"
+                        onClick={() =>
+                          run("organize_notes", body()).then((r) => {
+                            setReplacing(false);
+                            if (r?.ok) setDirty(false);
+                          })
+                        }
+                      >
+                        Yes, replace the draft
+                      </Button>
+                      <Button variant="secondary" onClick={() => setReplacing(false)}>
+                        Keep it
+                      </Button>
+                    </div>
                   </div>
                 )}
                 {feedback}
@@ -478,11 +514,45 @@ export default function MeetingPage() {
                 <div className="grid gap-6 md:grid-cols-2">
                   <div>
                     <h3 className="font-semibold">Key points</h3>
-                    {meeting?.draft?.extraction?.key_points?.length ? (
-                      <ul className="t-small mt-2 list-disc pl-4">
-                        {meeting.draft.extraction.key_points.map((p) => (
-                          <li key={p}>{p}</li>
+                    {meeting?.draft?.extraction ? (
+                      <ul className="mt-2 space-y-1.5">
+                        {points.map((k, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <textarea
+                              value={k}
+                              rows={2}
+                              onChange={(e) => {
+                                setDirty(true);
+                                setPoints(points.map((x, j) => (j === i ? e.target.value : x)));
+                              }}
+                              aria-label={`Key point ${i + 1}`}
+                              className="t-small min-h-0 w-full resize-y px-2 py-1"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDirty(true);
+                                setPoints(points.filter((_, j) => j !== i));
+                              }}
+                              aria-label={`Remove key point ${i + 1}`}
+                              className="t-small mt-1 cursor-pointer text-muted hover:text-ink"
+                            >
+                              ✕
+                            </button>
+                          </li>
                         ))}
+                        <li>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDirty(true);
+                              setPoints([...points, ""]);
+                            }}
+                            className="t-small cursor-pointer font-semibold text-action hover:underline"
+                          >
+                            + Add a key point
+                          </button>
+                        </li>
                       </ul>
                     ) : (
                       <p className="t-small mt-2 text-muted">After Organize notes.</p>
@@ -492,10 +562,23 @@ export default function MeetingPage() {
                     <h3 className="font-semibold">
                       What the team said <span className="font-normal text-muted">· word for word</span>
                     </h3>
-                    {meeting?.draft?.extraction?.quotes?.length ? (
+                    {quotes.length ? (
                       <ul className="t-small mt-2 space-y-1">
-                        {meeting.draft.extraction.quotes.map((q) => (
-                          <li key={q.text}>“{q.text}”</li>
+                        {quotes.map((q) => (
+                          <li key={q.text} className="flex items-start gap-2">
+                            <span className="flex-1">“{q.text}”</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDirty(true);
+                                setQuotes(quotes.filter((x) => x.text !== q.text));
+                              }}
+                              aria-label={`Remove quote: ${q.text}`}
+                              className="cursor-pointer text-muted hover:text-ink"
+                            >
+                              ✕
+                            </button>
+                          </li>
                         ))}
                       </ul>
                     ) : (
@@ -514,7 +597,7 @@ export default function MeetingPage() {
                     {m("NAMES_TO_CHECK").replace("{names}", meeting.draft.extraction.possible_names.join(", "))}
                   </p>
                 ) : null}
-                <Note>AI draft · edit before you confirm</Note>
+                <Note>AI draft · edit the key points before you confirm · quotes are the team’s exact words: remove one, don’t reword it</Note>
               </TaskCard>
             </>
           )}
@@ -721,10 +804,16 @@ export default function MeetingPage() {
                       setDirty(true);
                       setReviewDate(d);
                       setReviewDateAi(false);
+                      setReviewSource("manager");
                     }}
                     placeholder="30 days after"
                     className="min-h-11 w-44 font-semibold"
                   />
+                  {!reviewDateAi && reviewSource && reviewDate && (
+                    <span className="t-caption font-normal text-muted">
+                      {{ manager: "Your date", notes: "From the notes", default: "Default: 30 days after the meeting" }[reviewSource]}
+                    </span>
+                  )}
                   {reviewDateAi && (
                     <span className="t-caption flex items-center gap-2 font-normal">
                       <span className="rounded-full bg-fall-bg px-2 py-0.5 font-semibold text-fall">AI suggestion</span>

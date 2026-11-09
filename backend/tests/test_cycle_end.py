@@ -245,3 +245,35 @@ def test_the_date_follows_the_computer(monkeypatch):
     monkeypatch.setattr(config, "DEMO_TODAY", date(2026, 10, 14))  # DEMO_TODAY in .env fixes it
     monkeypatch.setattr(clock, "_demo_today", date(2026, 10, 14))
     assert clock.today() == date(2026, 10, 14)
+
+
+def test_history_counts_live_status_before_the_review(app_db, no_llm):
+    """ENV-01: before its review, a cycle counts step 6's live status."""
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30})
+        run_action(con, "T006", "organize_notes", {"notes": "notes", "meeting_date": "2026-10-14"})
+        run_action(con, "T006", "confirm_meeting", {"meeting_date": "2026-10-14", "first_review_date": "2026-11-13", "focus_items": ["Q07"],
+                                                    "commitments": [{"item_id": "Q07", "text": "Keep a shared idea log"}]})
+        first = con.execute("SELECT commitment_id FROM commitments").fetchone()[0]
+        run_action(con, "T006", "update_progress", {"commitment_id": first, "progress": "in_progress"})
+    live = client.get("/api/teams/T006/history").json()["cycles"][0]
+    assert live["tracked_as"] == "live" and live["commitments"][0]["tracked"] == "in_progress"  # step 6, before any review
+
+
+def test_history_counts_reviewed_commitments_once_as_confirmed(app_db, no_llm):
+    with connect() as con:
+        open_id, done_id = _reviewed(con)  # review confirmed: open one in progress, the other done
+    reviewed = client.get("/api/teams/T006/history").json()["cycles"][0]
+    assert reviewed["tracked_as"] == "at_review"
+    assert {c["commitment_id"]: c["tracked"] for c in reviewed["commitments"]} == {open_id: "in_progress", done_id: "done"}
+    with connect() as con:
+        assert run_action(con, "T006", "new_focus", {}).ok
+        carry = con.execute("SELECT carryover_id FROM carryovers").fetchone()
+        if carry:
+            run_action(con, "T006", "carryover_choice", {"carryover_id": carry[0], "choice": "bring"})
+    closed = next(c for c in client.get("/api/teams/T006/history").json()["cycles"] if c["status"] == "closed")
+    assert closed["tracked_as"] == "at_review"
+    assert {c["commitment_id"]: c["tracked"] for c in closed["commitments"]}[done_id] == "done"
+    ids = [x["commitment_id"] for c in client.get("/api/teams/T006/history").json()["cycles"] for x in c["commitments"]]
+    assert len(ids) == len(set(ids))

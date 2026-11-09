@@ -23,7 +23,7 @@ import config
 from core import clock
 from core.agent_runner import mode_caller
 from core.db import transaction
-from core.messages import msg
+from core.messages import msg, unavailable
 from core.records import new_draft
 from core.team_members import all_names, replace_names
 
@@ -175,7 +175,7 @@ def draft_invite(con, cycle: sqlite3.Row, body: dict):
     result = plan_followup.invite_message(mode_caller(con, cycle["team_id"]), **details, ctx=ctx)
     invite = result.output.model_dump() if result.output else plan_followup.invite_template(**details)
     new_draft(con, cycle["cycle_id"], "invite", result.source, json.dumps({**details, **invite}), {})
-    return ActionResult(True, step=cycle["step"], message=None if result.error is None else msg("MODEL_UNAVAILABLE"))
+    return ActionResult(True, step=cycle["step"], message=None if result.error is None else unavailable(result.error))
 
 
 def send_invite(con, cycle: sqlite3.Row, body: dict):
@@ -283,7 +283,7 @@ def group_form_questions(con, cycle: sqlite3.Row, body: dict):
     themes = result.output.model_dump() if result.output else None
     new_draft(con, cycle["cycle_id"], "form_themes", result.source,
               json.dumps({"themes": (themes or {}).get("themes", []), "question_count": len(questions)}), {})
-    return ActionResult(True, step=cycle["step"], message=None if result.error is None else msg("MODEL_UNAVAILABLE"))
+    return ActionResult(True, step=cycle["step"], message=None if result.error is None else unavailable(result.error))
 
 
 def add_form_questions(con, cycle: sqlite3.Row, body: dict):

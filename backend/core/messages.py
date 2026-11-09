@@ -9,6 +9,7 @@ MESSAGES = {
     # fixed chat messages (the five cases)
     "REFUSAL_INPUT": "I can't help with that request. I can help you read your team's results, prepare a team conversation, and follow up on commitments.",
     "MODEL_UNAVAILABLE": "The assistant is unavailable right now. Your results and plan are still available.",
+    "RATE_LIMITED": "The AI has reached its usage limit for now. Try again in a few minutes. Your results and plan are still available.",
     "CONTENT_FILTERED": "I can't respond to that. Please rephrase your request.",
     "OUTPUT_CHECK_FAILED": "I can't answer that right now. Please try asking in a different way.",
     "USAGE_LIMIT_HOURLY": "You've used this hour's chat messages. Please try again later.",
@@ -62,6 +63,8 @@ MESSAGES = {
     "EDITING_REVIEW": "You are editing the confirmed review. Finish this cycle and Keep going wait until you confirm it.",
     # Step 2 kit, "Last time": the question when the Coach wrote none for a row (not in SPEC 6.4)
     "FOLLOW_UP_TEMPLATE": "What has happened with this since, and what should we keep or change?",
+    # Step 5: Organize notes again when a draft exists (ENV-02, not in SPEC 6.4)
+    "REORGANIZE_CONFIRM": "This replaces the commitments and key points drafted before, including your changes to them. Your notes stay, and so does a review date you picked. Replace the draft?",
     # Step 2: Regenerate one part or one question of the kit found nothing different (not in SPEC 6.4)
     "KIT_PART_UNCHANGED": "The new draft had nothing different here. Try again, or keep this one.",
     # Ending a cycle at any point (team decision 2026-11-01; not in SPEC 6.4)
@@ -127,6 +130,11 @@ STEP_MAP = {
 }
 
 SCREEN_NAMES = {1: "Results", 2: "Conversation Kit", 3: "After the Meeting", 4: "Review"}
+
+
+def unavailable(error: str | None) -> str:
+    """The message for a model call that fell back: a used-up quota says so (OPEN_ITEMS #69)."""
+    return msg("RATE_LIMITED" if error == "RATE_LIMITED" else "MODEL_UNAVAILABLE")
 
 
 def msg(key: str, **kwargs: str) -> str:

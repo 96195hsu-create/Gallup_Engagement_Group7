@@ -28,7 +28,7 @@ T = TypeVar("T", bound=BaseModel)
 class ModeResult:
     output: BaseModel | None  # None -> the caller uses the mode's fallback
     source: str               # "model" | "fallback"
-    error: str | None = None  # MODEL_UNAVAILABLE | CONTENT_FILTERED | GUARD_FAILED
+    error: str | None = None  # MODEL_UNAVAILABLE | RATE_LIMITED | CONTENT_FILTERED | GUARD_FAILED
 
 
 # What an agent receives from code: call(agent, mode, schema, payload, ctx) -> ModeResult
@@ -62,7 +62,7 @@ def run_mode(con: sqlite3.Connection, *, team_id: str, agent: str, mode: str, sc
         if not result.ok:
             _log(con, team_id, agent, mode, version, llm.deployment, payload, result.raw,
                  {"error": result.error, "attempt": attempt}, result.latency_ms)
-            if result.error == "CONTENT_FILTERED":
+            if result.error in ("CONTENT_FILTERED", "RATE_LIMITED"):
                 return ModeResult(None, "fallback", result.error)
             if result.error in ("MODEL_UNAVAILABLE", "AUTH_ERROR", "DEPLOYMENT_NOT_FOUND"):
                 return ModeResult(None, "fallback", "MODEL_UNAVAILABLE")

@@ -29,7 +29,7 @@ All data in the demo is synthetic.
 | 2 | Plan the meeting | Tick one or two opportunities; the strength opens the meeting unless you untick it, choose 20 / 30 / 45 / 60 minutes, **Create the kit** | An agenda, questions marked "Gallup" (with document and page) or "Project-authored", "For you, before" when a topic depends mainly on you, "Last time on…" with an "Ask the team" follow-up question on each earlier decision, and Gallup guidance with sources. Don't like some of it? Tick those items and click **↻ Regenerate n chosen**, or **↻ Regenerate this part**; **Regenerate all** redoes the whole kit |
 | 3 (optional) | Invite the team | Pick date, start time, length and place; **Draft the invitation** (or write it); **Send invitation** | Simulated free/busy ("64 of 72 people are free"), an invitation with no survey numbers, simulated replies and a **Remind** button. Nothing is sent |
 | 4 (optional) | Gather input | **Open the form** (it closes at the meeting); share the team's form link; optionally **Add 5 sample answers (demo)** | Votes on where to start and the team's questions, shown only from 4 answers, in random order and without names; **Group into themes** (AI draft); **Add chosen questions to the kit** puts them under "Questions from the team" |
-| 5 | Record what was agreed | Paste or upload the notes (.txt or .pdf, 2 MB max), **Organize notes**, then check the commitments: 1–3 focus items, an item and an owner for each commitment, due dates, first review date. **Confirm meeting record** | Key points, the team's words quoted exactly, draft commitments and a plan check (warnings only) |
+| 5 | Record what was agreed | Paste or upload the notes (.txt or .pdf, 2 MB max), **Organize notes** (a second time it asks before replacing the draft), edit or remove key points and remove quotes you don't want, then check the commitments (beside **First review**: Your date, which always stays; From the notes; or Default: 30 days after the meeting): 1–3 focus items, an item and an owner for each commitment, due dates, first review date. **Confirm meeting record** | Key points, the team's words quoted exactly, draft commitments and a plan check (warnings only) |
 | 6 | Track actions | Set Not started / In progress / Done as work moves; switch reminders on or off; **Open the review** when it is time | Progress, days to the review and reminder previews |
 | 7 | Review and decide | Follow the route map at the top: confirm each status with the team, click Yes / Partially / No for the two questions, look at the evidence, optionally **Draft review summary**, then **Confirm review** | The evidence side by side (statuses, the team's answers, the goal's next value) and a read-only review record |
 
@@ -111,6 +111,12 @@ going**, an earlier round's review stays as it was. A closed cycle can no longer
 Something marked for a second look shows a yellow dot in the sidebar and a notice on its step. On steps 5 and 7, changes
 you have not saved are kept when a button is blocked. Leaving the page or switching team asks first ("Leave without
 saving?").
+
+## Action tracking on Decision history
+
+The donut counts the commitments of every cycle in this app by default, each one once: the current cycle with the
+status from step 6, a reviewed or closed cycle with the status the team confirmed at its review. The buttons above it
+show one cycle on its own, or the team's earlier records from before the app.
 
 ## Printing the kit
 

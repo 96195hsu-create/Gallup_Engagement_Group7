@@ -446,6 +446,7 @@ export default function HistoryPage() {
   const results = useData(api.results);
   const labels = Object.fromEntries((results?.items ?? []).map((i) => [i.item_id, i.label]));
   const [item, setItem] = useState("all");
+  const [scope, setScope] = useState<string | null>(null); // Action tracking: "all", "c<cycle_id>" or "earlier"
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   if (!history) return null;
@@ -456,15 +457,25 @@ export default function HistoryPage() {
   const active = cycles.find((c) => c.status === "active");
   // A confirmed current review is authoritative for its cycle. Before confirmation,
   // retain the seeded historical records and label them as historical.
-  const currentTracking = active?.review ? (active.commitments ?? []).map((c) => ({ item_id: c.item_id, status: c.status })) : null;
-  const tracking =
-    currentTracking ??
-    history.past_decisions
-      .filter((d) => d.action)
-      .map((d) => ({
-        item_id: d.issue_focus,
-        status: d.action?.status === "complete" ? "done" : d.action?.status === "planned" ? "not_started" : d.action?.status,
-      }));
+  // Action tracking scope (ENV-01): every cycle of this app (default), one cycle, or the team's earlier records. Each
+  // commitment counts once, with the status views.history gives it (live for the current cycle, at review when closed).
+  const earlier = history.past_decisions
+    .filter((d) => d.action)
+    .map((d) => ({
+      item_id: d.issue_focus,
+      status: d.action?.status === "complete" ? "done" : d.action?.status === "planned" ? "not_started" : (d.action?.status ?? ""),
+    }));
+  const ofCycle = (c: (typeof cycles)[number]) => (c.commitments ?? []).map((x) => ({ item_id: x.item_id, status: x.tracked }));
+  const appActions = cycles.flatMap(ofCycle);
+  const scopeKey = scope ?? (appActions.length ? "all" : "earlier");
+  const scoped = cycles.find((c) => `c${c.cycle_id}` === scopeKey);
+  const tracking = scopeKey === "earlier" ? earlier : scoped ? ofCycle(scoped) : appActions;
+  const scopeLabel =
+    scopeKey === "earlier"
+      ? "Earlier records"
+      : scoped
+        ? `${scoped.label} · ${scoped.status === "active" ? "live status from step 6" : scoped.tracked_as === "at_review" ? "as confirmed at its review" : "status when it closed"}`
+        : "All cycles in this app · the current cycle live, closed cycles as confirmed at their review";
   const done = tracking.filter((a) => a.status === "done").length;
   const inProgress = tracking.filter((a) => a.status === "in_progress").length;
   const notStarted = tracking.length - done - inProgress;
@@ -554,12 +565,30 @@ export default function HistoryPage() {
       {/* Action tracking: counts by status, donut + list */}
       <Card className="p-6">
         <h2 className="t-section">Action tracking</h2>
-        <p className="t-small mb-4 text-muted">
+        <p className="t-small mb-3 text-muted">
           <span className="font-semibold text-ink">Actions are the steps the team agreed to try after a survey</span> · counted by status, not whether they
           worked
         </p>
+        <div className="mb-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Which actions to count">
+          {[
+            ...(appActions.length ? [{ key: "all", name: "All cycles" }] : []),
+            ...cycles.filter((c) => c.commitments?.length).map((c) => ({ key: `c${c.cycle_id}`, name: c.label })),
+            ...(earlier.length ? [{ key: "earlier", name: "Earlier records" }] : []),
+          ].map((o) => (
+            <button
+              key={o.key}
+              type="button"
+              role="radio"
+              aria-checked={scopeKey === o.key}
+              onClick={() => setScope(o.key)}
+              className={`press t-small max-w-[18rem] cursor-pointer truncate rounded-full px-3 py-1 font-semibold ${scopeKey === o.key ? "bg-ink text-white" : "border border-line hover:bg-soft"}`}
+            >
+              {o.name}
+            </button>
+          ))}
+        </div>
         <StatusDonut
-          label={currentTracking ? "Current cycle commitments (team-confirmed)" : "Earlier recorded actions"}
+          label={scopeLabel}
           segments={[
             {
               label: "Done",

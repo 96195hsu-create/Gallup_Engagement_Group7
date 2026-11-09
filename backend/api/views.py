@@ -247,6 +247,13 @@ def history(con: sqlite3.Connection, team_id: str) -> dict:
         review = next((json.loads(r["json"]) for r in reversed(rows) if r["kind"] == "review"), None)
         decision = next((json.loads(r["json"]) for r in reversed(rows) if r["kind"] == "decision"), None)
         commitments = [dict(r) for r in con.execute("SELECT commitment_id,item_id,text,due_date,progress,status,answers_quote FROM commitments WHERE cycle_id=? AND retired=0 ORDER BY commitment_id", (c["cycle_id"],))]
+        # Action tracking (ENV-01): the status the team confirmed at the review, once this round's review is confirmed
+        # (and for a closed cycle that had one); otherwise step 6's live status. A carried-over commitment moves to
+        # the cycle that brought it, so it is counted once.
+        reviewed = (c["status"] != "active" or c["step"] == 5) and any(r["kind"] == "review" and r["replaced_by"] is None for r in rows)
+        for x in commitments:
+            x["tracked"] = x["status"] if reviewed else x["progress"]
+        c["tracked_as"] = "at_review" if reviewed else "live"
         c["meeting"] = None if meeting is None else {k: meeting.get(k) for k in ("meeting_date", "focus_items", "key_points", "quotes", "first_review_date")}
         c["commitments"] = commitments
         c["review"] = None if review is None else {k: review.get(k) for k in ("held_date", "answer_did_we_do_it", "answer_did_it_help", "summary_text", "evidence", "statuses")}

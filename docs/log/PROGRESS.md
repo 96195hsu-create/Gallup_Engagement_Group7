@@ -2,6 +2,29 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Teammates' test feedback, ENV-01 to ENV-09 (2026-11-05)
+
+- Plan: the team's modification manual (2026-11-04). Decisions by the user: Action tracking scope, kit lengths for
+  invitations, editable key points with removable quotes, ask before re-organizing. OPEN_ITEMS #70.
+- Changes: `views.history` gives each commitment its counted status (`tracked`, `tracked_as`); scope buttons on the donut.
+  `organize_notes` keeps a first review date only when the manager picked it (`first_review_date_manual`,
+  `first_review_date_source`); REORGANIZE_CONFIRM. `_edited_record_text` (names replaced, quotes must be in the notes).
+  `INVITE_LENGTH_OPTIONS = KIT_MINUTES_OPTIONS`. `rag.ingest.ensure_index` on start, `gallup_passages` in /api/health.
+  Kit copy: no Gallup source, optional checklist. Step 7 next check-in computed in UTC.
+- Found: the Gallup guidance teammates missed came from the git-ignored passage index (`backend/rag/chunks.jsonl`),
+  not from the code; the "Nov 30 not used" came from an earlier default being taken as the manager's date.
+- Test: `cd backend && uv run pytest -q` → 386 passed; `cd frontend && npm run check` passes. Browser with the real
+  model on a copy of T006: Nov 30 from the notes, Nov 17 on the commitment, re-organize asks, an edited key point is
+  saved; Action tracking on T005. Not checked in the browser: the page after a reload (the pane was hidden, so the
+  page's deferred updates did not run; the saved draft was checked on the server).
+
+
+- Changes: a 429 after the retries is `RATE_LIMITED` (`llm/client.py`, `llm/chat_client.RateLimited`), kept by
+  `run_mode` and logged in `agent_calls`; `messages.unavailable()` and the `RATE_LIMITED` message on step screens, the
+  kit and chat; the smoke test prints it. OPEN_ITEMS #69.
+- Test: `cd backend && uv run pytest -q` → 378 passed; `cd frontend && npm run check` passes. Not tested against a real
+  429 (the quota was not used up).
+
 ## Optional strength, regenerate part of the kit (2026-11-02)
 
 - Changes: `include_strength` on Create the kit (default true), `coach._ticked` no longer adds the strength, the template

@@ -113,7 +113,8 @@ export interface History {
     goals: { metric_id: string; label: string; set_on: string; replaced_on: string | null }[];
     records: { record_id: number; kind: string; version: number; confirmed_on: string }[];
     meeting?: { meeting_date?: string; focus_items?: string[]; key_points?: string[]; quotes?: { text: string }[]; first_review_date?: string } | null;
-    commitments?: { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: string; status: string; answers_quote: string | null }[];
+    commitments?: { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: string; status: string; answers_quote: string | null; tracked: string }[];
+    tracked_as?: "live" | "at_review";
     review?: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; summary_text?: string; evidence?: unknown; statuses?: Record<string, string> } | null;
     decision?: { choice?: string } | null;
   }[];
@@ -161,7 +162,7 @@ export interface KitData {
   default_minutes: number;
 }
 
-export interface MeetingData { draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null }
+export interface MeetingData { draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_source?: "manager" | "notes" | "default" | null; first_review_date_manual?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null }
 // Optional steps 3 and 4 (SPEC 15.2; simulated: nothing is sent, no calendar is read)
 export interface InviteText { subject: string; body: string }
 export interface InviteData {

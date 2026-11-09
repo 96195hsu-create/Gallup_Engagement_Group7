@@ -4,6 +4,18 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-05 · Teammates' test feedback (ENV-01 to ENV-09)
+
+| document | where | status |
+| --- | --- | --- |
+| Action tracking scope, review date source, editable key points, invite lengths | SPEC 6.4, 15.2, `spec/OPEN_ITEMS.md` #70, `docs/USER_GUIDE.md` | done |
+
+## 2026-11-05 · A used-up quota says so
+
+| document | where | status |
+| --- | --- | --- |
+| `RATE_LIMITED` message and error code | SPEC 6.4, `spec/OPEN_ITEMS.md` #69 | done |
+
 ## 2026-11-02 · The strength can be left out of the kit; regenerate part of the kit
 
 | document | where | status |

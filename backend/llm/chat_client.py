@@ -30,6 +30,10 @@ class ModelUnavailable(Exception):
     """No key, the model cannot be reached, or retries are used up -> MODEL_UNAVAILABLE."""
 
 
+class RateLimited(ModelUnavailable):
+    """429 after the retries: the GW quota or rate is used up for now -> RATE_LIMITED (OPEN_ITEMS #69)."""
+
+
 class ContentFiltered(Exception):
     """Azure content filter -> CONTENT_FILTERED."""
 
@@ -96,7 +100,7 @@ class AzureChatLLM:
                 response = self._client.responses.create(**kwargs)
             except openai.RateLimitError:
                 if rate_retries == 0:
-                    raise ModelUnavailable("rate limit")
+                    raise RateLimited("rate limit")
                 rate_retries -= 1
                 time.sleep(2 ** (2 - rate_retries))
                 continue

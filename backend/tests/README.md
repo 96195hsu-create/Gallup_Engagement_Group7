@@ -22,6 +22,7 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_databases.py` | Task 03 B1: the SPEC 3.1 tables of `app.db`, SPEC 13 tests 16 (Synthetic Benchmark) and 17 (`agent.db`) |
 | `test_cleaning.py` | Cleaned layer checks and stop rules |
 | `test_privacy_and_secrets.py` | Q12 wording, no key or endpoint in tracked files, no row-level data |
+| `test_review_date_source.py` | Teammates' feedback: the first review date from the manager, then the notes, then the default (ENV-02); edited key points kept, only real quotes (ENV-05); invitation lengths = kit lengths (ENV-04) |
 | `test_readmes.py` | Every folder has a README that names each of its files (AGENTS.md "Repository layout") |
 | `test_chat_sandbox.py` | Task 04: Text-to-SQL sandbox rules (SELECT only, known tables, 100 rows, 1 s, small years removed, no owners) |
 | `test_chat_tools.py` | Orchestrator handoff: both agent.db column sets, team id dropped, other teams never read, `calculate` on tool values only, 100 rows, hand-offs, tables at display rounding |
@@ -38,6 +39,7 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_cycle_end.py` | After the review: Keep going (next round, back to step 6), Finish this cycle and Change goal "No" (close, carry-overs, new cycle at step 1), Carry-over choice. Close this cycle and Delete this cycle at any step. The date that follows the computer |
 | `test_cycle_names.py` | Cycle names: built from the month and the focus items or goal; rename, reset, 60 characters, member names replaced, other teams refused |
 | `test_kit_regenerate.py` | Regenerate one question or one part of the kit: the rest stays; nothing changes without the model or a different answer; bad parts refused |
+| `test_rate_limited.py` | A 429 after the retries is `RATE_LIMITED` in both model clients, in `agent_calls` and in the message (OPEN_ITEMS #69); never calls Azure |
 | `test_team_input.py` | Optional steps 3 and 4: open after the kit, close with the meeting; invitation without survey numbers; simulated replies; anonymous form hidden below 4 answers; questions into the kit; theme indexes |
 | `test_strict_flow.py` | The strict flow (task 07): each step waits for the one before; Edit on steps 5, 6 and 7, Cancel, reconciled commitments and record versions; what a change upstream marks or keeps |
 | `test_agent_handoffs.py` | Task 06 integration: brought carry-overs move (forged ids ignored), owners from this team only, suggested dates block Confirm, no KPI value in `review_summary`, notes may cite the kit's passages, `GET /kit` |

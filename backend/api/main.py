@@ -8,6 +8,7 @@ Chat goes through the LangGraph flow (agents/graph.py). Model output never chang
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from datetime import date
 from typing import Literal
 
@@ -23,7 +24,14 @@ from core.messages import msg
 from core.state_machine import ACTIONS, ActionResult, NotBuilt, active_cycle, run_action
 from tools.reminders import schedule as schedule_reminders
 
-app = FastAPI(title="EnvolAI API", description="Synthetic demo data only.")
+@asynccontextmanager
+async def _startup(_app):
+    from rag.ingest import ensure_index
+    ensure_index()  # ENV-03: build the git-ignored passage index from the PDFs when it is missing
+    yield
+
+
+app = FastAPI(title="EnvolAI API", description="Synthetic demo data only.", lifespan=_startup)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["*"], allow_headers=["*"])
 
 
@@ -35,8 +43,11 @@ def _team(con, team_id: str) -> None:
 @app.get("/api/health")
 def health() -> dict:
     """Task 03 A10: the deployment name, whether a key is present and MIN_N. Never the key or the endpoint hostname."""
+    from rag.retriever import load_chunks
+
     return {"ok": True, "synthetic": True, "llm": config.LLM_MODE, "deployment": config.AZURE_OPENAI_DEPLOYMENT_CHAT,
-            "key_present": config.api_key() is not None, "min_n": config.MIN_N}
+            "key_present": config.api_key() is not None, "min_n": config.MIN_N,
+            "gallup_passages": len(load_chunks())}  # 0: the kit has no Gallup guidance (ENV-03, README Setup 2)
 
 
 @app.get("/api/messages")

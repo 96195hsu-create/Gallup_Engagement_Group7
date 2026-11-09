@@ -168,6 +168,22 @@ def split_into_chunks(
 
 
 
+def ensure_index() -> bool:
+    """Build the index when it is missing and all four PDFs are there (ENV-03): the index is git-ignored, so a teammate
+    who copied the PDFs but never ran this file had no Gallup passages, hence no Gallup guidance or questions in the
+    kit. Returns whether an index exists afterwards. A broken PDF leaves things as they were."""
+    if OUTPUT_FILE.is_file():
+        return True
+    if not all((SOURCE_DIR / name).is_file() for name in DOCUMENTS.values()):
+        return False
+    try:
+        ingest()
+    except Exception as e:  # never stop the app over the index; search then returns nothing, as before
+        print(f"Could not build the Gallup passage index: {type(e).__name__}")
+        return False
+    return OUTPUT_FILE.is_file()
+
+
 def ingest() -> None:
     """Extract and index the four Gallup PDF documents."""
     all_chunks = []

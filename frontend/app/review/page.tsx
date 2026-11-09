@@ -115,9 +115,10 @@ function useWhatNext(cycleNumber: number, heldDate: string) {
   const router = useRouter();
   const { run, feedback, pending } = useAction();
   const [picked, setPicked] = useState<Choice | null>(null);
+  // calendar-date arithmetic in UTC, so no time zone moves the day (ENV-02: no Nov 30 -> Nov 29)
   const next = (() => {
-    const d = new Date(`${heldDate}T00:00:00`);
-    d.setDate(d.getDate() + 30);
+    const d = new Date(`${heldDate}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 30);
     return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
   })();
   // text: what happens, shown in the bar when the choice is confirmed

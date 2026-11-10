@@ -727,6 +727,7 @@ export default function MeetingPage() {
                           <DateField
                             label="Due date"
                             value={r.due}
+                            min={state?.demo_today}
                             onChange={(d) => update(i, { due: d, dueAi: false })}
                             placeholder="Due date"
                             className="w-40"
@@ -800,6 +801,7 @@ export default function MeetingPage() {
                   <DateField
                     label="First review"
                     value={reviewDate}
+                    min={state?.demo_today}
                     onChange={(d) => {
                       setDirty(true);
                       setReviewDate(d);

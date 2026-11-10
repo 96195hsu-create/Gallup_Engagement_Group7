@@ -92,6 +92,9 @@ input, textarea, select {
   min-height: 36px;
 }
 input:focus, textarea:focus, select:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px var(--tint); }
+/* the team picker looks like the Ask button beside it: no green field box; keyboard focus keeps the outline */
+select.team-pick { min-height: 2.5rem; }
+select.team-pick:focus { border-color: var(--line); box-shadow: none; }
 
 details > summary { cursor: pointer; list-style: none; }
 details > summary::-webkit-details-marker { display: none; }

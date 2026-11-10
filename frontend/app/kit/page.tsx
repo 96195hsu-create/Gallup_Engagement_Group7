@@ -8,7 +8,7 @@ import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type KitData, type KitQuestion, type LastTimeRow } from "@/lib/api";
 import { MEETING_DATE_KEY, readLocal, writeLocal } from "@/lib/local";
-import { unsigned, year } from "@/lib/format";
+import { tomorrow, unsigned, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
@@ -681,7 +681,7 @@ export default function KitPage() {
                 toggle={() => setReady((r) => ({ ...r, date: !r.date }))}
                 title="Pick the meeting date"
                 text="Used as the date of the meeting record."
-                aside={<DateField label="Meeting date" value={meetingDate} onChange={pickDate} className="min-h-11" />}
+                aside={<DateField label="Meeting date" value={meetingDate} min={tomorrow(state?.demo_today)} onChange={pickDate} className="min-h-11" />}
               />
               {/* optional steps 3 and 4 (SPEC 15.2): ticked once done there */}
               <ReadyCheck

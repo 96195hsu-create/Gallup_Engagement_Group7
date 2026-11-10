@@ -29,7 +29,14 @@ export function TopBar({ onAsk }: { onAsk: () => void }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-10">
         <label className="flex items-center gap-2">
           <span className="sr-only">Team</span>
-          <select value={teamId} onChange={(e) => confirmLeave() && setTeamId(e.target.value)} className="max-w-[260px] px-3 font-semibold">
+          <select
+            value={teamId}
+            onChange={(e) => {
+              if (confirmLeave()) setTeamId(e.target.value);
+              e.target.blur(); // no lasting focus box after a mouse pick
+            }}
+            className="team-pick press max-w-[260px] cursor-pointer rounded-lg px-3 font-semibold hover:bg-soft"
+          >
             {teams.map((t) => (
               <option key={t.team_id} value={t.team_id}>
                 {t.team_name}

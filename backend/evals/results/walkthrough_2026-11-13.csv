@@ -1,0 +1,77 @@
+mode,team_id,team_name,expected,result,failed_check,ai_modes
+fake,T001,Enterprise Sales,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T002,Regional Sales - North,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T003,Regional Sales - South,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T004,Inside Sales,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T005,Support Center - Day,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T006,Support Center - Evening,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T007,Technical Support,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T008,Customer Success,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T009,Fulfillment - Day,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T010,Fulfillment - Night,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T011,Quality Assurance,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T012,Logistics Planning,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T013,Procurement,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T014,Field Services - North,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T015,Field Services - South,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T016,Service Dispatch,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T017,Product Management,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T018,Engineering - Platform,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T019,Engineering - Applications,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T020,User Research & Design,hidden,pass,,
+fake,T021,Brand & Communications,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T022,Digital Marketing,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T023,Market Insights,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T024,IT Service Desk,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T025,Infrastructure,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T026,Business Applications,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T027,Facilities Management,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T028,Security,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T029,Workplace Services,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T030,Accounting,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T031,Financial Planning & Analysis,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T032,Payroll,hidden,pass,,
+fake,T033,Talent Acquisition,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T034,HR Operations,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T035,Learning & Development,hidden,pass,,
+fake,T036,Legal,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T037,Compliance & Risk,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fake,T038,Strategy & PMO,complete,pass,,card_rationales=ai extract_notes=ai generate_kit=ai review_summary=ai
+fallback,T001,Enterprise Sales,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T002,Regional Sales - North,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T003,Regional Sales - South,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T004,Inside Sales,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T005,Support Center - Day,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T006,Support Center - Evening,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T007,Technical Support,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T008,Customer Success,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T009,Fulfillment - Day,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T010,Fulfillment - Night,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T011,Quality Assurance,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T012,Logistics Planning,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T013,Procurement,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T014,Field Services - North,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T015,Field Services - South,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T016,Service Dispatch,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T017,Product Management,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T018,Engineering - Platform,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T019,Engineering - Applications,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T020,User Research & Design,hidden,pass,,
+fallback,T021,Brand & Communications,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T022,Digital Marketing,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T023,Market Insights,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T024,IT Service Desk,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T025,Infrastructure,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T026,Business Applications,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T027,Facilities Management,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T028,Security,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T029,Workplace Services,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T030,Accounting,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T031,Financial Planning & Analysis,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T032,Payroll,hidden,pass,,
+fallback,T033,Talent Acquisition,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T034,HR Operations,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T035,Learning & Development,hidden,pass,,
+fallback,T036,Legal,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T037,Compliance & Risk,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback
+fallback,T038,Strategy & PMO,complete,pass,,card_rationales=fallback extract_notes=fallback generate_kit=fallback review_summary=fallback

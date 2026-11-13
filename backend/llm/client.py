@@ -29,6 +29,8 @@ class LLMResult:
     error: str | None = None  # MODEL_UNAVAILABLE | RATE_LIMITED | CONTENT_FILTERED | INVALID_OUTPUT | AUTH_ERROR | DEPLOYMENT_NOT_FOUND
     latency_ms: int = 0
     deployment: str = ""
+    tokens_in: int = 0  # from response.usage; read by the LLM judge (Evaluation v5.1, 4.6)
+    tokens_out: int = 0
 
 
 class LLM(Protocol):
@@ -100,8 +102,10 @@ class AzureLLM:
         ), lambda r: getattr(r, "output_parsed", None) is None)
         if error:
             return self._fail(error, start, raw=getattr(response, "output_text", None))
+        usage = getattr(response, "usage", None)
         return LLMResult(True, response.output_parsed, response.output_text, latency_ms=_ms(start),
-                         deployment=self.deployment)
+                         deployment=self.deployment, tokens_in=getattr(usage, "input_tokens", 0) or 0,
+                         tokens_out=getattr(usage, "output_tokens", 0) or 0)
 
     def _fail(self, error: str, start: float, raw: str | None = None) -> LLMResult:
         return LLMResult(False, error=error, raw=raw, latency_ms=_ms(start), deployment=self.deployment)

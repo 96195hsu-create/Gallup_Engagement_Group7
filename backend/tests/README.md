@@ -45,5 +45,6 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_agent_handoffs.py` | Task 06 integration: brought carry-overs move (forged ids ignored), owners from this team only, suggested dates block Confirm, no KPI value in `review_summary`, notes may cite the kit's passages, `GET /kit` |
 | `test_ranking_sensitivity.py` | Evaluation v5.1, 3.3: the three percentile methods, fewer than 10 peers, the course case under every rank method, and that the baseline reproduces the stored picks and percentiles |
 | `test_demo_walkthrough.py` | SPEC 13.3 #28: the walkthrough passes for the demo team and a hidden team in both modes, and reports a failure when a model answer fails its checks |
+| `test_prompt_set.py` | Evaluation v5.1, 3.2: `PROMPT_SET=baseline-1` gives every mode one prompt with all four agents' instructions unchanged and version `baseline-1`; the default is unchanged |
 | `chat_fixtures.py` | Helpers for the handoff tests: a temporary agent.db and scripted models (not a test file) |
 | `fixtures/` | Small hand-made inputs for tests |

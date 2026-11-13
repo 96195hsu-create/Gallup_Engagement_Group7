@@ -106,6 +106,9 @@ MAX_OUTPUT_TOKENS = 1600  # instructor's guide: do not lower
 # SPEC 10 says "minimal", which gpt-5.4 rejects; "low" is the closest it accepts. With "medium" the model spent the 1600
 # output tokens on reasoning and Organize notes came back cut off (live test 2026-10-27, spec/OPEN_ITEMS.md #4).
 REASONING_EFFORT = _env("REASONING_EFFORT", "low")
+# Evaluation v5.1, 3.2: "multi" = each agent mode loads its own prompt (the app, method C-multi); "baseline-1" = one
+# prompt with the shared rules and every mode of all four agents, merged unchanged (method C-single). Evaluation only.
+PROMPT_SET = _env("PROMPT_SET", "multi")
 # "azure" = call GW Azure OpenAI; "fake" = canned FakeLLM (no network, used by tests)
 LLM_MODE = _env("LLM_MODE", "azure")
 # SPEC 2.4: a random string generated at each back-end start-up (or set in .env); never logged or stored. One value

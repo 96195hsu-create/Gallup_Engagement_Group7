@@ -7,7 +7,7 @@ section 3.8 (FakeLLM tests on every commit). Branch `eval-automated-tests`, data
 
 | run | command | result |
 | --- | --- | --- |
-| Whole back end | `cd backend && uv run pytest -q` | **395 passed**, 0 failed, 0 skipped, 0 xfail |
+| Whole back end | `cd backend && uv run pytest -q` | **404 passed**, 0 failed, 0 skipped, 0 xfail |
 | Files that hold the SPEC 13.1–13.2 tests | `uv run pytest -q tests/test_tools_spec13.py tests/test_dataset_13_2.py tests/test_databases.py tests/test_plan_tools.py tests/test_coach.py tests/test_tools_more.py` | **84 passed** |
 | Every commit (3.8) | `.github/workflows/test.yml`: `uv run pytest -q` with `LLM_MODE=fake` on every push and pull request | runs in CI; never calls the model |
 

@@ -191,6 +191,8 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 15 | ➖ | — |
 | 16 | ✅ | `test_16_agenda_minutes` |
 
+The table above uses the old numbering. Coverage of SPEC v1.7 13 #1–28, item by item with its gaps, is in `backend/evals/results/unit_tests_2026-11-13.md` (Evaluation v5.1, 3.1). #28 (`scripts/demo_walkthrough.py`) ✅ 2026-11-13: `test_demo_walkthrough.py`.
+
 ## SPEC 15: Demo 1 (built early)
 
 | § | requirement | where | status | test |

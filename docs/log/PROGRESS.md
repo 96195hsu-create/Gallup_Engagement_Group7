@@ -2,6 +2,21 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Evaluation v5.1: automated tests (2026-11-13)
+
+- Plan: Jessie's code part of the evaluation document (0.3): 3.1, 3.2 switch, 3.3, category I walkthrough, Part 4
+  judge, 3.8. Branch `eval-automated-tests`, one commit per item.
+- Changes: `scripts/ranking_sensitivity.py`, `scripts/demo_walkthrough.py`, `scripts/llm_judge.py` with
+  `evals/judge_prompt.md`; `PROMPT_SET=baseline-1` in `llm/prompt_loader.py`; `LLMResult` carries the call's tokens;
+  results in `evals/results/`; OPEN_ITEMS #72–74.
+- Test: `cd backend && uv run pytest -q` → 404 passed. Ranking sensitivity: 111 team-years, the baseline reproduces
+  every stored pick and percentile. Walkthrough: 35/35 complete and 3/3 hidden, with a FakeLLM and with no model.
+  Judge: one real call on two hand-made answers (a guessed reason scored 0 with violations 2 and 3; a correct
+  refusal scored 2).
+- Not done: the 3.2 runs on both variants and the judge runs need the chat eval set Q1–Q22 and the flow scenarios
+  (Evaluation Plan tab, not in the repo) and about 300 model calls. The gaps in `unit_tests_2026-11-13.md` are reported,
+  not fixed.
+
 ## Step 1 says when the card explanations fell back (2026-11-09)
 
 - Plan: one teammate saw only the standard card text with no reason; the usage-limit notice did not cover step 1.

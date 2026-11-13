@@ -1,1 +1,4 @@
 run_id,tested_on,tester_id,method,team_id,test_id,testing_type,version,result,failed_check,evidence
+2026-11-13-JC-01,2026-11-13,JC (run by Claude Code),C-multi,fixture,3.1,feature,branch eval-automated-tests @a78174f,404 passed,,unit_tests_2026-11-13.md
+2026-11-13-JC-02,2026-11-13,JC (run by Claude Code),C-multi,all,3.3,feature,branch eval-automated-tests @a78174f (code only),baseline reproduces 111/111,,ranking_sensitivity_2026-11-13.csv
+2026-11-13-JC-03,2026-11-13,JC (run by Claude Code),C-multi,all,I (SPEC 13.3 #28),feature,branch eval-automated-tests @a78174f; FakeLLM and no model,pass 76/76 (35 complete + 3 hidden in two modes),,walkthrough_2026-11-13.csv

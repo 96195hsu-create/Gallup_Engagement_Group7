@@ -4,6 +4,16 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-13 · EnvolAI Evaluation v5.1: the automated tests (Jessie's part)
+
+| document | where | status |
+| --- | --- | --- |
+| 3.1 unit-test pass rate, 3.8 FakeLLM on every commit | `backend/evals/results/unit_tests_2026-11-13.md` | done (gaps listed, not fixed) |
+| 3.2 switch that loads baseline-1 | `PROMPT_SET` in `backend/config.py`, `backend/llm/prompt_loader.py`; `spec/OPEN_ITEMS.md` #72 | done; automated runs on both variants not run yet |
+| 3.3 ranking rule sensitivity | `backend/scripts/ranking_sensitivity.py` | done, first results committed |
+| Category I walkthrough (SPEC 13.3 #28) | `backend/scripts/demo_walkthrough.py` | done, 38 teams in two modes |
+| Part 4 LLM judge | `backend/scripts/llm_judge.py`, `backend/evals/judge_prompt.md` | done; no eval set to judge yet |
+
 ## 2026-11-09 · Step 1 says when the card explanations fell back
 
 | document | where | status |

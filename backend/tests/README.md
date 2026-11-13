@@ -43,5 +43,6 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_team_input.py` | Optional steps 3 and 4: open after the kit, close with the meeting; invitation without survey numbers; simulated replies; anonymous form hidden below 4 answers; questions into the kit; theme indexes |
 | `test_strict_flow.py` | The strict flow (task 07): each step waits for the one before; Edit on steps 5, 6 and 7, Cancel, reconciled commitments and record versions; what a change upstream marks or keeps |
 | `test_agent_handoffs.py` | Task 06 integration: brought carry-overs move (forged ids ignored), owners from this team only, suggested dates block Confirm, no KPI value in `review_summary`, notes may cite the kit's passages, `GET /kit` |
+| `test_ranking_sensitivity.py` | Evaluation v5.1, 3.3: the three percentile methods, fewer than 10 peers, the course case under every rank method, and that the baseline reproduces the stored picks and percentiles |
 | `chat_fixtures.py` | Helpers for the handoff tests: a temporary agent.db and scripted models (not a test file) |
 | `fixtures/` | Small hand-made inputs for tests |

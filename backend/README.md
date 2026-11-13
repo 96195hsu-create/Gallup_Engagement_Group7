@@ -18,6 +18,7 @@ All Python: the FastAPI server, agents, guards, statistics and the data pipeline
 | `pipeline/` | Dataset → cleaned layer → `data/app.db` |
 | `scripts/` | One-off helper scripts |
 | `tests/` | pytest suite (never calls the model) |
+| `evals/` | Evaluation inputs and results (`results/run_log.csv`); never read by the app |
 
 ```bash
 uv sync

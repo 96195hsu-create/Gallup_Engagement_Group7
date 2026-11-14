@@ -1,0 +1,5 @@
+metric,definition (v5.1 3.4),numerator,denominator,value,data,caveat
+M-03,"meeting records with a team reason, a focus item and a commitment / all meeting records",1,1,100%,EVID-PF end state (also true for every K3 record confirmed in F-27..F-42),simulated; n=1 per reset session
+M-05,teams with a meeting record within 30 days of results / teams whose survey is shown,1,35,2.9%,2026 results 2026-09-30; T006 meeting 2026-10-14/15; 38 teams - 3 hidden = 35,only T006 was simulated; not evidence of real adoption
+M-06,plans with >=1 confirmed non-retired commitment owned by a non-manager / all plans,1,1,100%,EVID-PF: Jordan Lee and Priya Shah own commitments 1 and 2,simulated; n=1
+M-07,reviews due in the window and completed / reviews due,1,1,100%,"EVID-PF: review due 2026-11-30, confirmed 2026-11-30",simulated; n=1

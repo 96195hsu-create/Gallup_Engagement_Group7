@@ -11,3 +11,7 @@ Results of the evaluation runs (Evaluation v5.1, sections 0.7 and 5.1). Syntheti
 | `ranking_sensitivity_2026-11-13_summary.md` | Section 3.3 report: counts per variant, the two demo teams under every variant, the course case under the three rank methods. Copied from branch `eval-automated-tests` |
 | `unit_tests_2026-11-13.md` | Sections 3.1 and 3.8: pytest pass rate and which test covers each SPEC 13 item, with the gaps. Copied from branch `eval-automated-tests` |
 | `walkthrough_2026-11-13.csv` | Category I, run on 2026-11-13: one row per mode and team, with expected, result and failed check. Copied from branch `eval-automated-tests` |
+| `plan_followup_metrics_2026-11-14.csv` | M-03, M-05, M-06, M-07 from Gift's simulated cycles (2026-11-14), with numerator, denominator and caveat |
+| `linlin_metrics_2026-11-14.csv` | M-01, M-02, M-04 from Linlin's run (2026-11-14), with numerator, denominator and method |
+
+Screenshots and chat logs named in `run_log.csv` stay outside git, in each tester's zip file (the name is in square brackets in the evidence column): `Hassan_Evaluation_Final.zip`, `Gift_PlanFollowup_results_2026-11-14.zip`, `Linlin_ConversationCoach_results_2026-11-14.zip`.

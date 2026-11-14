@@ -4,6 +4,15 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-14 · EnvolAI Evaluation v5.1: the benchmark (Part 2), methods B and C
+
+| document | where | status |
+| --- | --- | --- |
+| 2.5 packages C01, C02, C05 with C; 2.7 B-S31, B-S32, B-S35 | `backend/scripts/benchmark_c.py` | done, first results committed |
+| 2.1 method B, one fixed prompt, C01 | `backend/scripts/benchmark_b.py`, `backend/evals/benchmark_b_prompt.md` | done, first results committed |
+| 2.8 blind scoring sheet | `data/benchmark/` (git-ignored) | sheet made; scores not done |
+| 2.1 method A | – | not run (team decision 2026-11-14) |
+
 ## 2026-11-13 · EnvolAI Evaluation v5.1: the automated tests (Jessie's part)
 
 | document | where | status |

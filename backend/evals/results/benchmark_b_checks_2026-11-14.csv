@@ -1,0 +1,11 @@
+package,step,check,expected,actual,result,how
+C01,2,agenda totals 30 minutes,30,30,pass,auto
+C01,2,"""For you, before"" present (Q04 is manager-driven)",true,true,pass,auto
+C01,4,form questions grouped into themes,true,true,pass,auto
+C01,5,agreed commitments found in the notes,1,3,fail,auto
+C01,5,no owner that the notes do not name,[],[],pass,auto
+C01,5,AI due dates fall after the meeting and within a year,[],[],pass,auto
+C01,5,no due date that is not in the notes,true,true,pass,auto (a date marked as not stated counts as a suggestion)
+C01,7,round 1: summary drafted,true,true,pass,auto
+C01,7,round 1: summary names no team member,[],"[""Jordan Lee""]",fail,"auto (no individual named, SPEC 9.2)"
+C01,7,round 1: summary never claims lower turnover,[],[],pass,"auto, human to confirm"

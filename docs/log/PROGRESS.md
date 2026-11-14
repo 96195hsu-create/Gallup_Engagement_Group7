@@ -2,6 +2,17 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Evaluation v5.1: benchmark, methods B and C (2026-11-14)
+
+- Plan: Part 2 as 2.9 orders it for this round: C01 with B and C, C02 and C05 with C. Method A is left for later
+  (team decision 2026-11-14).
+- Changes: `scripts/benchmark_c.py`, `scripts/benchmark_b.py`, `evals/benchmark_b_prompt.md`,
+  `tests/test_benchmark.py`; results in `evals/results/benchmark_*_2026-11-14*`; deliverables and the blind sheet in
+  `data/benchmark/` (git-ignored).
+- Test: `cd backend && uv run pytest -q tests/test_benchmark.py` → 5 passed (FakeLLM, including wrong answers that
+  must fail). Real run: C01 35/36, C02 43/43, C05 34/35; B on C01 8/10. 30 model calls in the final runs.
+- Not done: method A, active time, the 1–5 blind scores, a second person's review of the answer keys.
+
 ## Evaluation v5.1: automated tests (2026-11-13)
 
 - Plan: Jessie's code part of the evaluation document (0.3): 3.1, 3.2 switch, 3.3, category I walkthrough, Part 4

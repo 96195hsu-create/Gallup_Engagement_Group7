@@ -1,4 +1,7 @@
 run_id,tested_on,tester_id,method,team_id,test_id,testing_type,version,result,failed_check,evidence
 2026-11-13-Jessie-01,2026-11-13 14:41,Jessie,C-multi,all,M-08,model,eval-v1,12/12 items with at least 2 passages (pass),,rag_retrieval.csv
 2026-11-13-Jessie-02,2026-11-13 14:41,Jessie,C-multi,all,M-09,model,eval-v1,0 of 12 items used the fallback (report only),,rag_retrieval.csv
+2026-11-13-JC-01,2026-11-13 17:04,JC (run by Claude Code),C-multi,all,3.3,feature,eval-v1 (scripts on branch eval-automated-tests),stored picks reproduced 111/111; strength changes in 0-10 of 111 team-years across 8 variants; both demo teams unchanged in all 9 variants (report only),,ranking_sensitivity_2026-11-13.csv; ranking_sensitivity_2026-11-13_summary.md
+2026-11-13-JC-02,2026-11-13 17:08,JC (run by Claude Code),C-multi,all,I,feature,eval-v1 (scripts on branch eval-automated-tests); FakeLLM and no model,76/76 pass (35 shown + 3 hidden teams in two modes),,walkthrough_2026-11-13.csv
+2026-11-13-JC-03,2026-11-13 17:13,JC (run by Claude Code),C-multi,fixture,3.1 unit tests,feature,eval-v1 (scripts on branch eval-automated-tests),405/405 back-end tests pass; SPEC 13.1-13.2 files 84/84 pass; coverage gaps listed (13.2 #12 and #15 untested),SPEC 13.3 #24: kit-edit input guard tested only as a function (not wired in the app),unit_tests_2026-11-13.md
 2026-11-13-Jessie-03,2026-11-13 18:28,Jessie,C-multi,all,M-10,model,eval-v1; rag_judge v1,Precision@3 0.61 (31/51) pass; LLM judge only (no human check); d01-p1-1 not relevant 14/14,,rag_m10_judge.csv

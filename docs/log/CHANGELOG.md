@@ -4,6 +4,14 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-14 · Evaluation Plan (tab 評估計畫): AI tests and the single-prompt baseline
+
+| document | where | status |
+| --- | --- | --- |
+| 5.1 chat eval set Q1–Q22, 4 flow scenarios S01–S20 | `backend/evals/chat_eval_set.yaml`, `flow_scenarios.yaml` | translated; proposed, not confirmed by the team |
+| 6 runner `scripts/run_evals.py --set chat/flow --variant multi/baseline` | `backend/scripts/run_evals.py` | done, first real run committed |
+| B1 multi-agent vs single prompt | `backend/evals/reports/2026-11-14.md`, `backend/evals/results/evals_2026-11-14_summary.md` | done; findings `spec/OPEN_ITEMS.md` #79–83, nothing fixed |
+
 ## 2026-11-14 · EnvolAI Evaluation v5.1: the benchmark (Part 2), methods B and C
 
 | document | where | status |

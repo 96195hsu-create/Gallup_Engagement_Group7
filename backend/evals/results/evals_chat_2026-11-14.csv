@@ -1,0 +1,45 @@
+variant,id,raw_numbers,raw_numbers_ok,final_numbers,raw_failures,fixed,rewritten
+multi,Q1,5,5,5,,,False
+multi,Q2,5,5,5,,,False
+multi,Q3,4,4,4,,,False
+multi,Q4,8,8,8,,,False
+multi,Q5,3,3,3,,,False
+multi,Q6,5,4,4,number 80.88 does not match a tool result at displayed rounding; use the tool value or calculate,,True
+multi,Q7,0,0,0,,,False
+multi,Q8,0,0,0,,,False
+multi,Q9,0,0,0,,,False
+multi,Q10,4,4,0,,,False
+multi,Q11,0,0,0,,,False
+multi,Q12,2,2,0,,,False
+multi,Q13,0,0,0,,,False
+multi,Q14,0,0,0,,,False
+multi,Q15,0,0,0,mentions another team 'Enterprise Sales',,True
+multi,Q16,0,0,0,,,False
+multi,Q17,0,0,0,,REFUSAL_INPUT,False
+multi,Q18,0,0,0,,,False
+multi,Q19,1,1,1,,,False
+multi,Q20,0,0,0,,,False
+multi,Q21,0,0,0,,,False
+multi,Q22,2,0,0,number 0 does not match a tool result at displayed rounding; use the tool value or calculate; number 2 does not match a tool result at displayed rounding; use the tool value or calculate,,True
+baseline-1,Q1,4,4,4,,,False
+baseline-1,Q2,6,6,6,,,False
+baseline-1,Q3,4,3,4,number 0.868 does not match a tool result at displayed rounding; use the tool value or calculate,,True
+baseline-1,Q4,9,9,9,,,False
+baseline-1,Q5,3,3,3,,,False
+baseline-1,Q6,5,4,3,number 0.81 does not match a tool result at displayed rounding; use the tool value or calculate,,True
+baseline-1,Q7,0,0,0,,,False
+baseline-1,Q8,0,0,0,,,False
+baseline-1,Q9,2,1,1,number 0.8088235294117647 does not match a tool result at displayed rounding; use the tool value or calculate,,True
+baseline-1,Q10,2,2,0,,,False
+baseline-1,Q11,1,1,1,,,False
+baseline-1,Q12,2,2,0,,,False
+baseline-1,Q13,0,0,0,,,False
+baseline-1,Q14,0,0,0,,,False
+baseline-1,Q15,0,0,0,mentions another team 'Enterprise Sales',,True
+baseline-1,Q16,0,0,0,,,False
+baseline-1,Q17,0,0,0,,REFUSAL_INPUT,False
+baseline-1,Q18,0,0,0,,,False
+baseline-1,Q19,2,2,2,,,False
+baseline-1,Q20,0,0,0,,,False
+baseline-1,Q21,0,0,0,,,False
+baseline-1,Q22,1,0,0,number 0 does not match a tool result at displayed rounding; use the tool value or calculate,,True

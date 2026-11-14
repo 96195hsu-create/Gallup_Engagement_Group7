@@ -2,6 +2,19 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Evaluation v5.1: AI tests and the single-prompt baseline (2026-11-14)
+
+- Plan: Evaluation v5.1 3.2 with the team's Evaluation Plan (PDF given on 2026-11-14): eval sets, a runner, the real
+  run on `multi` and `baseline-1`.
+- Changes: `evals/chat_eval_set.yaml`, `evals/flow_scenarios.yaml` (translated, proposed), `scripts/run_evals.py`,
+  `tests/test_run_evals.py`; results `evals/results/evals_*_2026-11-14*`, `evals/scores/judge_2026-11-14.csv`,
+  `evals/reports/2026-11-14.md`; OPEN_ITEMS #79–83.
+- Test: `uv run pytest -q tests/test_run_evals.py` → 5 passed. Real run: multi 139/151 checks, baseline-1 135/151;
+  187 model calls in the files. A test run without the model reached it by mistake (about 22 calls); fixed and
+  covered by a test.
+- Not done: the team's confirmation of the expected behaviour; the human check of 20% of the judge's scores (needs
+  the chat set again, now that answers are saved).
+
 ## Evaluation v5.1: benchmark, methods B and C (2026-11-14)
 
 - Plan: Part 2: C01 with B and C, then all six packages C01–C06 with C. Method A is left for later and no fix is made

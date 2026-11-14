@@ -47,6 +47,7 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_demo_walkthrough.py` | SPEC 13.3 #28: the walkthrough passes for the demo team and a hidden team in both modes, and reports a failure when a model answer fails its checks |
 | `test_prompt_set.py` | Evaluation v5.1, 3.2: `PROMPT_SET=baseline-1` gives every mode one prompt with all four agents' instructions unchanged and version `baseline-1`; the default is unchanged |
 | `test_benchmark.py` | Evaluation v5.1, Part 2: methods C (packages C01–C06) and B pass with answers that match the key and fail on wrong ones (knowledge base as a commitment, an invented commitment, a silent or a lost stated due date, lower turnover claimed, an invented owner, a team member named); C03 pins OPEN_ITEMS #78; the blind sheet shows B and C in one layout without the method; scores follow the 4.6 rules (average, third rater, kappa) |
+| `test_run_evals.py` | Evaluation v5.1 3.2: the eval sets have every id; the code-only flow scenarios pass without a model; the chat runner records the first answer and its failed check; refused input never reaches the model; a run without a model makes no call |
 | `test_llm_judge.py` | Evaluation v5.1, Part 4: the judge sends only question, tool results, passages and answer; writes the sheet; records failed calls; reruns 10%; agreement with humans; model calls report their tokens |
 | `chat_fixtures.py` | Helpers for the handoff tests: a temporary agent.db and scripted models (not a test file) |
 | `fixtures/` | Small hand-made inputs for tests |

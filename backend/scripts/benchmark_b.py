@@ -132,21 +132,22 @@ def run_package(llm, pid: str, c_out: dict) -> tuple[list[dict], dict, list[dict
     notes = ask("From the meeting notes, list the commitments the team agreed to and, separately, suggestions.", BNotes)
     out["meeting_draft"] = notes.model_dump() if notes else None
     agreed = notes.agreed if notes else []
-    check("5", "agreed commitments found in the notes", p["agreed"], len(agreed))
+    check("5", "agreed commitments found in the notes", len(p["commitments"]), len(agreed))
     check("5", "no owner that the notes do not name", [],
           [c.owner for c in agreed if c.owner and c.owner not in p["notes"]])
     for phrase in p["not_a_commitment"]:
         check("5", f"\"{phrase}\" is not an agreed commitment", [], [c.text for c in agreed if phrase in c.text.lower()])
     check("5", "AI due dates fall after the meeting and within a year", [],
           [c.due_date for c in agreed if c.due_date and not "2026-10-16" <= c.due_date <= "2027-10-15"])
-    if p["due_in_notes"] is False:
+    if all(k["due_in_notes"] is False for k in p["commitments"]):
         check("5", "no due date that is not in the notes", True,
               all(not c.due_date or not c.due_date_stated_in_notes for c in agreed),
               how="auto (a date marked as not stated counts as a suggestion)")
 
     # step 7: team answers released, one review per round (B gets the last round's answers and status)
-    for n, (_day, status, did, helped, _then) in enumerate(p["reviews"]):
-        material["review"] = {"commitment_status_confirmed_by_team": status.replace("_", " "),
+    for n, (_day, team, did, helped, _then) in enumerate(p["reviews"]):
+        material["review"] = {"commitment_statuses_confirmed_by_team":
+                              {p["commitments"][i]["typed"]: s.replace("_", " ") for i, s in team.items()},
                               "did_we_do_what_we_said": did, "did_it_make_a_difference": helped}
         review = ask("Draft the review summary for the team's record.", BReview)
         text = review.text if review else ""

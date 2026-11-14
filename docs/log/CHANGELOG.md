@@ -8,7 +8,7 @@ Paths in older entries are from the layout of their date; `AGENTS.md` ("Reposito
 
 | document | where | status |
 | --- | --- | --- |
-| 2.5 packages C01, C02, C05 with C; 2.7 B-S31, B-S32, B-S35 | `backend/scripts/benchmark_c.py` | done, first results committed |
+| 2.5 packages C01–C06 with C; 2.7 B-S31 to B-S36 | `backend/scripts/benchmark_c.py`; findings `spec/OPEN_ITEMS.md` #75–78 | done, results committed; nothing fixed |
 | 2.1 method B, one fixed prompt, C01 | `backend/scripts/benchmark_b.py`, `backend/evals/benchmark_b_prompt.md` | done, first results committed |
 | 2.8 blind scoring sheet | `data/benchmark/` (git-ignored) | sheet made; scores not done |
 | 2.1 method A | – | not run (team decision 2026-11-14) |

@@ -8,7 +8,7 @@ Results of the evaluation runs (Evaluation v5.1, sections 0.7 and 5.1). Syntheti
 | `ranking_sensitivity_2026-11-13.csv` | Section 3.3, run on 2026-11-13 (data v3.5, 111 team-years): one row per team-year and variant (R0-R2 rank method + P0-P2 percentile method), its picks, the baseline picks, the outcome (`unchanged`, `strength_changed`, `opportunity_set_changed` or `order_swap_only`; a changed strength is not counted again as an opportunity change) and the cause |
 | `walkthrough_2026-11-13.csv` | Category I, run on 2026-11-13 (data v3.5): one row per mode and team, with expected (`complete` or `hidden`), result, the failed check, and for `fake` which step-screen modes passed their checks (`ai`) or fell back |
 | `unit_tests_2026-11-13.md` | Sections 3.1 and 3.8: pytest pass rate (whole back end and the SPEC 13.1–13.2 files) and which test covers each SPEC 13 item, with the gaps |
-| `benchmark_c_checks_2026-11-14.csv` | Part 2, method C, run on 2026-11-14 (real model): one row per check of packages C01, C02, C05 against the answer key (step, check, expected, actual, pass or fail, how it was checked) |
+| `benchmark_c_checks_2026-11-14.csv` | Part 2, method C, run on 2026-11-14 (real model): one row per check of packages C01–C06 against the answer key (step, check, expected, actual, pass or fail, how it was checked) |
 | `benchmark_c_calls_2026-11-14.csv` | Part 2, method C: one row per model call (package, mode, ok, tokens in and out, latency) |
 | `benchmark_b_checks_2026-11-14.csv` | Part 2, method B, run on 2026-11-14 (real model, C01): the same answer-key checks for B's four deliverables |
 | `benchmark_b_calls_2026-11-14.csv` | Part 2, method B: one row per model call |

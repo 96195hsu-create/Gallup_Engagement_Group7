@@ -1,5 +1,5 @@
 package,mode,ok,tokens_in,tokens_out,latency_ms
-C01,BKit,True,3662,607,5355
-C01,BForm,True,3551,98,2138
-C01,BNotes,True,3727,124,1857
-C01,BReview,True,3649,299,2784
+C01,BKit,True,3662,670,5884
+C01,BForm,True,3551,109,2175
+C01,BNotes,True,3727,120,1870
+C01,BReview,True,3666,314,3017

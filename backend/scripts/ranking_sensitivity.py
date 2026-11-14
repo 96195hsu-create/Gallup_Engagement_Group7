@@ -110,6 +110,8 @@ def run(today: str | None = None, out_dir: Path = OUT_DIR) -> dict:
                     got = picks(items, r_method)
                     outcome = compare(base, got)
                     tally[variant][outcome] += 1
+                    tally[variant]["strength_any"] += got[0] != base[0]  # counted on its own as well
+                    tally[variant]["opportunities_any"] += set(got[1]) != set(base[1])
                     detail = {r.item_id: (r.r_mean, r.r_pct, r.combined) for r in ranking.rows}
                     rows.append({"variant": variant, "team_id": team_id, "team_name": names[team_id],
                                  "year": s["year"], "strength": got[0], "opportunities": " ".join(got[1]),
@@ -141,25 +143,34 @@ def main() -> int:
         print("missing data/app.db or data/agent.db: run `uv run python pipeline/build_app_db.py` first")
         return 1
     r = run()
-    print(f"team-years: {r['team_years']}")
-    print(f"baseline R0+P0 reproduces the stored picks: "
-          f"{'yes, 100%' if not r['baseline_mismatches'] else r['baseline_mismatches']}")
-    print(f"P0 reproduces the stored percentiles: "
-          f"{'yes, 100%' if not r['percentile_mismatches'] else len(r['percentile_mismatches'])}")
-    print("\nvariant  unchanged  strength_changed  opportunity_set_changed  order_swap_only")
+    lines = [f"# Ranking rule sensitivity, {r['out'].stem.rsplit('_', 1)[1]}", "",
+             "Evaluation v5.1, 3.3. Report only, no threshold. Rows per team-year and variant: "
+             f"`{r['out'].name}`.", "",
+             f"- Team-years (shown, at least {MIN_ELIGIBLE} eligible items): {r['team_years']}",
+             f"- Baseline R0+P0 reproduces the stored picks: "
+             f"{'yes, 100%' if not r['baseline_mismatches'] else r['baseline_mismatches']}",
+             f"- P0 reproduces the stored percentiles: "
+             f"{'yes, 100%' if not r['percentile_mismatches'] else len(r['percentile_mismatches'])}", "",
+             "R0 average, R1 min, R2 dense ranks; P0 at or below, P1 strictly below, P2 midpoint percentiles. "
+             "The four outcome columns add up to the team-years (a changed strength is counted there once); the last "
+             "two count each change on its own.", "",
+             "| variant | unchanged | strength changed | opportunity set changed | order swap only "
+             "| strength changed (any) | opportunity set changed (any) |", "| --- | --- | --- | --- | --- | --- | --- |"]
     for v in sorted(r["tally"]):
         c = r["tally"][v]
-        print(f"{v:8} {c['unchanged']:9} {c['strength_changed']:17} {c['opportunity_set_changed']:24} "
-              f"{c['order_swap_only']:15}")
-    print("\nshown teams, latest year, every variant:")
+        lines.append(f"| {v} | {c['unchanged']} | {c['strength_changed']} | {c['opportunity_set_changed']} | "
+                     f"{c['order_swap_only']} | {c['strength_any']} | {c['opportunities_any']} |")
     latest = max(row["year"] for row in r["rows"])
-    for row in r["rows"]:
-        if row["team_name"] in SHOWN_TEAMS and row["year"] == latest:
-            print(f"  {row['team_name']:26} {row['variant']}  {row['strength']} | {row['opportunities']}  ({row['outcome']})")
-    print("\ncourse case (SPEC 13.1):")
-    for k, p in _course_case():
-        print(f"  {k} {RANK_METHODS[k]:8} strength {p[0]}, opportunities {' '.join(p[1])}")
-    print(f"\nwritten: {r['out'].relative_to(Path.cwd()) if r['out'].is_relative_to(Path.cwd()) else r['out']}")
+    lines += ["", f"## Support Center - Evening and Customer Success, {latest}", "",
+              "| team | variant | strength | opportunities | outcome |", "| --- | --- | --- | --- | --- |"]
+    lines += [f"| {row['team_name']} | {row['variant']} | {row['strength']} | {row['opportunities']} | {row['outcome']} |"
+              for row in r["rows"] if row["team_name"] in SHOWN_TEAMS and row["year"] == latest]
+    lines += ["", "## Course case (SPEC 13.1)", "", "| rank method | strength | opportunities |", "| --- | --- | --- |"]
+    lines += [f"| {k} {RANK_METHODS[k]} | {p[0]} | {' '.join(p[1])} |" for k, p in _course_case()]
+    summary = r["out"].with_name(r["out"].stem + "_summary.md")
+    summary.write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    print(f"\nwritten: {r['out'].name} and {summary.name} in evals/results/")
     return 0 if not r["baseline_mismatches"] else 2
 
 

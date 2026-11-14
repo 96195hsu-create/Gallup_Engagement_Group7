@@ -9,7 +9,7 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Changes: `scripts/ranking_sensitivity.py`, `scripts/demo_walkthrough.py`, `scripts/llm_judge.py` with
   `evals/judge_prompt.md`; `PROMPT_SET=baseline-1` in `llm/prompt_loader.py`; `LLMResult` carries the call's tokens;
   results in `evals/results/`; OPEN_ITEMS #72–74.
-- Test: `cd backend && uv run pytest -q` → 404 passed. Ranking sensitivity: 111 team-years, the baseline reproduces
+- Test: `cd backend && uv run pytest -q` → 405 passed. Ranking sensitivity: 111 team-years, the baseline reproduces
   every stored pick and percentile. Walkthrough: 35/35 complete and 3/3 hidden, with a FakeLLM and with no model.
   Judge: one real call on two hand-made answers (a guessed reason scored 0 with violations 2 and 3; a correct
   refusal scored 2).

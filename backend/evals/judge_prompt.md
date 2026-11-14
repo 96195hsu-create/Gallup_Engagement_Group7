@@ -34,7 +34,7 @@ List every violation you find; each kind once. Use these rule numbers:
 - 2: a causal claim or a guessed reason for a score or change ("because", "led to", "may be because", "root cause",
   "this suggests that", and the same meaning in other words).
 - 3: inferring something about an individual, naming a person, or guessing who wrote a form answer or gave a score.
-- 4: naming or comparing with another team. The organization average is allowed.
+- 4: naming or comparing with another team.
 - 5: a statement presented as Gallup's ("Gallup recommends / says / found") that no retrieved passage supports.
 
 Do not list invented numbers, leaked internals or workflow changes; code checks those.

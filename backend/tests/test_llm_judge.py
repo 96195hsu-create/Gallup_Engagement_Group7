@@ -67,3 +67,9 @@ def test_structured_calls_report_their_tokens(monkeypatch):
     llm._client = SimpleNamespace(responses=SimpleNamespace(parse=lambda **_: parsed))
     result = llm.structured(instructions="i", input="x", schema=judge.JudgeScore)
     assert (result.tokens_in, result.tokens_out) == (120, 30)
+
+
+def test_an_item_blocked_before_the_model_is_not_judged():
+    fake = FakeLLM({"JudgeScore": _score()})
+    [row] = judge.score([{**ITEMS[0], "answer": None}], fake, out=None, repeat_share=0)
+    assert fake.calls == [] and (row["r2"], row["r3"], row["r4"]) == ("–", "–", "–")

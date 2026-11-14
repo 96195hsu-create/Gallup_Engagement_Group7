@@ -65,6 +65,11 @@ def instructions() -> str:
 
 
 def _judge(llm, item: dict, run: int) -> dict:
+    if not item.get("answer"):  # 4.3: input blocked before the model -> pass/fail by code only, not judged
+        return {"item": item.get("item", ""), "output_code": item.get("output_code", ""),
+                "raw_or_final": item.get("raw_or_final", ""), "run": str(run), "judge_version": version(),
+                "tokens_in": 0, "tokens_out": 0, "latency_ms": 0, "error": "",
+                **{d: NA for d in DIMS}, "violations": "", "reasons": "not judged: no model answer (4.3)"}
     result = llm.structured(instructions=instructions(), schema=JudgeScore,
                             input=json.dumps({k: item.get(k) for k in SENT}, ensure_ascii=False))
     row = {"item": item.get("item", ""), "output_code": item.get("output_code", ""),

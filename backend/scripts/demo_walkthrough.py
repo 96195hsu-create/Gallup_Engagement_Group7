@@ -36,6 +36,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from api.main import app  # noqa: E402
 from core.db import connect  # noqa: E402
+from core.messages import msg  # noqa: E402
 from core.results import team_results  # noqa: E402
 from llm import client as llm_client  # noqa: E402
 from llm.client import FakeLLM  # noqa: E402
@@ -48,6 +49,9 @@ DUE = "2026-10-28"
 QUOTE = "The manager will start it by October 28, 2026."
 NOTES = f"The team talked about the opportunity and agreed to hold a short weekly check-in on it. {QUOTE}"
 TYPED_SUMMARY = "The team did the check-in and says it helped."
+# every page the front end reads for a team; each must answer, in both modes and for hidden teams
+PAGES = ("state", "results", "scores", "history", "invite", "input", "form", "carryovers", "kit", "meeting", "track",
+         "review", "view", "members", "chat")
 OUT_DIR = Path(__file__).resolve().parents[1] / "evals" / "results"
 MODES = ("fake", "fallback")
 
@@ -114,8 +118,13 @@ def walk(http: TestClient, team_id: str, mode: str) -> dict:
         _check(r.get("ok") is True, f"{action}: {r.get('message')}")
         return r
 
-    def step() -> int:
-        return http.get(f"{base}/state").json()["cycle"]["step"]
+    def stage() -> int:
+        """The flow's scale (core/state_machine.py stage): 1 goal set, 2 kit, 3 notes, 4 tracking, 5 review open."""
+        return http.get(f"{base}/state").json()["cycle"]["stage"]
+
+    def every_page() -> None:
+        broken = [p for p in PAGES if http.get(f"{base}/{p}").status_code != 200]
+        _check(not broken, f"pages that did not load: {broken}")
 
     with connect() as con:
         res = team_results(con, team_id, SURVEY)
@@ -128,6 +137,8 @@ def walk(http: TestClient, team_id: str, mode: str) -> dict:
                 act("set_goal", {"metric_id": metric})
             view = http.get(f"{base}/results").json()
             _check(view.get("hidden") is True and "cards" not in view, "results are not hidden")
+            _check(view.get("hidden_message") == msg("RESULTS_HIDDEN"), "not the RESULTS_HIDDEN message (F-46)")
+            every_page()
             with connect() as con:
                 _check(con.execute("SELECT COUNT(*) FROM rankings WHERE team_id=?", (team_id,)).fetchone()[0] == 0,
                        "a ranking was written")
@@ -144,7 +155,7 @@ def walk(http: TestClient, team_id: str, mode: str) -> dict:
         act("set_goal", {"metric_id": metric})
         cards = http.get(f"{base}/results").json().get("cards") or []
         _check([c["item_id"] for c in cards] == [strength, opp, second], "step 1 cards are not the three picks")
-        _check(step() == 1, "set goal changed the step")
+        _check(stage() == 1, "set goal did not leave the cycle on step 1")
 
         act("generate_kit", {"opportunities": [opp], "minutes": 30})
         kit = http.get(f"{base}/kit").json()["draft"]
@@ -154,17 +165,27 @@ def walk(http: TestClient, team_id: str, mode: str) -> dict:
 
         act("organize_notes", {"notes": NOTES, "meeting_date": MEETING})
         meeting = http.get(f"{base}/meeting").json()
-        _check(bool(meeting["draft"]), "step 5: no meeting draft")
+        draft = meeting["draft"] or {}
+        _check(bool(draft), "step 5: no meeting draft")
+        _check(draft.get("first_review_date") == FIRST_REVIEW, "step 5: first review is not meeting date + 30 days")
+        if mode == "fake":  # the manager keeps the AI draft's commitment, as the screen sends it
+            _check([c["text"] for c in draft.get("commitments", [])] == ["Hold a short weekly check-in"],
+                   "step 5: the agreed commitment is not in the draft")
+            rows = [{"item_id": c["item_id"], "text": c["text"], "owner_member_id": None, "due_date": c["due_date"]}
+                    for c in draft["commitments"]]
+        else:  # no model: the manager types the commitment
+            rows = [{"item_id": opp, "text": "Hold a short weekly check-in", "owner_member_id": None, "due_date": DUE}]
         act("confirm_meeting", {"meeting_date": MEETING, "notes": NOTES, "first_review_date": FIRST_REVIEW,
                                 "focus_items": [opp], "key_points": ["The team agreed to a weekly check-in."],
-                                "quotes": [], "commitments": [{"item_id": opp, "text": "Hold a short weekly check-in",
-                                                               "owner_member_id": None, "due_date": DUE}]})
+                                "quotes": [], "commitments": rows})
+        _check(stage() == 4, "Confirm meeting record did not move to step 6")
         track = http.get(f"{base}/track").json()
         _check(len(track["commitments"]) == 1, "step 6: the commitment is not tracked")
         cid = track["commitments"][0]["commitment_id"]
         act("update_progress", {"commitment_id": cid, "progress": "done"})
 
         act("open_review")
+        _check(stage() == 5, "Open the review did not move to step 7")
         review = {"held_date": MEETING, "answer_did_we_do_it": "Yes", "answer_did_it_help": "Yes",
                   "statuses": {str(cid): "done"}, "summary_text": TYPED_SUMMARY}
         act("draft_review_summary", review)
@@ -184,6 +205,7 @@ def walk(http: TestClient, team_id: str, mode: str) -> dict:
         _check(not missing, f"records missing: {sorted(missing)}")
         state = http.get(f"{base}/state").json()["cycle"]
         _check(state["step"] == 1 and state["cycle_number"] == 2, "Finish this cycle did not start cycle 2 at step 1")
+        every_page()
         if mode == "fake":
             fell_back = sorted(m for m, how in calls.items() if how != "ai")
             _check(not fell_back, f"FakeLLM answer did not pass the checks: {fell_back}")

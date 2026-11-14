@@ -7,8 +7,8 @@ for: kit, form summary, commitment suggestions, review summary. Each is checked 
 (scripts/benchmark_c.py PACKAGES); the records a person would keep by hand are not simulated.
 
 It needs C's run of the same day first (data/benchmark/c_outputs_<date>.json): that file holds the snapshot and the
-passages C saw, so both methods get identical inputs. It then writes the blind scoring sheet: C's and B's
-deliverables under neutral codes in shuffled order, with the code key in a separate file (2.8 "Blind scoring").
+passages C saw, so both methods get identical inputs. It then writes the blind scoring sheet
+(scripts/benchmark_scores.py: every C package and B's, neutral codes, shuffled, the key in a separate file).
 
     uv run python scripts/benchmark_b.py                 # C01, after scripts/benchmark_c.py --llm real
 """
@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import random
 import re
 import sys
 import time
@@ -31,6 +30,7 @@ from pydantic import BaseModel  # noqa: E402
 
 import config  # noqa: E402
 from scripts.benchmark_c import MEMBERS, OUT_DIR, OUTPUTS, PACKAGES  # noqa: E402
+from scripts.benchmark_scores import make_sheet  # noqa: E402
 
 PROMPT = Path(__file__).resolve().parents[1] / "evals" / "benchmark_b_prompt.md"
 
@@ -161,32 +161,6 @@ def run_package(llm, pid: str, c_out: dict) -> tuple[list[dict], dict, list[dict
     return rows, out, calls
 
 
-TASKS = (("kit", "Meeting kit"), ("form_summary", "Form summary"), ("meeting_draft", "Commitment suggestions"),
-         ("review_summaries", "Review summary"))
-
-
-def blind_sheet(outputs: dict[str, dict], seed: int = 11) -> tuple[list[dict], list[dict]]:
-    """(sheet, key): one row per package, task and method with a neutral code, shuffled; the key maps code -> method.
-    `outputs` = {"B": {pid: deliverables}, "C": {pid: deliverables}}."""
-    rng = random.Random(seed)
-    items = []
-    for method, by_pid in outputs.items():
-        for pid, out in by_pid.items():
-            for key, label in TASKS:
-                value = out.get("form_themes" if method == "C" and key == "form_summary" else key)
-                if value is None:
-                    continue
-                items.append((pid, label, method, json.dumps(value, ensure_ascii=False, default=str)))
-    rng.shuffle(items)
-    codes = rng.sample(range(100, 1000), len(items))
-    sheet = [{"output_code": f"O{c}", "package": pid, "task": label, "output": text,
-              **{k: "" for k in ("accuracy", "relevance", "completeness", "actionability", "grounding", "clarity",
-                                 "rater", "notes")}}
-             for c, (pid, label, _m, text) in zip(codes, items)]
-    key = [{"output_code": f"O{c}", "method": m} for c, (_p, _l, m, _t) in zip(codes, items)]
-    return sheet, key
-
-
 def _write(path: Path, rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:
@@ -219,7 +193,7 @@ def main() -> int:
     _write(OUT_DIR / f"benchmark_b_checks_{a.date}.csv", rows)
     _write(OUT_DIR / f"benchmark_b_calls_{a.date}.csv", calls)
     (OUTPUTS / f"b_outputs_{a.date}.json").write_text(json.dumps(b_out, indent=1, default=str))
-    sheet, key = blind_sheet({"B": b_out, "C": {pid: c_all[pid] for pid in b_out}})
+    sheet, key = make_sheet({"B": b_out, "C": c_all})  # every C package, B where it ran
     _write(OUTPUTS / f"blind_sheet_{a.date}.csv", sheet)
     _write(OUTPUTS / f"blind_key_{a.date}.csv", key)
     passed = sum(r["result"] == "pass" for r in rows)

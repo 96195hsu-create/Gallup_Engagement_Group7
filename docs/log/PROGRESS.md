@@ -12,7 +12,9 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Test: `cd backend && uv run pytest -q tests/test_benchmark.py` → 13 passed (FakeLLM, including wrong answers that
   must fail). Real run: C01 36/37, C02 44/44, C03 28/28, C04 44/45, C05 34/35, C06 50/50; B on C01 8/10. 50 model
   calls in the final runs. Findings: OPEN_ITEMS #75–78.
-- Not done: method A, active time, the 1–5 blind scores, a second person's review of the answer keys.
+- Then: `scripts/benchmark_scores.py` (blind sheet of all 28 deliverables, scoring by the 4.6 rules), tested with
+  made-up sheets; 15 benchmark tests pass. Frozen packages in `evals/packages/`.
+- Not done (team decisions 2026-11-14): method A; the 1–5 scores; a second person's review of the answer keys.
 
 ## Evaluation v5.1: automated tests (2026-11-13)
 

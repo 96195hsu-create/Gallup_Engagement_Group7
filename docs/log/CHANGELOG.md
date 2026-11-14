@@ -11,7 +11,7 @@ Paths in older entries are from the layout of their date; `AGENTS.md` ("Reposito
 | 2.5 packages C01–C06 with C; 2.7 B-S31 to B-S36 | `backend/scripts/benchmark_c.py`; findings `spec/OPEN_ITEMS.md` #75–78 | done, results committed; nothing fixed |
 | 2.1 method B, one fixed prompt, C01 | `backend/scripts/benchmark_b.py`, `backend/evals/benchmark_b_prompt.md` | done, first results committed |
 | 5.1 frozen packages and answer keys | `backend/evals/packages/C01.md` to `C06.md` | done; independent review of the keys not done |
-| 2.8 blind scoring sheet | `data/benchmark/` (git-ignored) | sheet made; scores not done |
+| 2.8 blind scoring and 4.6 rules | `backend/scripts/benchmark_scores.py`; sheet in `data/benchmark/` (git-ignored) | ready: 28 rows; not scored (team decision 2026-11-14) |
 | 2.1 method A | – | not run (team decision 2026-11-14) |
 
 ## 2026-11-13 · EnvolAI Evaluation v5.1: the automated tests (Jessie's part)

@@ -37,7 +37,7 @@ are grouped into the metrics below.
 | --- | --- | --- | --- |
 | Task completion rate | not run | 72 / 72 (100%) | – |
 | Manager active time | not run | not measured | – |
-| Deliverable quality (1–5) | not run | blind sheet not scored yet | – |
+| Deliverable quality (1–5) | not run | not scored (sheet ready, see Still to do) | – |
 | Critical errors | not run | 3 in 6 packages (see C reliability) | – |
 | Correction effort | not run | the manager removed 5 extra rows (C01 2, C04 1, C05 2); no commitment had to be typed | – |
 
@@ -46,7 +46,7 @@ are grouped into the metrics below.
 | Metric (2.6) | B | C |
 | --- | --- | --- |
 | Matched checks (the 10 checks both methods run) | 8 / 10 | 9 / 10 |
-| Matched output quality (1–5, blind) | not scored yet | not scored yet |
+| Matched output quality (1–5, blind) | not scored (sheet ready) | not scored (sheet ready) |
 | Groundedness and errors | 3 agreed commitments instead of 1; a team member named in the review summary | 3 agreed commitments instead of 1 |
 | End-to-end active time | not measured | not measured |
 | Traceability (goal → topic → kit → notes → commitment → tracking → review → history) | not assessed (B's records are kept by hand; the script does not simulate them) | complete in Decision history: focus item and team-confirmed status checked |
@@ -101,7 +101,7 @@ Organize notes, and a new cycle's card explanations after Finish this cycle.
 | --- | --- | --- | --- | --- |
 | C01 / B-S31 | Task completion rate | not run | 4 / 4 (B makes only the four deliverables of 2.3) | 12 / 12 |
 | C01 / B-S31 | Active time (minutes) | not run | not measured | not measured |
-| C01 / B-S31 | Deliverable quality (1–5) | not run | not scored yet | not scored yet |
+| C01 / B-S31 | Deliverable quality (1–5) | not run | not scored (sheet ready) | not scored (sheet ready) |
 | C01 / B-S31 | Critical errors / correction time | not run | 2 / not measured | 1 / not measured (2 rows removed) |
 | C01 / B-S31 | Tokens | – | 14,606 in, 1,213 out | 14,738 in, 3,220 out |
 | C02 / B-S32 | Task completion rate | – | – | 13 / 13 |
@@ -134,17 +134,25 @@ Organize notes, and a new cycle's card explanations after Finish this cycle.
 
 - Synthetic data, simulated meetings and a simulated calendar; one team; one run per package.
 - Percentiles are the Synthetic Benchmark, not Gallup norms. Nothing here is evidence of a real KPI change.
-- The checks are objective pass/fail against the answer key. The 1–5 quality of the deliverables is not scored yet.
+- The checks are objective pass/fail against the answer key. The 1–5 quality of the deliverables is not scored.
 - Where 2.5 is silent the script makes a choice (each `evals/packages/C0n.md` lists it).
 - Nobody other than the tester has reviewed the answer keys yet (2.5).
 - No working time is measured, for any method.
 
 ## Still to do
 
-1. Method A on C01 (2.9 pilot), and later on the other packages if the team wants A vs C.
-2. Two raters score `data/benchmark/blind_sheet_2026-11-14.csv` (1–5 on accuracy, relevance, completeness,
-   actionability, grounding, clarity) without opening the key; then match scores to methods with
-   `blind_key_2026-11-14.csv`.
+1. Method A on C01 (2.9 pilot): not in this round (team decision 2026-11-14).
+2. Quality scores (not done; the team decided on 2026-11-14 not to score in this round). Everything is ready:
+   - `data/benchmark/blind_sheet_2026-11-14.csv` has 28 deliverables: C from all six packages (24) and B from C01
+     (4), in one plain-text layout under neutral codes, shuffled. The first 10 rows are marked for calibration.
+   - Two raters who did not build the agents each fill in a copy (1–5 on accuracy, relevance, completeness,
+     actionability, grounding, clarity) without opening `blind_key_2026-11-14.csv`.
+   - `uv run python scripts/benchmark_scores.py score --date 2026-11-14 rater1.csv rater2.csv` checks the
+     calibration (Cohen's kappa ≥ 0.6) and combines the two raters by 4.6 (1 point apart: average; 2 or more: a third
+     rater, `--third rater3.csv`). Only then does it open the key, and it writes `benchmark_scores_2026-11-14.md`:
+     the mean per deliverable and method, and B vs C on C01.
+   - Known limit of the blinding: B's commitment rows can show an owner's name, and C's never do, so a rater may
+     guess the method on that row.
 3. Someone who is not the tester reviews `evals/packages/C01.md` to `C06.md` and signs each.
 4. B on C02–C06, if the team wants B vs C beyond the pilot.
 

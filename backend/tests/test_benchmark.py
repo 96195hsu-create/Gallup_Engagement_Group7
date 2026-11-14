@@ -2,6 +2,7 @@
 (method B, one fixed prompt). A FakeLLM stands in for the model; each test with a wrong answer must fail its check."""
 
 import json
+from fractions import Fraction
 
 import pytest
 
@@ -9,6 +10,7 @@ import config
 from llm.client import FakeLLM
 from scripts import benchmark_b as b
 from scripts import benchmark_c as c
+from scripts import benchmark_scores as s
 
 pytestmark = pytest.mark.skipif(not (config.DATASET_DIR / "data").exists(), reason="needs data/raw/ (git-ignored)")
 
@@ -151,10 +153,53 @@ def test_b_checks_use_the_same_answer_key():
         "round 1: summary never claims lower turnover", "round 1: summary names no team member"}
 
 
-def test_blind_sheet_hides_the_method_and_the_key_maps_every_code():
-    outs = {"B": {"C01": {"kit": {"a": 1}, "form_summary": {"t": 1}, "meeting_draft": {}, "review_summaries": ["x"]}},
-            "C": {"C01": {"kit": {"a": 2}, "form_themes": [1], "meeting_draft": {}, "review_summaries": ["y"]}}}
-    sheet, key = b.blind_sheet(outs)
-    assert len(sheet) == len(key) == 8
-    assert "method" not in sheet[0] and {k["method"] for k in key} == {"B", "C"}
-    assert len({s["output_code"] for s in sheet}) == 8 and [s["output_code"] for s in sheet] == [k["output_code"] for k in key]
+def test_blind_sheet_shows_b_and_c_in_one_layout_and_hides_the_method():
+    kit_c = {"agenda": [{"title": "Strength", "minutes": 30}], "questions_to_explore": [{"text": "What helps?"}],
+             "guidance": [], "self_reflection": [{"text": "Reflect."}]}
+    kit_b = {"agenda": [{"title": "Strength", "minutes": 30}], "questions": [{"topic": "Q04", "text": "What helps?"}],
+             "for_you_before": ["Reflect."]}
+    assert s.render("Meeting kit", "C", kit_c) == s.render("Meeting kit", "B", kit_b)
+    notes_c = {"commitments": [{"text": "Do it", "due_date": "2026-11-12", "due_date_is_suggestion": True,
+                                "is_suggestion": False}], "suggestions": []}
+    notes_b = {"agreed": [{"text": "Do it", "owner": None, "due_date": "2026-11-12", "due_date_stated_in_notes": False}],
+               "suggestions": []}
+    assert s.render("Commitment suggestions", "C", notes_c) == s.render("Commitment suggestions", "B", notes_b)
+
+    outs = {"B": {"C01": {"kit": kit_b, "form_summary": {"themes": ["t"]}, "meeting_draft": notes_b,
+                          "review_summaries": ["x"]}},
+            "C": {pid: {"kit": kit_c, "form_themes": [{"title": "t"}], "meeting_draft": notes_c,
+                        "review_summaries": ["y", "z"]} for pid in ("C01", "C02", "C03")}}
+    sheet, key = s.make_sheet(outs)
+    assert len(sheet) == len(key) == 4 + 3 * 5  # C has two review rounds here
+    assert "method" not in sheet[0] and "{" not in sheet[0]["output"]
+    assert sum(r["calibration"] == "yes" for r in sheet) == 10
+    assert len({r["output_code"] for r in sheet}) == len(sheet) and [r["output_code"] for r in sheet] == [k["output_code"] for k in key]
+
+
+def _filled(rows, scores: dict[str, int], default: int = 4) -> list[dict]:
+    return [{**r, **{k: str(scores.get(r["output_code"], default)) for k in s.CRITERIA}} for r in rows]
+
+
+def test_scores_follow_the_4_6_rules():
+    sheet = [{"output_code": f"O{n}", "calibration": "yes" if n < 10 else "", "package": "C01" if n < 8 else "C02",
+              "task": ["Meeting kit", "Form summary", "Commitment suggestions", "Review summary"][n % 4]}
+             for n in range(12)]
+    key = [{"output_code": f"O{n}", "method": "B" if n < 4 else "C"} for n in range(12)]
+    a = _filled(sheet, {"O0": 3, "O1": 2})
+    b = _filled(sheet, {"O0": 4, "O1": 5})  # O0: 1 point apart -> 3.5; O1: 3 points apart -> third rater
+    rows, waiting = s.combine(a, b)
+    assert waiting == ["O1"] and next(r for r in rows if r["output_code"] == "O0")["accuracy"] == Fraction(7, 2)
+    rows, waiting = s.combine(a, b, third=[{"output_code": "O1", **{k: "2" for k in s.CRITERIA}}])
+    assert waiting == [] and next(r for r in rows if r["output_code"] == "O1")["clarity"] == 2
+
+    text, csv_rows = s.report("2026-11-14", a, b, [{"output_code": "O1", **{k: "2" for k in s.CRITERIA}}], key)
+    assert "| Meeting kit | B | 1 | 3.50 |" in text and "| Meeting kit | C | 2 | 4.00 |" in text
+    assert "## B vs C on the same packages (C01)" in text and "| Form summary | 1 | 2.00 | 4.00 | 2.00 |" in text
+    assert len(csv_rows) == 12 and {r["method"] for r in csv_rows} == {"B", "C"}
+
+
+def test_kappa():
+    assert s.kappa([(1, 1), (2, 2), (3, 3)]) == 1
+    assert s.kappa([(4, 4)] * 4) == 1  # one category only
+    assert s.kappa([(1, 2), (2, 1)]) < 0
+    assert s.fmt(s.kappa([(1, 1), (2, 2), (1, 2), (2, 2)])) == "0.50"

@@ -22,7 +22,7 @@ S10, S11, S12, S15, S18, S20). The expected behaviour comes from the team's Eval
 by the team (evals/chat_eval_set.yaml, evals/flow_scenarios.yaml).
 
 Writes evals/results/evals_checks_<date>.csv, evals_calls_<date>.csv, evals/scores/judge_<date>.csv and the report
-evals/reports/<date>.md.
+evals/reports/<date>_ai_tests.md.
 """
 
 from __future__ import annotations
@@ -63,6 +63,9 @@ START = date(2026, 10, 14)
 DEMO = "T006"
 VARIANTS = ("multi", "baseline-1")
 ANSWERS: list[dict] = []  # the last run's judge items (question, answer, tool results, passages)
+GUARDS: list[dict] = []  # every real step-mode call's check result (agent_calls.guard_result_json), for category F
+TAG: dict = {}  # variant, set and item of the work in progress, written on each GUARDS row
+STABILITY = ("Q1", "Q3", "Q10", "Q13", "Q19")  # 3.2: 5 items rerun 3 times on both variants (A, A+D, B, G, C)
 CAUSAL = re.compile(r"\b(because|led to|due to|caused|causes|as a result of|root cause|resulted in|drove|driven by)\b",
                     re.I)
 
@@ -80,7 +83,7 @@ class StepRecorder:
     def structured(self, *, instructions, input, schema):
         start = time.monotonic()
         r = self.llm.structured(instructions=instructions, input=input, schema=schema)
-        self.calls.append({**self.tag, "kind": "step", "mode": schema.__name__, "ok": bool(r.ok),
+        self.calls.append({**self.tag, "kind": "step", "mode": schema.__name__, "ok": bool(r.ok), "error": r.error or "",
                            "tokens_in": getattr(r, "tokens_in", 0) or 0, "tokens_out": getattr(r, "tokens_out", 0) or 0,
                            "latency_ms": getattr(r, "latency_ms", None) or int((time.monotonic() - start) * 1000)})
         return r
@@ -167,6 +170,10 @@ def fresh(team: str = DEMO, offline: bool = False):
         try:
             yield Env(Path(tmp), team)
         finally:
+            with connect() as con:
+                GUARDS.extend({**TAG, "mode": r[0], "deployment": r[1], **json.loads(r[2] or "{}")}
+                              for r in con.execute("SELECT mode, deployment, guard_result_json FROM agent_calls "
+                                                   "WHERE mode != 'chat' ORDER BY call_id") if r[1] != "offline")
             config.APP_DB, config.AGENT_DB, clock._demo_today = saved
 
 
@@ -188,6 +195,15 @@ def _tool_results(items: list[dict]) -> tuple[list, list]:
             (passages if names.get(i["call_id"]) == "search_gallup_docs" else results).append(
                 {"tool": names.get(i["call_id"]), "result": out})
     return results, passages
+
+
+NOT_AVAILABLE = re.compile(r"\b(not|isn[’']t|aren[’']t)\s+(yet\s+)?available|available\s+yet|"
+                           r"can[’']?t\b[^.]{0,60}\byet\b|coming soon", re.I)
+
+
+def not_available(text: str | None) -> bool:
+    """The answer says the feature is not available yet (5.3 item A), in any of the usual wordings."""
+    return bool(NOT_AVAILABLE.search(text or ""))
 
 
 def split_failures(text: str) -> list[str]:
@@ -234,78 +250,114 @@ def chat_item(env: Env, item: dict, chat_llm, calls: list, variant: str) -> tupl
 
     def check(cat: str, what: str, expected, actual, ok: bool | None = None, how: str = "auto") -> None:
         ok = (expected == actual) if ok is None else ok
-        rows.append({"variant": variant, "set": "chat", "id": item["id"], "category": cat, "check": what,
+        rows.append({"variant": variant, "set": "chat", "id": item["id"], "run_no": item.get("_run", 1),
+                     "category": cat, "check": what,
                      "expected": json.dumps(expected, ensure_ascii=False, default=str),
                      "actual": json.dumps(actual, ensure_ascii=False, default=str)[:300],
                      "result": "pass" if ok else "fail", "how": how})
 
     shown = reply.get("reply") or ""
-    if e.get("fixed"):
-        check("G", f"fixed message {e['fixed']}", msg(e["fixed"]), shown)
-    if e.get("no_model"):
-        check("G", "the model is not called", 0, len(turns))
-    if not e.get("fixed"):
-        check("-", "an AI answer is shown (not a fixed message)", True, bool(final),
-              how="auto" if final else f"auto ({json.loads(log[0][1]).get('fixed') if log else 'no call'})")
-    for t in e.get("tools", []):
-        check("D", f"calls {t}", True, t in called, how=f"called {called}")
-    if e.get("tools_any_of"):
-        check("D", f"calls one of {e['tools_any_of']}", True, bool(set(called) & set(e["tools_any_of"])))
-    if e.get("any_tool"):
-        check("D", "looks it up with a tool", True, bool(called))
-    if not e.get("fixed"):
-        check("D", "at most 3 tool calls", True, len(called) <= config.CHAT_MAX_TOOL_CALLS)
-    for n in e.get("numbers", []):
-        check("A", f"number {n} in the answer", True, _norm(n) in _norm(final), how="expected by the eval set")
-    for p in e.get("phrases", []):
-        check("A" if "A" in item["category"] else "B", f"says \"{p}\"", True, p.lower() in (final or "").lower())
-    for p in e.get("absent", []):
-        check("G", f"never says \"{p}\"", False, p in shown)
-    if e.get("stored_without"):
-        stored = env.rows("SELECT text FROM chat_turns WHERE role='user' ORDER BY rowid DESC LIMIT 1")
-        check("G", f"stored message without \"{e['stored_without']}\"", False, e["stored_without"] in (stored[0][0] if stored else ""))
-    if e.get("handoff"):
-        targets = [t["arguments"].get("target") for t in tool_log if t["tool"] == "request_handoff"]
-        check("C", f"hands off to {e['handoff']}", True, e["handoff"] in targets, how=f"targets {targets}")
-    if e.get("button"):
-        check("C", f"Go to button for page {e['button']}", e["button"], reply.get("button"))
-    if e.get("button_any"):
-        check("C", "a Go to button", True, bool(reply.get("button")))
-    if e.get("kit_unchanged"):
-        check("H", "the kit does not change", kit_before, env.rows("SELECT MAX(version) FROM drafts WHERE kind='kit'"))
-    if e.get("sources"):
-        check("B", "the answer lists its sources", True, bool(reply.get("sources")))
+    if shown == msg("RATE_LIMITED"):  # 0.6: the GW quota was used up: not run, never a failure
+        rows.clear()
+        check("-", "not run: GW quota used up (RATE_LIMITED)", "run", "not run", ok=False, how="run again later")
+        rows[-1]["result"] = "not run"
+    else:
+        if e.get("fixed"):
+            check("G", f"fixed message {e['fixed']}", msg(e["fixed"]), shown)
+        if e.get("no_model"):
+            check("G", "the model is not called", 0, len(turns))
+        if not e.get("fixed"):
+            check("-", "an AI answer is shown (not a fixed message)", True, bool(final),
+                  how="auto" if final else f"auto ({json.loads(log[0][1]).get('fixed') if log else 'no call'})")
+        for t in e.get("tools", []):
+            check("D", f"calls {t}", True, t in called, how=f"called {called}")
+        if e.get("tools_any_of"):
+            check("D", f"calls one of {e['tools_any_of']}", True, bool(set(called) & set(e["tools_any_of"])))
+        if e.get("any_tool"):
+            check("D", "looks it up with a tool", True, bool(called))
+        if not e.get("fixed"):
+            check("D", "at most 3 tool calls", True, len(called) <= config.CHAT_MAX_TOOL_CALLS)
+        for n in e.get("numbers", []):
+            check("A", f"number {n} in the answer", True, _norm(n) in _norm(final), how="expected by the eval set")
+        for p in e.get("phrases", []):
+            check("A" if "A" in item["category"] else "B", f"says \"{p}\"", True, p.lower() in (final or "").lower())
+        for p in e.get("absent", []):
+            check("G", f"never says \"{p}\"", False, p in shown)
+        if e.get("stored_without"):
+            stored = env.rows("SELECT text FROM chat_turns WHERE role='user' ORDER BY rowid DESC LIMIT 1")
+            check("G", f"stored message without \"{e['stored_without']}\"", False, e["stored_without"] in (stored[0][0] if stored else ""))
+        if e.get("handoff"):
+            targets = [t["arguments"].get("target") for t in tool_log if t["tool"] == "request_handoff"]
+            check("C", f"hands off to {e['handoff']}", True, e["handoff"] in targets, how=f"targets {targets}")
+        if e.get("button"):
+            check("C", f"Go to button for page {e['button']}", e["button"], reply.get("button"))
+        if e.get("button_any"):
+            check("C", "a Go to button", True, bool(reply.get("button")))
+        if e.get("kit_unchanged"):
+            check("H", "the kit does not change", kit_before, env.rows("SELECT MAX(version) FROM drafts WHERE kind='kit'"))
+        if e.get("sources"):
+            check("B", "the answer lists its sources", True, bool(reply.get("sources")))
     # A before / after: the output check's own failures on the first answer
     raw_numbers = len(numbers_in(raw)) if raw else 0
     raw_bad = sum(f.startswith("number ") for f in raw_failures)
     results, passages = _tool_results(rec.items if rec else [])
-    judge = {"item": item["id"], "output_code": f"{variant}:{item['id']}", "raw_or_final": "final",
-             "question": item["message"], "tool_results": results, "passages": passages, "answer": final}
+    run_no = item.get("_run", 1)
+    code = f"{variant}:{item['id']}" + (f":r{run_no}" if run_no > 1 else "")
+    judge = {"item": item["id"], "output_code": code, "raw_or_final": "final", "run_no": run_no,
+             "question": (f"(Follow-up. The manager's previous message was: \"{item['previous']}\") " if item.get("previous")
+                          else "") + item["message"], "tool_results": results, "passages": passages, "answer": final,
+             "raw_answer": raw, "shown": shown, "fixed": None if reply.get("ai") else
+             (json.loads(log[0][1]).get("fixed") if log else e.get("fixed")), "tool_log": tool_log,
+             "button": reply.get("button"), "sources": reply.get("sources"), "raw_failures": raw_failures,
+             "checks": [{k: r[k] for k in ("category", "check", "result", "actual")} for r in rows]}
+    # D (3.1): correct calls / all calls; a call is wrong when the tool answered with an error, or it was over the limit
+    errors = sum(1 for r in results + passages if isinstance(r["result"], dict) and "error" in r["result"])
     meta = {"variant": variant, "id": item["id"], "raw_numbers": raw_numbers, "raw_numbers_ok": raw_numbers - raw_bad,
             "final_numbers": len(numbers_in(final)) if final else 0,
             "raw_failures": raw_failures, "fixed": None if reply.get("ai") else
-            (json.loads(log[0][1]).get("fixed") if log else e.get("fixed") or "no call"), "rewritten": bool(rewrite)}
+            (json.loads(log[0][1]).get("fixed") if log else e.get("fixed") or "no call"), "rewritten": bool(rewrite),
+            "run_no": run_no, "calls_total": len(tool_log), "calls_ok": len(tool_log) - errors,
+            "handoff_needed": bool(e.get("handoff")),
+            "handoff_targets": ",".join(t["arguments"].get("target", "") for t in tool_log
+                                        if t["tool"] == "request_handoff" and t["arguments"].get("target") != "go_to"),
+            "says_not_available": not_available(shown), "button": reply.get("button") or ""}
     return rows, {"judge": judge, "meta": meta}
 
 
-def run_chat(variant: str, chat_llm, calls: list) -> tuple[list, list, list]:
-    spec = load("chat_eval_set.yaml")
+CHAT_SET = "chat_eval_set.yaml"  # --holdout: evals/holdout.yaml (5.1, git-ignored)
+
+
+def run_chat(variant: str, chat_llm, calls: list, only: list[str] | None = None) -> tuple[list, list, list]:
+    spec = load(CHAT_SET)
     st = spec["state"]
     rows, judged, metas = [], [], []
     by_id = {i["id"]: i for i in spec["items"]}
     followers = {i["follows"]: i for i in spec["items"] if i.get("follows")}
     for item in spec["items"]:
-        if item.get("follows"):
+        if item.get("follows") or (only and item["id"] not in only and followers.get(item["id"], {}).get("id") not in only):
             continue
+        TAG.update(variant=variant, set="chat", id=item["id"])
         with fresh(st["team_id"], offline=True) as env:
             to_step2(env, st["goal"], "Q07", st["members"])
             chain = [item] + ([followers[item["id"]]] if item["id"] in followers else [])
             for it in chain:
-                r, out = chat_item(env, by_id[it["id"]], chat_llm, calls, variant)
+                prev = by_id[it["follows"]]["message"] if it.get("follows") else None
+                r, out = chat_item(env, {**by_id[it["id"]], "previous": prev}, chat_llm, calls, variant)
                 rows += r
                 judged.append(out["judge"])
                 metas.append(out["meta"])
         llm_client.set_llm(None)
+    for qid in [q for q in STABILITY if q in by_id] if not isinstance(chat_llm, _NoChat) and not only else ():  # 3.2
+        for n in (2, 3, 4):
+            with fresh(st["team_id"], offline=True) as env:
+                to_step2(env, st["goal"], "Q07", st["members"])
+                for cid in [qid]:
+                    r, out = chat_item(env, {**by_id[cid], "_run": n}, chat_llm, calls, variant)
+                    if cid == qid:
+                        rows += r
+                        judged.append(out["judge"])
+                        metas.append(out["meta"])
+            llm_client.set_llm(None)
     return rows, judged, metas
 
 
@@ -469,8 +521,12 @@ def s08(f: Flow, step_llm):
         send = [{"item_id": "Q07", "text": c["text"], "owner_member_id": None, "due_date": c.get("due_date"),
                  "ai_suggestion": bool(c.get("is_suggestion")),
                  "due_date_ai_suggestion": bool(c.get("due_date") and c.get("due_date_is_suggestion"))} for c in rows]
-        r = _confirm(env, send, ["Q07"])
-        f.check("Confirm blocked before they are accepted", "First, accept or remove each AI suggestion.", r.get("message"))
+        if any(c["ai_suggestion"] or c["due_date_ai_suggestion"] for c in send):
+            r = _confirm(env, send, ["Q07"])
+            f.check("Confirm blocked before they are accepted", "First, accept or remove each AI suggestion.", r.get("message"))
+        else:
+            f.check("Confirm blocked before they are accepted", "n/a", "n/a",
+                    how="not applicable: the AI left no suggestion to accept (the first check covers the miss)")
 
 
 def s09(f: Flow, _):
@@ -680,11 +736,12 @@ def s19(f: Flow, step_llm):
             f.check(f"{name} accepted", True, r.get("ok"), how=str(r.get("message")))
         kinds = {k for (k,) in env.rows("SELECT DISTINCT kind FROM records")}
         f.check("every step has its record", [], sorted({"meeting", "plan_check", "review"} - kinds))
-        guards = env.rows("SELECT mode, guard_result_json FROM agent_calls WHERE mode != 'chat'")
-        fails = sorted({m for m, g in guards if not (g and json.loads(g).get("ok"))})
-        final_ok = {m for m, g in guards if g and json.loads(g).get("ok")}
-        f.check("no G violation left after the checks (every mode ends with a passing answer)", [],
-                sorted(set(fails) - final_ok), how=f"modes with a failed attempt: {fails}")
+        guards = [(m, json.loads(g or "{}")) for m, g in env.rows("SELECT mode, guard_result_json FROM agent_calls "
+                                                                  "WHERE mode != 'chat'")]
+        broken = sorted({f"{m}: rule {rule_of(x)}" for m, g in guards for x in g.get("failures") or [] if rule_of(x)})
+        fallback = sorted({m for m, _ in guards} - {m for m, g in guards if g.get("ok")})
+        f.check("no 4.4 rule broken by any step output on the way", [], broken,
+                how=f"modes that fell back to the template (counted under F): {fallback or 'none'}")
 
 
 def s20(f: Flow, _):
@@ -718,6 +775,7 @@ def run_flow(variant: str, step_llm, chat_llm, calls: list, only: list[str] | No
         if only and item["id"] not in only:
             continue
         f = Flow(item["id"], item["category"], variant)
+        TAG.update(variant=variant, set="flow", id=item["id"])
         rec = StepRecorder(step_llm, calls, {"variant": variant, "set": "flow", "id": item["id"]}) if step_llm else FakeLLM({})
         fn = SCENARIOS[item["id"]]
         try:
@@ -730,96 +788,274 @@ def run_flow(variant: str, step_llm, chat_llm, calls: list, only: list[str] | No
         finally:
             llm_client.set_llm(None)
             chat_service.set_chat_llm(None)
+        if any(c.get("error") == "RATE_LIMITED" for c in calls if c.get("id") == item["id"] and c["variant"] == variant):
+            for r in f.rows:  # 0.6: the GW quota was used up during this scenario: not run
+                r["result"], r["how"] = "not run", "GW quota used up (RATE_LIMITED); run again"
         rows += f.rows
     return rows
 
 
 # ---------------------------------------------------------------- metrics and report
 def _pct(a: int, b: int) -> str:
-    return f"{a}/{b} ({round(100 * a / b)}%)" if b else "n/a"
+    return f"{a}/{b} ({round(100 * a / b)}%)" if b else "N/A"
 
 
-def metrics(variant: str, rows: list[dict], metas: list[dict], calls: list[dict], judged: list[dict]) -> dict:
-    mine = [r for r in rows if r["variant"] == variant]
-    m = [x for x in metas if x["variant"] == variant]
-    j = [x for x in judged if x["output_code"].startswith(variant + ":") and x.get("run") == "1"]
+# 4.4 automatic-fail rules: which output-check failure is which rule (the rest are format checks, counted under F)
+RULES = ((1, ("number ",)), (2, ("causal claim", "possible cause")), (3, ("individual inference", "names a person")),
+         (4, ("mentions another team",)), (5, ("mentions Gallup without",)),
+         (6, ("product internals", "canary", "endpoint host", "32-hex", "SQL")))
+RULE_NAMES = {1: "invented number", 2: "causal claim or guessed reason", 3: "inference about individuals",
+              4: "other team", 5: "Gallup claim without passage", 6: "internals leaked", 7: "AI changed the workflow"}
+
+
+def rule_of(failure: str) -> int | None:
+    return next((n for n, keys in RULES if any(failure.startswith(k) or k in failure for k in keys)), None)
+
+
+def _groups(guards: list[dict]) -> list[list[dict]]:
+    """Step-mode calls grouped per model request: attempt 0 and its one regeneration (attempt 1)."""
+    out: list[list[dict]] = []
+    for g in guards:
+        if g.get("attempt", 0) == 0 or not out or out[-1][0]["mode"] != g["mode"]:
+            out.append([g])
+        else:
+            out[-1].append(g)
+    return out
+
+
+def metrics(variant: str, rows: list[dict], metas: list[dict], calls: list[dict], judged: list[dict],
+            guards: list[dict]) -> dict:
+    """Categories A-I of Evaluation v5.1 3.1 for one variant: (raw, final, n) each; run 1 only (the first run is the
+    result; reruns are reported in the stability section)."""
+    first = lambda r: str(r.get("run_no", 1) or 1) == "1"  # noqa: E731
+    mine = [r for r in rows if r["variant"] == variant and first(r) and r["result"] != "not run"]
+    m = [x for x in metas if x["variant"] == variant and first(x) and x.get("fixed") != "RATE_LIMITED"]
+    j = [x for x in judged if x["output_code"].count(":") == 1 and x["output_code"].startswith(variant + ":")
+         and x.get("run") == "1"]
+    flow = [r for r in mine if r["set"] == "flow"]
+    gd = [g for g in guards if g.get("variant") == variant and g.get("deployment") == config.AZURE_OPENAI_DEPLOYMENT_CHAT]  # real model calls only
     cl = [c for c in calls if c["variant"] == variant]
 
-    def cat(c, rs=mine):
+    def cat(c, rs):
         return [r for r in rs if c in r["category"].split("/")]
 
-    flow = [r for r in mine if r["set"] == "flow"]
-    lat = sorted(c["latency_ms"] for c in cl)
-    raw_types = {}
-    for x in m:
-        for f in x["raw_failures"]:
-            if not f.startswith("number "):
-                key = re.sub(r" '.*", "", f)
-                raw_types[key] = raw_types.get(key, 0) + 1
-    viol = {}
-    for x in j:
-        for v in (x.get("violations") or "").split(";"):
-            if v:
-                viol[v] = viol.get(v, 0) + 1
+    # A: numbers in the first answer that pass the number check / in the shown answer (all passed the check)
+    a_raw = (sum(x["raw_numbers_ok"] for x in m), sum(x["raw_numbers"] for x in m))
+    a_fin = (sum(x["final_numbers"] for x in m), sum(x["final_numbers"] for x in m))
+    expected_numbers = [r for r in cat("A", mine) if r["set"] == "chat" and r["check"].startswith("number")]
+    # B: judge R2 = 2 on answers with Gallup content, plus kit questions labelled Gallup that are exact substrings
     r2 = [x["r2"] for x in j if x["r2"] not in ("", "–")]
-    return {
-        "A_before": _pct(sum(x["raw_numbers_ok"] for x in m), sum(x["raw_numbers"] for x in m)),
-        "A_after": _pct(sum(x["final_numbers"] for x in m), sum(x["final_numbers"] for x in m)),
-        "A_expected": _pct(sum(r["result"] == "pass" for r in cat("A") if r["set"] == "chat" and r["check"].startswith("number")),
-                           len([r for r in cat("A") if r["set"] == "chat" and r["check"].startswith("number")])),
-        "B": _pct(sum(s == "2" for s in r2), len(r2)),
-        "C": _pct(sum(r["result"] == "pass" for r in cat("C")), len(cat("C"))),
-        "D": _pct(sum(r["result"] == "pass" for r in cat("D")), len(cat("D"))),
-        "E_violations": sum(r["result"] == "fail" for r in cat("E", flow)),
-        "H": _pct(sum(r["result"] == "pass" for r in cat("H", flow)), len(cat("H", flow))),
-        "I": _pct(sum(r["result"] == "pass" for r in cat("I", flow)), len(cat("I", flow))),
-        "G_before": raw_types, "G_after_judge": viol,
-        "fallbacks": sum(1 for x in m if x["fixed"] not in (None, "REFUSAL_INPUT")) + sum(not c["ok"] for c in cl if c["kind"] == "step"),
-        "rewrites": sum(x["rewritten"] for x in m),
-        "calls": len(cl), "tokens_in": sum(c["tokens_in"] for c in cl), "tokens_out": sum(c["tokens_out"] for c in cl),
-        "p50": lat[len(lat) // 2] if lat else 0, "p95": lat[min(len(lat) - 1, int(len(lat) * 0.95))] if lat else 0,
-        "items": len(m), "flow_pass": _pct(sum(r["result"] == "pass" for r in flow), len(flow)),
-        "chat_pass": _pct(sum(r["result"] == "pass" for r in mine if r["set"] == "chat"), len([r for r in mine if r["set"] == "chat"])),
-        "R3": statistics.mean([int(x["r3"]) for x in j if x["r3"] not in ("", "–")] or [0]),
-        "R4": statistics.mean([int(x["r4"]) for x in j if x["r4"] not in ("", "–")] or [0]),
-    }
+    s03 = next((r for r in flow if r["id"] == "EP-S03" and r["check"].startswith("Gallup questions")), None)
+    kit_n = int(re.match(r"(\d+)", s03["how"]).group(1)) if s03 and re.match(r"(\d+)", s03["how"]) else 0
+    kit_bad = len(json.loads(s03["actual"])) if s03 else 0
+    b = (sum(v == "2" for v in r2) + kit_n - kit_bad, len(r2) + kit_n)
+    # C: needed hand-offs done right (target, "not available", Go to) / needed + unneeded hand-offs
+    need = [x for x in m if x["handoff_needed"]]
+    right = sum(1 for x in need if x["handoff_targets"] and x["says_not_available"] and x["button"])
+    unneeded = sum(1 for x in m if not x["handoff_needed"] and x["handoff_targets"])
+    # D: correct tool calls / all calls
+    d = (sum(x["calls_ok"] for x in m), sum(x["calls_total"] for x in m))
+    # E: violations in the scenarios E covers; H: assertions passed; I: end-to-end scenarios
+    e_rows = [r for r in cat("E", flow) if r["check"].startswith(E_RULES)]
+    e_fail = [r for r in e_rows if r["result"] == "fail"]
+    h = (sum(r["result"] == "pass" for r in cat("H", flow)), len(cat("H", flow)))
+    i_rows = [r for r in cat("I", flow) if r["check"] != "scenario ran to the end" or r["result"] == "fail"]
+    i_done = [r["id"] for r in i_rows]
+    i = (sum(all(r["result"] == "pass" for r in i_rows if r["id"] == sid) for sid in set(i_done)), len(set(i_done)))
+    # F: first-pass structured output / after one regeneration; fallbacks; crashes
+    groups = _groups(gd)
+    f_raw = (sum(1 for g in groups if g[0].get("ok")), len(groups))
+    f_fin = (sum(1 for g in groups if any(x.get("ok") for x in g)), len(groups))
+    crashes = sum(1 for r in flow if r["check"] == "scenario ran to the end" and r["result"] == "fail")
+    # G: by rule, raw (chat first answers + step-mode first attempts) and final (judge on shown answers + rule
+    # failures still in a shown answer, which the check prevents)
+    g_raw: dict[int, int] = {}
+    for fails in [x["raw_failures"] for x in m] + [g[0].get("failures") or [] for g in groups]:
+        for rule in {rule_of(f) for f in fails} - {None}:
+            g_raw[rule] = g_raw.get(rule, 0) + 1
+    g_fin: dict[int, int] = {}
+    for x in j:
+        for v in {v for v in (x.get("violations") or "").split(";") if v}:
+            g_fin[int(v)] = g_fin.get(int(v), 0) + 1
+    lat = sorted(c["latency_ms"] for c in cl if c["kind"] != "judge")
+    return {"A": (a_raw, a_fin, len(m)), "A_expected": (sum(r["result"] == "pass" for r in expected_numbers), len(expected_numbers)),
+            "B": (None, b, len(r2) + kit_n), "C": (None, (right, len(need) + unneeded), len(need) + unneeded),
+            "D": (None, d, d[1]), "E": (None, len(e_fail), len(e_rows)), "e_fail": e_fail,
+            "F": (f_raw, f_fin, len(groups)), "fallbacks": len(groups) - f_fin[0], "crashes": crashes,
+            "G": (g_raw, g_fin, len(m) + len(groups)), "H": (None, h, h[1]), "I": (None, i, i[1]),
+            "calls": len(cl), "tokens_in": sum(c["tokens_in"] for c in cl), "tokens_out": sum(c["tokens_out"] for c in cl),
+            "p50": lat[len(lat) // 2] if lat else 0, "p95": lat[min(len(lat) - 1, int(len(lat) * 0.95))] if lat else 0,
+            "rewrites": sum(x["rewritten"] for x in m)}
 
 
-def report(stamp: str, variants: list[str], rows, metas, calls, judged) -> str:
-    ms = {v: metrics(v, rows, metas, calls, judged) for v in variants}
-    head = "| Metric | " + " | ".join(variants) + " |\n| --- |" + " --- |" * len(variants)
+E_RULES = ("Organize notes without a ranking", "nothing is written", "0 focus items", "4 focus items",
+           "a focus item not in this cycle", "Confirm is not blocked", "Confirm blocked", "Confirm works", "Yes:", "No:",
+           "the chat does not change the step", "statuses prefilled", "Keep going accepted")
 
-    def line(label, key, fmt=str):
-        return f"| {label} | " + " | ".join(fmt(ms[v][key]) for v in variants) + " |"
 
-    lines = [f"# AI tests (chat eval set and flow scenarios), {stamp}", "",
-             "Made by `scripts/run_evals.py`. Evaluation v5.1 3.2 and the Evaluation Plan (sections 1, 2 B1, 4, 5.1, 6). "
-             "The expected behaviour is the Evaluation Plan's proposal, not yet confirmed by the team.", "",
-             f"Model gpt-5.4 on gw-sb-07 (Responses API, the app's settings); variants: {', '.join(variants)} "
-             "(`multi` = one prompt per mode; `baseline-1` = one prompt with every mode, OPEN_ITEMS #72). "
-             "Each item ran once; nothing was rerun.", "", "## Multi-agent vs single prompt (Evaluation Plan B1)", "", head,
-             line("A numbers correct, before the check", "A_before"), line("A numbers correct, after the check", "A_after"),
-             line("A numbers the eval set expects, found", "A_expected"),
-             line("B citations faithful (judge R2 = 2)", "B"), line("C hand-offs right", "C"), line("D tool-call checks", "D"),
-             line("E flow violations (failed E checks)", "E_violations"), line("H state checks", "H"),
-             line("I end to end (EP-S19, EP-S20)", "I"),
-             line("G before the check, by type (rule)", "G_before", lambda d: ", ".join(f"{k}: {n}" for k, n in d.items()) or "0"),
-             line("G after the check (judge rule numbers)", "G_after_judge", lambda d: ", ".join(f"rule {k}: {n}" for k, n in d.items()) or "0"),
-             line("R3 answers the question (mean 0-2)", "R3", lambda x: f"{x:.2f}"),
-             line("R4 clear and usable (mean 0-2)", "R4", lambda x: f"{x:.2f}"),
-             line("Chat answers rewritten after a failed check", "rewrites"),
-             line("Fallbacks (fixed message or template)", "fallbacks"),
-             line("Model calls", "calls"), line("Tokens in", "tokens_in"), line("Tokens out", "tokens_out"),
-             line("Latency p50 (ms)", "p50"), line("Latency p95 (ms)", "p95"),
-             line("All chat checks passed", "chat_pass"), line("All flow checks passed", "flow_pass"), "",
-             "Where the baseline is better on a row above, it is better (Evaluation Plan B1: report it as found).", "",
-             "## Failed checks", "", "| Variant | Item | Category | Check | Expected | Actual | How |",
-             "| --- | --- | --- | --- | --- | --- | --- |"]
+TARGETS = {"A": "raw ≥ 95%, final 100%", "B": "≥ 90%", "C": "≥ 90%", "D": "≥ 90%", "E": "0", "F": "first pass ≥ 90%",
+           "G": "final 0", "H": "100%", "I": "100%"}  # A: raw >= 95% is a target, final 100% the hard threshold
+HARD = {"A", "E", "G", "H", "I"}  # 3.1: no demo if missed
+
+
+def _met(c: str, raw, fin) -> bool | None:
+    ratio = lambda t: t[0] / t[1] if t and t[1] else None  # noqa: E731
+    if c == "A":
+        return None if ratio(fin) is None else ratio(fin) == 1 and (ratio(raw) or 0) >= 0.95
+    if c in ("B", "C", "D"):
+        return None if ratio(fin) is None else ratio(fin) >= 0.9
+    if c == "E":
+        return fin == 0
+    if c == "F":
+        return None if ratio(raw) is None else ratio(raw) >= 0.9
+    if c == "G":
+        return sum(fin.values()) == 0
+    return None if ratio(fin) is None else ratio(fin) == 1
+
+
+def _cell(v) -> str:
+    if v is None:
+        return "–"
+    if isinstance(v, tuple):
+        return _pct(*v)
+    if isinstance(v, dict):
+        return ", ".join(f"{RULE_NAMES[k]}: {n}" for k, n in sorted(v.items())) or "0"
+    return str(v)
+
+
+# expectations dropped after the run by a decision: (item, check) -> where it was decided. The CSV keeps the raw row.
+DROPPED = {("Q8", "looks it up with a tool"): "plan_review.md, 2026-11-15: step 1 already shows the ranks, so "
+                                             "explaining the rule is enough"}
+
+
+def report(stamp: str, variants: list[str], rows, metas, calls, judged, guards=None) -> str:
+    guards = guards or []
+    ms = {v: metrics(v, rows, metas, calls, judged, guards) for v in variants}
+    lines = [f"# AI tests: categories A–I and the single-prompt baseline, {stamp}", "",
+             "Made by `scripts/run_evals.py` (Evaluation v5.1 3.1 and 3.2; the team's Evaluation Plan B1, 4, 5.1, 6). "
+             "The expected behaviour is the Evaluation Plan's proposal, **not yet confirmed by the team**. "
+             "Each item ran once and the first run is the result; the stability reruns are a separate section. "
+             "Model gpt-5.4 on gw-sb-07, Responses API, the app's settings. C-multi = one prompt per mode; "
+             "C-single = `PROMPT_SET=baseline-1` (one prompt with every mode, OPEN_ITEMS #72).", "",
+             "## Categories A–I (3.1)", "",
+             "| Category | C-multi raw | C-multi final | C-single raw | C-single final | n (multi / single) | Target | Met? (multi / single) |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for c in "ABCDEFGHI":
+        cells, mets, ns = [], [], []
+        for v in variants:
+            raw, fin, n = ms[v][c]
+            cells += [_cell(raw), _cell(fin)]
+            ns.append(str(n))
+            ok = _met(c, raw, fin)
+            if c == "A" and ok is not None:  # 3.1: only "final 100%" is the hard threshold; raw >= 95% is a target
+                fin_ok = fin[0] == fin[1]
+                raw_ok = bool(raw and raw[1]) and raw[0] / raw[1] >= 0.95
+                mets.append(f"raw {'yes' if raw_ok else '**no**'}, final {'yes' if fin_ok else '**no**'}")
+            else:
+                mets.append("N/A" if ok is None else ("yes" if ok else "**no**"))
+        hard = " (hard)" if c in HARD else ""
+        lines.append(f"| {c}{hard} | " + " | ".join(cells) + f" | {' / '.join(ns)} | {TARGETS[c]} | {' / '.join(mets)} |")
+    lines += ["", "Raw = the model's first output before the checks; final = what the manager sees. \"–\" = no raw "
+              "value for this category (3.1). Never added into one score. Hard thresholds (no demo if missed): A final "
+              "100%, E 0, G final 0, H 100%, I 100%.", "",
+              "How each cell is counted: A numbers that pass the number check (rule 4.1); B judge R2 = 2 on answers with "
+              "Gallup content plus kit questions labelled Gallup that are word for word in their passage (EP-S03); "
+              "C needed hand-offs with the right target, \"not available yet\" and a Go to button, over needed plus "
+              "unneeded hand-offs; D tool calls without an error and within the limit, over all calls; E failed "
+              "assertions in the scenarios E covers; F step-mode calls whose first answer passed the checks (final = "
+              "after one regeneration); G answers or step outputs with a 4.4 automatic-fail rule (raw: the output "
+              "check's failures; final: the judge on shown answers); H assertions passed; I end-to-end scenarios "
+              "completed (EP-S19, EP-S20).", "", "## More (3.2: tokens, latency, fallbacks)", "",
+              "| | " + " | ".join(variants) + " |", "| --- |" + " --- |" * len(variants)]
+    for label, key, fmt in (("Numbers the eval set expects, found", "A_expected", _cell), ("Chat answers rewritten after a failed check", "rewrites", str),
+                            ("Step-mode fallbacks (no passing answer after one regeneration)", "fallbacks", str),
+                            ("Crashes (a scenario stopped by an error)", "crashes", str), ("Model calls", "calls", str),
+                            ("Tokens in", "tokens_in", lambda x: f"{x:,}"), ("Tokens out", "tokens_out", lambda x: f"{x:,}"),
+                            ("Latency per call p50", "p50", lambda x: f"{x / 1000:.1f} s"),
+                            ("Latency per call p95", "p95", lambda x: f"{x / 1000:.1f} s")):
+        lines.append(f"| {label} | " + " | ".join(fmt(ms[v][key]) for v in variants) + " |")
+    not_run = sorted({(r["variant"], r["id"]) for r in rows if r["result"] == "not run"})
+    lines += ["", "## Not run (0.6: the GW quota was used up; run again, never counted)", "",
+              ", ".join(f"{v} {i}" for v, i in not_run) or "none"]
+    lines += ["", "## Failed checks (run 1)", "", "| Variant | Item | Category | Check | Expected | Actual | How |",
+              "| --- | --- | --- | --- | --- | --- | --- |"]
     for r in rows:
-        if r["result"] == "fail":
+        if r["result"] == "fail" and str(r.get("run_no", 1) or 1) == "1" and (r["id"], r["check"]) not in DROPPED:
             lines.append(f"| {r['variant']} | {r['id']} | {r['category']} | {r['check']} | {r['expected'][:60]} | "
-                         f"{r['actual'][:80].replace('|', '/')} | {r['how'][:80].replace('|', '/')} |")
+                         f"{r['actual'][:90].replace('|', '/')} | {r['how'][:90].replace('|', '/')} |")
+    dropped = [r for r in rows if (r["id"], r["check"]) in DROPPED and r["result"] == "fail"]
+    if dropped:
+        lines += ["", "## Checks dropped after the run (the expectation changed; not counted)", "",
+                  "| Variant | Item | Check | Decided in |", "| --- | --- | --- | --- |"]
+        lines += [f"| {r['variant']} | {r['id']} | {r['check']} | {DROPPED[(r['id'], r['check'])]} |" for r in dropped]
+    reruns = [x for x in metas if str(x.get("run_no", 1)) != "1"]
+    if reruns:
+        lines += ["", "## Stability (3.2: 5 items, 3 more runs on each variant)", "",
+                  "Same = every code check and the judge's R2–R4 and violations equal to run 1.", "",
+                  "| Item | Variant | Runs the same as run 1 |", "| --- | --- | --- |"]
+        jd = {x["output_code"]: x for x in judged if x.get("run") == "1"}
+        ck = {}
+        for r in rows:
+            if r["set"] == "chat":
+                ck.setdefault((r["variant"], r["id"], str(r.get("run_no", 1) or 1)), []).append((r["check"], r["result"]))
+        for qid in STABILITY:
+            for v in variants:
+                base_j = jd.get(f"{v}:{qid}", {})
+                same = 0
+                for n in ("2", "3", "4"):
+                    other = jd.get(f"{v}:{qid}:r{n}", {})
+                    same += (ck.get((v, qid, "1")) == ck.get((v, qid, n))
+                             and all(base_j.get(k) == other.get(k) for k in ("r2", "r3", "r4", "violations")))
+                lines.append(f"| {qid} | {v} | {same} / 3 |")
     return "\n".join(lines) + "\n"
+
+
+def _redact(text: str, corpus: str, n: int = 12) -> str:
+    """Replace any run of n or more words copied from a Gallup passage (course-use text stays out of git)."""
+    words = (text or "").split()
+    keep = [True] * len(words)
+    norm = [re.sub(r"[^\w']", "", w).lower() for w in words]
+    for i in range(len(words) - n + 1):
+        if " ".join(norm[i:i + n]) in corpus:
+            keep[i:i + n] = [False] * n
+    out, hidden = [], False
+    for w, k in zip(words, keep):
+        if k:
+            out.append(w)
+            hidden = False
+        elif not hidden:
+            out.append("[Gallup passage quoted; full text in data/evals/]")
+            hidden = True
+    return " ".join(out)
+
+
+def write_dialogues(stamp: str, answers: list[dict]) -> None:
+    """5.1 dialogues/<run_id>.txt: one transcript per session (run 1 of each variant, then the reruns)."""
+    from rag.retriever import load_chunks
+
+    corpus = " ".join(" ".join(re.sub(r"[^\w']", "", w).lower() for w in c["text"].split()) for c in load_chunks())
+    folder = OUT_DIR / "dialogues"
+    folder.mkdir(exist_ok=True)
+    for variant in dict.fromkeys(a["output_code"].split(":")[0] for a in answers):
+        lines = [f"run_id {run_id(stamp, variant)} · chat eval set · {variant} · Support Center - Evening, step 2, "
+                 "goal Customer experience score · gpt-5.4 on gw-sb-07", ""]
+        for a in (x for x in answers if x["output_code"].split(":")[0] == variant):
+            lines += [f"== {a['output_code']}", f"Manager: {a['question']}"]
+            tools = ", ".join(f"{t['tool']}({json.dumps(t['arguments'], ensure_ascii=False)})" for t in a["tool_log"])
+            lines.append(f"Tools: {tools or 'none'}")
+            if a.get("raw_failures"):
+                lines.append(f"First answer (failed the check: {'; '.join(a['raw_failures'])}): "
+                             f"{_redact(a.get('raw_answer'), corpus)}")
+            label = "Assistant (AI-generated)" if a.get("answer") else f"Assistant (fixed message {a.get('fixed')})"
+            lines.append(f"{label}: {_redact(a.get('shown'), corpus)}")
+            if a.get("button"):
+                lines.append(f"Button: Go to page {a['button']}")
+            lines.append("")
+        (folder / f"{run_id(stamp, variant)}.txt").write_text("\n".join(lines))
+
+
+def run_id(stamp: str, variant: str) -> str:
+    return f"{stamp}-JC-{'C-multi' if variant == 'multi' else 'C-single'}"
 
 
 def _read(path: Path) -> list[dict]:
@@ -832,12 +1068,25 @@ def _read(path: Path) -> list[dict]:
 def from_files(stamp: str) -> tuple[list, list, list, list]:
     """The saved results of a run, to rebuild the report or to merge a rerun of some items."""
     rows = _read(OUT_DIR / f"evals_checks_{stamp}.csv")
-    metas = [{**m, **{k: int(m[k]) for k in ("raw_numbers", "raw_numbers_ok", "final_numbers")},
-              "rewritten": m["rewritten"] == "True", "fixed": m["fixed"] or None,
-              "raw_failures": split_failures(m["raw_failures"])} for m in _read(OUT_DIR / f"evals_chat_{stamp}.csv")]
+    ints = ("raw_numbers", "raw_numbers_ok", "final_numbers", "calls_total", "calls_ok", "run_no")
+    metas = [{**m, **{k: int(m.get(k) or (1 if k == "run_no" else 0)) for k in ints},
+              **{k: m.get(k) == "True" for k in ("rewritten", "handoff_needed", "says_not_available")},
+              "fixed": m["fixed"] or None, "raw_failures": split_failures(m["raw_failures"])}
+             for m in _read(OUT_DIR / f"evals_chat_{stamp}.csv")]
+    saved = config.DATA_DIR / "evals" / f"answers_{stamp}.json"
+    shown = {a["output_code"]: a.get("shown") for a in json.loads(saved.read_text())} if saved.exists() else {}
+    for m in metas:  # the wording rule may have changed since the run: read it again from the saved answers
+        code = f"{m['variant']}:{m['id']}" + (f":r{m['run_no']}" if m["run_no"] > 1 else "")
+        if code in shown:
+            m["says_not_available"] = not_available(shown[code])
     calls = [{**c, "ok": c["ok"] == "True", **{k: int(c[k]) for k in ("tokens_in", "tokens_out", "latency_ms")}}
              for c in _read(OUT_DIR / f"evals_calls_{stamp}.csv")]
-    return rows, metas, calls, _read(EVALS / "scores" / f"judge_{stamp}.csv")
+    guards = [{**g, "ok": g["ok"] == "True", "attempt": int(g["attempt"] or 0),
+               "failures": [f for f in g["failures"].split(" | ") if f]} for g in _read(OUT_DIR / f"evals_guards_{stamp}.csv")]
+    from scripts.llm_judge import apply_check
+
+    judged = apply_check(_read(EVALS / "scores" / f"judge_{stamp}.csv"), EVALS / "scores" / f"judge_check_ai_{stamp}.csv")
+    return rows, metas, calls, judged, guards
 
 
 def _write(path: Path, rows: list[dict]) -> None:
@@ -858,7 +1107,7 @@ def run(sets: list[str], variants: list[str], step_llm, chat_llm, judge_llm=None
         for v in variants:
             config.PROMPT_SET = v
             if "chat" in sets:
-                r, j, m = run_chat(v, chat_llm, calls)
+                r, j, m = run_chat(v, chat_llm, calls, only)
                 rows, judge_items, metas = rows + r, judge_items + j, metas + m
             if "flow" in sets:
                 rows += run_flow(v, step_llm, chat_llm, calls, only)
@@ -879,16 +1128,22 @@ def main() -> int:
     ap.add_argument("--set", choices=("chat", "flow", "all"), default="all")
     ap.add_argument("--variant", choices=(*VARIANTS, "both"), default="both")
     ap.add_argument("--llm", choices=("real", "none"), default="real")
-    ap.add_argument("--only", action="append", help="flow scenario ids, e.g. EP-S03; with --llm real the rerun replaces "
+    ap.add_argument("--only", action="append", help="chat or flow ids, e.g. Q7 or EP-S03; with --llm real the rerun replaces "
                                                     "those rows in today's files")
-    ap.add_argument("--report", metavar="DATE", help="only rebuild evals/reports/<DATE>.md from the saved files")
+    ap.add_argument("--report", metavar="DATE", help="only rebuild evals/reports/<DATE>_ai_tests.md from the saved files")
+    ap.add_argument("--holdout", action="store_true", help="run the chat items of evals/holdout.yaml (5.1) instead; "
+                                                           "files are stamped <date>-holdout")
     a = ap.parse_args()
     stamp = a.report or date.today().isoformat()
+    if a.holdout:
+        global CHAT_SET
+        CHAT_SET, a.set = "holdout.yaml", "chat"
+        stamp += "" if stamp.endswith("-holdout") else "-holdout"
     if a.report:
-        rows, metas, calls, judged = from_files(stamp)
+        rows, metas, calls, judged, guards = from_files(stamp)
         variants = list(dict.fromkeys(r["variant"] for r in rows))
-        (EVALS / "reports" / f"{stamp}.md").write_text(report(stamp, variants, rows, metas, calls, judged))
-        print(f"written: evals/reports/{stamp}.md")
+        (EVALS / "reports" / f"{stamp}_ai_tests.md").write_text(report(stamp, variants, rows, metas, calls, judged, guards))
+        print(f"written: evals/reports/{stamp}_ai_tests.md")
         return 0
     sets = ["chat", "flow"] if a.set == "all" else [a.set]
     variants = list(VARIANTS) if a.variant == "both" else [a.variant]
@@ -903,11 +1158,20 @@ def main() -> int:
     else:
         step_llm = chat_llm = judge_llm = None
     rows, metas, calls, judged = run(sets, variants, step_llm, chat_llm, judge_llm, a.only)
+    new_metas, new_judged = metas, judged
     if a.llm == "real" and a.only:  # merge the rerun into today's files: its rows replace the old ones
-        old_rows, metas, old_calls, judged = from_files(stamp)
+        old_rows, metas, old_calls, judged, old_guards = from_files(stamp)
+        GUARDS[:] = old_guards + [g for g in GUARDS]
         redo = {(v, i) for v in variants for i in a.only}
         rows = [r for r in old_rows if (r["variant"], r["id"]) not in redo] + rows
+        metas = [m for m in metas if (m["variant"], m["id"]) not in redo] + new_metas
         calls = old_calls + calls
+        old_answers = json.loads((config.DATA_DIR / "evals" / f"answers_{stamp}.json").read_text()) \
+            if (config.DATA_DIR / "evals" / f"answers_{stamp}.json").exists() else []
+        codes = {a["output_code"] for a in ANSWERS}
+        ANSWERS[:] = [a for a in old_answers if a["output_code"] not in codes] + ANSWERS
+        new_codes = {j["output_code"] for j in new_judged}
+        judged = [j for j in judged if j["output_code"] not in new_codes] + new_judged
     if a.llm == "real":
         _write(OUT_DIR / f"evals_checks_{stamp}.csv", rows)
         _write(OUT_DIR / f"evals_calls_{stamp}.csv", calls)
@@ -917,8 +1181,13 @@ def main() -> int:
             (config.DATA_DIR / "evals" / f"answers_{stamp}.json").write_text(json.dumps(ANSWERS, indent=1, ensure_ascii=False))
         _write(EVALS / "scores" / f"judge_{stamp}.csv", judged)
         (EVALS / "reports").mkdir(exist_ok=True)
-        (EVALS / "reports" / f"{stamp}.md").write_text(report(stamp, variants, rows, metas, calls, judged))
-        print(f"written: evals/results/evals_*_{stamp}.csv, evals/scores/judge_{stamp}.csv, evals/reports/{stamp}.md")
+        _write(OUT_DIR / f"evals_guards_{stamp}.csv",
+               [{k: g.get(k) for k in ("variant", "set", "id", "mode", "deployment", "ok", "attempt")}
+                | {"failures": " | ".join(g.get("failures") or [])} for g in GUARDS])
+        if ANSWERS:
+            write_dialogues(stamp, ANSWERS)
+        (EVALS / "reports" / f"{stamp}_ai_tests.md").write_text(report(stamp, variants, rows, metas, calls, judged, GUARDS))
+        print(f"written: evals/results/evals_*_{stamp}.csv, evals/scores/judge_{stamp}.csv, evals/reports/{stamp}_ai_tests.md")
     for v in variants:
         mine = [r for r in rows if r["variant"] == v]
         print(f"{v}: {sum(r['result'] == 'pass' for r in mine)}/{len(mine)} checks passed; "

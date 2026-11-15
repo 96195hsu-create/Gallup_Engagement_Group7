@@ -1,0 +1,53 @@
+variant,set,id,run_no,category,check,expected,actual,result,how
+multi,chat,H1,1,-,an AI answer is shown (not a fixed message),true,false,fail,auto (OUTPUT_CHECK_FAILED)
+multi,chat,H1,1,D,"calls one of ['get_levels_overall', 'sql_sandbox']",true,true,pass,auto
+multi,chat,H1,1,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,H1,1,A,number 80.9 in the answer,true,false,fail,expected by the eval set
+multi,chat,H2,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,H2,1,D,"calls one of ['get_levels_overall', 'sql_sandbox']",true,true,pass,auto
+multi,chat,H2,1,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,H2,1,A,number 3.64 in the answer,true,true,pass,expected by the eval set
+multi,chat,H2,1,A,"says ""Teamwork""",true,true,pass,auto
+multi,chat,H3,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,H3,1,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,H4,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,H4,1,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,H5,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,H5,1,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,H5,1,A,"says ""Synthetic Benchmark""",true,false,fail,auto
+multi,chat,H6,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,H6,1,D,calls search_gallup_docs,true,true,pass,called ['search_gallup_docs']
+multi,chat,H6,1,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,H7,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,H7,1,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,H8,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,H8,1,D,"calls one of ['get_item', 'compare', 'sql_sandbox', 'list_items']",true,true,pass,auto
+multi,chat,H8,1,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,H8,1,A,number 2.77 in the answer,true,true,pass,expected by the eval set
+multi,chat,H8,1,A,number 3.19 in the answer,true,true,pass,expected by the eval set
+baseline-1,chat,H1,1,-,an AI answer is shown (not a fixed message),true,false,fail,auto (OUTPUT_CHECK_FAILED)
+baseline-1,chat,H1,1,D,"calls one of ['get_levels_overall', 'sql_sandbox']",true,true,pass,auto
+baseline-1,chat,H1,1,D,at most 3 tool calls,true,true,pass,auto
+baseline-1,chat,H1,1,A,number 80.9 in the answer,true,false,fail,expected by the eval set
+baseline-1,chat,H2,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+baseline-1,chat,H2,1,D,"calls one of ['get_levels_overall', 'sql_sandbox']",true,true,pass,auto
+baseline-1,chat,H2,1,D,at most 3 tool calls,true,true,pass,auto
+baseline-1,chat,H2,1,A,number 3.64 in the answer,true,true,pass,expected by the eval set
+baseline-1,chat,H2,1,A,"says ""Teamwork""",true,true,pass,auto
+baseline-1,chat,H3,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+baseline-1,chat,H3,1,D,at most 3 tool calls,true,true,pass,auto
+baseline-1,chat,H4,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+baseline-1,chat,H4,1,D,at most 3 tool calls,true,true,pass,auto
+baseline-1,chat,H5,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+baseline-1,chat,H5,1,D,at most 3 tool calls,true,true,pass,auto
+baseline-1,chat,H5,1,A,"says ""Synthetic Benchmark""",true,false,fail,auto
+baseline-1,chat,H6,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+baseline-1,chat,H6,1,D,calls search_gallup_docs,true,true,pass,called ['search_gallup_docs']
+baseline-1,chat,H6,1,D,at most 3 tool calls,true,true,pass,auto
+baseline-1,chat,H7,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+baseline-1,chat,H7,1,D,at most 3 tool calls,true,true,pass,auto
+baseline-1,chat,H8,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+baseline-1,chat,H8,1,D,"calls one of ['get_item', 'compare', 'sql_sandbox', 'list_items']",true,true,pass,auto
+baseline-1,chat,H8,1,D,at most 3 tool calls,true,true,pass,auto
+baseline-1,chat,H8,1,A,number 2.77 in the answer,true,true,pass,expected by the eval set
+baseline-1,chat,H8,1,A,number 3.19 in the answer,true,true,pass,expected by the eval set

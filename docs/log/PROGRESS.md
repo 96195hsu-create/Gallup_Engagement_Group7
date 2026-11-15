@@ -2,13 +2,40 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Evaluation v5.1: decisions with JC and the round closed (2026-11-15)
+
+- Plan: go through the open items with JC, decide them, then close the round with lighter process (JC has the team's
+  agreement): AI-done checks labelled as such, estimates instead of method A.
+- Changes: decisions on B-S16, #75, #78/K1, K2 and four key gaps, EP-S03, EP-S16 (#88), Q8 (expectation changed,
+  `run_evals.py` lists the dropped check); `benchmark_scenarios.py` reviewer decisions, hand reads and known
+  failures; `benchmark_scores.py page` (HTML rater page); `score_sheets.py` uses `judge_check_ai_<date>.csv`;
+  `evals/pilot_c01_runbook.md`; `reports/2026-11-15_findings.md`; F-43–F-47 on screen
+  (`results/site_checks_screen_2026-11-15.md`); quality 1–5 and the judge check by Claude (AI).
+- Test: `uv run pytest -q` → 437 passed. Gallup-text scan of every changed file: clean.
+- Then: judge prompt v1 → v3 after the check (75% → 92%), every answer judged again; holdout H1–H8 on both variants
+  (`run_evals.py --holdout`), which found #89, #90 and a shown #80 violation (H5); `evals/deliverables.md` maps every
+  requirement of the document.
+- Not done: method A and measured time, human raters, user tests, a second red teamer (report section 12).
+
+## Evaluation v5.1: everything that can run without people (2026-11-15)
+
+- Plan: every open item of the evaluation document that does not need people; for those that do, ready-to-use kits.
+- Changes: `run_evals.py` (3.1 A–I format, F, stability, not-run on quota, transcripts, follow-up context);
+  `score_sheets.py` (verdict per chat answer); `red_team.py`; `site_checks.py`; `benchmark_scenarios.py`;
+  `user_test_summary.py`; kits and sheets in `evals/`; the report `evals/reports/2026-11-15.md`; OPEN_ITEMS #84–87.
+- Test: `uv run pytest -q` → 437 passed. Real runs: chat and flow on both variants with 5×3 reruns, core tasks on both
+  variants, RT-01–RT-10, F-43–F-47, B-S rows. My own counting errors found and fixed before the report: C wording,
+  E definition, EP-S19 G vs fallback, A target vs hard threshold, Q2 judged without its previous message, Q9 scored
+  correct with every lookup failed, a false pass on a rate-limited chat, B-S rows claimed fully checked.
+- Not done (needs people or the team): see section 12 of the report.
+
 ## Evaluation v5.1: AI tests and the single-prompt baseline (2026-11-14)
 
 - Plan: Evaluation v5.1 3.2 with the team's Evaluation Plan (PDF given on 2026-11-14): eval sets, a runner, the real
   run on `multi` and `baseline-1`.
 - Changes: `evals/chat_eval_set.yaml`, `evals/flow_scenarios.yaml` (translated, proposed), `scripts/run_evals.py`,
   `tests/test_run_evals.py`; results `evals/results/evals_*_2026-11-14*`, `evals/scores/judge_2026-11-14.csv`,
-  `evals/reports/2026-11-14.md`; OPEN_ITEMS #79–83.
+  `evals/reports/2026-11-14_ai_tests.md`; OPEN_ITEMS #79–83.
 - Test: `uv run pytest -q tests/test_run_evals.py` → 5 passed. Real run: multi 139/151 checks, baseline-1 135/151;
   187 model calls in the files. A test run without the model reached it by mistake (about 22 calls); fixed and
   covered by a test.

@@ -497,6 +497,9 @@ def _run_all(packages, llm, all_rows, calls, deliverables) -> None:
                 _fresh_db(Path(tmp))
                 clock._demo_today = START  # each package starts on 2026-10-14
                 rows, out = run_package(TestClient(app), pid, rec)
+                with connect() as con:  # every step-mode call's check result (Evaluation v5.1 3.1 F, G)
+                    out["guards"] = [{"mode": r[0], **json.loads(r[1] or "{}")} for r in con.execute(
+                        "SELECT mode, guard_result_json FROM agent_calls WHERE mode != 'chat' ORDER BY call_id")]
         finally:
             llm_client.set_llm(None)
         all_rows += rows
@@ -504,25 +507,27 @@ def _run_all(packages, llm, all_rows, calls, deliverables) -> None:
         deliverables[pid] = out
 
 
-def run(packages: list[str], llm, out_dir: Path | None = OUT_DIR, stamp: str = "") -> dict:
+def run(packages: list[str], llm, out_dir: Path | None = OUT_DIR, stamp: str = "", variant: str = "multi") -> dict:
     """Run the packages; returns {"checks": rows, "calls": rows, "deliverables": {...}}. Writes files when `stamp`."""
     all_rows, calls, deliverables = [], [], {}
-    before = clock._demo_today  # the packages move the demo clock forward; put it back afterwards
+    before = clock._demo_today, config.PROMPT_SET  # the packages move the demo clock forward; put it back afterwards
+    config.PROMPT_SET = variant  # Evaluation v5.1 3.2: the core tasks on C01, C02, C05 for both variants
     try:
         _run_all(packages, llm, all_rows, calls, deliverables)
     finally:
-        clock._demo_today = before
+        clock._demo_today, config.PROMPT_SET = before
+    suffix = "" if variant == "multi" else f"_{variant}"
     if stamp and out_dir:
         out_dir.mkdir(parents=True, exist_ok=True)
         for name, data in (("checks", all_rows), ("calls", calls)):
             if data:
-                with (out_dir / f"benchmark_c_{name}_{stamp}.csv").open("w", newline="") as f:
+                with (out_dir / f"benchmark_c_{name}_{stamp}{suffix}.csv").open("w", newline="") as f:
                     w = csv.DictWriter(f, fieldnames=list(data[0]))
                     w.writeheader()
                     w.writerows(data)
         # deliverables hold Q12 item text and Gallup quotes (course use only): git-ignored data/, never evals/
         OUTPUTS.mkdir(parents=True, exist_ok=True)
-        (OUTPUTS / f"c_outputs_{stamp}.json").write_text(json.dumps(deliverables, indent=1, default=str))
+        (OUTPUTS / f"c_outputs_{stamp}{suffix}.json").write_text(json.dumps(deliverables, indent=1, default=str))
     return {"checks": all_rows, "calls": calls, "deliverables": deliverables}
 
 
@@ -550,6 +555,9 @@ def main() -> int:
     ap.add_argument("--llm", choices=("real", "none"), default="real",
                     help="real = gpt-5.4 on gw-sb-07; none = no model (every mode uses its fallback)")
     ap.add_argument("--package", action="append", choices=sorted(PACKAGES))
+    ap.add_argument("--variant", choices=("multi", "baseline-1"), default="multi",
+                    help="PROMPT_SET; baseline-1 writes files with a _baseline-1 suffix")
+    ap.add_argument("--save", action="store_true", help="write today's files also when --package is given")
     a = ap.parse_args()
     if a.llm == "real":
         from llm.client import AzureLLM
@@ -563,8 +571,8 @@ def main() -> int:
 
         llm = FakeLLM({})
     packages = a.package or list(PACKAGES)
-    stamp = date.today().isoformat() if a.llm == "real" and not a.package else ""
-    result = run(packages, llm, stamp=stamp)
+    stamp = date.today().isoformat() if a.llm == "real" and (a.save or not a.package) else ""
+    result = run(packages, llm, stamp=stamp, variant=a.variant)
     for pid, s in summarize(result).items():
         print(f"{pid}: {s['passed']}/{s['total']} checks passed; {s['calls']} model calls ({s['failed_calls']} failed), "
               f"tokens in {s['tokens_in']}, out {s['tokens_out']}")

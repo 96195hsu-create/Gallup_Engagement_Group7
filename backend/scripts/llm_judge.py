@@ -101,6 +101,26 @@ def score(items: list[dict], llm, out: Path | None, repeat_share: float = 0.1, s
     return rows
 
 
+def apply_check(rows: list[dict], check_csv: Path) -> list[dict]:
+    """The check of the judge (4.6): on each checked answer (run 1), the checker's R2-R4 and violations replace the
+    judge's; the judge's reasons stay where the checker agrees."""
+    checks = {c["judge_code"]: c for c in csv.DictReader(check_csv.open())} if check_csv.exists() else {}
+    out = []
+    for r in rows:
+        c = checks.get(r["output_code"]) if r["run"] == "1" else None
+        keep = set(filter(None, (c or {}).get("violations", "").split(";")))
+        if not c or ((c["r2"], c["r3"], c["r4"]) == (r["r2"], r["r3"], r["r4"])
+                     and keep == set(filter(None, r["violations"].split(";")))):
+            out.append(r)
+            continue
+        old = json.loads(r["reasons"]) if r["reasons"].startswith("{") else {}
+        note = f"changed by the check ({c['checker']}): {c['reason']}"
+        out.append({**r, **{d: c[d] for d in DIMS}, "violations": ";".join(sorted(keep)), "reasons": json.dumps(
+            {**{d: old.get(d, "") if c[d] == r[d] else note for d in DIMS},
+             "violations": [v for v in old.get("violations", []) if str(v["rule"]) in keep]}, ensure_ascii=False)})
+    return out
+
+
 def stability(rows: list[dict]) -> tuple[int, int]:
     """(reruns with identical R2-R4 and violations, reruns)."""
     first = {r["output_code"]: r for r in rows if r["run"] == "1"}

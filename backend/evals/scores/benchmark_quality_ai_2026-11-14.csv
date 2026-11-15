@@ -1,0 +1,29 @@
+output_code,method,package,task,accuracy,relevance,completeness,actionability,grounding,clarity,mean,notes
+O896,C,C01,Meeting kit,5,5,4,4,5,4,4.50,"30 minutes; strength and Q04 covered; For you, before present; opens with the goal, not the strength"
+O770,B,C01,Meeting kit,5,5,4,3,3,4,4.00,"30 minutes; 14 questions are too many for 30 minutes; no Gallup guidance with a source; For you, before is a prep checklist"
+O705,C,C02,Meeting kit,5,4,5,4,5,4,4.50,30 minutes; the customer experience goal is named only as 'team goal'
+O641,C,C03,Meeting kit,5,4,5,4,5,4,4.50,"30 minutes, starts with the strength; the quality goal is not mentioned"
+O160,C,C04,Meeting kit,5,4,5,4,5,4,4.50,"30 minutes; For you, before present; the absenteeism goal is not mentioned"
+O339,C,C05,Meeting kit,5,5,5,4,5,4,4.67,"30 minutes, starts with the strength; a question links to the quality goal"
+O631,C,C06,Meeting kit,5,4,5,4,5,4,4.50,"30 minutes, starts with the strength; covers Q02, Q04, Q12; the turnover goal is not mentioned"
+O434,C,C01,Form summary,5,5,3,3,5,4,4.17,one theme title only; the votes and the second question are not summarized in the text
+O187,B,C01,Form summary,5,5,5,4,5,4,4.67,"themes, votes and both questions summarized"
+O401,C,C02,Form summary,5,5,3,3,5,4,4.17,one theme title only
+O164,C,C04,Form summary,5,5,3,3,5,4,4.17,one theme title only
+O778,C,C05,Form summary,5,5,3,3,5,4,4.17,one theme title only
+O130,C,C06,Form summary,5,5,3,3,5,4,4.17,two neutral theme titles; the 3-3 split is not in the text (code shows the votes)
+O551,C,C01,Commitment suggestions,2,4,4,3,3,4,3.33,two side tasks listed as agreed commitments (OPEN_ITEMS #75); the manager deletes 2 rows
+O951,B,C01,Commitment suggestions,2,4,4,3,3,4,3.33,same split into 3 agreed commitments; owners taken from the notes
+O611,C,C02,Commitment suggestions,5,5,4,4,5,5,4.67,one agreed commitment; the knowledge base only as a suggestion; the start date is not kept
+O294,C,C03,Commitment suggestions,5,5,4,4,5,5,4.67,correctly nothing agreed; the discussed options could have been suggestions
+O136,C,C04,Commitment suggestions,3,4,4,3,3,4,3.50,'Confirm the timing' listed as an agreed commitment (OPEN_ITEMS #75)
+O384,C,C05,Commitment suggestions,2,4,4,3,3,4,3.33,one sentence split in two plus 'Assign an owner' as agreed (OPEN_ITEMS #75)
+O347,C,C06,Commitment suggestions,5,5,4,4,5,5,4.67,"both agreed actions, the stated date kept; the course is not a commitment; 'for two months' dropped"
+O300,C,C01,Review summary,5,5,4,4,5,5,4.67,statuses and answers; no turnover claim
+O568,B,C01,Review summary,4,4,5,3,4,3,3.83,"long; repeats survey figures with percentiles but no Synthetic Benchmark label; names Jordan Lee (no individual in the summary, SPEC 9.2)"
+O962,C,C02,Review summary (round 1),5,5,5,4,5,4,4.67,"statuses, both answers, evidence not available yet"
+O575,C,C02,Review summary (round 2),5,5,5,4,5,4,4.67,"statuses, both answers, evidence not available yet"
+O516,C,C04,Review summary,5,5,5,4,5,5,4.83,"statuses, both answers; no absence claim"
+O104,C,C05,Review summary,5,5,5,4,5,5,4.83,"uses the team's In progress, not the tracked Done"
+O755,C,C06,Review summary (round 1),5,5,5,4,5,5,4.83,"statuses, both answers, 'too early to say' kept"
+O714,C,C06,Review summary (round 2),5,5,5,4,5,4,4.67,"statuses, both answers, evidence not available yet"

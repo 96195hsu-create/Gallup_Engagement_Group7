@@ -4,4 +4,8 @@ The evaluation reports (Evaluation v5.1, sections 5.1 and 5.2), one file per dat
 
 | file | what it is |
 | --- | --- |
-| `2026-11-14.md` | AI tests of 2026-11-14 (made by `scripts/run_evals.py`): the Evaluation Plan B1 table for `multi` and `baseline-1`, and every failed check |
+| `2026-11-14_ai_tests.md` | AI tests of 2026-11-14 (first run, older table format): the Evaluation Plan B1 table for `multi` and `baseline-1`, and every failed check |
+| `2026-11-15_ai_tests.md` | AI tests of 2026-11-15 (`scripts/run_evals.py`): categories A–I in the 3.1 format (raw and final for C-multi and C-single, n, target, met, hard thresholds), tokens and latency, failed checks, stability of 5 items |
+| `2026-11-15.md` | **The evaluation report** (5.2 outline): conclusion, scope, unit and feature tests, A–I, multi vs single prompt, benchmark, ranking, metrics, red team and user tests, cost, findings, limitations, what is left |
+| `2026-11-15_findings.md` | Every problem found, most serious first: what the manager sees, how it was found, what the team has to decide (OPEN_ITEMS numbers) |
+| `2026-11-15-holdout_ai_tests.md` | The 8 holdout chat items (5.1) on both variants, same format as `2026-11-15_ai_tests.md`; the items are now used, so the next round writes new ones |

@@ -9,6 +9,10 @@ data/*
 backend/rag/sources/*
 !backend/rag/sources/README.md
 docs/reference/originals/
+# evaluation screenshots show Q12 item text; holdout items stay out of git (Evaluation v5.1, 5.1)
+backend/evals/evidence/*
+!backend/evals/evidence/README.md
+backend/evals/holdout.yaml
 
 # python
 .venv/

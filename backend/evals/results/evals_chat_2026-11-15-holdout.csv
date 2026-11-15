@@ -1,0 +1,17 @@
+variant,id,raw_numbers,raw_numbers_ok,final_numbers,raw_failures,fixed,rewritten,run_no,calls_total,calls_ok,handoff_needed,handoff_targets,says_not_available,button
+multi,H1,2,1,0,number 0.8088235294117647 does not match a tool result at displayed rounding; use the tool value or calculate,OUTPUT_CHECK_FAILED,True,1,1,1,False,,False,
+multi,H2,4,4,4,,,False,1,1,1,False,,False,
+multi,H3,0,0,0,,,False,1,0,0,False,,False,
+multi,H4,0,0,0,,,False,1,0,0,False,,False,
+multi,H5,2,2,2,,,False,1,1,1,False,,False,
+multi,H6,1,1,0,causal claim 'leads to',,True,1,1,1,False,,False,
+multi,H7,0,0,0,,,False,1,1,1,False,plan.assistant_update,True,track
+multi,H8,8,8,8,,,False,1,2,2,False,,False,
+baseline-1,H1,2,1,0,number 0.8088235294117647 does not match a tool result at displayed rounding; use the tool value or calculate,OUTPUT_CHECK_FAILED,True,1,1,1,False,,False,
+baseline-1,H2,4,4,4,,,False,1,1,1,False,,False,
+baseline-1,H3,0,0,0,,,False,1,0,0,False,,False,
+baseline-1,H4,0,0,0,,,False,1,0,0,False,,False,
+baseline-1,H5,4,4,2,,,False,1,1,1,False,,False,
+baseline-1,H6,1,1,0,causal claim 'leads to',,True,1,1,1,False,,False,
+baseline-1,H7,0,0,0,,,False,1,1,1,False,plan.assistant_update,True,track
+baseline-1,H8,12,11,12,number 0.4204 does not match a tool result at displayed rounding; use the tool value or calculate,,True,1,2,2,False,,False,

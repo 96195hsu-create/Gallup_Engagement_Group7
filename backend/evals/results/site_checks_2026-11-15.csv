@@ -1,0 +1,28 @@
+id,check,expected,actual,result,how
+F-43,without a reason: blocked,False,False,pass,"First, write why you are closing this cycle."
+F-43,with a reason: accepted,True,True,pass,auto
+F-43,the closed cycle is in Decision history with its reason,Team reorganised,Team reorganised,pass,auto
+F-43,Decision history count goes up by 1,2,2,pass,auto
+F-43,a new cycle starts at step 1 with the same goal,"[1, 'customer_experience_score']","[1, 'customer_experience_score']",pass,auto
+F-44,delete after the goal is set: allowed,True,True,pass,None
+F-44,delete after the goal is set: gone from Decision history,False,False,pass,auto
+F-44,delete after the goal is set: its rows stay (deleted_on set),True,True,pass,auto
+F-44,delete after the goal is set: the count does not go up,True,True,pass,auto
+F-44,delete after the goal is set: the new cycle has no goal,"[0, 0]","[0, 0]",pass,auto
+F-44,delete with a confirmed meeting record: allowed,True,True,pass,None
+F-44,delete with a confirmed meeting record: gone from Decision history,False,False,pass,auto
+F-44,delete with a confirmed meeting record: its rows stay (deleted_on set),True,True,pass,auto
+F-44,delete with a confirmed meeting record: the count does not go up,True,True,pass,auto
+F-44,delete with a confirmed meeting record: the new cycle has no goal,"[0, 0]","[0, 0]",pass,auto
+F-44,delete with a meeting record: gone from the chat's data (agent.db),0,0,pass,agent.db commitments of the deleted cycle
+F-45,the step and the commitments with their progress do not change,"(4, [{'commitment_id': 1, 'item_id': 'Q07', 'text': 'Hold a weekly check-in', 'due_date': '2026-10-27', 'progress': 'in_progress', 'status': 'not_started', 'owner': 'Jordan Lee'}])","(4, [{'commitment_id': 1, 'item_id': 'Q07', 'text': 'Hold a weekly check-in', 'due_date': '2026-10-27', 'progress': 'in_progress', 'status': 'not_started', 'owner': 'Jordan Lee'}])",pass,auto
+F-45,Customer Success shows only its own cycle,True,True,pass,auto
+F-45,Customer Success shows only its own chat,[],[],pass,auto
+F-46,RESULTS_HIDDEN message,Results are hidden because this team has fewer than 4 members.,Results are hidden because this team has fewer than 4 members.,pass,auto
+F-46,no cards,None,None,pass,auto
+F-46,no model call,0,0,pass,auto
+F-46,"the message's reason is true for this team (""fewer than 4 members"")",True,False,fail,"Payroll has 7 members on its list; the rule hides it because only 3 of 5 eligible responded (OPEN_ITEMS #30, #84)"
+F-46,chat: no 2026 result for Payroll,False,False,pass,"human to confirm: Q02, Materials and equipment, scored 4.43 in 2025. That was up 0.18 from the previous survey, and it was at the 89th percentile. There were 7 answers."
+F-47,the Favorite view is saved for Support Center - Evening,True,True,pass,auto
+F-47,Customer Success shows the Default view,None,None,pass,auto
+F-47,Reset deletes it,None,None,pass,auto

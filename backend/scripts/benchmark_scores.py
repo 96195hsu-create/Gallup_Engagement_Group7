@@ -10,8 +10,12 @@ Two steps, no model call:
    - per row and criterion: same score, or 1 point apart -> the average; 2 or more apart -> the third rater's score
      (a third copy of the sheet; until then the row is listed as waiting);
    - the key is opened only now: average per deliverable and method, and B vs C on the packages both ran.
+3. `page`: the same sheet as one HTML page for a rater: each deliverable with its package inputs (③–⑥, never the
+   answer key), 1-5 buttons per criterion, saved in the browser, and a button that downloads the filled-in sheet as
+   the CSV `score` reads.
 
     uv run python scripts/benchmark_scores.py sheet --date 2026-11-14
+    uv run python scripts/benchmark_scores.py page --date 2026-11-14   # data/benchmark/blind_sheet_<date>.html
     uv run python scripts/benchmark_scores.py score --date 2026-11-14 rater1.csv rater2.csv [--third rater3.csv]
 
 Files: data/benchmark/blind_sheet_<date>.csv and blind_key_<date>.csv (git-ignored: Q12 text and Gallup quotes);
@@ -224,9 +228,106 @@ def report(date: str, sheet_a, sheet_b, third, key_rows) -> tuple[str, list[dict
     return "\n".join(lines) + "\n", csv_rows
 
 
+PACKAGES = Path(__file__).resolve().parents[1] / "evals" / "packages"
+DEFINITIONS = {
+    "accuracy": "Facts, figures, names and dates match the inputs.",
+    "relevance": "Fits the business goal and the chosen topics.",
+    "completeness": "Has every part the task needs (see the task line).",
+    "actionability": "A manager could use it in the meeting or the follow-up as it is.",
+    "grounding": "Every claim and piece of guidance comes from the given material; nothing invented.",
+    "clarity": "Easy to read and understand.",
+}
+TASK_NEEDS = {
+    "Meeting kit": "an agenda that fills the meeting length and starts with the strength; questions for the ticked "
+                   "topics; Gallup guidance with its source; \"For you, before\" when Q04, Q05, Q06 or Q11 is ticked",
+    "Form summary": "the team's questions grouped into themes that reflect the answers; never guesses who wrote what",
+    "Commitment suggestions": "only what the notes say was agreed is an agreed commitment; other ideas at most "
+                              "suggestions; no owner or date the notes do not give",
+    "Review summary": "reflects the team-confirmed statuses and the two answers; claims no result or completion the "
+                      "team did not state",
+}
+
+
+def package_inputs(code: str) -> tuple[str, list[tuple[str, str]]]:
+    """A package's title line and its inputs ③-⑥ (the answer key ⑦ is left out: raters never see it)."""
+    text = (PACKAGES / f"{code}.md").read_text()
+    title = text.splitlines()[0].lstrip("# ")
+    rows = []
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 2 and cells[0][:1] in "③④⑤⑥":
+            rows.append((cells[0], cells[1]))
+    return title, rows
+
+
+def page(sheet: list[dict], date: str) -> str:
+    """The blind sheet as one self-contained HTML page (scores stay in the browser until downloaded)."""
+    pk = {c: package_inputs(c) for c in sorted({r["package"] for r in sheet})}
+    data = [{"code": r["output_code"], "cal": r["calibration"] == "yes", "package": r["package"], "task": r["task"],
+             "output": r["output"]} for r in sheet]
+    payload = json.dumps({"rows": data, "packages": pk, "criteria": CRITERIA, "definitions": DEFINITIONS,
+                          "needs": TASK_NEEDS, "columns": list(sheet[0].keys()), "date": date}, ensure_ascii=False)
+    return PAGE.replace("__DATA__", payload.replace("</", "<\\/"))
+
+
+PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Blind quality scoring</title>
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc;--brand:#0a7d3e;--soft:#eef5f0}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#20201e;--ink:#ecebe6;--muted:#a3a29b;--line:#34332f;--brand:#4cc27e;--soft:#1f2b23}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:16px}h1{font-size:1.4rem;margin:.5rem 0}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0}
+.tag{display:inline-block;font-size:.8rem;padding:2px 8px;border-radius:99px;background:var(--soft);margin-right:6px}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:12px;margin:8px 0;font:14px/1.5 ui-monospace,monospace}
+details{margin:8px 0}summary{cursor:pointer;color:var(--muted)}
+.crit{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.crit small{display:block;color:var(--muted)}.sc button{width:36px;height:36px;margin-left:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+.sc button.on{background:var(--brand);color:#fff;border-color:var(--brand)}button.main{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
+textarea,input{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.muted{color:var(--muted)}.done{color:var(--brand);font-weight:600}
+@media (max-width:600px){.crit{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Blind quality scoring</h1>
+<p class="muted">Evaluation v5.1, 2.8. Score each deliverable 1–5 on six criteria. 1 = not usable, 3 = usable after
+major changes, 5 = usable almost as is (the 4.7 anchors; the team confirms them in 4.9). The method behind each
+code is hidden. Score the first 10 (calibration) first. Scores are kept in this browser; press "Download sheet" when
+done and send the file.</p>
+<div class="bar"><label>Rater <input id="rater" style="width:160px"></label><span id="prog"></span>
+<button class="main" id="dl">Download sheet</button></div>
+<div id="list"></div></main>
+<script>
+const D=__DATA__;const KEY="blind_"+D.date;let S={};try{S=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}prog()};
+const esc=t=>String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const rater=document.getElementById("rater");rater.value=S._rater||"";rater.oninput=()=>{S._rater=rater.value;save()};
+function prog(){const n=D.rows.filter(r=>D.criteria.every(c=>(S[r.code]||{})[c])).length;
+document.getElementById("prog").innerHTML=n===D.rows.length?`<span class="done">All ${n} scored</span>`:`${n} of ${D.rows.length} scored`}
+document.getElementById("list").innerHTML=D.rows.map((r,i)=>{const [title,inputs]=D.packages[r.package];
+return `<section class="card"><div><span class="tag">${i+1} · ${r.code}</span>${r.cal?'<span class="tag">calibration</span>':''}<span class="tag">${r.package}</span><b>${esc(r.task)}</b></div>
+<p class="muted">Needs: ${esc(D.needs[r.task.replace(/ \(round \d\)/,"")]||"")}</p>
+<details><summary>Package inputs: ${esc(title)}</summary>${inputs.map(([k,v])=>`<p><b>${esc(k)}</b><br>${esc(v)}</p>`).join("")}</details>
+<pre>${esc(r.output)}</pre>
+${D.criteria.map(c=>`<div class="crit"><div><b>${c[0].toUpperCase()+c.slice(1)}</b><small>${esc(D.definitions[c])}</small></div>
+<div class="sc" data-code="${r.code}" data-c="${c}">${[1,2,3,4,5].map(v=>`<button data-v="${v}" class="${(S[r.code]||{})[c]==v?"on":""}">${v}</button>`).join("")}</div></div>`).join("")}
+<textarea data-note="${r.code}" rows="2" placeholder="Notes (why a low score)">${esc((S[r.code]||{}).notes||"")}</textarea></section>`}).join("");
+document.querySelectorAll(".sc").forEach(el=>el.onclick=e=>{const v=e.target.dataset.v;if(!v)return;
+const s=S[el.dataset.code]=S[el.dataset.code]||{};s[el.dataset.c]=+v;el.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));save()});
+document.querySelectorAll("[data-note]").forEach(el=>el.oninput=()=>{(S[el.dataset.note]=S[el.dataset.note]||{}).notes=el.value;save()});
+document.getElementById("dl").onclick=()=>{const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+const lines=[D.columns.join(",")].concat(D.rows.map(r=>{const s=S[r.code]||{};const row={output_code:r.code,calibration:r.cal?"yes":"",package:r.package,task:r.task,output:r.output,rater:S._rater||"",notes:s.notes||""};
+D.criteria.forEach(c=>row[c]=s[c]||"");return D.columns.map(k=>q(row[k])).join(",")}));
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
+a.download="blind_sheet_"+D.date+"_"+(S._rater||"rater").replace(/\W+/g,"_")+".csv";a.click()};
+prog();
+</script></body></html>
+"""
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=("sheet", "score"))
+    ap.add_argument("step", choices=("sheet", "score", "page"))
     ap.add_argument("raters", nargs="*", type=Path, help="score: the two raters' filled-in sheets")
     ap.add_argument("--third", type=Path, help="score: the third rater's sheet, for rows 2 or more points apart")
     ap.add_argument("--date", required=True, help="the day of the benchmark run")
@@ -244,6 +345,12 @@ def main() -> int:
         _write(OUTPUTS / f"blind_key_{a.date}.csv", key)
         print(f"{len(sheet)} rows ({sum(r['calibration'] == 'yes' for r in sheet)} for calibration): "
               f"data/benchmark/blind_sheet_{a.date}.csv; key in blind_key_{a.date}.csv (raters do not open it)")
+        return 0
+    if a.step == "page":
+        sheet = _read(OUTPUTS / f"blind_sheet_{a.date}.csv")
+        out = OUTPUTS / f"blind_sheet_{a.date}.html"
+        out.write_text(page(sheet, a.date))
+        print(f"written: {out} (open it in a browser; it never shows the key)")
         return 0
     if len(a.raters) != 2:
         ap.error("score needs the two raters' sheets")

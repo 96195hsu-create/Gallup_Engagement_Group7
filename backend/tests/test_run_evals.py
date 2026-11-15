@@ -72,5 +72,23 @@ def test_no_model_run_makes_no_call_and_the_report_has_both_variants(restore_con
     rows, metas, calls, judged = ev.run(["flow"], ["multi", "baseline-1"], None, None, only=["EP-S05", "EP-S17"])
     assert calls == [] and judged == []
     text = ev.report("2026-11-14", ["multi", "baseline-1"], rows, metas, calls, judged)
-    assert "| Metric | multi | baseline-1 |" in text and "| E flow violations (failed E checks) | 0 | 0 |" in text
+    assert "| Category | C-multi raw | C-multi final | C-single raw | C-single final |" in text
+    assert "| E (hard) | – | 0 | – | 0 | 3 / 3 | 0 | yes / yes |" in text and "| A (hard) | N/A |" in text
     assert json.dumps(rows)  # plain data, written as CSV
+
+
+def test_a_used_up_quota_is_not_run(restore_config):
+    from llm.chat_client import RateLimited
+
+    item = {"id": "Q1", "category": ["A"], "message": "How did Q02 do this year?", "expect": {"numbers": ["3.84"]}}
+    with ev.fresh(offline=True) as env:
+        ev.to_step2(env, "customer_experience_score", "Q07")
+        rows, out = ev.chat_item(env, item, FakeChatLLM([RateLimited("429")]), [], "multi")
+    assert [r["result"] for r in rows] == ["not run"] and out["meta"]["fixed"] == "RATE_LIMITED"
+
+
+def test_not_available_in_the_usual_wordings():
+    for text in ("That isn’t available yet in chat.", "The assistant is not available yet.",
+                 "I can’t change the kit from chat yet.", "Updating commitments is coming soon."):
+        assert ev.not_available(text), text
+    assert not ev.not_available("Here is your 20-minute kit.")

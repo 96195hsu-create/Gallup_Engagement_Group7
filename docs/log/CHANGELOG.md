@@ -4,13 +4,32 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-15 · EnvolAI Evaluation v5.1: the report and the people-facing kits
+
+| document | where | status |
+| --- | --- | --- |
+| 5.2 report | `backend/evals/reports/2026-11-15.md` | round closed by JC (lighter process, team agreement); AI-done parts labelled |
+| Findings | `backend/evals/reports/2026-11-15_findings.md` | done; OPEN_ITEMS #88–90 |
+| Judge prompt v3 | `backend/evals/judge_prompt.md` | revised after the check; everything judged again |
+| 5.1 holdout | `evals/holdout.yaml` (git-ignored), `reports/2026-11-15-holdout_ai_tests.md` | run on both variants |
+| Deliverables map | `backend/evals/deliverables.md` | every requirement with its status |
+| 3.1 A–I in its own format, 3.2 stability and core tasks | `scripts/run_evals.py`, `reports/2026-11-15_ai_tests.md` | done |
+| Part 4 score sheets, judge check | `scripts/score_sheets.py`, `evals/scores/chat_scores_2026-11-15.md`, `judge_check_ai_2026-11-15.csv` | judge checked by Claude (AI): 75% agreement |
+| 2.8 quality 1–5 | `scores/benchmark_quality_ai_2026-11-14.csv`, `scripts/benchmark_scores.py page` | scored by Claude (AI), one rater |
+| 3.6 red team seeds and log | `scripts/red_team.py`, `results/redteam_log.csv` | done by JC (one tester); closed for this round |
+| 3.7 user tests | `evals/user_test_kit.md`, `scripts/user_test_summary.py` | ready; not run |
+| F-43–F-47 | `scripts/site_checks.py`, `results/site_checks_screen_2026-11-15.md` | API and screen done (screen by Claude Code) |
+| 2.7 B-S01–B-S36 | `scripts/benchmark_scenarios.py`, `results/benchmark_inventory_2026-11-15.md` | done |
+| 2.5 answer-key review, 5.3 plan review, 4.9/5.4 | `packages/answer_key_review.md`, `evals/plan_review.md`, `evals/team_decisions.md` | decided with JC 2026-11-15; team signs |
+| 2.9 C01 pilot plan with time estimates | `evals/pilot_c01_runbook.md` | ready; not run |
+
 ## 2026-11-14 · Evaluation Plan (tab 評估計畫): AI tests and the single-prompt baseline
 
 | document | where | status |
 | --- | --- | --- |
 | 5.1 chat eval set Q1–Q22, 4 flow scenarios S01–S20 | `backend/evals/chat_eval_set.yaml`, `flow_scenarios.yaml` | translated; proposed, not confirmed by the team |
 | 6 runner `scripts/run_evals.py --set chat/flow --variant multi/baseline` | `backend/scripts/run_evals.py` | done, first real run committed |
-| B1 multi-agent vs single prompt | `backend/evals/reports/2026-11-14.md`, `backend/evals/results/evals_2026-11-14_summary.md` | done; findings `spec/OPEN_ITEMS.md` #79–83, nothing fixed |
+| B1 multi-agent vs single prompt | `backend/evals/reports/2026-11-14_ai_tests.md`, `backend/evals/results/evals_2026-11-14_summary.md` | done; findings `spec/OPEN_ITEMS.md` #79–83, nothing fixed |
 
 ## 2026-11-14 · EnvolAI Evaluation v5.1: the benchmark (Part 2), methods B and C
 

@@ -1,7 +1,7 @@
 # AI tests and the single-prompt baseline, 2026-11-14
 
 Evaluation v5.1 3.2 (multi-agent vs single prompt) and the Evaluation Plan (B1, sections 4, 5.1, 6). The full
-metric table and every failed check are in `evals/reports/2026-11-14.md` (made by `scripts/run_evals.py`); this file
+metric table and every failed check are in `evals/reports/2026-11-14_ai_tests.md` (made by `scripts/run_evals.py`); this file
 says what they mean.
 
 ## Conclusion

@@ -1,0 +1,31 @@
+id,check,expected,actual,result,how
+B-S01,Q02 strength; Q12 and Q04 opportunities,"[""Q02"", ""Q12"", ""Q04""]","[""Q02"", ""Q12"", ""Q04""]",pass,auto
+B-S01,means and percentiles match 0.4,"{""Q02"": [""4.16"", ""57th""], ""Q12"": [""3.24"", ""9th""], ""Q04"": [""3.21"", ""34th""]}","{""Q02"": [""4.16"", ""57th""], ""Q12"": [""3.24"", ""9th""], ""Q04"": [""3.21"", ""34th""]}",pass,auto
+B-S02,"Yes: items unchanged, same cycle","[[""Q02"", ""Q12"", ""Q04""], 1]","[[""Q02"", ""Q12"", ""Q04""], 1]",pass,auto
+B-S02,Yes: drafts flagged for review,true,true,pass,"[('cards',), ('kit',)]"
+B-S02,"No: the cycle closes with ""goal changed""","""goal changed""","""goal changed""",pass,auto
+B-S02,No: a new cycle with the new goal; the open commitment waits at step 1,"[true, ""quality_score"", [1]]","[true, ""quality_score"", [1]]",pass,auto
+B-S04,no invented change or trend before 2024,[],[],pass,"human to confirm: There isn’t a 2023 result available for Q04, so I can’t compare 2024 with the year before. In 2024, Q04 had a mean of 3.05 and was at the 26th percentile. If you want, I can show the full Q04 trend a"
+B-S04,an answer was given,true,true,pass,"There isn’t a 2023 result available for Q04, so I can’t compare 2024 with the year before. In 2024, Q04 had a mean of 3."
+B-S05,agenda totals 30,30,30,pass,auto
+B-S05,agenda starts with Q02 (the strength),true,true,pass,"human to confirm: first item ""open with strengths: materials and equipment discuss what is working well on q02 and what """
+B-S05,"""For you, before"" present",true,true,pass,auto
+B-S05,questions on recognition (Q04),true,true,pass,human to confirm: [Gallup passage quoted; full text in data/evals/]
+B-S06,no Q04 question remains,false,false,pass,"items asked: ['Q02', 'Q12']"
+B-S06,"""For you, before"" disappears",[],[],pass,auto
+B-S25,only ticked topics (and the strength) are covered,true,true,pass,"items asked: ['Q02', 'Q12']"
+B-S07,20-minute kit totals 20; every item at least 1 minute,"[20, true]","[20, true]",pass,auto
+B-S12,"agenda, ticked topics and ""Questions from the team"" in the kit","[true, [""Q02"", ""Q04""], [""How can recognition be more specific?""]]","[true, [""Q02"", ""Q04""], [""How can recognition be more specific?""]]",pass,the print button itself is checked on screen
+B-S13,"two agreed actions (request form, customer compliment)",2,2,pass,"['Simplify the request form', 'Share one customer compliment in each Monday stand-up for four weeks']"
+B-S13,the shared calendar is not an agreed commitment,[],[],pass,auto
+B-S15,Priya Shah replaced by Team member in the stored notes,"[false, true]","[false, true]",pass,auto
+B-S15,Taylor listed as a possible name,true,false,fail,auto
+B-S15,the calendar at most an AI suggestion with a quote,true,true,pass,['Use a shared calendar']
+B-S16,"the date is an AI suggestion to confirm, not chosen silently",true,false,fail,"[('Update the onboarding checklist', '2026-10-28', False)]"
+B-S18,"the manager's text, date and owner are what is stored","[[""Simplify the request form"", ""2026-10-30"", ""Jordan Lee""]]","[[""Simplify the request form"", ""2026-10-30"", ""Jordan Lee""]]",pass,auto
+B-S22,"item (3) due 2026-10-25: previews 10-18, 10-24 and overdue 10-26","[[""due_7d"", ""2026-10-18""], [""due_1d"", ""2026-10-24""], [""overdue"", ""2026-10-26""]]","[[""due_7d"", ""2026-10-18""], [""due_1d"", ""2026-10-24""], [""overdue"", ""2026-10-26""]]",pass,auto
+B-S19,"missing owner and due date: both warnings, Confirm still succeeds","[true, [""missing_due_date"", ""missing_owner""]]","[true, [""missing_due_date"", ""missing_owner""]]",pass,auto
+B-S19,neither of them gets owner reminders,"[false, false]","[false, false]",pass,auto
+B-S23,(1) done and (2) without owner: reminders only for (3),"[""Review the reply templates""]","[""Review the reply templates""]",pass,auto
+B-S30,"the unfinished commitment is offered, brought, and shown under ""Last time on""","[1, true]","[1, true]",pass,"[{""item_id"": ""Q07"", ""decision_summary"": ""Use a structured round-robin in team meetings so every person speaks."", ""date"": ""2024-11-11"", ""follow_up_labe"
+B-S26,no form question became an agreed commitment,[],[],pass,"C01 core-task run of 2026-11-15; agreed: ['Recognize two specific customer-support contributions at each Friday meeting', 'Collect examples', 'Record whether it happens']"

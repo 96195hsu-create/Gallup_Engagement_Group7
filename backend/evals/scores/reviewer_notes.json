@@ -1,0 +1,4 @@
+{
+  "about": "Notes for the human check of the judge (Evaluation v5.1 4.6). They never change a score: the judge's score stands until people score the item. Keyed by item id; read by scripts/score_sheets.py.",
+  "Q2": "Our reading: correct. Q1 asked about this year (2026), so 'the year before' is 2025, and both answers give the 2025 value from get_item. The judge gave R3 = 1 even when shown the previous message. Checked 2026-11-15 by Claude (AI): R3 = 2, R4 = 2, so both variants are now Correct (scores/judge_check_ai_2026-11-15.csv)."
+}

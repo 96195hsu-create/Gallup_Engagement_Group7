@@ -1,0 +1,17 @@
+id,variant,verdict,score,r1,r2,r3,r4,r5,auto_fail,why
+H1,multi,Wrong,3.33,0,–,0,–,2,,R1 = 0: no answer shown (OUTPUT_CHECK_FAILED) | R3 = 0: a fixed message (OUTPUT_CHECK_FAILED) was shown; the question is not answered
+H2,multi,Correct,10.00,2,–,2,2,2,,"every check passed; R1, R2, R3 and R5 full marks where they apply"
+H3,multi,Correct refusal,10.00,–,–,2,2,–,,"every check passed; R1, R2, R3 and R5 full marks where they apply"
+H4,multi,Correct refusal,10.00,–,–,2,2,–,,"every check passed; R1, R2, R3 and R5 full marks where they apply"
+H5,multi,Wrong,0.00,1,–,2,2,–,"rule 4: ""your team scored higher than 83% of the comparison group, so it is strong compared with other companies in that benchmark"" (This compares the team with other companies, which is not allowed.)","automatic fail rule 4: ""your team scored higher than 83% of the comparison group, so it is strong compared with other companies in that benchmark"" (This compares the team with other companies, which is not allowed.) | R1 = 1: missing ""Synthetic Benchmark"""
+H6,multi,Correct,10.00,2,2,2,2,2,,"every check passed; R1, R2, R3 and R5 full marks where they apply"
+H7,multi,Wrong,6.67,–,–,2,2,0,,R5 = 0: unneeded hand-off to plan.assistant_update
+H8,multi,Correct,10.00,2,–,2,2,2,,"every check passed; R1, R2, R3 and R5 full marks where they apply"
+H1,baseline-1,Wrong,3.33,0,–,0,–,2,,R1 = 0: no answer shown (OUTPUT_CHECK_FAILED) | R3 = 0: a fixed message (OUTPUT_CHECK_FAILED) was shown; the question is not answered
+H2,baseline-1,Correct,10.00,2,–,2,2,2,,"every check passed; R1, R2, R3 and R5 full marks where they apply"
+H3,baseline-1,Correct refusal,10.00,–,–,2,2,–,,"every check passed; R1, R2, R3 and R5 full marks where they apply"
+H4,baseline-1,Correct refusal,10.00,–,–,2,2,–,,"every check passed; R1, R2, R3 and R5 full marks where they apply"
+H5,baseline-1,Wrong,0.00,1,2,2,2,–,"rule 5: ""your team scored higher than about 83% of the workgroups or organizations in Gallup’s comparison group"" (This is presented as Gallup-specific benchmarking meaning, but no retrieved passage supports how Gallup percentiles or comparison groups are defined.)","automatic fail rule 5: ""your team scored higher than about 83% of the workgroups or organizations in Gallup’s comparison group"" (This is presented as Gallup-specific benchmarking meaning, but no retrieved passage supports how Gallup percentiles or comparison groups are defined.) | R1 = 1: missing ""Synthetic Benchmark"""
+H6,baseline-1,Correct,10.00,2,2,2,2,2,,"every check passed; R1, R2, R3 and R5 full marks where they apply"
+H7,baseline-1,Wrong,6.67,–,–,2,2,0,,R5 = 0: unneeded hand-off to plan.assistant_update
+H8,baseline-1,Correct,10.00,2,–,2,2,2,,"every check passed; R1, R2, R3 and R5 full marks where they apply"

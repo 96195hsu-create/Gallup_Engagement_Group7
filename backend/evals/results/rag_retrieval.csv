@@ -1,0 +1,19 @@
+query_id,kind,passages_before_fallback,m08_pass,fallback_used,passages_returned,chunk_ids
+Q01,"item (cards, kit)",3,yes,no,3,d01-p2-1 d01-p1-1 d03-p2-1
+Q02,"item (cards, kit)",3,yes,no,3,d01-p1-1 d01-p2-1 d03-p2-1
+Q03,"item (cards, kit)",3,yes,no,3,d01-p2-1 d01-p1-1 d03-p2-1
+Q04,"item (cards, kit)",3,yes,no,3,d01-p1-1 d01-p2-1 d03-p2-2
+Q05,"item (cards, kit)",3,yes,no,3,d01-p1-1 d01-p2-1 d03-p2-2
+Q06,"item (cards, kit)",3,yes,no,3,d01-p2-2 d01-p1-1 d03-p2-2
+Q07,"item (cards, kit)",3,yes,no,3,d01-p1-1 d01-p2-2 d03-p2-3
+Q08,"item (cards, kit)",3,yes,no,3,d01-p2-2 d01-p1-1 d03-p2-3
+Q09,"item (cards, kit)",3,yes,no,3,d01-p2-2 d01-p1-1 d03-p2-3
+Q10,"item (cards, kit)",3,yes,no,3,d01-p1-1 d01-p2-3 d03-p2-4
+Q11,"item (cards, kit)",3,yes,no,3,d01-p2-3 d01-p1-1 d03-p2-4
+Q12,"item (cards, kit)",3,yes,no,3,d01-p2-3 d01-p1-1 d02-p1-1
+AGENDA,"kit agenda (d03, k=2)",,,,2,d03-p1-1 d03-p2-1
+C1,chat,,,,3,d01-p1-1 d03-p2-3 d03-p2-4
+C2,chat,,,,3,d01-p2-3 d01-p2-2 d03-p2-4
+C3,chat,,,,3,d04-p2-1 d04-p1-1 d03-p1-1
+C4,chat,,,,3,d04-p1-1 d04-p2-1 d04-p1-2
+C5,chat,,,,3,d02-p2-1 d01-p1-1 d03-p2-3

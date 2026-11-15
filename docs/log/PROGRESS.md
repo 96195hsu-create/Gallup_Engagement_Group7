@@ -15,6 +15,9 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Then: judge prompt v1 → v3 after the check (75% → 92%), every answer judged again; holdout H1–H8 on both variants
   (`run_evals.py --holdout`), which found #89, #90 and a shown #80 violation (H5); `evals/deliverables.md` maps every
   requirement of the document.
+- Then: merged `main` (the other members' run_log rows and score files, unchanged) and added our results to
+  `run_log.csv` in its format, one row per test (171 rows); the report, findings and deliverables now cite their
+  results, and F-24 (names kept in the confirmed meeting record) was confirmed in the code.
 - Not done: method A and measured time, human raters, user tests, a second red teamer (report section 12).
 
 ## Evaluation v5.1: everything that can run without people (2026-11-15)

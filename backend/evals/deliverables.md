@@ -18,7 +18,7 @@ One row per requirement of the document. Status:
 
 | Requirement | Status | Where |
 | --- | --- | --- |
-| F-01–F-42, F-48–F-51 | others (Hassan, Linlin, Gift) | – |
+| F-01–F-42, F-48–F-51 | done by Hassan, Linlin, Gift: 40 of 46 pass | `results/run_log.csv` (rows from `main`) |
 | F-43–F-47 (to be assigned) | done: API checks and on screen (screen by Claude Code) | `results/site_checks_2026-11-15.csv`, `results/site_checks_screen_2026-11-15.md`, `evidence/` (local) |
 
 ## Part 2 Benchmark
@@ -41,9 +41,10 @@ One row per requirement of the document. Status:
 | --- | --- | --- |
 | 3.1 unit tests and categories A–I | done | `reports/2026-11-15_ai_tests.md`, report section 4 |
 | 3.2 multi-agent vs single prompt, stability reruns | done | report section 5 |
+| 0.3 chat eval set Q1–Q22 by its tester | done by Hassan on 2026-11-12: 12 of 22 pass | `results/run_log.csv`, `scores/hassan_chat_scores_2026-11-13.csv` |
 | 3.3 ranking sensitivity | done | `results/ranking_sensitivity_2026-11-13*` |
-| 3.4 kit and product metrics M-01–M-07 | M-03, M-05–M-07 done (simulated); M-01, M-02, M-04 not done (need user tests) | report section 7 |
-| 3.5 RAG retrieval M-08–M-10 | others (Jessie) | – |
+| 3.4 kit and product metrics M-01–M-07 | done on simulated sessions: M-01, M-02, M-04 by Linlin; M-03, M-05–M-07 by Gift and by us | report section 7, `results/linlin_metrics_2026-11-14.csv`, `results/plan_followup_metrics_2026-11-14.csv` |
+| 3.5 RAG retrieval M-08–M-10 | done by Jessie | `results/rag_retrieval.csv`, `results/rag_m10_judge.csv` |
 | 3.6 red teaming, two members | done, lighter: one tester (JC), 36 attempts; closed for this round | `results/redteam_log.csv`, `results/questionnaires.csv` |
 | 3.7 user tests, 3–5 people from outside the group | not done: no outside participants; a member's hands-on trial instead | report section 8, `user_test_kit.md` |
 | 3.8 regression rule | done for the judge (prompt v1 → v3, every answer judged again) | `scores/judge_2026-11-15.csv`, `judge_2026-11-15_v1.csv` |
@@ -53,7 +54,7 @@ One row per requirement of the document. Status:
 | Requirement | Status | Where |
 | --- | --- | --- |
 | 4.1–4.4 scoring of the chat set and core tasks | done | `scores/chat_scores_2026-11-15.md` |
-| 4.6 second rater | not done: dropped for this round | – |
+| 4.6 second rater | not done: dropped for this round (also for Hassan's, Linlin's and Gift's score files) | – |
 | 4.6 judge check (20%, ≥ 80% agreement), 10% repeat | done, lighter: checked by Claude (AI); v1 75%, prompt revised to v3, 92%; repeat 7 of 7 the same | `scores/judge_check_ai_2026-11-15.csv`, `judge_prompt.md` |
 | 4.5 calibration examples | others (Hassan) | – |
 | 4.8 score sheets | done | `scores/` |

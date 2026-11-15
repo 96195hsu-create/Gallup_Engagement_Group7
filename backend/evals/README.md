@@ -4,6 +4,9 @@ Evaluation inputs and results for the team's evaluation document (EnvolAI Evalua
 
 | file | what it is |
 | --- | --- |
+| `rag_retrieval.py` | RAG retrieval check, section 3.5 (M-08, M-09, and the M-10 relevance sheet); code only, no model call |
+| `rag_judge.py` | M-10 relevance labelled by an LLM judge with a fixed rubric, then checked by one person on 20 % of the rows |
+| `scores/` | Part 4 score sheets, one file per rater and task |
 | `results/` | Results of the evaluation runs: `run_log.csv` and the other result files (Evaluation v5.1, sections 0.7 and 5.1) |
 | `judge_prompt.md` | Part 4: the LLM judge's instructions (R2, R3, R4 and automatic fails 2–5), versioned on its first line; read by `scripts/llm_judge.py` |
 | `chat_eval_set.yaml` | Q1–Q22: the chat eval set, with the expected behaviour from the team's Evaluation Plan (section 5.1), translated; proposed, not yet confirmed by the team; JSON, which is valid YAML |

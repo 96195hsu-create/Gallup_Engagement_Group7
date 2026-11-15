@@ -13,6 +13,7 @@ Paths in older entries are from the layout of their date; `AGENTS.md` ("Reposito
 | Judge prompt v3 | `backend/evals/judge_prompt.md` | revised after the check; everything judged again |
 | 5.1 holdout | `evals/holdout.yaml` (git-ignored), `reports/2026-11-15-holdout_ai_tests.md` | run on both variants |
 | Deliverables map | `backend/evals/deliverables.md` | every requirement with its status |
+| Run log | `backend/evals/results/run_log.csv` | `main`'s rows kept as they are; ours added, one row per test |
 | 3.1 A–I in its own format, 3.2 stability and core tasks | `scripts/run_evals.py`, `reports/2026-11-15_ai_tests.md` | done |
 | Part 4 score sheets, judge check | `scripts/score_sheets.py`, `evals/scores/chat_scores_2026-11-15.md`, `judge_check_ai_2026-11-15.csv` | judge checked by Claude (AI): 75% agreement |
 | 2.8 quality 1–5 | `scores/benchmark_quality_ai_2026-11-14.csv`, `scripts/benchmark_scores.py page` | scored by Claude (AI), one rater |

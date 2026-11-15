@@ -323,7 +323,11 @@ SCREEN = "the manager sees the plan check the answer key expects"
 KNOWN_FAILS = [(("B-S31", "B-S32", "B-S33", "B-S34", "B-S35", "B-S36"), SCREEN,
                 "site error, OPEN_ITEMS #78: the plan check is stored, but step 5 (frontend/app/meeting/page.tsx) "
                 "shows only \"no owner\" and \"no due date\"; the count warning and \"No commitments yet\" are "
-                "never shown (SPEC 6 step 5; the team's screen design 05b shows another plan-check warning)")]
+                "never shown (SPEC 6 step 5; the team's screen design 05b shows another plan-check warning)"),
+               (("B-S15",), "the confirmed meeting record stores the notes with names replaced",
+                "site error, found by Gift (run_log F-24): confirm_meeting stores the notes as sent "
+                "(core/state_machine.py, payload = body), so the record keeps Priya Shah; this row's check read "
+                "only the draft; AGENTS.md hard rule 20")]
 WHY_FAILED.update({check: why for _rows, check, why in KNOWN_FAILS})
 
 

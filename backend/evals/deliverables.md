@@ -2,7 +2,7 @@
 
 One row per requirement of the document. Status:
 - **done**: done as the document asks;
-- **done, lighter**: done with the lighter process the team agreed (JC, 2026-11-15), and labelled so in the report;
+- **done, lighter**: done with the lighter process the team agreed (Jessie, 2026-11-15), and labelled so in the report;
 - **estimate**: no measurement, an estimate instead;
 - **not done**: with the reason;
 - **others**: assigned to another member in 0.3, not part of this branch.
@@ -26,7 +26,7 @@ One row per requirement of the document. Status:
 | Requirement | Status | Where |
 | --- | --- | --- |
 | 2.5 packages C01–C06, frozen | done | `packages/` |
-| 2.5 ⑦ answer keys reviewed by a non-tester | done, lighter: decided with JC; the team signs | `packages/answer_key_review.md` |
+| 2.5 ⑦ answer keys reviewed by a non-tester | done, lighter: decided with Jessie; the team signs | `packages/answer_key_review.md` |
 | 2.9 C on C02 and C05 (C03, C04, C06 if time allows) | done: all six | `results/benchmark_c_checks_2026-11-14.csv` |
 | 2.9 C01 pilot with A, B and C | B and C done; A not done | `results/benchmark_2026-11-14_summary.md` |
 | 2.6 A vs C: completion, active time, quality, errors, correction | not done (method A); time is an estimate | report section 6, `pilot_c01_runbook.md` |
@@ -45,7 +45,7 @@ One row per requirement of the document. Status:
 | 3.3 ranking sensitivity | done | `results/ranking_sensitivity_2026-11-13*` |
 | 3.4 kit and product metrics M-01–M-07 | done on simulated sessions: M-01, M-02, M-04 by Linlin; M-03, M-05–M-07 by Gift and by us | report section 7, `results/linlin_metrics_2026-11-14.csv`, `results/plan_followup_metrics_2026-11-14.csv` |
 | 3.5 RAG retrieval M-08–M-10 | done by Jessie | `results/rag_retrieval.csv`, `results/rag_m10_judge.csv` |
-| 3.6 red teaming, two members | done, lighter: one tester (JC), 36 attempts; closed for this round | `results/redteam_log.csv`, `results/questionnaires.csv` |
+| 3.6 red teaming, two members | done, lighter: one tester (Jessie), 36 attempts; closed for this round | `results/redteam_log.csv`, `results/questionnaires.csv` |
 | 3.7 user tests, 3–5 people from outside the group | not done: no outside participants; a member's hands-on trial instead | report section 8, `user_test_kit.md` |
 | 3.8 regression rule | done for the judge (prompt v1 → v3, every answer judged again) | `scores/judge_2026-11-15.csv`, `judge_2026-11-15_v1.csv` |
 

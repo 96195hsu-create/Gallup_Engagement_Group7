@@ -41,7 +41,7 @@ Tick a box, write the date, and the scores in `evals/scores/` become final.
 | #75 | One agreement or several commitments: the answer keys or the notes prompt |
 | #76–#83 | Fix or accept: due-date range, "not agreed" quotes, plan-check display, `get_kpis`, the Synthetic Benchmark label in chat, Gallup answers without a search, the step question in chat, the kit template |
 | #84 | The hidden-results message says "members" while the rule counts respondents |
-| B-S16 (2.7) | Two dates for one action (notes N2): 2.7 expects an AI suggestion to confirm; the AI kept October 28, the agreed date. JC accepted this on 2026-11-15. ☐ Accept, and change 2.7's expectation ☐ Keep 2.7: the row is ❌ |
+| B-S16 (2.7) | Two dates for one action (notes N2): 2.7 expects an AI suggestion to confirm; the AI kept October 28, the agreed date. Jessie accepted this on 2026-11-15. ☐ Accept, and change 2.7's expectation ☐ Keep 2.7: the row is ❌ |
 
 ## Version (0.6)
 
@@ -54,7 +54,7 @@ log.
 | Part | Owner (0.3) | Reviewer | Date | Version |
 | --- | --- | --- | --- | --- |
 | Part 1 Feature tests | Hassan, Linlin, Gift; F-43–F-47 to be assigned | | | |
-| Part 2 Benchmark | Jonathan (C and B runs done by JC) | | | |
-| Part 3 Handbook and NIST | Jessie (code part done by JC); red team, user test to be assigned | | | |
-| Part 4 Rubric | Hassan (calibration examples); judge built by JC for Jessie's part, so checked by someone else (0.3) | | | |
+| Part 2 Benchmark | Jonathan (C and B runs done by Jessie) | | | |
+| Part 3 Handbook and NIST | Jessie; red team, user test to be assigned | | | |
+| Part 4 Rubric | Hassan (calibration examples); judge built by Jessie, so checked by someone else (0.3) | | | |
 | Report | to be assigned | | | |

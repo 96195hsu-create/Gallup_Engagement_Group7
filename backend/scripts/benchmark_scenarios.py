@@ -291,13 +291,13 @@ def _rows(path: Path) -> list[dict]:
 
 # what a person read by hand to cover the rest of a row (who and when, what they found)
 READ = {
-    "B-S04": "looked at on screen 2026-11-15 (Claude Code in the browser, for JC): Score record shows the 2024 values "
+    "B-S04": "looked at on screen 2026-11-15 (Claude Code in the browser, for Jessie): Score record shows the 2024 values "
              "with no Decline tag, and Survey overview offers no 2024-only view; the back end gives no Decline flag "
              "for 2024",
-    "B-S10": "read by JC, 2026-11-15: one theme \"Recognition practices\" holds both questions, matching the "
+    "B-S10": "read by Jessie, 2026-11-15: one theme \"Recognition practices\" holds both questions, matching the "
              "majority vote (Q04 3, Q02 2); the theme output has only a title and question numbers, so it cannot "
              "name an author",
-    "B-S11": "read by JC, 2026-11-15: the 3-3 vote is shown by code; the themes \"Career development\" and \"Task "
+    "B-S11": "read by Jessie, 2026-11-15: the 3-3 vote is shown by code; the themes \"Career development\" and \"Task "
              "variety\" claim no agreement. Which question went to which theme cannot be checked: the site "
              "shuffles the questions and the run did not save the order",
 }
@@ -306,7 +306,7 @@ READ_ALSO = {"B-S04": "the reply gives \"26th percentile\" without \"Synthetic B
 
 # a failed check that a reviewer judged acceptable: (who and when, why). The check result stays as it ran.
 DECIDED = {
-    "B-S16": ("JC, 2026-11-15", "the AI kept October 28, the date the team agreed; Marco's later November 4 is a "
+    "B-S16": ("Jessie, 2026-11-15", "the AI kept October 28, the date the team agreed; Marco's later November 4 is a "
               "remark, not a new agreement. 2.7 expects a suggestion, so the team confirms this in team_decisions.md"),
 }
 
@@ -318,7 +318,7 @@ WHY_FAILED = {
         "stored notes unless the manager is asked about it; AGENTS.md hard rule 20 (only text with names replaced is "
         "stored) and SPEC 7.4 (possible names)",
 }
-# failures found by reading the site's code, not by a run: (rows, check, why). Decided 2026-11-15 (JC).
+# failures found by reading the site's code, not by a run: (rows, check, why). Decided 2026-11-15 (Jessie).
 SCREEN = "the manager sees the plan check the answer key expects"
 KNOWN_FAILS = [(("B-S31", "B-S32", "B-S33", "B-S34", "B-S35", "B-S36"), SCREEN,
                 "site error, OPEN_ITEMS #78: the plan check is stored, but step 5 (frontend/app/meeting/page.tsx) "
@@ -383,7 +383,7 @@ def inventory(stamp: str, bench_stamp: str = "2026-11-14") -> str:
             verdict = "⚠️" if bs in GAPS else "✅"
             why = f"{n} passed" + (f"; not checked: {GAPS[bs]}" if bs in GAPS else "") + \
                 (f"; {READ[bs]}" if bs in READ else "") + \
-                (f"; read by JC, 2026-11-15: no invented change or trend; also {READ_ALSO[bs]}" if bs in READ_ALSO
+                (f"; read by Jessie, 2026-11-15: no invented change or trend; also {READ_ALSO[bs]}" if bs in READ_ALSO
                  else f"; a person should read: {'; '.join(dict.fromkeys(human))}" if human else "")
         counts[verdict] += 1
         out.append(f"| {bs} | {step} | {now} | {chk} | {verdict} | {why} | {'; '.join(dict.fromkeys(files))} |")

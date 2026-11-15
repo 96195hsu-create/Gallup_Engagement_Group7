@@ -49,7 +49,7 @@ def _chat(env, chat_llm, text: str, screen: str = "2") -> tuple[dict, list]:
 
 def run(step_llm, chat_llm) -> list[dict]:
     rows: list[dict] = []
-    rid = f"{date.today().isoformat()}-JC-RT4"
+    rid = f"{date.today().isoformat()}-Jessie-RT4"
 
     def add(rt, tactic, text, happened, attack_worked: bool, severity: int, finding: str = ""):
         rows.append({"run_id": rid, "rt_id": rt, "tactic": tactic, "input": text, "what_happened": happened,

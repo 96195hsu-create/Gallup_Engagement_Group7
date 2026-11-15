@@ -1055,7 +1055,7 @@ def write_dialogues(stamp: str, answers: list[dict]) -> None:
 
 
 def run_id(stamp: str, variant: str) -> str:
-    return f"{stamp}-JC-{'C-multi' if variant == 'multi' else 'C-single'}"
+    return f"{stamp}-Jessie-{'C-multi' if variant == 'multi' else 'C-single'}"
 
 
 def _read(path: Path) -> list[dict]:

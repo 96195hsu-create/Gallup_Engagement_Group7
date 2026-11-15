@@ -1,7 +1,7 @@
 # F-43 to F-47 on the screen, 2026-11-15
 
 The checklist `evals/site_checks_checklist.md`, done on the running site (localhost:3000, demo database reset first)
-by Claude Code in the browser, on JC's instruction. 0.3 asks for "anyone who did not build these features"; this run
+by Claude Code in the browser, on Jessie's instruction. 0.3 asks for "anyone who did not build these features"; this run
 is recorded as the tester's own. Real model (gpt-5.4, gw-sb-07) for the goal, kit, notes and chat. For F-44 run B and
 F-45, the cycle was brought to step 6 through the site's API (goal, kit, notes, one commitment owned by Jordan Lee),
 then checked on screen.

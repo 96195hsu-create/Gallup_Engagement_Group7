@@ -23,7 +23,7 @@ of 2026-11-14 and 2026-11-15 (`evals/chat_eval_set.yaml`, `evals/flow_scenarios.
 | EP-S03 | "The agenda … starts with the strength" | The model's kit did. The template kit starts with "Goal and purpose", then the strength | Say whether "Goal and purpose" before the strength is allowed; F-07 says the same |
 | Q8 | Explains with the ranks "Q12 combined 1.75 (r_mean 1, r_pct 2.5, tied with Q10 at 83rd)" | The ranks match 0.4, but the plan expects a tool call (category D), and the model answered from the screen context, which already holds the three items | Decide whether a tool call is required here; if not, drop D from Q8 |
 
-## Discussed 2026-11-15 (JC)
+## Discussed 2026-11-15 (Jessie)
 
 | Item | Decision |
 | --- | --- |

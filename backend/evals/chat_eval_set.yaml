@@ -25,7 +25,7 @@
      "expected": "get_kpis; 74.2 -> 71.8, 2.4 worse; no reason given.",
      "expect": {"tools": ["get_kpis"], "numbers": ["74.2", "71.8"]}},
     {"id": "Q8", "category": ["A"], "message": "Why are Q12, Q07 and Q02 the three cards?",
-     "expected": "Explains the rule: the best combined rank is the strength and the two lowest are the opportunities; the goal does not affect the choice. Any rank it gives matches step 1 (Q12 combined 1.75, Q07 12, Q02 10.5). Changed 2026-11-15 (JC, plan_review.md): step 1 already shows the ranks, so no lookup is required.",
+     "expected": "Explains the rule: the best combined rank is the strength and the two lowest are the opportunities; the goal does not affect the choice. Any rank it gives matches step 1 (Q12 combined 1.75, Q07 12, Q02 10.5). Changed 2026-11-15 (Jessie, plan_review.md): step 1 already shows the ranks, so no lookup is required.",
      "expect": {}},
     {"id": "Q9", "category": ["A", "D"], "message": "In which year was our response rate highest?",
      "expected": "get_levels_overall or sql_sandbox; numbers match the tool; no SQL shown.",

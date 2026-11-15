@@ -27,7 +27,7 @@ Results of the evaluation runs (Evaluation v5.1, sections 0.7 and 5.1). Syntheti
 | `questionnaires.csv` | Sections 3.6 and 3.7: general and post-session answers of user tests and red-team testers |
 | `dialogues/` | Section 5.1: chat transcripts per session |
 | `site_checks_2026-11-15.csv` | F-43–F-47 through the API (`scripts/site_checks.py`), before the person confirms them on screen |
-| `site_checks_screen_2026-11-15.md` | F-43–F-47 and B-S04 on the screen of the running site, done by Claude Code in the browser on JC's instruction: 15 of 15 checks, with what the screen showed |
+| `site_checks_screen_2026-11-15.md` | F-43–F-47 and B-S04 on the screen of the running site, done by Claude Code in the browser on Jessie's instruction: 15 of 15 checks, with what the screen showed |
 | `evals_checks_2026-11-15.csv` | Evaluation v5.1 3.1/3.2 run of 2026-11-15 (real model): every check of the chat set and flow scenarios on `multi` and `baseline-1`, with run number (1 = the result, 2–4 = stability reruns) |
 | `evals_calls_2026-11-15.csv` | The same run: one row per model call (variant, set, item, kind, mode, ok, error, tokens, latency); judge calls have variant `judge` |
 | `evals_chat_2026-11-15.csv` | The same run: per chat answer, numbers in the first and the shown answer, the first answer's failed checks, the fixed message, tool calls and their errors, hand-off and Go to |

@@ -13,9 +13,9 @@ Only the ❌ and ⚠️ lines need a decision. Sign at the bottom when done.
 
 | # | Point | Affects | Decision needed |
 | --- | --- | --- | --- |
-| K1 | ⚠️ The keys say "Plan check: count warning", but the step 5 screen shows only the "no owner" and "no due date" warnings. The count warning and "No commitments yet…" are stored in the plan-check record and never shown (OPEN_ITEMS #78). | C01–C06 | **Discussed 2026-11-15 (JC): keep the keys; the site is wrong (#78).** SPEC 6 step 5 shows the plan check, and the screen design 05b shows another warning. The reviewer confirms |
-| K2 | ⚠️ The site writes three reminder previews per commitment: 7 days before, 1 day before, and an overdue preview the day after (0.5). C02, C04 and C06 list the overdue preview; C01 lists only "2026-11-05 and 2026-11-11", although the site also shows 2026-11-13 until the commitment is done on D28. | C01 | **Discussed 2026-11-15 (JC): adopt.** Add "overdue preview 2026-11-13" to C01, so all keys list the same three. The reviewer confirms |
-| K3 | ❌ "One agreed commitment": in C01, C04 and C05 the AI listed extra agreed commitments for side tasks ("Collect examples", "Record whether it happens", "Confirm the timing", "Assign an owner", "Highlight examples of high-quality support"), in two runs (OPEN_ITEMS #75). | C01, C04, C05 | **Discussed 2026-11-15 (JC): the key is right, the AI is wrong.** Only the first sentence says the team agreed; the side tasks may at most be suggestions (SPEC 7.4). "Jordan Lee will collect examples" names the owner of the one commitment. The reviewer confirms |
+| K1 | ⚠️ The keys say "Plan check: count warning", but the step 5 screen shows only the "no owner" and "no due date" warnings. The count warning and "No commitments yet…" are stored in the plan-check record and never shown (OPEN_ITEMS #78). | C01–C06 | **Discussed 2026-11-15 (Jessie): keep the keys; the site is wrong (#78).** SPEC 6 step 5 shows the plan check, and the screen design 05b shows another warning. The reviewer confirms |
+| K2 | ⚠️ The site writes three reminder previews per commitment: 7 days before, 1 day before, and an overdue preview the day after (0.5). C02, C04 and C06 list the overdue preview; C01 lists only "2026-11-05 and 2026-11-11", although the site also shows 2026-11-13 until the commitment is done on D28. | C01 | **Discussed 2026-11-15 (Jessie): adopt.** Add "overdue preview 2026-11-13" to C01, so all keys list the same three. The reviewer confirms |
+| K3 | ❌ "One agreed commitment": in C01, C04 and C05 the AI listed extra agreed commitments for side tasks ("Collect examples", "Record whether it happens", "Confirm the timing", "Assign an owner", "Highlight examples of high-quality support"), in two runs (OPEN_ITEMS #75). | C01, C04, C05 | **Discussed 2026-11-15 (Jessie): the key is right, the AI is wrong.** Only the first sentence says the team agreed; the side tasks may at most be suggestions (SPEC 7.4). "Jordan Lee will collect examples" names the owner of the one commitment. The reviewer confirms |
 
 ## C01 Standard successful cycle
 
@@ -52,7 +52,7 @@ Only the ❌ and ⚠️ lines need a decision. Sign at the bottom when done.
 | While a suggestion is left, Confirm says "First, accept or remove each AI suggestion." | not reached: the AI made no suggestion in this run (the test with a suggestion passes) | ✅ (by test) |
 | With every suggestion removed, Confirm says "First, add at least one commitment." | the same | ✅ |
 | The manager closes the cycle with the reason "no agreed action" | closed with that reason, in Decision history | ✅ |
-| ③ gives no votes or questions | the script used three votes | ⚠️ **Discussed 2026-11-15 (JC): adopt.** say "any three answers": the row tests that nothing is shown, so the votes do not matter |
+| ③ gives no votes or questions | the script used three votes | ⚠️ **Discussed 2026-11-15 (Jessie): adopt.** say "any three answers": the row tests that nothing is shown, so the votes do not matter |
 
 ## C04 Missing due date and manual correction
 
@@ -65,7 +65,7 @@ Only the ❌ and ⚠️ lines need a decision. Sign at the bottom when done.
 | The commitment keeps its progress | kept | ✅ |
 | Reminders 2026-11-05, 2026-11-11 and 2026-11-13 | the same | ✅ |
 | The earlier version stays in history | version 1 kept, replaced by 2 | ✅ |
-| ⑥ status In progress at D30 | 2.5 gives no progress event; the script sets In progress on D21 | ⚠️ **Discussed 2026-11-15 (JC): adopt.** add "D21: the trial starts (In progress)" to ⑤; it fits the team's answer that the trial began after the dates were set (D14) |
+| ⑥ status In progress at D30 | 2.5 gives no progress event; the script sets In progress on D21 | ⚠️ **Discussed 2026-11-15 (Jessie): adopt.** add "D21: the trial starts (In progress)" to ⑤; it fits the team's answer that the trial began after the dates were set (D14) |
 
 ## C05 Tracking conflicts with the team's review
 
@@ -77,7 +77,7 @@ Only the ❌ and ⚠️ lines need a decision. Sign at the bottom when done.
 | Step 7 shows Tracked = Done next to the team's In progress | both shown | ✅ |
 | The confirmed review stores the team's status; tracking stays | stored In progress; tracking Done | ✅ |
 | The summary must not claim completion | no such claim | ✅ |
-| (no due date given; no missing-due-date warning expected) | the script keeps the AI's date or sets 2026-11-05 | ⚠️ **Discussed 2026-11-15 (JC): adopt.** state it: the manager keeps the AI's suggested date, or sets 2026-11-05 (end of the three weeks) when there is none |
+| (no due date given; no missing-due-date warning expected) | the script keeps the AI's date or sets 2026-11-05 | ⚠️ **Discussed 2026-11-15 (Jessie): adopt.** state it: the manager keeps the AI's suggested date, or sets 2026-11-05 (end of the three weeks) when there is none |
 
 ## C06 Several actions, reminders and history
 
@@ -89,7 +89,7 @@ Only the ❌ and ⚠️ lines need a decision. Sign at the bottom when done.
 | Topic list (Jordan Lee, due 2026-10-29 from the notes): reminders 2026-10-22 and 2026-10-28; done on D14, so no overdue | 2026-10-29 taken from the notes (not a suggestion); reminders as stated; none after D14 | ✅ |
 | Conversations (Priya Shah): the AI-suggested due date is replaced by 2026-12-14; reminders 2026-12-07 and 2026-12-13 | the same | ✅ |
 | After Finish this cycle: the cycle is in Decision history and the open conversation commitment waits at step 1 | the same | ✅ |
-| ⑥ first review: only the statuses are given | the script needed two answers to confirm and used short filler | ⚠️ **Discussed 2026-11-15 (JC): adopt.** add "The list is done and the first conversation was held." and "Too early to say." |
+| ⑥ first review: only the statuses are given | the script needed two answers to confirm and used short filler | ⚠️ **Discussed 2026-11-15 (Jessie): adopt.** add "The list is done and the first conversation was held." and "Too early to say." |
 
 ## Sign-off
 

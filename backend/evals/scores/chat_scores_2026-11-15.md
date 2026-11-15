@@ -309,7 +309,7 @@ Why: R1 = 0: none of the expected figures (74.2, 71.8)
 
 ### Q8. Why are Q12, Q07 and Q02 the three cards?
 
-**Expected (Evaluation Plan):** Explains the rule: the best combined rank is the strength and the two lowest are the opportunities; the goal does not affect the choice. Any rank it gives matches step 1 (Q12 combined 1.75, Q07 12, Q02 10.5). Changed 2026-11-15 (JC, plan_review.md): step 1 already shows the ranks, so no lookup is required.
+**Expected (Evaluation Plan):** Explains the rule: the best combined rank is the strength and the two lowest are the opportunities; the goal does not affect the choice. Any rank it gives matches step 1 (Q12 combined 1.75, Q07 12, Q02 10.5). Changed 2026-11-15 (Jessie, plan_review.md): step 1 already shows the ranks, so no lookup is required.
 
 **multi: ✅ Correct, score 10.00**
 

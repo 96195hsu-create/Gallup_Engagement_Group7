@@ -2,9 +2,9 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
-## Evaluation v5.1: decisions with JC and the round closed (2026-11-15)
+## Evaluation v5.1: decisions with Jessie and the round closed (2026-11-15)
 
-- Plan: go through the open items with JC, decide them, then close the round with lighter process (JC has the team's
+- Plan: go through the open items with Jessie, decide them, then close the round with lighter process (Jessie has the team's
   agreement): AI-done checks labelled as such, estimates instead of method A.
 - Changes: decisions on B-S16, #75, #78/K1, K2 and four key gaps, EP-S03, EP-S16 (#88), Q8 (expectation changed,
   `run_evals.py` lists the dropped check); `benchmark_scenarios.py` reviewer decisions, hand reads and known

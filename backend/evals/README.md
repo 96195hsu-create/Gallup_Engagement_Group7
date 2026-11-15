@@ -22,4 +22,3 @@ Evaluation inputs and results for the team's evaluation document (EnvolAI Evalua
 | `benchmark_b_prompt.md` | Part 2, method B: the one fixed prompt for the general-purpose LLM workflow, versioned on its first line; read by `scripts/benchmark_b.py` |
 | `evidence/` | Screenshots and logs by test id and method (5.1); only its README is in git, because the images show Q12 item text |
 | `holdout.yaml` | Holdout chat items (5.1): written on evaluation day, never in git (git-ignored), so the prompts cannot be tuned to them |
-| `scores/` | Part 4 score sheets: the judge's CSVs and the human raters' sheets |

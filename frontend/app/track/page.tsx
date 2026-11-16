@@ -1,6 +1,5 @@
 "use client";
 
-import { CycleGoalPath } from "@/components/GoalPath";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
@@ -117,10 +116,9 @@ function TrackContent() {
         step={6}
         title="Track the commitments"
       >
-        Put the due dates in your calendar, and come back when something moves.
+        Keep statuses current and nudge owners in time.
       </PageHeader>
       <StepBanner screen={6} />
-      <CycleGoalPath actions={commitments.length} />
       <RouteMap
         label="Parts of this step"
         finished={flow.readOnly}
@@ -168,7 +166,6 @@ function TrackContent() {
             {track.status.message}
           </p>
         )}
-        {!!commitments.length && <ShareThePlan />}
         {!commitments.length ? (
           <Empty title={m("EMPTY_STEP_6")} />
         ) : (
@@ -250,6 +247,7 @@ function TrackContent() {
           )}
         </ul>
         <Note>{m("REMINDERS_NOTE")}</Note>
+        {!!commitments.length && <ShareThePlan />}
       </TaskCard>
       {review && (state?.cycle.stage === 4 || state?.cycle.stage === 5) && (
         <MoveReview current={review} pending={pending === "reschedule_review"} onMove={(date) => run("reschedule_review", { date })} />

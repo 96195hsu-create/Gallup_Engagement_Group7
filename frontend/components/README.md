@@ -6,7 +6,7 @@ UI pieces used by several screens.
 | --- | --- |
 | `Feedback.tsx` | Good / Fine / Bad on AI output (chat answers, cards, kit, meeting draft, review summary); saved by the back end, changes nothing on the page |
 | `ShareLink.tsx` | The team's form or team check link with a message ready to paste into Teams, Slack or email (steps 4 and 7); nothing is sent |
-| `GoalPath.tsx` | Business goal → Q12 items (with their scores) → team actions in one line, on steps 2, 5 and 7; numbers from the back end |
+| `GoalPath.tsx` | Business goal → Q12 items (with their scores) → team actions in one line, on the cycle summary; numbers from the back end |
 | `ui.tsx` | Design-system parts: `Page`, `PageHeader`, `TaskCard`, `ActionBar`, `Button`, `Fold`, `Panel`, `Note`, chips and pills |
 | `Shell.tsx` | Page frame: sidebar, top bar, reading column, assistant drawer |
 | `Sidebar.tsx` | Steps 1–7 in four phases, plus Home and the record pages |
@@ -24,3 +24,4 @@ UI pieces used by several screens.
 | `CycleSwitcher.tsx` | Several active cycles (SPEC 15.1): the list on Home with Start another cycle, and the sidebar switcher |
 | `ManageCycle.tsx` | Finish, close or delete the current cycle, and the note after one closes |
 | `QuestionList.tsx` | The meeting's question list: pick and order (step 2), mark asked with a note (step 5) |
+| `linked.tsx` | "This cycle's items" strip under a page title (step 7) |

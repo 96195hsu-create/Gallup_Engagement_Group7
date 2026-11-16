@@ -36,7 +36,7 @@ export function TrendChart({
         <>
           <path d={`M${last[0]},${last[1]} L${x(points.length)},${last[1]}`} stroke="var(--muted)" strokeDasharray="4 4" fill="none" />
           <circle cx={x(points.length)} cy={last[1]} r="5" fill="var(--surface)" stroke="var(--muted)" strokeDasharray="2 2" />
-          <text x={x(points.length)} y={last[1] - 11} textAnchor="middle" className="fill-[var(--muted)] text-[13px]">?</text>
+          <text x={x(points.length)} y={last[1] - 11} textAnchor="middle" className="t-caption fill-[var(--muted)]">?</text>
           <text x={x(points.length)} y={H - 8} textAnchor="middle" className="fill-[var(--muted)] text-[12px]">{next}</text>
         </>
       )}
@@ -48,7 +48,7 @@ export function TrendChart({
             {pt && (
               <>
                 <circle cx={pt[0]} cy={pt[1]} r="5" fill={isLast ? color : "var(--surface)"} stroke={color} strokeWidth="2" />
-                <text x={pt[0]} y={pt[1] - 11} textAnchor="middle" className={`fill-[var(--ink)] text-[13px] ${isLast ? "font-semibold" : ""}`}>
+                <text x={pt[0]} y={pt[1] - 11} textAnchor="middle" className={`t-caption fill-[var(--ink)] ${isLast ? "font-semibold" : ""}`}>
                   {p.value}
                 </text>
               </>

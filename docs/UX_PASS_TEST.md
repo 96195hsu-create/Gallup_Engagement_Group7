@@ -89,3 +89,10 @@ sideways scrolling.
 
 Left as is: the "Items & chart" link inside a sentence and inline text links (the 24 px rule exempts links in a
 sentence); the gold favourite star (decoration next to the word "Favorite").
+
+## Later the same day: back to the screen designs
+
+The owner found the result inconsistent with the screen designs. These UX-review additions were removed or moved to
+match `spec/design/screens/`: the goal-path strip on steps 1 to 7, the Home Q12 results card, the kit "at a glance" box
+(Meeting mode is now "Show on screen" in Get ready), step 5's top screen header (side tabs again), the step 7 "x of y
+done" box and the Decision history "What we promised" card. Text sizes now use the design's six styles.

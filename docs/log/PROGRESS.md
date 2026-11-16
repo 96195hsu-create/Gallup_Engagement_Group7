@@ -2,6 +2,14 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## UI brought back to the screen designs (2026-11-16)
+
+- Plan: compare every page with `spec/design/screens/`; keep only the design's text styles, its order and its sections.
+- Changes: see CHANGELOG "UI brought back to the screen designs".
+- Test: walked the demo team through steps 1 to 7 with `LLM_MODE=fake`, compared each page with its image at 1440 px;
+  text sizes per page are now the six styles (plus the shared page subtitle and button size); no sideways scroll at
+  375 px; demo reset with `pipeline/build_app_db.py`. `npm run check` and `uv run pytest -q` pass.
+
 ## Next.js 16.4.1 -> 16.4.6 (2026-11-16)
 
 - Why: 16.4.1 has a moderate advisory (GHSA-mfr8-8qww-v76h, information disclosure through `'use cache'` with

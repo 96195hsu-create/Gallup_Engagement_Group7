@@ -4,6 +4,23 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-16 · UI brought back to the screen designs (user request)
+
+The user found the UI inconsistent: many text sizes and styles, sections added and order changed. The screen designs
+(`spec/design/screens/`) and `spec/ui_reference.md` decide look and layout again.
+
+| what | change | where |
+| --- | --- | --- |
+| text styles | hand-set sizes, all-caps labels and letter spacing replaced by the six text styles; serif only for Q12 statements and the team's words | all pages |
+| Home | design order: next step, cycles (only when there are several), this cycle at a glance, one item over time, footer line; brand block, intro line and the Q12 results card removed | `frontend/app/page.tsx` |
+| steps 1, 3, 4, 6, 7 | the added goal-path strip removed | step pages |
+| step 2 | "Check the kit" shows its side tabs directly; the added "at a glance" box removed; Meeting mode moved to "Get ready" as "Show on screen"; the question picker sits in "Questions to ask" | `frontend/app/kit/page.tsx` |
+| step 5 | the design's two side tabs again (Meeting notes, Commitments); Organize notes row as designed, with "Fill in the commitments myself" beside it | `frontend/app/meeting/page.tsx` |
+| step 6 | design subtitle; the calendar and copy row moved into Reminders | `frontend/app/track/page.tsx` |
+| step 7 | the added "x of y done" box removed; "This cycle's items" strip back | `frontend/app/review/page.tsx`, `frontend/components/linked.tsx` |
+| step 1 | opportunity cards red again, as designed | `frontend/app/results/page.tsx` |
+| sidebar, Decision history | Records: Score record, Decision history (and the metrics page); the added "What we promised" card removed | `frontend/components/Sidebar.tsx`, `frontend/app/history/page.tsx` |
+
 ## 2026-11-16 · Every SPEC 15 feature built (user decision: no "Soon", no demo version)
 
 The user decided the whole SPEC is the product to submit. Rule 18 in AGENTS.md now says every SPEC 15 feature is built.

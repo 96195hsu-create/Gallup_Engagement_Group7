@@ -1,9 +1,6 @@
 "use client";
 
 import { QPill } from "@/components/ui";
-import { api } from "@/lib/api";
-import { useTeam } from "@/lib/team";
-import { useData } from "@/lib/useData";
 
 type Item = { item_id: string; role?: string; mean?: string; change?: string | null; short_name?: string };
 
@@ -66,14 +63,4 @@ function Arrow() {
       →
     </span>
   );
-}
-
-/** The same path for a step that has no results of its own on screen (steps 3, 4 and 6): reads the goal and this
- *  cycle's items from the back end. */
-export function CycleGoalPath({ actions }: { actions?: number }) {
-  const { state } = useTeam();
-  const results = useData(api.results);
-  const cards = (state?.cycle.step ?? 0) >= 1 ? (results?.cards ?? []) : [];
-  if (!cards.length) return null;
-  return <GoalPath goal={state?.goal?.label} items={cards} actions={actions} />;
 }

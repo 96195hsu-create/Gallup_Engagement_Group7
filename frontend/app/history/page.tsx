@@ -70,7 +70,7 @@ function CycleTitle({ c }: { c: Cycle }) {
     );
   return (
     <span className="flex flex-wrap items-baseline gap-2">
-      <h2 className="text-[1.1875rem] font-semibold">{label ?? c.label}</h2>
+      <h2 className="t-section">{label ?? c.label}</h2>
       <span className="t-small text-muted">Cycle {c.cycle_number}</span>
       <button
         type="button"
@@ -196,49 +196,6 @@ const STATUS: Record<string, { label: string; icon: string; cls: string }> = {
   planned: { label: "Not started", icon: "○", cls: "bg-chip text-muted" },
 };
 
-const PROMISE_STATUS: Record<string, { label: string; icon: string; cls: string }> = {
-  done: STATUS.complete,
-  in_progress: STATUS.in_progress,
-  not_started: STATUS.planned,
-};
-
-/** The latest cycle's commitments with their status (live in the current cycle, as confirmed at review when closed).
- *  The "x of y done" count is a count of rows the back end sent, not a statistic. */
-function Promises({ cycle }: { cycle?: Cycle }) {
-  const list = cycle?.commitments ?? [];
-  if (!cycle || !list.length) return null;
-  const done = list.filter((x) => x.tracked === "done").length;
-  return (
-    <Card current className="p-6">
-      <div className="flex flex-wrap items-baseline gap-3">
-        <h2 className="t-section mr-auto">What we promised</h2>
-        <p className="text-[1.375rem] font-bold">
-          {done} of {list.length} done
-        </p>
-      </div>
-      <p className="t-small text-muted">
-        {cycle.label} · <TextLink href="/summary">Cycle summary to share</TextLink>
-      </p>
-      <ul className="mt-3 divide-y divide-line">
-        {list.map((x) => {
-          const st = PROMISE_STATUS[x.tracked] ?? PROMISE_STATUS.not_started;
-          return (
-            <li key={x.commitment_id} className="flex flex-wrap items-center gap-3 py-2.5">
-              <QPill id={x.item_id} size="sm" />
-              <span className="min-w-[12rem] flex-1">{x.text}</span>
-              {x.due_date && <span className="t-small text-muted">by {x.due_date}</span>}
-              <span className={`t-small inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${st.cls}`}>
-                <span aria-hidden>{st.icon}</span>
-                {st.label}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
-  );
-}
-
 /** The action's status as last recorded (an old record, so "as of" its last follow-up). */
 function StatusPill({ status, asOf }: { status: string; asOf?: string }) {
   const s = STATUS[status] ?? { label: status.replace("_", " "), icon: "•", cls: "bg-chip text-muted" };
@@ -272,7 +229,7 @@ function TeamView({ view }: { view: string }) {
             className={`t-caption flex items-center gap-1 rounded-full px-2 py-0.5 ${v.key === view ? `${v.on} font-semibold` : "text-muted/50"}`}
             aria-hidden
           >
-            <span className="text-[9px]">{v.icon}</span>
+            <span className="t-caption">{v.icon}</span>
             {v.key === view && v.label}
           </span>
         ))}
@@ -295,7 +252,7 @@ function Reason({ d }: { d: Past }) {
   if (!r)
     return (
       <p className="t-small text-muted">
-        <span className="t-caption mr-3 font-semibold uppercase tracking-wide">Why chosen</span>
+        <span className="t-caption mr-3 font-semibold">Why chosen</span>
         {d.summary}
       </p>
     );
@@ -314,7 +271,7 @@ function Reason({ d }: { d: Past }) {
       </thead>
       <tbody>
         <tr>
-          <td className="t-caption pr-4 font-semibold uppercase tracking-wide text-muted">Why chosen</td>
+          <td className="t-caption pr-4 font-semibold text-muted">Why chosen</td>
           <td className="t-caption pr-3 text-muted">
             {r.survey} survey · {r.n} responses
           </td>
@@ -434,7 +391,7 @@ function Timeline({
         i % step === 0 ? (
           <g key={m.toISOString()}>
             <line x1={x(m.getTime())} x2={x(m.getTime())} y1={TOP - 4} y2={axisY} stroke="var(--line)" strokeOpacity="0.6" />
-            <text x={x(m.getTime())} y={axisY + 18} textAnchor="middle" className="fill-[var(--muted)] text-[11px]">
+            <text x={x(m.getTime())} y={axisY + 18} textAnchor="middle" className="t-caption fill-[var(--muted)]">
               {m.toLocaleString("en", { month: "short" })} {m.getFullYear()}
             </text>
           </g>
@@ -455,7 +412,7 @@ function Timeline({
             <text x={8} y={mid + 4} className={`text-[12px] font-semibold ${l.current ? "fill-[var(--action)]" : "fill-[var(--ink)]"}`}>
               {l.label}
             </text>
-            <text x={LABEL} y={mid + 4} textAnchor="end" className="fill-[var(--muted)] text-[11px]">
+            <text x={LABEL} y={mid + 4} textAnchor="end" className="t-caption fill-[var(--muted)]">
               {l.sub}
             </text>
             <rect
@@ -468,7 +425,7 @@ function Timeline({
               stroke={l.current ? "var(--brand)" : "var(--line)"}
             />
             {clipped && (
-              <text x={x0 + 3} y={mid + 4} className="fill-[var(--muted)] text-[10px]">
+              <text x={x0 + 3} y={mid + 4} className="t-caption fill-[var(--muted)]">
                 ◀
               </text>
             )}
@@ -480,7 +437,7 @@ function Timeline({
             ))}
             {/* a short current cycle at the right edge: say its dates in words beside it */}
             {l.current && (
-              <text x={x0 - 8} y={mid + 4} textAnchor="end" className="fill-[var(--action)] text-[11px]">
+              <text x={x0 - 8} y={mid + 4} textAnchor="end" className="t-caption fill-[var(--action)]">
                 started {l.from}
                 {l.due ? ` · review due ${l.due}` : ""}
               </text>
@@ -491,7 +448,7 @@ function Timeline({
       })}
 
       <line x1={todayX} x2={todayX} y1={TOP - 6} y2={axisY} stroke="var(--ink)" strokeDasharray="2 3" />
-      <text x={todayX} y={TOP - 9} textAnchor={todayX > W - R - 30 ? "end" : "middle"} className="fill-[var(--ink)] text-[11px] font-semibold">
+      <text x={todayX} y={TOP - 9} textAnchor={todayX > W - R - 30 ? "end" : "middle"} className="t-caption fill-[var(--ink)] font-semibold">
         Today
       </text>
     </svg>
@@ -585,7 +542,9 @@ export default function HistoryPage() {
       <header className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="t-title">Decision history</h1>
-          <p className="mt-2 text-[1.0625rem] text-muted">What the team promised, and whether it got done.</p>
+          <p className="mt-2 text-muted">
+            What each cycle chose, did and heard from the team. Newest first. <TextLink href="/summary">Cycle summary to share</TextLink>
+          </p>
         </div>
         <label className="flex items-center gap-3 text-muted">
           Q12 item
@@ -599,7 +558,6 @@ export default function HistoryPage() {
       </header>
 
       {/* UX review item 11: lead with what the team promised and whether it got done */}
-      <Promises cycle={active ?? cycles[0]} />
 
       {/* Jump to */}
       <Card className="sticky top-2 z-10 flex flex-wrap items-center gap-2 px-5 py-3">
@@ -813,8 +771,8 @@ export default function HistoryPage() {
             <div className="grid md:grid-cols-[1.2fr_1fr]">
               {/* Left: the action itself, the one thing to read first */}
               <div className="border-line p-5 md:border-r">
-                <p className="t-caption font-semibold uppercase tracking-wide text-muted">What they tried</p>
-                <p className="mt-1.5 max-w-[46ch] text-[1.125rem] font-semibold leading-snug">{d.intervention}</p>
+                <p className="t-caption font-semibold text-muted">What they tried</p>
+                <p className="t-section mt-1.5 max-w-[46ch] leading-snug">{d.intervention}</p>
                 {d.action && (
                   <p className="t-small mt-2 text-muted">
                     {d.action.owner} · due {d.action.due_date}
@@ -825,7 +783,7 @@ export default function HistoryPage() {
               {/* Right: what the team said at each follow-up, newest last, as a short timeline */}
               <div className="p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="t-caption font-semibold uppercase tracking-wide text-muted">Follow-ups</p>
+                  <p className="t-caption font-semibold text-muted">Follow-ups</p>
                   {d.outcome_assessment && (
                     <span className="ml-auto">
                       <TeamView view={d.outcome_assessment} />

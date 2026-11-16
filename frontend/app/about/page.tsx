@@ -8,7 +8,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto w-full max-w-[760px] space-y-5 pb-12">
       <h1 className="t-title">About EnvolAI</h1>
-      <p className="text-[1.0625rem]">
+      <p className="">
         EnvolAI helps a manager turn the team&apos;s Q12 survey results into one team conversation, a few commitments the team
         owns, and check-ins until the next survey.
       </p>

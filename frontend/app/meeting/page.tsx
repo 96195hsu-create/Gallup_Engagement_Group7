@@ -1,8 +1,7 @@
 "use client";
 
-import { GoalPath } from "@/components/GoalPath";
 import { Feedback } from "@/components/Feedback";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
@@ -87,9 +86,8 @@ function TeamListEditor({ members, onSave, onClose }: { members: Member[]; onSav
   );
 }
 
-/** Step 5 is two screens, one after the other (UX review item 6): organize the notes, then confirm the commitments.
- *  Both stay in this page's state, so nothing typed is lost when the manager goes back. */
-function ScreenSteps({
+/** Design 05a/05b: one page with two side tabs; both parts stay in this page's state until the record is confirmed. */
+function SideTabs({
   tab,
   setTab,
   notesStatus,
@@ -103,87 +101,38 @@ function ScreenSteps({
   commitStatus: string | null;
 }) {
   const tabs = [
-    { n: 1 as const, name: "Organize the notes", status: notesStatus, done: Boolean(notesStatus) },
-    { n: 2 as const, name: "Confirm the commitments", status: commitStatus, done: confirmed },
+    { n: 1 as const, name: "Meeting notes", status: notesStatus, done: Boolean(notesStatus) },
+    { n: 2 as const, name: "Commitments", status: commitStatus, done: confirmed },
   ];
   return (
-    <nav aria-label="Screens of this step" className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-stretch">
-      {tabs.map((t, i) => {
-        const active = tab === t.n;
-        return (
-          <div key={t.n} className="flex flex-1 items-center gap-2">
-            {i > 0 && (
-              <span aria-hidden className="hidden text-muted sm:block">
-                →
-              </span>
-            )}
+    <div>
+      <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-2.5">
+        {tabs.map((t) => {
+          const active = tab === t.n;
+          return (
             <button
+              key={t.n}
+              role="tab"
+              aria-selected={active}
               type="button"
-              aria-current={active ? "step" : undefined}
               onClick={() => setTab(t.n)}
-              className={`press flex flex-1 cursor-pointer items-center gap-3 rounded-[10px] px-4 py-3 text-left ${active ? "border-2 border-brand bg-tint/40" : "border border-line bg-soft hover:bg-surface"}`}
+              className={`press flex cursor-pointer items-center gap-3 rounded-[10px] px-4 py-3.5 text-left ${active ? "border-2 border-brand bg-surface" : "border border-line bg-soft hover:bg-surface"}`}
             >
               <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.875rem] font-semibold text-white ${t.done ? "bg-brand" : "bg-ink"}`}
+                className={`t-small flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-semibold text-white ${t.done ? "bg-brand" : "bg-ink"}`}
                 aria-hidden
               >
                 {t.done ? <CheckIcon /> : t.n}
               </span>
               <span className="leading-tight">
-                <span className="block text-[1.0625rem] font-semibold">{t.name}</span>
+                <span className="t-panel block">{t.name}</span>
                 <span className={`t-small font-semibold ${t.done ? "text-action" : t.status ? "text-fall" : "text-muted"}`}>{t.status ?? "Not started"}</span>
               </span>
             </button>
-          </div>
-        );
-      })}
-    </nav>
-  );
-}
-
-/** UX review item 21: ask once, before any button, whether the AI may read the notes; remembered per team in this
- *  browser and changeable at any time. Nothing is sent until the manager presses the button. */
-function AiChoice({ teamId, note, ai, self, onSelf }: { teamId: string; note: string; ai: React.ReactNode; self: React.ReactNode; onSelf?: () => unknown }) {
-  const key = `envolai.notes-ai.${teamId}`;
-  // read after hydration, so the server's HTML and the first client render match (no hydration error)
-  const stored = useSyncExternalStore(
-    () => () => {},
-    () => readLocal(key),
-    () => "",
-  );
-  const [picked, setPicked] = useState<string | null>(null);
-  const choice = picked ?? stored;
-  const choose = (c: string) => {
-    writeLocal(key, c);
-    setPicked(c);
-  };
-  if (choice !== "ai" && choice !== "self")
-    return (
-      <div className="mt-3 rounded-lg border border-line bg-soft p-4" role="group" aria-label="How to organize the notes">
-        <p className="font-semibold">Should the AI organize these notes?</p>
-        <p className="t-small mt-1 text-muted">{note}</p>
-        <div className="mt-3 flex flex-wrap gap-3">
-          <Button variant="outline" onClick={() => choose("ai")}>
-            Yes, use AI
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              choose("self");
-              onSelf?.(); // one click: choosing to write it yourself also opens the prefilled plan
-            }}
-          >
-            No, I’ll fill in myself
-          </Button>
-        </div>
+          );
+        })}
       </div>
-    );
-  return (
-    <div className="mt-3 flex flex-wrap items-center gap-3">
-      {choice === "ai" ? ai : self}
-      <button type="button" onClick={() => choose(choice === "ai" ? "self" : "ai")} className="t-small min-h-8 cursor-pointer rounded px-2 text-muted underline hover:bg-soft hover:text-ink">
-        {choice === "ai" ? "Fill in myself instead" : "Use AI instead"}
-      </button>
+      <p className="t-small mt-4 px-1 text-muted">Both parts stay on this page. Nothing is saved as a record until you confirm.</p>
     </div>
   );
 }
@@ -476,14 +425,14 @@ export default function MeetingPage() {
       </ButtonLink>
     </ActionBar>
   ) : tab === 1 ? (
-      <ActionBar label="Screen 1 of 2" next="Then check who does what by when">
+      <ActionBar label="Part 1 of 2" next="Then check who does what by when">
         <Button variant="primary" icon="arrow" onClick={() => go(2)}>
           Check the commitments
         </Button>
       </ActionBar>
     ) : (
       <ActionBar
-        label="Screen 2 of 2"
+        label="Part 2 of 2"
         next={
           pendingCount
             ? m("CONFIRM_PENDING").replace("{count}", String(pendingCount))
@@ -517,35 +466,13 @@ export default function MeetingPage() {
       </PageHeader>
       <div className="mb-6 space-y-3 empty:hidden">
         <StepBanner screen={5} />
-        <GoalPath
-          goal={state?.goal?.label}
-          items={cards}
-          focus={focus}
-          actions={rows.filter((r) => r.text.trim() && !r.ai).length}
-        />
       </div>
 
-      <div>
-        <ScreenSteps tab={tab} setTab={go} notesStatus={notes.trim() ? "Notes added" : null} commitStatus={flow.readOnly ? `${filled} confirmed` : filled ? `${filled} to check` : null} confirmed={flow.readOnly} />
+      <div className="grid items-start gap-6 md:grid-cols-[230px_1fr]">
+        <SideTabs tab={tab} setTab={go} notesStatus={notes.trim() ? "Notes added" : null} commitStatus={flow.readOnly ? `${filled} confirmed` : filled ? `${filled} to check` : null} confirmed={flow.readOnly} />
         <fieldset disabled={flow.readOnly} className="m-0 min-w-0 space-y-6 border-0 p-0">
           {tab === 1 && (
             <>
-              {/* the meeting's question list (ticked in step 2): mark each asked, jot the answer, copy into the notes */}
-              {!!meeting?.question_list?.some((q) => q.ask) && (
-                <details className="rounded-[10px] border border-line bg-surface px-5 py-3" open={!flow.readOnly || undefined}>
-                  <summary className="cursor-pointer font-semibold text-action">
-                    Questions for the meeting ({meeting.question_list.filter((q) => q.ask && q.asked).length} of {meeting.question_list.filter((q) => q.ask).length} asked)
-                  </summary>
-                  <div className="mt-3">
-                    <QuestionRunner
-                      rows={meeting.question_list}
-                      readOnly={flow.readOnly}
-                      onSave={(b) => run("save_question_list", b)}
-                      onAddToNotes={(text) => typeNotes(notes.trim() ? `${notes.trim()}\n\n${text}` : text)}
-                    />
-                  </div>
-                </details>
-              )}
               <TaskCard n={1} title="Add the meeting" status={notes.trim() ? "done" : "now"}>
                 <div className="flex flex-col gap-3 md:flex-row">
                   <SourceOption
@@ -610,31 +537,22 @@ export default function MeetingPage() {
                   rows={6}
                   placeholder={m("EMPTY_STEP_5")}
                   aria-label="Meeting notes"
-                  className="voice mt-3 w-full resize-y bg-[#fcfcfb] p-4 text-[1.0625rem] leading-relaxed"
+                  className="voice mt-3 w-full resize-y bg-[#fcfcfb] p-4 leading-relaxed"
                 />
                 {flow.editing ? (
                   <Note>The notes stay with this record. Organize notes is off while you edit, so it cannot replace the commitments.</Note>
                 ) : (
-                  <AiChoice
-                    teamId={teamId}
-                    note={`${m("NOTES_AI_NOTE")} ${m("NOTES_SENT_NOTE")}`}
-                    ai={
-                      <Button variant="outline" busy={pending === "organize_notes"} busyLabel="Organizing…" onClick={checkThenOrganize}>
-                        Organize notes with AI
-                      </Button>
-                    }
-                    self={
-                      <Button
-                        variant="outline"
-                        busy={pending === "fill_meeting_manually"}
-                        busyLabel="Opening…"
-                        onClick={fillMyself}
-                      >
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Button variant="outline" busy={pending === "organize_notes"} busyLabel="Organizing…" onClick={checkThenOrganize}>
+                      Organize notes
+                    </Button>
+                    <span className="t-small max-w-[60ch] flex-1 text-muted">
+                      {m("NOTES_AI_NOTE")} {m("NOTES_SENT_NOTE")}{" "}
+                      <button type="button" disabled={pending === "fill_meeting_manually"} onClick={fillMyself} className="min-h-8 cursor-pointer font-semibold text-action underline">
                         Fill in the commitments myself
-                      </Button>
-                    }
-                    onSelf={fillMyself}
-                  />
+                      </button>
+                    </span>
+                  </div>
                 )}
                 {pointers && pointers.length > 0 && (
                   <div className="settle mt-3 rounded-lg border border-line bg-soft p-4" role="group" aria-label="Words that may point to one person">
@@ -682,6 +600,22 @@ export default function MeetingPage() {
                 )}
                 {feedback}
               </TaskCard>
+              {/* the meeting's question list (ticked in step 2): mark each asked, jot the answer, copy into the notes */}
+              {!!meeting?.question_list?.some((q) => q.ask) && (
+                <details className="rounded-[10px] border border-line bg-surface px-5 py-3" open={!flow.readOnly || undefined}>
+                  <summary className="cursor-pointer font-semibold text-action">
+                    Questions for the meeting ({meeting.question_list.filter((q) => q.ask && q.asked).length} of {meeting.question_list.filter((q) => q.ask).length} asked)
+                  </summary>
+                  <div className="mt-3">
+                    <QuestionRunner
+                      rows={meeting.question_list}
+                      readOnly={flow.readOnly}
+                      onSave={(b) => run("save_question_list", b)}
+                      onAddToNotes={(text) => typeNotes(notes.trim() ? `${notes.trim()}\n\n${text}` : text)}
+                    />
+                  </div>
+                </details>
+              )}
 
               <TaskCard n={2} title="Check what the AI pulled out" status={notes.trim() ? "now" : "todo"}>
                 <div className="grid gap-6 md:grid-cols-2">
@@ -825,7 +759,7 @@ export default function MeetingPage() {
                   <tbody className="block space-y-3 md:table-row-group md:space-y-0">
                     {rows.map((r, i) => (
                       <tr key={i} className="block rounded-lg border border-line p-3 md:table-row md:rounded-none md:border-0 md:border-b md:p-0">
-                        <td data-label="Item" className="block py-1.5 md:table-cell md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:uppercase before:tracking-wide before:text-muted before:content-[attr(data-label)]">
+                        <td data-label="Item" className="block py-1.5 md:table-cell md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:text-muted before:content-[attr(data-label)]">
                           {r.carriedOver ? (
                             // a brought carry-over keeps its item (SPEC 5.2); it need not be a focus item
                             <span className="px-2 font-semibold" title="Carried over from an earlier cycle">
@@ -869,7 +803,7 @@ export default function MeetingPage() {
                             </>
                           )}
                         </td>
-                        <td data-label="Action" className="block w-full py-1.5 md:table-cell md:min-w-[340px] md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:uppercase before:tracking-wide before:text-muted before:content-[attr(data-label)]">
+                        <td data-label="Action" className="block w-full py-1.5 md:table-cell md:min-w-[340px] md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:text-muted before:content-[attr(data-label)]">
                           {/* type freely, or pick one of the buttons under it (notes, Gallup ideas); wraps so a whole idea shows */}
                           <textarea
                             value={r.text}
@@ -935,7 +869,7 @@ export default function MeetingPage() {
                           )}
                           {r.ai && <p className="t-caption mt-1 text-muted">{m("SUGGESTION_ROW_HINT")}</p>}
                         </td>
-                        <td data-label="Owner" className="block py-1.5 md:table-cell md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:uppercase before:tracking-wide before:text-muted before:content-[attr(data-label)]">
+                        <td data-label="Owner" className="block py-1.5 md:table-cell md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:text-muted before:content-[attr(data-label)]">
                           {/* owner from the team member list, or none (used only for reminders and the plan check) */}
                           <select
                             value={r.owner}
@@ -951,7 +885,7 @@ export default function MeetingPage() {
                             ))}
                           </select>
                         </td>
-                        <td data-label="Due" className="block py-1.5 md:table-cell md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:uppercase before:tracking-wide before:text-muted before:content-[attr(data-label)]">
+                        <td data-label="Due" className="block py-1.5 md:table-cell md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:text-muted before:content-[attr(data-label)]">
                           <DateField
                             label="Due date"
                             value={r.due}

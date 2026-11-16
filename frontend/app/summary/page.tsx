@@ -59,7 +59,7 @@ export default function SummaryPage() {
       <Card current className="p-6">
         <div className="flex flex-wrap items-baseline gap-3">
           <h2 className="t-section mr-auto">What the team promised</h2>
-          <p className="text-[1.75rem] font-bold leading-none">
+          <p className="t-figure">
             {done} of {list.length} done
           </p>
         </div>
@@ -83,11 +83,11 @@ export default function SummaryPage() {
         {cycle.review?.answer_did_we_do_it || cycle.review?.answer_did_it_help ? (
           <dl className="mt-3 grid gap-4 sm:grid-cols-2">
             <div>
-              <dt className="t-caption font-semibold uppercase tracking-wide text-muted">Did we do it?</dt>
+              <dt className="t-caption font-semibold text-muted">Did we do it?</dt>
               <dd className="voice mt-1">{cycle.review.answer_did_we_do_it || "—"}</dd>
             </div>
             <div>
-              <dt className="t-caption font-semibold uppercase tracking-wide text-muted">Did it help?</dt>
+              <dt className="t-caption font-semibold text-muted">Did it help?</dt>
               <dd className="voice mt-1">{cycle.review.answer_did_it_help || "—"}</dd>
             </div>
           </dl>

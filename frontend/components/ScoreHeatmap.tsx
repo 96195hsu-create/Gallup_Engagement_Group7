@@ -45,7 +45,7 @@ export function ScoreHeatmap({ xs, series, label, onRemove }: { xs: string[]; se
           return (
             <div key={s.id} role="row" className="group grid gap-1.5 pb-1.5" style={grid}>
               <span role="rowheader" className={`flex min-w-0 items-center gap-1.5 rounded-md px-1.5 ${rowOn ? "bg-soft" : ""}`} title={s.label}>
-                <span className="t-small shrink-0 font-bold">{s.id}</span>
+                <span className="t-small shrink-0 font-semibold">{s.id}</span>
                 <span className="t-small min-w-0 flex-1 truncate text-muted">{s.label}</span>
                 {onRemove && (
                   <button

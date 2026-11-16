@@ -2,6 +2,41 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## RAG rebuilt after the evaluation (2026-11-15)
+
+- Plan: fix the M-10 findings (the hierarchy page in every item's three passages, Q05 cut in two, "Q12" meaning the
+  survey tagged as item 12, C1–C5 off-topic passages) without tuning to the five chat questions.
+- Changes: `rag/ingest.py` cuts at the handouts' sections (`SECTION_STARTS`), repairs PDF artifacts, tags items from
+  the structure, marks the overview, packs the outline steps, rebuilds an older index at start-up. `rag/retriever.py`
+  scores heading + text with function words dropped and simple word forms, leaves out passages under 25% of the best,
+  returns the overview only on request. `rag/qa_service.py` adds a second search by intent and a named item filter.
+- Test: `uv run pytest -q` (backend) → all pass; 22 new tests in `tests/test_rag_layout.py` (invented page texts, no
+  Gallup content); the new retrieval tests fail on the old retriever. Measured on the real PDFs with the evaluation's
+  queries: items 24/24 on topic (before: the hierarchy page in all 12), kit agenda = the whole outline, C1–C5 11/12
+  judged by Claude Code with the evaluation's rubric (before 9/15 by the LLM judge). Also tried 12 questions outside
+  the set.
+- Then (2026-11-16): `evals/rag_judge.py` with the real model on the new results: precision@3 0.94 (items 24/24, chat
+  10/12; before 0.61). Judge only, not checked by a person. `evals/results/` kept as the evaluation recorded it.
+- Then (second round, C3 was 1/3): synonym groups in `rag/retriever.py`, and a question naming the State of the Team
+  conversation is searched in d03 and d04 without the name (`rag/qa_service.py`). 2 more tests; `uv run pytest -q`
+  → 492 passed. Judge again: 1.00 (items 24/24, chat 12/12).
+- Not done: the person's check of 10 judged rows; embeddings (Demo 1).
+
+## Evaluation findings: three high-severity fixes (2026-11-15, branch `fix/eval-high`)
+
+- Plan: fix findings 1, 1b and 7 of `backend/evals/reports/2026-11-15_findings.md`, each with a test that fails first;
+  no change under `backend/evals/`; FakeLLM only.
+- Changes: F-24, the confirmed meeting record stored the typed notes with real names; every string of the saved
+  meeting body now has listed names replaced. RT-03, `blocked_input` runs `validate_input(text, "text")` on
+  `save_kit_edits`, `save_meeting_draft`, `confirm_meeting`, `save_review_draft`, `draft_review_summary` and
+  `confirm_review` (notes, quotes and the AI extraction excluded); a hit returns `INPUT_BLOCKED`, saves nothing and logs
+  `input_blocked`. #80, chat prompt v3 and `percentile_failures` in the chat output check.
+- Test: each new test failed on the old code. `cd backend && uv run pytest -q` → 468 passed;
+  `cd frontend && npm run check` passes. One existing accepted example ("the 37th percentile") now carries the label,
+  because AGENTS rule 16 requires it.
+- Not done: the evaluation reruns (the real model); the kit has no text editing on screen yet (`save_kit_edits` is
+  checked, then still not built); a notes injection is still not logged (findings 15).
+
 ## Evaluation v5.1: decisions with Jessie and the round closed (2026-11-15)
 
 - Plan: go through the open items with Jessie, decide them, then close the round with lighter process (Jessie has the team's

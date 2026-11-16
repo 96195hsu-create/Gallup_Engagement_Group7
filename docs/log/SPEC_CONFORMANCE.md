@@ -136,11 +136,11 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 
 | § | requirement | where | status | proof |
 | --- | --- | --- | --- | --- |
-| 9.1 | injection patterns, profanity (team list), chat → REFUSAL_INPUT, text → INPUT_BLOCKED, logged | `guard/input.py`, router | ✅ | `test_14_input_guard`, `test_chat_guards_and_no_model` |
+| 9.1 | injection patterns, profanity (team list), chat → REFUSAL_INPUT, text → INPUT_BLOCKED (kit edits, meeting-draft edits, review answers and summary, before saving; red team RT-03), logged | `guard/input.py`, router, `core/state_machine.py` `blocked_input` | ✅ | `test_14_input_guard`, `test_chat_guards_and_no_model`, `tests/test_input_check_paths.py` |
 | 9.2 | rules 1–10 | `guard/output.py`, `guard/defaults.py` | ✅ (quote rule ignores trailing punctuation inside quotes) | `test_10_*`, `test_quote_with_trailing_punctuation_inside` |
 | 9.2 | retry once with reasons, then fallback, logged | `core/agent_runner.py` | ✅ | `test_card_rationales_bad_output_retries_then_falls_back` |
 | 9.3 | number tokens, placeholder grammar, `fill_placeholders` | `guard/output.py`, `tools/placeholders.py` | ✅ (PLAN.* values P3) | `test_10_*` |
-| 9.4 | chat output check: numbers at displayed rounding, public rule numbers, causes, names, other teams, internals, Gallup needs a passage | `guard/chat_output.py` (handoff) | ✅ | `tests/test_chat_output.py`, `tests/test_orchestrator.py` |
+| 9.4 | chat output check: numbers at displayed rounding, public rule numbers, causes, names, other teams, internals, Gallup needs a passage, a percentile carries "Synthetic Benchmark" and is not a comparison with other companies or Gallup (#80) | `guard/chat_output.py` (handoff) | ✅ | `tests/test_chat_output.py`, `tests/test_orchestrator.py` |
 
 ## SPEC 10: LLM client
 
@@ -160,8 +160,10 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 
 | requirement | status |
 | --- | --- |
-| `rag/ingest.py` (pypdf, 80–200 word chunks, metadata), `rag/chunks.jsonl` | ⏳ P5 (file not created yet) |
-| `search_gallup_docs` BM25 with filters | ⏳ P5 (returns [] meanwhile, as the task allows) |
+| `rag/ingest.py` (pypdf, 80–200 word chunks, metadata), `rag/chunks.jsonl` | ✅ chunks follow the handouts' sections (one per item, step or sign); item sections are 32–94 words, under 80 (OPEN_ITEMS #91) · `tests/test_rag.py`, `tests/test_rag_layout.py` |
+| `search_gallup_docs` BM25 with filters | ✅ `rag/qa_service.py` (second search by intent, named item filter) · `tests/test_rag_qa.py`, `tests/test_rag_layout.py` |
+| Fallback: fewer than 2 passages for an item → item text + level name | ✅ `rag/retriever.py` `search()` |
+| Nothing relevant → say the documents don't cover it | ✅ weak matches (under 25% of the best) are left out; a question of only source words ("Gallup says") finds nothing |
 
 ## SPEC 12: layout
 

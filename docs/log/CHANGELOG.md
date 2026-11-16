@@ -4,6 +4,22 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-15 · RAG rebuilt after the evaluation (M-10 precision@3 0.61)
+
+| document | where | status |
+| --- | --- | --- |
+| Evaluation 3.5 (M-08–M-10): the hierarchy page in every item's passages, Q05 cut in two, "Q12" survey tagged as item 12 | `rag/ingest.py` (`INGEST_VERSION` 2), `tests/test_rag_layout.py` | chunks follow the handouts' sections; item tags from the structure; the overview has no item tags |
+| Same: chat and agenda passages | `rag/retriever.py`, `rag/qa_service.py` | heading + text, function words dropped, simple word forms, synonym groups; weak matches left out; overview on request; second search by intent; the conversation's name searched as d03/d04. Judge: 0.61 → 1.00 |
+| SPEC 11 80–200 words | `spec/OPEN_ITEMS.md` #91 | item sections are shorter; team to confirm |
+
+## 2026-11-15 · Evaluation findings: the three high-severity fixes (branch `fix/eval-high`)
+
+| document | where | status |
+| --- | --- | --- |
+| Findings 1b (F-24): names in the confirmed meeting record | `core/state_machine.py` `_edited_record_text`, `tests/test_plan_followup.py` | every text in the saved meeting body, notes included, has listed names replaced (AGENTS rule 20) |
+| Findings 1 (RT-03, SPEC 9.1, 13.3 #24): input check only in chat | `core/state_machine.py` `blocked_input`, `tests/test_input_check_paths.py` | kit edits, meeting-draft edits, review answers and summary are checked before saving; blocked → `INPUT_BLOCKED`, nothing saved, `ui_events` `input_blocked` (field and hit, not the text); notes still not blocked |
+| Findings 7 (#80): chat percentiles | `spec/prompts/orchestrator/chat.md` v2 → v3, `guard/chat_output.py`, `tests/test_chat_output.py`, `tests/test_orchestrator.py` | label "Synthetic Benchmark" required; "other companies", industry or Gallup comparison group rejected unless denied |
+
 ## 2026-11-15 · EnvolAI Evaluation v5.1: the report and the people-facing kits
 
 | document | where | status |

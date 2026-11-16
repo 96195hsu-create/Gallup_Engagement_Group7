@@ -400,6 +400,7 @@ def test_a_missing_index_is_built_from_the_pdfs_or_left_alone(tmp_path, monkeypa
     monkeypatch.setattr(ingest, "SOURCE_DIR", tmp_path)
     for name in ingest.DOCUMENTS.values():
         (tmp_path / name).write_bytes(b"%PDF-1.4")
-    monkeypatch.setattr(ingest, "ingest", lambda: (built.append(1), out.write_text("{}\\n")))
+    current = json.dumps({"ingest_version": ingest.INGEST_VERSION}) + "\n"
+    monkeypatch.setattr(ingest, "ingest", lambda: (built.append(1), out.write_text(current)))
     assert ingest.ensure_index() is True and built == [1]
-    assert ingest.ensure_index() is True and built == [1]  # an existing index is never rebuilt
+    assert ingest.ensure_index() is True and built == [1]  # an index of the current version is never rebuilt

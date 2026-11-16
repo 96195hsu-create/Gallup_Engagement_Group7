@@ -7,7 +7,7 @@ flowchart LR
     subgraph INPUT["Input"]
         direction TB
         db[("data/app.db")] -->|"fixed SQL, run by code<br/>backend/core/dispatch.py"| payload["JSON input<br/>placeholders, no raw numbers"]
-        pdf[("Gallup PDFs<br/>backend/rag/sources/")] -->|"RAG, not built yet<br/>backend/rag/retriever.py"| chunks["quoted passages"]
+        pdf[("Gallup PDFs<br/>backend/rag/sources/")] -->|"RAG: BM25, one chunk per item, step or sign<br/>backend/rag/retriever.py, qa_service.py"| chunks["quoted passages"]
         adb[("data/agent.db")] -->|"chat tools and Text-to-SQL, one team<br/>backend/tools/chat_tools.py, sql_tool.py, sandbox.py"| results["tool results<br/>real numbers"]
     end
     PROMPT --> model["GW Azure OpenAI<br/>backend/llm/client.py, chat_client.py"]

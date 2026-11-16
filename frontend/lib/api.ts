@@ -28,6 +28,8 @@ export interface TeamState {
   next_value: string | null; // "Next value: 2027 survey" (SPEC v1.7 6.4 NEXT_VALUE)
   // all eight KPIs; `available` false = grey in the goal selector with `note` (KPI_NOT_AVAILABLE)
   metrics: { metric_id: string; label: string; better: string; available: boolean; note: string | null }[];
+  // step 1 default: the KPI that got worse the most (code rule), pre-selected until a goal is set
+  suggested_goal?: { metric_id: string; reason: string } | null;
 }
 
 export interface Member {
@@ -143,7 +145,7 @@ export interface ActionResult {
   step: number | null;
   not_built?: boolean;
 }
-export interface Commitment { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: "not_started" | "in_progress" | "done"; status: "not_started" | "in_progress" | "done"; owner?: string | null }
+export interface Commitment { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: "not_started" | "in_progress" | "done"; status: "not_started" | "in_progress" | "done"; owner?: string | null; overdue?: boolean }
 // Step 2 kit draft (task 06): the Kit fields plus code-added parts. `sources` labels "Gallup" questions and guidance.
 export interface KitQuestion { item_id: string | null; text: string; source: "gallup" | "project"; citation_ids: string[] }
 export type LastTimeRow = Record<string, string | number | null> & { follow_up?: { text: string; source: "model" | "template" } };
@@ -198,8 +200,8 @@ export interface TeamForm { team_name: string; open: boolean; closes_at: string 
 
 export interface Carryover { carryover_id: number; choice: "bring" | "close_with_reason" | "decide_later"; reason: string | null; commitment_id: number; item_id: string; text: string; progress: string; status: string; due_date: string | null; from_cycle: number; from_label: string }
 
-export interface TrackData { commitments: Commitment[]; reminders: { kind: string; recipient: string; scheduled_on: string; text: string }[]; next_review_date: string | null; focus_items: string[]; owner_reminders_on: boolean; monday_summary_on: boolean }
-export interface ReviewData { draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; summary_text?: string } | null; confirmed: boolean; team_check?: TeamCheckView | null; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string } | null; items: string[]; note: string } }
+export interface TrackData { commitments: Commitment[]; reminders: { kind: string; recipient: string; scheduled_on: string; text: string }[]; next_review_date: string | null; focus_items: string[]; owner_reminders_on: boolean; monday_summary_on: boolean; status?: { overdue: number; message: string } }
+export interface ReviewData { suggested_next?: { choice: "keep_going" | "adjust_plan" | "new_focus"; message: string } | null; draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; summary_text?: string } | null; confirmed: boolean; team_check?: TeamCheckView | null; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string } | null; items: string[]; note: string } }
 
 /** status 0 = the server could not be reached; otherwise the HTTP status. */
 export class ApiError extends Error {
@@ -297,7 +299,7 @@ export const api = {
     call<{ ok: boolean; message: string | null }>(`/teams/${t}/feedback`, { method: "POST", body: JSON.stringify(body) }),
   // the plan check of step 5's rows as edited (#78); computed by the back end, nothing is saved
   planCheck: (t: string, body: Record<string, unknown>) =>
-    call<{ count: number; manager_count: number; warnings: { code: string; message: string; key: string | null }[] }>(
+    call<{ count: number; manager_count: number; warnings: { code: string; message: string; key: string | null }[]; by_review?: string | null }>(
       `/teams/${t}/plan-check`,
       { method: "POST", body: JSON.stringify(body) },
     ),

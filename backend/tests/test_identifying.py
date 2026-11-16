@@ -52,4 +52,5 @@ def test_step_5_can_be_filled_in_without_ai(app_db):
     finally:
         set_llm(None)
     assert r.ok and step == 3 and row["source"] == "manager_edit" and calls == []  # nothing went to a model
-    assert json.loads(row["json"])["commitments"] == []
+    # since 2026-11-16 the plan starts prefilled by code (SPEC 5.2): one row per focus item, the action left to the manager
+    assert [(c["item_id"], c["text"]) for c in json.loads(row["json"])["commitments"]] == [("Q07", "")]

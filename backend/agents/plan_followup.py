@@ -133,6 +133,7 @@ def extract_notes(call: ModeCall, *, meeting_date: str, notes: str, cycle_items:
 
 IDEAS_PER_ITEM = 2  # judges: fewer, more relevant ideas
 IDEA_MAX_WORDS = 15
+WHY_MAX_WORDS = 12
 
 
 def action_ideas(call: ModeCall, *, focus_items: list[dict], chunks: list[dict], ctx: GuardContext,
@@ -156,6 +157,8 @@ def action_ideas(call: ModeCall, *, focus_items: list[dict], chunks: list[dict],
                 failures.append(f"idea {n}: cite a passage about {idea.item_id}")
             if len(idea.text.split()) > IDEA_MAX_WORDS:
                 failures.append(f"idea {n}: at most {IDEA_MAX_WORDS} words")
+            if len(idea.why.split()) > WHY_MAX_WORDS or "score" in idea.why.lower():
+                failures.append(f"idea {n}: a why of at most {WHY_MAX_WORDS} words, with no promise about a score")
         failures += [f"at most {IDEAS_PER_ITEM} ideas for {i}" for i, k in per_item.items() if k > IDEAS_PER_ITEM]
         return failures
 

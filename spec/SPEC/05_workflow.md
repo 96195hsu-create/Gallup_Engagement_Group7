@@ -22,6 +22,15 @@ Other pages: Dashboard `/`, Survey overview `/overview`, Score record `/scores`,
 
 ### 5.2 Actions that change data
 
+Defaults prepared by code (user request 2026-11-16; they never write a record or change a step): Step 1 pre-selects
+the available KPI that got relatively worse the most from the year before the baseline year (if none, the first
+available one), with `GOAL_SUGGESTED` or `GOAL_SUGGESTED_FIRST`; the goal still never affects the ranking. Step 6 says
+`TRACK_ON_TRACK` when nothing is past its due date, otherwise `TRACK_OVERDUE` with Mark done and Two more weeks on each
+late commitment. After a confirmed review, the filled button is the suggested next step: every commitment done → Finish
+this cycle; any not started → Change the plan; otherwise Keep going (`NEXT_SUGGESTED_*`). Next to the plan check, step 5 says how many
+commitments are due by the first review (`PLAN_DUE_BY_REVIEW`); a later one is not a warning, since a commitment may run
+over several check-ins.
+
 Only these actions change data, and each only at its **allowed steps** of the active cycle. Only the "step change" column moves `cycles.step`. Demo 1 actions are in section 15.
 
 | action | where | allowed steps | requires (first unmet → string in 6.4) | does | step change |
@@ -39,14 +48,17 @@ Only these actions change data, and each only at its **allowed steps** of the ac
 | Save draft | Step 5 | 5 | a meeting draft exists | Input guard on edited fields (not on the notes); new meeting_draft (`manager_edit`); `check_plan`. | none |
 | Find action ideas from Gallup | Step 5 | 5 | one to three focus items of this cycle | Retrieve passages per focus item; Plan `action_ideas` → action_ideas draft (options in each Action field; the same focus items reuse it). Added 2026-11-16. | none |
 | Fill in myself (no AI) | Step 5 | 4–5 | a ranking; a kit draft | New meeting_draft (`manager_edit`) with the notes (names replaced) and no commitments; nothing is sent to a model. Added 2026-11-16 (judges). | to 5 |
+| (fill in myself, prefilled) | Step 5 | 4–5 | as Fill in myself | When the plan has no rows yet, it starts prefilled by code: focus items = the opportunities ticked for the meeting, one row per focus item, its action = the first saved Gallup idea for that item (or empty), due a week before the review. Still a draft; Confirm writes it. Added 2026-11-16 (user request: low-effort defaults). | as Fill in myself |
 | Open the team check | Step 7 | 7 | open commitments | A team check for this review round: an anonymous link where each member marks every commitment; counts shown from FORM_MIN_N answers. Added 2026-11-16 (judges). | none |
 | Add 5 sample answers (demo) | Step 7 | 7 | the team check is open | Five demo answers. | none |
 | Confirm meeting record | Step 5 | 5 | ≥ 1 commitment; 1 to 3 focus items from this cycle's items; every commitment linked to a focus item; no AI suggestion left unaccepted; first review date set (default meeting date + 30 days) | See below the table. | 5 → 6 |
 | Update progress | Step 6 | 6, 7 | a non-retired commitment | Set `progress`; `schedule_reminders`. | none |
+| Two more weeks (`postpone_due`) | Step 6, on a commitment past its due date | 6 | a non-retired commitment of this cycle | Retire the row and add a copy due 14 days after the later of today and its due date, keeping record, progress and status; `schedule_reminders`. Added 2026-11-16. | none |
 | Reminder settings | Step 6 | 6, 7 | none | Set `owner_reminders_on` / `monday_summary_on` for the cycle; `schedule_reminders`. | none |
 | Open the review | Step 6 | 6 | a confirmed meeting record | Prefill the review draft's statuses from `progress` ("Tracked"). | 6 → 7 |
 | Save draft | Step 7 | 7 | none | Input guard on answers; new review_draft with held date (default `today()`), team-confirmed statuses and answers. | none |
 | Draft review summary | Step 7 | 7 | none | Save draft; compute evidence; Plan `review_summary` → review_draft. | none |
+| Undo: previous version (`restore_draft`) | Step 2 kit, step 5 notes draft, step 7 review draft, after a redo | kit 2 to 7; meeting draft 5; review draft 7 | an earlier version of that draft | The version before the latest becomes the newest version again (a new row; nothing is deleted). Added 2026-11-16. | none |
 | Confirm review | Step 7 | 7 | both answers non-empty; every non-retired commitment has a team-confirmed status | Write the `review` record (frozen values including evidence); set each commitment's `status`; regenerate `agent.db`. Then show the step 7 options. | none |
 | Keep going | Step 7 | 7 | a review confirmed in this round | Write `decision`; `next_review_date` = held date + REVIEW_DEFAULT_DAYS; `review_round` += 1; `schedule_reminders`. | 7 → 6 |
 | Finish this cycle (`new_focus`; was "New focus") | Step 7 | 7 | a review confirmed in this round | Write `decision`; close the cycle (reason "new focus"); open commitments become carry-overs; start a new cycle at step 1 with a new goal row for the same metric (baseline as of `today()`). It uses (or writes) the team's ranking on the current survey and sets the new cycle's `ranking_id` when MIN_N passes. | new cycle at 1 |

@@ -20,17 +20,21 @@ export function Feedback({
   className = "",
   onBad,
   badLabel = "Write it again",
+  onUndo,
 }: {
   kind: Kind;
   refId?: number;
   className?: string;
   /** offered right after Bad (UX review item 22): the page's own regenerate action */
-  onBad?: () => void;
+  onBad?: () => unknown;
   badLabel?: string;
+  /** after the redo: back to the version before it (restore_draft, nothing is deleted) */
+  onUndo?: () => unknown;
 }) {
   const { teamId } = useTeam();
   const [rated, setRated] = useState<1 | 0 | -1 | null>(null);
   const [message, setMessage] = useState("");
+  const [redone, setRedone] = useState(false);
 
   const send = async (rating: 1 | 0 | -1) => {
     try {
@@ -66,9 +70,28 @@ export function Feedback({
       ) : (
         <span className="text-muted" role="status">
           {RATINGS.find(([r]) => r === rated)?.[1]} · {message}
-          {rated === -1 && onBad && (
-            <button type="button" onClick={onBad} className="press ml-2 cursor-pointer rounded-full border border-brand px-2 py-0.5 font-semibold text-action">
+          {rated === -1 && onBad && !redone && (
+            <button
+              type="button"
+              onClick={async () => {
+                await onBad();
+                setRedone(true);
+              }}
+              className="press ml-2 cursor-pointer rounded-full border border-brand px-2 py-0.5 font-semibold text-action"
+            >
               {badLabel}
+            </button>
+          )}
+          {redone && onUndo && (
+            <button
+              type="button"
+              onClick={async () => {
+                await onUndo();
+                setRedone(false);
+              }}
+              className="press ml-2 cursor-pointer rounded-full border border-line px-2 py-0.5 font-semibold text-ink hover:border-muted"
+            >
+              Undo: previous version
             </button>
           )}
         </span>

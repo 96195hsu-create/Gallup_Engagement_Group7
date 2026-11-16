@@ -8,6 +8,7 @@ while one writer writes; busy_timeout makes concurrent writers wait instead of f
 from __future__ import annotations
 
 import sqlite3
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -19,6 +20,9 @@ import config
 _ADDED_COLUMNS = {"review_opened": "INTEGER NOT NULL DEFAULT 0", "reopened_from": "INTEGER", "deleted_on": "TEXT", "name": "TEXT",
                   "selected": "INTEGER NOT NULL DEFAULT 0"}
 _upgraded: set[Path] = set()
+# Open and close one connection at a time: with SQLite 3.51.0 two threads closing WAL connections at once deadlocked
+# inside SQLite and the whole server stopped answering (2026-11-16). Both take milliseconds.
+_OPEN_CLOSE = threading.Lock()
 
 
 def _upgrade(con: sqlite3.Connection, db: Path) -> None:
@@ -43,14 +47,16 @@ def connect(path: Path | None = None) -> Iterator[sqlite3.Connection]:
     db = path or config.APP_DB
     if not db.exists():
         raise FileNotFoundError(f"{db} not found. Run: uv run python pipeline/build_app_db.py")
-    con = sqlite3.connect(db, timeout=30, isolation_level=None, check_same_thread=False)
+    with _OPEN_CLOSE:
+        con = sqlite3.connect(db, timeout=30, isolation_level=None, check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")  # WAL is set once at build time; it is stored in the file
     _upgrade(con, db)
     try:
         yield con
     finally:
-        con.close()
+        with _OPEN_CLOSE:
+            con.close()
 
 
 @contextmanager

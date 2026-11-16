@@ -286,6 +286,8 @@ export default function ResultsPage() {
   const now = currentScreen(state?.cycle.stage ?? 0);
   const cards = step >= 1 ? results?.cards ?? [] : [];
   const goalSet = Boolean(state?.goal);
+  const suggested = goalSet ? null : state?.suggested_goal ?? null;
+  const chosen = metric || state?.goal?.metric_id || suggested?.metric_id || "";
   // read the three items while the cycle is at step 1; after that they are done
   const itemsState = (state?.cycle.stage ?? 0) > 1 ? "done" : goalSet ? "now" : "todo";
   const carry = useData(api.carryovers);
@@ -341,13 +343,13 @@ export default function ResultsPage() {
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-4">
-            <label className="flex flex-col gap-1">
+            <label className="flex w-full flex-col gap-1 sm:w-auto">
               <span className="sr-only">Business goal</span>
               <select
                 autoFocus={editing}
-                value={metric || state?.goal?.metric_id || ""}
+                value={chosen}
                 onChange={(e) => setMetric(e.target.value)}
-                className="min-h-12 min-w-[280px] border-2 border-brand px-4 text-[1.0625rem] font-semibold"
+                className="min-h-12 w-full border-2 border-brand px-4 text-[1.0625rem] font-semibold sm:w-auto sm:min-w-[280px]"
               >
                 <option value="">Choose a metric…</option>
                 {/* SPEC v1.7 2.2: all eight metrics; ones without data are grey and can't be chosen (AGENTS rule 5 exception) */}
@@ -359,9 +361,12 @@ export default function ResultsPage() {
               </select>
             </label>
             {!goalSet && (
-              <Button variant="outline" busy={pending === "set_goal"} busyLabel="Setting goal…" onClick={() => run("set_goal", { metric_id: metric || null })}>
-                Set goal
+              <Button variant="outline" busy={pending === "set_goal"} busyLabel="Setting goal…" onClick={() => run("set_goal", { metric_id: chosen || null })}>
+                {suggested && chosen === suggested.metric_id ? "Use this goal" : "Set goal"}
               </Button>
+            )}
+            {!goalSet && suggested && chosen === suggested.metric_id && (
+              <p className="t-small basis-full text-muted">{suggested.reason}</p>
             )}
             {editing && (
               <button type="button" onClick={stopEditing} className="cursor-pointer text-muted underline hover:text-ink">

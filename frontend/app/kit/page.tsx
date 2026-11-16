@@ -717,7 +717,7 @@ export default function KitPage() {
                 {(draft?.kit_source ?? draft?.source) === "model" ? (
                   <>
                     <span>Written by AI · edit anything</span>
-                    <Feedback kind="kit" onBad={readOnly ? undefined : createKit} badLabel="Write the kit again" />
+                    <Feedback kind="kit" onBad={readOnly ? undefined : createKit} badLabel="Write the kit again" onUndo={() => run("restore_draft", { kind: "kit" })} />
                   </>
                 ) : draft ? (
                   <Tag>Template</Tag>

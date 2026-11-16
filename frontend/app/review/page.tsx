@@ -232,7 +232,7 @@ export default function ReviewPage() {
     <Page
       bar={
         choosing ? (
-          <ActionBar label={choice.chosen ? choice.chosen.title : "Review confirmed"} next={choice.chosen ? choice.chosen.text : `Not done yet: keep going (next check-in ${choice.next || "in 30 days"}). Not working: change the plan. Done: finish this cycle.`}>
+          <ActionBar label={choice.chosen ? choice.chosen.title : "Review confirmed"} next={choice.chosen ? choice.chosen.text : review?.suggested_next?.message ?? `Not done yet: keep going (next check-in ${choice.next || "in 30 days"}). Not working: change the plan. Done: finish this cycle.`}>
             {choice.chosen ? (
               <>
                 <Button variant="dark" onClick={() => choice.setPicked(null)}>
@@ -244,15 +244,15 @@ export default function ReviewPage() {
               </>
             ) : (
               <>
-                <Button variant="dark" onClick={() => choice.setPicked("keep_going")}>
-                  Keep going
-                </Button>
-                <Button variant="dark" onClick={() => choice.setPicked("adjust_plan")}>
-                  Change the plan
-                </Button>
-                <Button variant="primary" icon="check" onClick={() => choice.setPicked("new_focus")}>
-                  Finish this cycle
-                </Button>
+                {/* the code-suggested next step is the one filled button (one per screen); the others stay in reach */}
+                {(["keep_going", "adjust_plan", "new_focus"] as Choice[]).map((k) => {
+                  const primary = k === (review?.suggested_next?.choice ?? "new_focus");
+                  return (
+                    <Button key={k} variant={primary ? "primary" : "dark"} icon={primary ? "check" : undefined} onClick={() => choice.setPicked(k)}>
+                      {{ keep_going: "Keep going", adjust_plan: "Change the plan", new_focus: "Finish this cycle" }[k]}
+                    </Button>
+                  );
+                })}
               </>
             )}
           </ActionBar>
@@ -413,7 +413,7 @@ export default function ReviewPage() {
         aside={
           <>
             <DraftLabel />
-            {!confirmed && <Feedback kind="review_draft" onBad={() => save("draft_review_summary")} badLabel="Draft again" />}
+            {!confirmed && <Feedback kind="review_draft" onBad={() => save("draft_review_summary")} badLabel="Draft again" onUndo={() => run("restore_draft", { kind: "review_draft" })} />}
             {!confirmed && <Tag>Optional</Tag>}
           </>
         }

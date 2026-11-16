@@ -316,6 +316,24 @@ def _plan_rows(con: sqlite3.Connection, cycle_id: int) -> list[dict]:
     return brought + own
 
 
+def _prefilled_plan(con: sqlite3.Connection, cycle: sqlite3.Row, focus: list[str], due: str) -> tuple[list[str], list[dict]]:
+    """Focus = the opportunities ticked for the meeting (step 2), unless focus items are already set; one row per focus
+    item, its action = the first saved Gallup idea for it (or empty), due a week before the review. Code only, no model;
+    it is a draft: Confirm writes the commitments."""
+    if not focus:
+        kit = con.execute("SELECT based_on_json FROM drafts WHERE cycle_id=? AND kind='kit' ORDER BY version DESC LIMIT 1",
+                          (cycle["cycle_id"],)).fetchone()
+        linked = json.loads(cycle["linked_items_json"] or "[]")
+        ticked = json.loads(kit["based_on_json"] or "{}").get("ticked_items", []) if kit else []
+        focus = [i for i in ticked if i in linked[1:]][:config.MAX_FOCUS_ITEMS]
+    saved = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='action_ideas' ORDER BY draft_id DESC LIMIT 1",
+                        (cycle["cycle_id"],)).fetchone()
+    ideas = json.loads(saved["json"]).get("ideas", []) if saved else []
+    first = {i: next((d["text"] for d in ideas if d["item_id"] == i), "") for i in focus}
+    return focus, [{"commitment_id": None, "text": first[i], "item_id": i, "due_date": due, "owner_member_id": None,
+                    "carried_over": False, "is_suggestion": False} for i in focus]
+
+
 def _focus_so_far(cycle: sqlite3.Row, focus: list[str]) -> list[str]:
     """The draft's focus items, or the ones the cycle already confirmed (after Adjust the plan)."""
     return focus or json.loads(cycle["focus_item_ids_json"] or "[]")
@@ -422,8 +440,9 @@ def action_ideas(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     focus = list(dict.fromkeys(body.get("focus_items") or []))
     saved = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='action_ideas' AND source='model' "
                         "ORDER BY draft_id DESC LIMIT 1", (cycle["cycle_id"],)).fetchone()
-    if saved and sorted(json.loads(saved["json"]).get("focus_items", [])) == sorted(focus):
-        return ActionResult(True, step=cycle["step"])
+    old = json.loads(saved["json"]) if saved else {}
+    if saved and sorted(old.get("focus_items", [])) == sorted(focus) and all(i.get("why") for i in old.get("ideas", [])):
+        return ActionResult(True, step=cycle["step"])  # ideas saved before they had a why (prompt v2) are asked again
     items = {r["item_id"]: dict(r) for r in con.execute("SELECT item_id, text, short_name FROM items")}
     chunks, seen = [], set()
     for item_id in focus:  # SPEC 7.2's retrieval for an item: its text, its filter, RAG_K_CARD passages
@@ -439,7 +458,7 @@ def action_ideas(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
                                         chunks=chunks, ctx=ctx,
                                         goal_label=config.KPIS[s.goal["metric_id"]][0] if s.goal else None)
     by_id = {c["chunk_id"]: c for c in chunks}
-    ideas = [{"item_id": i.item_id, "text": i.text,
+    ideas = [{"item_id": i.item_id, "text": i.text, "why": i.why,
               "source": {"title": by_id[i.citation_ids[0]]["title"], "page": by_id[i.citation_ids[0]]["page_or_section"]}
               if i.citation_ids and i.citation_ids[0] in by_id else None}
              for i in (result.output.ideas if result.output else [])]
@@ -459,9 +478,12 @@ def fill_meeting_manually(con: sqlite3.Connection, cycle: sqlite3.Row, body: dic
 
     meeting_date = body.get("meeting_date") or clock.today().isoformat()
     review = (date.fromisoformat(meeting_date) + timedelta(days=config.REVIEW_DEFAULT_DAYS)).isoformat()
+    focus, rows = _focus_so_far(cycle, []), _plan_rows(con, cycle["cycle_id"])
+    if not rows:  # nothing yet: start from a prefilled plan the manager only checks (user request 2026-11-16)
+        focus, rows = _prefilled_plan(con, cycle, focus, (date.fromisoformat(review) - timedelta(days=7)).isoformat())
     payload = {"meeting_date": meeting_date, "notes": replace_names(body.get("notes") or "", all_names(con, cycle["team_id"])),
                "first_review_date": review, "first_review_date_is_suggestion": False, "first_review_date_source": "default",
-               "focus_items": _focus_so_far(cycle, []), "commitments": _plan_rows(con, cycle["cycle_id"]),
+               "focus_items": focus, "commitments": rows,
                "extraction": None, "model_error": None}
     payload["plan_check"] = _plan_payload_for(con, cycle, payload)
     new_draft(con, cycle["cycle_id"], "meeting_draft", "manager_edit", json.dumps(payload), {})

@@ -63,6 +63,7 @@ class ActionIdea(BaseModel):  # step 5: one idea from one Gallup passage for a f
     item_id: ItemId
     text: Prose
     citation_ids: list[str]
+    why: Prose  # how the action helps this item, short (judges: make the path from goal to action explicit)
 
 
 class ActionIdeas(BaseModel):

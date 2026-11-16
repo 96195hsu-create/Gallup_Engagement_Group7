@@ -108,6 +108,8 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
         "new_survey_notice": msg("NEW_SURVEY_NOTICE") if newer else None,
         # SPEC v1.7 6.4: {year} = the current survey's year + 1 ("Next value: 2027 survey"); never an estimate
         "next_value": msg("NEXT_VALUE", year=str(int(survey_id[:4]) + 1)) if survey_id else None,
+        # step 1 default (2026-11-16): the KPI that got worse the most, pre-selected; only until a goal is set
+        "suggested_goal": None if goal is not None else __import__("core.state_machine", fromlist=["x"]).suggested_goal(con, team_id),
         # SPEC v1.7 2.2: all eight metrics; ones this team has no baseline value for are grey and can't be chosen
         "metrics": [{"metric_id": k, "label": v[0], "better": v[1], "available": (ok := kpi_available(con, team_id, k)),
                      "note": None if ok else msg("KPI_NOT_AVAILABLE")} for k, v in config.KPIS.items()],
@@ -317,8 +319,15 @@ def track(con: sqlite3.Connection, team_id: str) -> dict:
         else:
             text = msg("REMINDER_OWNER", commitment=r["text"], date=next(c["due_date"] for c in commitments if c["commitment_id"] == r["commitment_id"]))
         reminders.append({"kind": r["kind"], "recipient": r["recipient"], "scheduled_on": r["scheduled_on"], "text": text})
+    # management by exception (2026-11-16): code marks what is late; the screen stays quiet when nothing is
+    today = clock.today().isoformat()
+    for c in commitments:
+        c["overdue"] = bool(c["due_date"] and c["due_date"] < today and c["progress"] != "done")
+    late = sum(c["overdue"] for c in commitments)
+    status = {"overdue": late, "message": msg("TRACK_OVERDUE", count=f"{late} commitment{'s' if late > 1 else ''}") if late
+              else msg("TRACK_ON_TRACK", date=cycle["next_review_date"] or "—")}
     return {"commitments": commitments, "reminders": reminders, "next_review_date": cycle["next_review_date"],
-            "focus_items": json.loads(cycle["focus_item_ids_json"] or "[]"),
+            "status": status, "focus_items": json.loads(cycle["focus_item_ids_json"] or "[]"),
             "owner_reminders_on": bool(cycle["owner_reminders_on"]), "monday_summary_on": bool(cycle["monday_summary_on"])}
 
 
@@ -354,4 +363,7 @@ def review(con: sqlite3.Connection, team_id: str) -> dict:
 
     return {"draft": confirmed_body or _draft(con, cycle["cycle_id"], "review_draft", cycle["review_round"]), "confirmed": bool(confirmed_body),
             "team_check": team_check.manager_view(con, cycle),
-            "commitments": commitments, "evidence": evidence}
+            "commitments": commitments, "evidence": evidence,
+            # one next step marked as suggested once the review is confirmed (2026-11-16)
+            "suggested_next": __import__("core.state_machine", fromlist=["x"]).suggested_next([c["status"] for c in commitments])
+            if confirmed_body else None}

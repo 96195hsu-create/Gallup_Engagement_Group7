@@ -2,7 +2,7 @@
 
 import { GoalPath } from "@/components/GoalPath";
 import { Feedback } from "@/components/Feedback";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
@@ -142,12 +142,19 @@ function ScreenSteps({
 
 /** UX review item 21: ask once, before any button, whether the AI may read the notes; remembered per team in this
  *  browser and changeable at any time. Nothing is sent until the manager presses the button. */
-function AiChoice({ teamId, note, ai, self }: { teamId: string; note: string; ai: React.ReactNode; self: React.ReactNode }) {
+function AiChoice({ teamId, note, ai, self, onSelf }: { teamId: string; note: string; ai: React.ReactNode; self: React.ReactNode; onSelf?: () => unknown }) {
   const key = `envolai.notes-ai.${teamId}`;
-  const [choice, setChoice] = useState<string>(() => (typeof window === "undefined" ? "" : readLocal(key)));
+  // read after hydration, so the server's HTML and the first client render match (no hydration error)
+  const stored = useSyncExternalStore(
+    () => () => {},
+    () => readLocal(key),
+    () => "",
+  );
+  const [picked, setPicked] = useState<string | null>(null);
+  const choice = picked ?? stored;
   const choose = (c: string) => {
     writeLocal(key, c);
-    setChoice(c);
+    setPicked(c);
   };
   if (choice !== "ai" && choice !== "self")
     return (
@@ -158,7 +165,13 @@ function AiChoice({ teamId, note, ai, self }: { teamId: string; note: string; ai
           <Button variant="outline" onClick={() => choose("ai")}>
             Yes, use AI
           </Button>
-          <Button variant="secondary" onClick={() => choose("self")}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              choose("self");
+              onSelf?.(); // one click: choosing to write it yourself also opens the prefilled plan
+            }}
+          >
             No, I’ll fill in myself
           </Button>
         </div>
@@ -370,12 +383,19 @@ export default function MeetingPage() {
   // Warnings only: they never block Confirm. An AI suggestion not accepted yet is not counted.
   // Organize notes: first list the words that may point to one person, then (or straight away) organize
   const organize = () => (meeting?.draft?.extraction ? setReplacing(true) : run("organize_notes", body()).then((r) => r?.ok && setDirty(false)));
+  const fillMyself = () =>
+    run("fill_meeting_manually", body()).then((r) => {
+      if (!r?.ok) return;
+      setDirty(false);
+      go(2); // straight to the prefilled plan
+    });
   const checkThenOrganize = async () => {
     const found = await api.notesPointers(teamId, notes).then((r) => r.pointers).catch(() => []);
     if (found.length) setPointers(found);
     else organize();
   };
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [byReview, setByReview] = useState<string | null>(null); // date preview: how many are due by the first review
   // Options for a row's Action field: what the notes gave (the AI draft's commitments for that item and its
   // suggestions), then Gallup ideas for that item. The manager may still type anything.
   // the item's real Q12 result, as the back end formatted it (judges: connect actions to the Q12 results)
@@ -402,7 +422,11 @@ export default function MeetingPage() {
     const id = setTimeout(() => {
       api
         .planCheck(teamId, JSON.parse(planInput))
-        .then((r) => live && setWarnings([...new Set(r.warnings.map((w) => w.message))]))
+        .then((r) => {
+          if (!live) return;
+          setWarnings([...new Set(r.warnings.map((w) => w.message))]);
+          setByReview(r.by_review ?? null);
+        })
         .catch(() => undefined);
     }, 300);
     return () => {
@@ -588,11 +612,12 @@ export default function MeetingPage() {
                         variant="outline"
                         busy={pending === "fill_meeting_manually"}
                         busyLabel="Opening…"
-                        onClick={() => run("fill_meeting_manually", body()).then((r) => r?.ok && setDirty(false))}
+                        onClick={fillMyself}
                       >
                         Fill in the commitments myself
                       </Button>
                     }
+                    onSelf={fillMyself}
                   />
                 )}
                 {pointers && pointers.length > 0 && (
@@ -730,7 +755,7 @@ export default function MeetingPage() {
                   </p>
                 ) : null}
                 <Note>AI draft · edit the key points before you confirm · quotes are the team’s exact words: remove one, don’t reword it</Note>
-                {meeting?.draft?.extraction && <Feedback kind="meeting_draft" className="mt-2" onBad={flow.readOnly ? undefined : () => run("organize_notes", body())} badLabel="Organize again" />}
+                {meeting?.draft?.extraction && <Feedback kind="meeting_draft" className="mt-2" onBad={flow.readOnly ? undefined : () => run("organize_notes", body())} badLabel="Organize again" onUndo={() => run("restore_draft", { kind: "meeting_draft" }).then(() => setDirty(false))} />}
               </TaskCard>
             </>
           )}
@@ -1029,6 +1054,7 @@ export default function MeetingPage() {
                 </div>
               </div>
               {editTeam && <TeamListEditor members={members} onSave={saveTeam} onClose={() => setEditTeam(false)} />}
+              {byReview && !flow.readOnly && <p className="t-small mt-3 text-muted" role="status">{byReview}</p>}
               {warnings.length > 0 && (
                 <div className="mt-4 rounded-lg border border-line bg-soft px-4 py-3" role="status">
                   <p className="t-small font-semibold text-muted">{m("PLAN_CHECK_TITLE")}</p>

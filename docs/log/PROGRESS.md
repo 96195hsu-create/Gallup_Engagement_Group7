@@ -2,6 +2,29 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Low-effort loop: defaults, exceptions, Undo, next step (2026-11-16)
+
+- Plan (user request after a six-dimension low-cognitive-load review): code prepares a default at each step and the
+  manager confirms once; within AGENTS rules 1, 5, 6, 7, 16 and 19 (code defaults, no model on page load, drafts only).
+- Changes:
+  - Step 1: the KPI that got relatively worse the most is pre-selected with one plain reason ("Use this goal"); the goal
+    still never affects the ranking. The dropdown now fits 375 px.
+  - Step 5: "No, I'll fill in myself" is one click and opens a plan prefilled by code (focus = opportunities ticked for
+    the meeting, one row each, first saved Gallup idea, due a week before the review); a neutral line says how many are
+    due by the first review (`PLAN_DUE_BY_REVIEW`). A warning was tried first and dropped: benchmark C02/C06 show
+    commitments that rightly run over several check-ins. Fixed a hydration error in the AI-or-myself choice.
+  - Step 6: one status line, quiet when nothing is late; a late commitment has Mark done and Two more weeks
+    (`postpone_due`: retire + new row, rule 6); Undo for a status change and for a just-confirmed record (Edit).
+  - Undo after a Bad-rated redo of the kit, notes draft or review summary (`restore_draft`: the previous version is
+    saved again as the newest; nothing deleted).
+  - Step 7: the code-suggested next step (all done -> Finish; any not started -> Change the plan; else Keep going) is
+    the one filled button, with a one-line reason.
+  - SPEC 5.2 (defaults, two actions) and 6.4 (nine texts) updated in the same change.
+- Test: `tests/test_ux_loop.py` (written first, failed, then passed); `tests/test_identifying.py` updated to the
+  prefilled plan; `uv run pytest -q` -> 597 passed; `npm run check` clean. Browser: steps 1, 5, 6, 7 at 1280 px and
+  375 px (no sideways scroll), T006 and T021 walked with FakeLLM scripts.
+- Not checked in the browser: the Undo after a redo (needs a real model call to redo); covered by the backend test.
+
 ## Six-principle UX check (2026-11-16)
 
 - Checked every page at 1280 px and 375 px for control size, contrast and sideways scroll; results in

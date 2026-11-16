@@ -28,8 +28,12 @@ def _at_step_5(con):
     return cid
 
 
+WHY = "Gives everyone a turn to be heard"
+
+
 def _ideas(*rows):
-    return json.dumps({"ideas": [{"item_id": i, "text": t, "citation_ids": c} for i, t, c in rows], "citation_ids": []})
+    return json.dumps({"ideas": [{"item_id": r[0], "text": r[1], "citation_ids": r[2], "why": r[3] if len(r) > 3 else WHY}
+                                 for r in rows], "citation_ids": []})
 
 
 def test_ideas_are_saved_as_options_and_change_nothing_else(app_db, monkeypatch):
@@ -50,7 +54,7 @@ def test_ideas_are_saved_as_options_and_change_nothing_else(app_db, monkeypatch)
         set_llm(None)
     assert r.ok and again.ok and len(calls) == 1  # the same focus items reuse the saved ideas
     assert view["action_ideas"]["ideas"] == [{"item_id": "Q07", "text": "Ask the team what would help them share ideas",
-                                              "source": {"title": "Outline", "page": 2}}]
+                                              "why": WHY, "source": {"title": "Outline", "page": 2}}]
     assert step == 3 and commitments == 0
 
 
@@ -59,6 +63,8 @@ def test_ideas_are_saved_as_options_and_change_nothing_else(app_db, monkeypatch)
     ("Q07", "Ask the team about ideas", ["d01-p1-1"]),             # a passage that was not retrieved
     ("Q02", "Fix the request form", ["d03-p2-Q07"]),               # not a focus item
     ("Q07", " ".join(["word"] * 20), ["d03-p2-Q07"]),              # too long
+    ("Q07", "Ask the team about ideas", ["d03-p2-Q07"], " ".join(["word"] * 13)),  # a why that is too long
+    ("Q07", "Ask the team about ideas", ["d03-p2-Q07"], "This will raise the score"),  # a why that promises a score
 ])
 def test_an_idea_without_its_own_passage_is_refused(app_db, monkeypatch, bad):
     _passages(monkeypatch)
@@ -91,3 +97,24 @@ def test_no_ideas_found_says_so(app_db, monkeypatch):
     finally:
         set_llm(None)
     assert r.message == msg("IDEAS_NONE")
+
+
+def test_ideas_saved_before_they_had_a_why_are_asked_again(app_db, monkeypatch):
+    """Ideas saved by prompt v2 have no `why`; the same focus items ask once more instead of reusing them."""
+    from core.records import new_draft
+
+    _passages(monkeypatch)
+    calls = []
+    set_llm(FakeLLM({"ActionIdeas": lambda inp: calls.append(inp) or _ideas(
+        ("Q07", "Ask the team what would help them share ideas", ["d03-p2-Q07"]))}))
+    try:
+        with connect() as con:
+            cid = _at_step_5(con)
+            new_draft(con, cid, "action_ideas", "model", json.dumps({"focus_items": ["Q07"], "ideas": [
+                {"item_id": "Q07", "text": "Old idea", "source": None}]}), {})
+            r = run_action(con, "T006", "suggest_action_ideas", {"focus_items": ["Q07"]})
+            from api.views import meeting
+            ideas = meeting(con, "T006")["action_ideas"]["ideas"]
+    finally:
+        set_llm(None)
+    assert r.ok and len(calls) == 1 and ideas[0]["why"] == WHY

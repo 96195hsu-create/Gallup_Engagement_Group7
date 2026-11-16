@@ -20,6 +20,8 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_concurrency.py` | Regression: database locks and duplicate active cycles |
 | `test_data_build.py` | `data/app.db` builds with team-level data only |
 | `test_databases.py` | Task 03 B1: the SPEC 3.1 tables of `app.db`, SPEC 13 tests 16 (Synthetic Benchmark) and 17 (`agent.db`) |
+| `test_db_connect.py` | Connections open and close one at a time, so concurrent closes cannot deadlock the server |
+| `test_ux_loop.py` | Low-effort defaults: suggested goal, prefilled plan, due-by-review preview, late commitments, Undo of a redo, suggested next step |
 | `test_cleaning.py` | Cleaned layer checks and stop rules |
 | `test_privacy_and_secrets.py` | Q12 wording, no key or endpoint in tracked files, no row-level data |
 | `test_review_date_source.py` | Teammates' feedback: the first review date from the manager, then the notes, then the default (ENV-02); edited key points kept, only real quotes (ENV-05); invitation lengths = kit lengths (ENV-04) |

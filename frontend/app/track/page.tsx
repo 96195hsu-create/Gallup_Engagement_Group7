@@ -86,6 +86,14 @@ function TrackContent() {
   const settings = (patch: { owner_reminders_on?: boolean; monday_summary_on?: boolean }) =>
     run("reminder_settings", { owner_reminders_on: owners, monday_summary_on: monday, ...patch });
   // The review screen opens with a draft of today's statuses (SPEC 5.2 open_review); after a confirmed review it is read-only.
+  // Undo for the last status change on this page (a status is only a value; setting it back is the undo)
+  const [last, setLast] = useState<{ id: number; prev: string } | null>(null);
+  const setProgress = (id: number, prev: string, progress: string) =>
+    run("update_progress", { commitment_id: id, progress }).then((r) => setLast(r?.ok ? { id, prev } : null));
+  const undoConfirm = async () => {
+    const r = await run("edit_meeting");
+    if (r?.ok) router.push("/meeting");
+  };
   const openReview = async () => {
     if (!flow.readOnly) {
       const r = await run("open_review");
@@ -122,7 +130,14 @@ function TrackContent() {
           { id: "part-review", icon: "next", title: review ? `Review ${review} ↓` : "Open the review ↓", state: flow.readOnly ? "done" : days !== null && days <= 0 ? "now" : "todo" },
         ]}
       />
-      {params.get("confirmed") === "1" && !flow.readOnly && <Note className="mt-0">Meeting record confirmed. Your commitments are ready to track.</Note>}
+      {params.get("confirmed") === "1" && !flow.readOnly && (
+        <Note className="mt-0">
+          Meeting record confirmed. Your commitments are ready to track.{" "}
+          <button type="button" onClick={undoConfirm} className="cursor-pointer font-semibold text-action underline">
+            Undo: reopen the record
+          </button>
+        </Note>
+      )}
 
       <TaskCard
         n={1}
@@ -146,13 +161,20 @@ function TrackContent() {
           ) : null
         }
       >
+        {/* management by exception: one line when all is well; a late commitment gets its own fix below */}
+        {!!commitments.length && track?.status && !flow.readOnly && (
+          <p role="status" className={`mb-3 rounded-lg px-3 py-2 font-semibold ${track.status.overdue ? "bg-fall-bg text-ink" : "bg-tint/50 text-ink"}`}>
+            <span aria-hidden>{track.status.overdue ? "● " : "✓ "}</span>
+            {track.status.message}
+          </p>
+        )}
         {!!commitments.length && <ShareThePlan />}
         {!commitments.length ? (
           <Empty title={m("EMPTY_STEP_6")} />
         ) : (
           <ul className="space-y-3">
             {commitments.map((c) => (
-              <li key={c.commitment_id} className="rounded-lg border border-line p-3">
+              <li key={c.commitment_id} className={`rounded-lg border p-3 ${c.overdue && !flow.readOnly ? "border-fall-bar" : "border-line"}`}>
                 <p className="flex flex-wrap items-center gap-2">
                   <QPill id={c.item_id} size="sm" />
                   <span className="font-semibold">{c.text}</span>
@@ -160,12 +182,32 @@ function TrackContent() {
                 <p className="t-small mt-1 text-muted">
                   {c.owner ?? "No owner"} · {c.due_date ? `Due ${c.due_date}` : "No due date"}
                 </p>
+                {c.overdue && !flow.readOnly && (
+                  <p className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className="t-small rounded-full bg-fall-bg px-2 py-0.5 font-semibold text-ink">Past the due date</span>
+                    <Button variant="outline" busy={pending === "update_progress"} onClick={() => setProgress(c.commitment_id, c.progress, "done")}>
+                      Mark done
+                    </Button>
+                    <Button variant="outline" busy={pending === "postpone_due"} onClick={() => run("postpone_due", { commitment_id: c.commitment_id })}>
+                      Two more weeks
+                    </Button>
+                  </p>
+                )}
                 <StatusControl
                   readOnly={flow.readOnly}
                   label={`Status of: ${c.text}`}
                   value={c.progress}
-                  onSelect={(progress) => run("update_progress", { commitment_id: c.commitment_id, progress })}
+                  onSelect={(progress) => setProgress(c.commitment_id, c.progress, progress)}
                 />
+                {last?.id === c.commitment_id && !flow.readOnly && (
+                  <button
+                    type="button"
+                    onClick={() => run("update_progress", { commitment_id: last.id, progress: last.prev }).then(() => setLast(null))}
+                    className="t-small mt-1 cursor-pointer font-semibold text-action underline"
+                  >
+                    Undo
+                  </button>
+                )}
               </li>
             ))}
           </ul>

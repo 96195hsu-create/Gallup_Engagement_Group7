@@ -13,6 +13,7 @@ it is confirmed again, and confirming reconciles what came after (SPEC 15.3).
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -70,6 +71,8 @@ ACTIONS: dict[str, ActionSpec] = {
     "group_form_questions": ActionSpec(2, 3, _INPUT_DONE),
     "add_form_questions": ActionSpec(2, 3, _INPUT_DONE),
     "update_progress": ActionSpec(4, 4, _REVIEW_OPEN),
+    "postpone_due": ActionSpec(4, 4, _REVIEW_OPEN),
+    "restore_draft": ActionSpec(2, 6),  # Undo a regenerated draft; per kind below (2026-11-16)  # one late commitment, two more weeks (2026-11-16)
     "reminder_settings": ActionSpec(4, 4, _REVIEW_OPEN),
     "open_review": ActionSpec(4, 5),
     "reschedule_review": ActionSpec(4, 5, _REVIEW_DONE),
@@ -441,6 +444,10 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return explain_plan_check(con, cycle)
     if action == "update_progress":
         return _update_progress(con, cycle, body)
+    if action == "postpone_due":
+        return _postpone_due(con, cycle, body)
+    if action == "restore_draft":
+        return _restore_draft(con, cycle, body)
     if action == "reminder_settings":
         return _reminder_settings(con, cycle, body)
     if action == "open_review":
@@ -501,7 +508,11 @@ def _plan_payload(con, cycle, body: dict) -> dict:
         for key, value in values.items():
             template = template.replace("{{" + key + "}}", value)
         warnings.append({"code": flag.code, "message": template, "key": flag.key})
-    return {"count": check.count, "manager_count": check.manager_count, "warnings": warnings}
+    # a date preview, not a warning (2026-11-16): a commitment may run over several check-ins
+    review, dated = body.get("first_review_date"), [r for r in rows if r.due_date]
+    by_review = msg("PLAN_DUE_BY_REVIEW", n=str(sum(str(r.due_date) <= str(review) for r in dated)), count=str(len(dated))) \
+        if review and dated and any(str(r.due_date) > str(review) for r in dated) else None
+    return {"count": check.count, "manager_count": check.manager_count, "warnings": warnings, "by_review": by_review}
 
 
 def _generate_kit(con, cycle, body):
@@ -717,6 +728,46 @@ def _cancel_edit(con, cycle):
     return ActionResult(True, step=cycle["reopened_from"])
 
 
+_RESTORABLE = {"kit": (2, 6), "meeting_draft": (3, 3), "review_draft": (5, 5)}  # stages where that draft is edited
+
+
+def _restore_draft(con, cycle, body):
+    """Undo: the version before the latest becomes the newest version again. Nothing is deleted (AGENTS rule 6)."""
+    kind = body.get("kind")
+    if kind not in _RESTORABLE or not _RESTORABLE[kind][0] <= stage(cycle) <= _RESTORABLE[kind][1]:
+        return ActionResult(False, message=msg("NOT_NOW", reason="There is no earlier version to go back to here."), step=cycle["step"])
+    rows = con.execute("SELECT json, source, review_round, based_on_json FROM drafts WHERE cycle_id=? AND kind=? ORDER BY version DESC LIMIT 2",
+                       (cycle["cycle_id"], kind)).fetchall()
+    if len(rows) < 2:
+        return ActionResult(False, message=msg("NOT_NOW", reason="There is no earlier version to go back to here."), step=cycle["step"])
+    new_draft(con, cycle["cycle_id"], kind, rows[1]["source"], rows[1]["json"], json.loads(rows[1]["based_on_json"] or "{}"),
+              review_round=rows[1]["review_round"])
+    log_event(con, cycle["team_id"], cycle["cycle_id"], kind, "restore_draft", {"kind": kind})
+    return ActionResult(True, step=cycle["step"], message=msg("RESTORED_PREVIOUS"))
+
+
+def _postpone_due(con, cycle, body):
+    """Two more weeks for one late commitment: the row is retired and a copy with the new due date is added, keeping
+    its record, progress and status (AGENTS rule 6: a record changes only as a new version)."""
+    from datetime import timedelta
+
+    old = con.execute("SELECT * FROM commitments WHERE commitment_id=? AND cycle_id=? AND retired=0",
+                      (body.get("commitment_id"), cycle["cycle_id"])).fetchone()
+    if old is None:
+        return ActionResult(False, message=msg("NOT_NOW", reason="This commitment has changed. Reload the page."), step=cycle["step"])
+    start = max(clock.today(), date.fromisoformat(old["due_date"])) if old["due_date"] else clock.today()
+    with transaction(con):
+        con.execute("UPDATE commitments SET retired=1 WHERE commitment_id=?", (old["commitment_id"],))
+        con.execute("INSERT INTO commitments (cycle_id,record_id,item_id,text,owner_member_id,owner_is_manager,due_date,"
+                    "answers_quote,progress,status) SELECT cycle_id,record_id,item_id,text,owner_member_id,owner_is_manager,?,"
+                    "answers_quote,progress,status FROM commitments WHERE commitment_id=?",
+                    ((start + timedelta(days=14)).isoformat(), old["commitment_id"]))
+        schedule_reminders(con, cycle["cycle_id"])
+    log_event(con, cycle["team_id"], cycle["cycle_id"], "track", "postpone_due", {"commitment_id": old["commitment_id"]})
+    build_agent_db.build()
+    return ActionResult(True, step=cycle["step"])
+
+
 def _update_progress(con, cycle, body):
     status = body.get("progress")
     if status not in {"not_started", "in_progress", "done"}:
@@ -785,6 +836,41 @@ def _confirm_review(con, cycle, body):
 def kpi_available(con: sqlite3.Connection, team_id: str, metric_id: object) -> bool:
     """SPEC v1.7 2.2: a metric can be the goal only when this team has a value for it on the baseline year."""
     return metric_id in config.KPIS and _baseline(con, team_id, str(metric_id))[1] is not None
+
+
+def suggested_next(statuses: list[str]) -> dict | None:
+    """Step 7 default (user request 2026-11-16), from the team-confirmed statuses only (AGENTS rule 19): all done ->
+    a new focus; any not started -> change the plan; otherwise keep going. Only marks one choice; the manager picks."""
+    if not statuses:
+        return None
+    choice = "new_focus" if all(x == "done" for x in statuses) else "adjust_plan" if "not_started" in statuses else "keep_going"
+    return {"choice": choice, "message": msg(f"NEXT_SUGGESTED_{choice}")}
+
+
+def suggested_goal(con: sqlite3.Connection, team_id: str) -> dict | None:
+    """Step 1 default (user request 2026-11-16): the available KPI that got relatively worse the most from the year
+    before the baseline year to the baseline year; if none got worse, the first available one. Only a pre-selection:
+    the manager still presses Set goal, and the goal never affects the ranking (AGENTS rule 16)."""
+    from tools.stats import kpi_change
+
+    year = latest_business_year(con, clock.today().isoformat())
+    worst, first = None, None
+    for metric_id in config.KPIS:
+        _, now = _baseline(con, team_id, metric_id)
+        if now is None:
+            continue
+        first = first or metric_id
+        row = con.execute("SELECT value FROM kpi_values WHERE team_id=? AND year=? AND metric_id=?",
+                          (team_id, year - 1, metric_id)).fetchone()
+        if not row or Decimal(row["value"]) == 0:
+            continue
+        c = kpi_change(metric_id, Decimal(now), Decimal(row["value"]))
+        size = abs(Decimal(now) - Decimal(row["value"])) / abs(Decimal(row["value"]))
+        if c["verdict"] == "worse" and (worst is None or size > worst[0]):
+            worst = (size, metric_id, c["change"])
+    if worst:
+        return {"metric_id": worst[1], "reason": msg("GOAL_SUGGESTED", change=worst[2])}
+    return {"metric_id": first, "reason": msg("GOAL_SUGGESTED_FIRST")} if first else None
 
 
 # ---------------------------------------------------------------- action bodies

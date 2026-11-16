@@ -59,6 +59,17 @@ class Guidance(BaseModel):
     citation_ids: list[str]
 
 
+class ActionIdea(BaseModel):  # step 5: one idea from one Gallup passage for a focus item (2026-11-16)
+    item_id: ItemId
+    text: Prose
+    citation_ids: list[str]
+
+
+class ActionIdeas(BaseModel):
+    ideas: list[ActionIdea]
+    citation_ids: list[str]
+
+
 class FollowUp(BaseModel):  # a question on one "Last time" row; `ref` is that row's index in the input
     ref: int
     text: Prose

@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "@/components/Feedback";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +14,7 @@ const SUGGESTIONS = ["Tell me about Q02", "Why did Q02 drop?", "Open the convers
 // The five fixed chat cases (SPEC 6.4): code text, so never labelled "AI-generated".
 const FIXED = ["REFUSAL_INPUT", "MODEL_UNAVAILABLE", "CONTENT_FILTERED", "OUTPUT_CHECK_FAILED", "USAGE_LIMIT_HOURLY", "USAGE_LIMIT_DAILY"];
 
-type Turn = { role: "user" | "assistant"; text: string; ai?: boolean; button?: string | null; sources?: ChatSource[]; table?: ChatTable | null };
+type Turn = { role: "user" | "assistant"; text: string; ai?: boolean; turnId?: number; button?: string | null; sources?: ChatSource[]; table?: ChatTable | null };
 
 /** "Ask" (SPEC v1.7 6.1): the chat side panel opened from the top bar on every page, no scrim, so the page stays usable.
  *  Model answers are labelled "AI-generated" with their sources under them (6.2); fixed messages have no label.
@@ -54,7 +55,7 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
     setBusy(true);
     try {
       const r = await api.chat(teamId, message, SCREEN_OF_PATH[path] ?? "1");
-      setTurns((t) => [...t, { role: "assistant", text: r.reply, ai: r.ai, button: r.button, sources: r.sources, table: r.table }]);
+      setTurns((t) => [...t, { role: "assistant", text: r.reply, ai: r.ai, turnId: r.turn_id, button: r.button, sources: r.sources, table: r.table }]);
       await refresh();
     } catch {
       setTurns((t) => [...t, { role: "assistant", text: m("MODEL_UNAVAILABLE") }]);
@@ -104,6 +105,7 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
                 </Link>
               )}
               {!!t.sources?.length && <Sources sources={t.sources} onClose={onClose} />}
+              {t.ai && t.turnId && <Feedback kind="chat" refId={t.turnId} className="mt-1.5" />}
             </div>
           </div>
         ))}

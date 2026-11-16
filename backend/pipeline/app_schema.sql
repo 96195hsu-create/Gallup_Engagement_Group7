@@ -264,3 +264,14 @@ CREATE TABLE agent_calls (                    -- one row per model call, failure
     tokens_in           INTEGER,
     tokens_out          INTEGER
 );
+
+CREATE TABLE feedback (                       -- the manager's Good / Fine / Bad on AI output (core/feedback.py)
+    feedback_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts          TEXT NOT NULL,
+    team_id     TEXT NOT NULL,
+    cycle_id    INTEGER,
+    kind        TEXT NOT NULL CHECK (kind IN ('chat', 'cards', 'kit', 'meeting_draft', 'review_draft')),
+    ref_id      INTEGER NOT NULL,
+    rating      INTEGER NOT NULL CHECK (rating IN (-1, 0, 1)),   -- bad, fine, good
+    note        TEXT
+);

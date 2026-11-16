@@ -50,6 +50,9 @@ CHUNK_ID = re.compile(r"\bd\d{2}-p\d+-\d+\b")  # a passage id, not a statistic (
 GALLUP_TOPIC = re.compile(r"\b(?:engagement hierarchy|hierarchy of (?:employee )?engagement|elements of engagement|"
                           r"(?:twelve|12) elements)\b", re.IGNORECASE)
 LEVEL_NAMES = ("basic needs", "individual", "teamwork", "growth")
+# what an item means or asks is Gallup content too ("Q02 is about whether people have ..."; chat eval Q21, 2026-11-16)
+ITEM_MEANING = re.compile(r"\bQ(?:0[1-9]|1[0-2])\b[^.]{0,40}?\b(?:is about|measures|asks (?:whether|about|if)|"
+                          r"means that|is asking)\b", re.IGNORECASE)
 LIST_MARKER = re.compile(r"(?m)^\s*\d{1,2}[.)](?=\s)")  # "1. Ask the team…": a list number, not a statistic
 # A statement attributed to Gallup. "The Gallup materials I have don't cover that." (SPEC 6.1) is not one.
 GALLUP_CLAIM = re.compile(r"\bGallup(?:'s)?\s+(?:says?|recommends?|suggests?|notes?|found|finds|research|guidance|"
@@ -153,13 +156,13 @@ def _looks_like_json(text: str) -> bool:
         return False
 
 
-GALLUP_CONTENT_FAILURE = ("explains Gallup framework content (hierarchy, elements or levels) without a passage "
-                          "retrieved in this message")
+GALLUP_CONTENT_FAILURE = ("explains Gallup content (the hierarchy, the elements, the levels or what an item means) "
+                          "without a passage retrieved in this message")
 
 
 def gallup_content(text: str, level_scores_used: bool = False) -> bool:
     """#81: the answer explains Gallup's framework (and so needs a passage), whether or not it names Gallup."""
-    if GALLUP_TOPIC.search(text):
+    if GALLUP_TOPIC.search(text) or ITEM_MEANING.search(text):
         return True
     named = sum(bool(re.search(rf"\b{name}\b", text, re.IGNORECASE)) for name in LEVEL_NAMES)
     return named >= 3 and not level_scores_used

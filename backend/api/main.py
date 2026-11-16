@@ -220,6 +220,24 @@ def plan_check(team_id: str, body: dict | None = None) -> dict:
         return _plan_payload(con, active_cycle(con, team_id), body)
 
 
+class Feedback(BaseModel):
+    kind: str
+    rating: int
+    ref_id: int | None = None
+    note: str | None = None
+
+
+@app.post("/api/teams/{team_id}/feedback")
+def feedback(team_id: str, body: Feedback) -> dict:
+    """Good, Fine or Bad on a chat answer or an AI draft (core/feedback.py). Changes no draft, record or step."""
+    from core import feedback as fb
+
+    with connect() as con:
+        _team(con, team_id)
+        ok, key = fb.save(con, team_id, body.kind, body.rating, body.ref_id, body.note)
+    return {"ok": ok, "message": msg("FEEDBACK_SAVED" if ok else key)}
+
+
 class FavoriteView(BaseModel):
     items: list[str]
     charts: list[str] = []

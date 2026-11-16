@@ -273,6 +273,7 @@ def _draft(con: sqlite3.Connection, cycle_id: int, kind: str, review_round: int 
 def meeting(con: sqlite3.Connection, team_id: str) -> dict:
     cycle = active_cycle(con, team_id)
     return {"draft": _draft(con, cycle["cycle_id"], "meeting_draft"), "cycle_items": _linked_items(con, cycle),
+            "action_ideas": _draft(con, cycle["cycle_id"], "action_ideas"),
             "members": __import__("core.team_members", fromlist=["members"]).members(con, team_id),
             "next_review_date": cycle["next_review_date"]}
 

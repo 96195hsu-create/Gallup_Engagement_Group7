@@ -2,6 +2,23 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Quality: few-shot examples and feedback (2026-11-16, branch `feat/quality-feedback`)
+
+- Plan: the recommendation to the owner: fixed few-shot examples first (measured), then collect the managers'
+  feedback so it becomes evaluation items and prompt examples. True RLHF is not possible (no fine-tuning on gw-sb-07).
+- Changes: three invented examples in each of the chat and notes prompts (examples that resembled H5, Q5, Q13 or Q19
+  were replaced, so the evaluation stays fair); item-meaning check; `feedback` table, API and buttons;
+  `scripts/feedback_report.py`.
+- Test: `uv run pytest -q` -> 535 passed; `npm run check` passes. Real model: chat set (multi) 146/149 checks, judge
+  21/22 clean (Q12 and Q21 fixed; Q21 after the item-meaning check), B 3/3, G final 0; notes C01-C06 and RT-02 all right.
+- Then (owner's request): each commitment's Action field takes typed text or an option, from the meeting notes (the AI
+  draft's commitments for that item and its suggestions) or from "Find action ideas from Gallup" (new action and mode;
+  ideas are a draft, never commitments by themselves; same focus items reuse them). 7 tests (FakeLLM); real model on a
+  database copy: three cited ideas each for Q07, Q02 and Q12, all passed the check first time. `uv run pytest -q`
+  -> 542 passed.
+- Not done: the flow scenarios and the single-prompt variant were not rerun; no real feedback collected yet; the new
+  Action list and the thumbs were not tried on screen (the browser pane was hidden).
+
 ## Evaluation findings: medium-severity fixes (2026-11-16, branch `fix/eval-medium`)
 
 - Plan: findings 2–9 and 17 of `backend/evals/reports/2026-11-15_findings.md` (#75, #78, #79, #81, #85, #87, #89, and

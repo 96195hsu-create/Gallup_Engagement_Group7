@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "@/components/Feedback";
 import { useState } from "react";
 import { CycleClosedNote } from "@/components/ManageCycle";
 import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, DraftLabel, Empty, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
@@ -135,6 +136,7 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
         <p className="t-small mt-3 flex flex-wrap items-baseline gap-2">
           <DraftLabel />
           <span className="max-w-[80ch]">{explanation}</span>
+          <Feedback kind="cards" />
         </p>
       )}
     </section>

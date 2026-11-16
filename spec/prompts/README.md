@@ -17,6 +17,7 @@ Green: in use now. Grey: written later (Demo 0 shows a fixed fallback text there
 | `results_analysis/card_rationales.md` | Step 1, after **Set goal** | "why" text on each of the three cards | in use |
 | `coach/generate_kit.md` | Step 2, **Create the kit** / **Regenerate** | the meeting kit (agenda, questions) | later (P5) |
 | `plan_followup/extract_notes.md` | Step 5, **Organize notes** | draft commitments from the meeting notes | later (P5) |
+| `plan_followup/action_ideas.md` | Step 5, **Find action ideas from Gallup** | ideas for the focus items, each citing one Gallup passage | in use (2026-11-16) |
 | `plan_followup/review_summary.md` | Step 7, **Draft review summary** | draft summary for the record | later (P5) |
 
 In the step screens, numbers never appear in a prompt's output as digits: the AI writes placeholders like

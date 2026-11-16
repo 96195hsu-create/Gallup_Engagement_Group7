@@ -37,6 +37,7 @@ Only these actions change data, and each only at its **allowed steps** of the ac
 | Edit team member list | Step 5 "Edit team list" | any | a non-empty name | Add, rename or deactivate a member in `team_members`. Never deletes a member who owns a commitment. | none |
 | Organize notes | Step 5 | 1 to 5 | ranking exists; notes not empty | Replace names (7.4) → Plan `extract_notes` → meeting_draft; `check_plan`. | 1 to 4 → 5 |
 | Save draft | Step 5 | 5 | a meeting draft exists | Input guard on edited fields (not on the notes); new meeting_draft (`manager_edit`); `check_plan`. | none |
+| Find action ideas from Gallup | Step 5 | 5 | one to three focus items of this cycle | Retrieve passages per focus item; Plan `action_ideas` → action_ideas draft (options in each Action field; the same focus items reuse it). Added 2026-11-16. | none |
 | Confirm meeting record | Step 5 | 5 | ≥ 1 commitment; 1 to 3 focus items from this cycle's items; every commitment linked to a focus item; no AI suggestion left unaccepted; first review date set (default meeting date + 30 days) | See below the table. | 5 → 6 |
 | Update progress | Step 6 | 6, 7 | a non-retired commitment | Set `progress`; `schedule_reminders`. | none |
 | Reminder settings | Step 6 | 6, 7 | none | Set `owner_reminders_on` / `monday_summary_on` for the cycle; `schedule_reminders`. | none |

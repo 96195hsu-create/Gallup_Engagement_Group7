@@ -155,3 +155,13 @@ def test_advice_from_memory_when_the_handouts_have_nothing_is_rewritten(tmp_path
     r, llm = _chat(tmp_path, ["Hold a weekly one-on-one and praise people often.",
                               "The Gallup materials I have don't cover that."], passages_found=False)
     assert r.text == "The Gallup materials I have don't cover that." and len(llm.requests) == 2
+
+
+def test_what_an_item_means_is_gallup_content_too():
+    """Chat eval Q21 (2026-11-16 rerun): "Q02 is about whether people have what they need" with no passage."""
+    from guard.chat_output import GALLUP_CONTENT_FAILURE
+
+    said = "It may relate to Q02, because Q02 is about whether people have what they need to do their work."
+    assert GALLUP_CONTENT_FAILURE in check_chat_answer(said, ChatCheckContext())
+    assert GALLUP_CONTENT_FAILURE not in check_chat_answer(said, ChatCheckContext(chunk_ids=["d01-p2-2"]))
+    assert check_chat_answer("Q02 went down this year.", ChatCheckContext()) == []

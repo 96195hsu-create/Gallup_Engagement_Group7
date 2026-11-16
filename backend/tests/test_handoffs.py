@@ -18,9 +18,10 @@ def test_adjust_kit_writes_a_new_draft_and_keeps_the_stage(app_db, no_llm):
     with connect() as con:
         run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
         assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30, "include_strength": False}).ok
-        text = chat_service.run_handoff(con, "T006", {"target": "coach.adjust_kit", "instruction": "ask about being heard"}, "", [])
+        text = chat_service.run_handoff(con, "T006", {"target": "coach.adjust_kit", "instruction": "make it 20 minutes, ask about being heard"}, "", [])
         assert text.startswith("I made a new draft of the kit")
         kit = json.loads(con.execute("SELECT json FROM drafts WHERE kind='kit' ORDER BY version DESC").fetchone()["json"])
+        assert kit["minutes"] == 20 and sum(a["minutes"] for a in kit["agenda"]) == 20  # the named length, applied by code
         assert [q["text"] for q in kit["questions_to_explore"]] == ["What makes an idea feel heard?"]
         assert stage(active_cycle(con, "T006")) == 2
 
@@ -60,11 +61,12 @@ def test_explain_plan_check_needs_flags_and_writes_a_draft(app_db, no_llm):
         run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30})
         run_action(con, "T006", "fill_meeting_manually", {"notes": "n", "meeting_date": "2026-10-14"})
         assert run_action(con, "T006", "save_meeting_draft", {"meeting_date": "2026-10-14", "focus_items": ["Q07"], "commitments": [
-            {"item_id": "Q07", "text": "Keep a shared idea log"}]}).ok
+            {"item_id": "Q07", "text": "Keep a shared idea log"}, {"item_id": "Q07", "text": "Reply to every idea"}]}).ok
         flags = json.loads(con.execute("SELECT json FROM drafts WHERE kind='meeting_draft' ORDER BY version DESC").fetchone()["json"])["plan_check"]["warnings"]
-        assert flags
+        codes = {f["code"] for f in flags}
+        assert len(flags) > len(codes)  # the plan check repeats a flag per commitment; the explanation does not
         set_llm(FakeLLM(responses={"PlanCheckText": json.dumps({"message": "A few things to check.",
-                                                                "suggestions": ["Agree who leads it."] * len(flags), "citation_ids": []})}))
+                                                                "suggestions": ["Agree who leads it."] * len(codes), "citation_ids": []})}))
         assert run_action(con, "T006", "explain_plan_check", {}).ok
         row = json.loads(con.execute("SELECT json FROM drafts WHERE kind='plan_check_text'").fetchone()["json"])
-    assert row["message"] == "A few things to check." and len(row["suggestions"]) == len(flags)
+    assert row["message"] == "A few things to check." and len(row["suggestions"]) == len(row["flags"]) == len(codes)

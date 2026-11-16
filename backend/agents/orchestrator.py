@@ -187,7 +187,9 @@ def chat(message: str, ctx: ChatContext, deps: ChatDeps) -> ChatReply:
                 level_scores_used=any(entry["tool"] == "get_levels_overall" for entry in log))
 
         def advice_failures(text: str) -> list[str]:
-            if advice and not tools.chunks and NOT_COVERED.lower().rstrip(".") not in text.lower():
+            # a hand-off's agent gives the advice (SPEC 15.3), so this answer only says it is passing it on
+            said = text.lower().replace("\u2019", "'")
+            if advice and not tools.chunks and not tools.handoff and NOT_COVERED.lower().rstrip(".") not in said:
                 return [f'advice without a Gallup passage: the handouts had nothing on this, so say "{NOT_COVERED}"']
             return []
 

@@ -2,7 +2,16 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
-## Every SPEC 15 feature (2026-11-16, on `main`, not committed)
+## Real-model check of the SPEC 15 AI parts (2026-11-16)
+
+- Ran on a copy of `app.db` with gw-sb-07: chat -> `adjust_kit`, `plan_check_text`, and the three assistant requests.
+- Found and fixed: a length named in chat ("20 minutes") was not applied (code now sets it); the explanation repeated a
+  suggestion per commitment (flags are now sent once each); "What can I try?" was refused by the chat's
+  advice-without-a-passage check although the assistant gives the advice (skipped when a hand-off ran; a curly
+  apostrophe in "don't" no longer fails the match).
+- Test: rerun with the real model, all five cases answer; `uv run pytest -q` -> 579 passed.
+
+## Every SPEC 15 feature (2026-11-16, on `main`, committed 899ec90)
 
 - Plan: build what rule 18 listed as not built, plus the rest of SPEC 15.3 (`plan_check_text`, Metrics page).
 - Changes: see CHANGELOG 2026-11-16 "Every SPEC 15 feature built".

@@ -161,8 +161,11 @@ def adjust_kit(con: sqlite3.Connection, cycle: sqlite3.Row, instruction: str) ->
     linked = json.loads(cycle["linked_items_json"] or "[]")
     ticked = current["ticked_items"]
     names = all_names(con, cycle["team_id"])
+    # a length the manager names ("make it 20 minutes") is a kit setting, so code applies it (SPEC 2.4 lengths only)
+    import re
+    named = [int(n) for n in re.findall(r"\b(\d{2})\s*(?:-\s*)?min", instruction.lower()) if int(n) in config.KIT_MINUTES_OPTIONS]
     source, new, meta = _build_kit(con, cycle, {"opportunities": [i for i in ticked if i in linked[1:]],
-                                                "minutes": current["minutes"],
+                                                "minutes": named[-1] if named else current["minutes"],
                                                 "include_strength": bool(linked) and linked[0] in ticked},
                                    adjust={"current": current, "instruction": replace_names(instruction, names)})
     if source != "model":
@@ -200,7 +203,9 @@ def explain_plan_check(con: sqlite3.Connection, cycle: sqlite3.Row):
 
     draft = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='meeting_draft' ORDER BY version DESC LIMIT 1",
                         (cycle["cycle_id"],)).fetchone()
-    flags = [{"code": w["code"], "message": w["message"]} for w in json.loads(draft["json"])["plan_check"]["warnings"]]
+    # one entry per flag: the plan check lists a flag once per commitment it applies to
+    flags = list({w["code"]: {"code": w["code"], "message": w["message"]}
+                  for w in json.loads(draft["json"])["plan_check"]["warnings"]}.values())
     chunks = [{k: c.get(k) for k in ("chunk_id", "doc", "title", "page_or_section", "text")}
               for c in (search(query="signs of an effective team conversation commitments owners", doc="d04", k=2) or [])]
     s = session(con, cycle["team_id"], cycle["cycle_id"])

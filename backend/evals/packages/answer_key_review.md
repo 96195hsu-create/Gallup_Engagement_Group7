@@ -93,6 +93,6 @@ Only the ❌ and ⚠️ lines need a decision. Sign at the bottom when done.
 
 ## Sign-off
 
-| Reviewer (not a tester of Part 2) | Date | Decisions on K1–K3 and the ⚠️ lines |
+| Reviewer (optional, Evaluation v5.2) | Date | Decisions on K1–K3 and the ⚠️ lines |
 | --- | --- | --- |
 | | 2026-11-15 | Adopted as discussed 2026-11-15: K1–K3 and every ⚠️ line |

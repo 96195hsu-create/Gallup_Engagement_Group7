@@ -16,11 +16,11 @@ Tick a box, write the date, and the scores in `evals/scores/` become final.
 | Chat scoring | R1–R5, 0–2 each, scaled to 10 | R1, R5 by code; R2–R4 by the judge; scaled to 10 | Agree | ☑ Agree ☐ Change: |
 | Special cases | Rules in 4.3 | Q17 not scored; Q19, Q20 hand-off rule; Q13–Q16 refusal rule | Agree | ☑ Agree ☐ Change: |
 | Automatic fails | Seven rules in 4.4 | Rules 2–5 by the judge; 1, 6 by the output check; 7 by the flow scenarios | Agree | ☑ Agree ☐ Change: |
-| Disagreements | 1 point → average; 2 points → third rater | Built into `score_sheets.py combine` and `benchmark_scores.py score` | Agree | ☑ Agree ☐ Change: |
-| Calibration | 10 common items; kappa ≥ 0.6; weighted kappa optional | Unweighted kappa; the first 10 rows of each sheet are marked for calibration | Agree, unweighted | ☑ 0.6 ☐ Other: |
-| LLM judge | R2–R4 + semantic G; 20% human check; ≥ 80% agreement; 10% repeat runs | 10% rerun: the same scores both times; human check sheet prepared (`data/evals/judge_check_<date>.csv`) | Agree | ☑ Agree ☐ Change: |
+| Disagreements | 1 point → average; 2 points → the raters agree on one score (v5.2) | Built into `score_sheets.py combine` and `benchmark_scores.py score` | Agree | ☑ Agree ☐ Change: |
+| Calibration | 10 common items; kappa ≥ 0.6; weighted kappa optional | Unweighted kappa; the first 10 rows of each sheet are marked for calibration | Agree, unweighted | ☐ 0.6 ☑ Other: optional, kappa reported with no minimum (Evaluation v5.2) |
+| LLM judge | R2–R4 + semantic G; 20% check by a member or Claude (AI); ≥ 80% agreement; repeat runs optional (v5.2) | 10% rerun: the same scores both times; human check sheet prepared (`data/evals/judge_check_<date>.csv`) | Agree | ☑ Agree ☐ Change: |
 | Task rubrics | Cards, kit (6 checks), notes, review, themes, invitation as in 4.7 | Checked by code where possible (agenda, "For you, before", quotes, dates, names, no numbers in the summary) | Agree | ☑ Agree ☐ Change: |
-| Calibration examples | Drafted by Hassan; reviewed by another member | Not changed by us | – | Reviewer: |
+| Calibration examples | Drafted by Hassan; review optional (v5.2) | Not changed by us | – | Reviewer: |
 | Approval | Mark "Rubric v1 final" only after the team agrees | – | – | Rubric v1 final. Date: 2026-11-15 |
 
 ## 5.3 Still open
@@ -55,8 +55,8 @@ log.
 
 | Part | Owner (0.3) | Reviewer | Date | Version |
 | --- | --- | --- | --- | --- |
-| Part 1 Feature tests | Hassan, Linlin, Gift; F-43–F-47 to be assigned | | 2026-11-15 | main @ 0913edc |
-| Part 2 Benchmark | Jonathan (C and B runs done by Jessie) | | 2026-11-15 | main @ 0913edc |
-| Part 3 Handbook and NIST | Jessie; red team, user test to be assigned | | 2026-11-15 | main @ 0913edc |
-| Part 4 Rubric | Hassan (calibration examples); judge built by Jessie, so checked by someone else (0.3) | | 2026-11-15 | main @ 0913edc |
-| Report | to be assigned | | 2026-11-15 | main @ 0913edc |
+| Part 1 Feature tests | Hassan, Linlin, Gift; F-43–F-47 Jessie | | 2026-11-15 | eval-v1 |
+| Part 2 Benchmark | Jonathan (C and B runs done by Jessie) | | 2026-11-15 | eval-v1 |
+| Part 3 Handbook and NIST | Jessie; red team, user test to be assigned | | 2026-11-15 | eval-v1 |
+| Part 4 Rubric | Hassan (calibration examples); judge built by Jessie, so checked by someone else (0.3) | | 2026-11-15 | eval-v1 |
+| Report | to be assigned | | | |

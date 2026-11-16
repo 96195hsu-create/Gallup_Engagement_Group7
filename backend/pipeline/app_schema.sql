@@ -275,3 +275,12 @@ CREATE TABLE feedback (                       -- the manager's Good / Fine / Bad
     rating      INTEGER NOT NULL CHECK (rating IN (-1, 0, 1)),   -- bad, fine, good
     note        TEXT
 );
+
+CREATE TABLE team_checks (                    -- the team's anonymous check at the review (core/team_check.py); counts only
+    check_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    cycle_id       INTEGER NOT NULL,
+    review_round   INTEGER NOT NULL,
+    opened_on      TEXT NOT NULL,
+    response_count INTEGER NOT NULL DEFAULT 0,
+    votes_json     TEXT NOT NULL DEFAULT '{}'
+);

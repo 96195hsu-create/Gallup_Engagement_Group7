@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense } from "react";
+import { CycleGoalPath } from "@/components/GoalPath";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { ActionBar, Button, CheckIcon, Empty, Note, Page, PageHeader, QPill, Ring, STATUS_TONE, TaskCard } from "@/components/ui";
@@ -107,11 +108,11 @@ function TrackContent() {
       <PageHeader
         step={6}
         title="Track the commitments"
-        pills={<span className="t-small rounded-full border border-line px-2.5 py-0.5 font-semibold text-muted">Reminders show in the app only</span>}
       >
-        Keep statuses current and nudge owners in time.
+        Put the due dates in your calendar, and come back when something moves.
       </PageHeader>
       <StepBanner screen={6} />
+      <CycleGoalPath actions={commitments.length} />
       <RouteMap
         label="Parts of this step"
         finished={flow.readOnly}
@@ -145,6 +146,7 @@ function TrackContent() {
           ) : null
         }
       >
+        {!!commitments.length && <ShareThePlan />}
         {!commitments.length ? (
           <Empty title={m("EMPTY_STEP_6")} />
         ) : (
@@ -201,5 +203,38 @@ function TrackContent() {
       </TaskCard>
       <BarAnchor id="part-review" />
     </Page>
+  );
+}
+
+/** The plan in the manager's own tools (judges' feedback: workflow integration): a calendar file for Outlook or
+ *  Google Calendar, and a short message for Teams or Slack. No account is connected. */
+function ShareThePlan() {
+  const { teamId } = useTeam();
+  const [copied, setCopied] = useState("");
+  const copy = async () => {
+    try {
+      const { text } = await api.planMessage(teamId);
+      await navigator.clipboard.writeText(text);
+      setCopied("Copied. Paste it into Teams or Slack.");
+    } catch {
+      setCopied("Couldn't copy. Try again.");
+    }
+  };
+  return (
+    <div className="t-small mb-4 flex flex-wrap items-center gap-3">
+      <a
+        href={`/api/teams/${teamId}/calendar.ics`}
+        className="press inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-action px-4 font-semibold text-action hover:bg-tint"
+        download
+      >
+        Add the due dates to my calendar, with reminders
+      </a>
+      <button type="button" onClick={copy} className="cursor-pointer font-semibold text-action underline">
+        Copy the plan as a message
+      </button>
+      <span className="text-muted" role="status">
+        {copied || "No names, no scores"}
+      </span>
+    </div>
   );
 }

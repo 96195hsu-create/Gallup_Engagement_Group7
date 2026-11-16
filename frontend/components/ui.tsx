@@ -85,11 +85,20 @@ export function Fold({ title, hint, children, open = false, id }: { title: React
 /* ------------------------------------------------------------------ page frame */
 
 const PHASE_OF_STEP: Record<number, string> = { 1: "Learn", 2: "Meet", 3: "Meet", 4: "Meet", 5: "Commit", 6: "Fulfill", 7: "Fulfill" };
+// UX review items 2 and 26: four phases rather than seven steps, and about how long each step takes
+const PHASE_NUMBER: Record<string, number> = { Learn: 1, Meet: 2, Commit: 3, Fulfill: 4 };
+export const STEP_MINUTES: Record<number, number> = { 1: 5, 2: 10, 3: 3, 4: 3, 5: 15, 6: 2, 7: 15 };
+const OPTIONAL_STEPS = new Set([3, 4]);
 
 export function StepPill({ step }: { step: number }) {
+  const phase = PHASE_OF_STEP[step];
   return (
-    <span className="t-small inline-flex rounded-full bg-tint px-3 py-1 font-semibold text-action">
-      Step {step} of 7 · {PHASE_OF_STEP[step]}
+    <span className="t-small inline-flex flex-wrap items-center gap-x-2 rounded-full bg-tint px-3 py-1 font-semibold text-action">
+      <span>
+        Phase {PHASE_NUMBER[phase]} of 4 · {phase}
+        {OPTIONAL_STEPS.has(step) ? " · optional prep" : ""}
+      </span>
+      <span className="font-normal text-muted">about {STEP_MINUTES[step]} min</span>
     </span>
   );
 }

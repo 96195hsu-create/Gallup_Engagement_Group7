@@ -131,11 +131,12 @@ def extract_notes(call: ModeCall, *, meeting_date: str, notes: str, cycle_items:
     return dataclasses.replace(result, output=out.model_copy(update={"possible_names": out.possible_names + found}))
 
 
-IDEAS_PER_ITEM = 3
+IDEAS_PER_ITEM = 2  # judges: fewer, more relevant ideas
 IDEA_MAX_WORDS = 15
 
 
-def action_ideas(call: ModeCall, *, focus_items: list[dict], chunks: list[dict], ctx: GuardContext) -> ModeResult:
+def action_ideas(call: ModeCall, *, focus_items: list[dict], chunks: list[dict], ctx: GuardContext,
+                 goal_label: str | None = None) -> ModeResult:
     """Step 5 (2026-11-16): ideas from the Gallup handouts for the focus items, options in each commitment's Action
     field. `focus_items` = [{"item_id", "short_name"}]; `chunks` = passages retrieved by code (each with its
     `item_ids`). An idea must cite a passage about its item; the manager adds only what the team agreed."""
@@ -160,7 +161,7 @@ def action_ideas(call: ModeCall, *, focus_items: list[dict], chunks: list[dict],
 
     guarded = dataclasses.replace(ctx, extra_checks=[*ctx.extra_checks, check]) if hasattr(ctx, "extra_checks") else ctx
     result = call(AGENT, "action_ideas", ActionIdeas, {
-        "focus_items": focus_items, "max_per_item": IDEAS_PER_ITEM,
+        "focus_items": focus_items, "max_per_item": IDEAS_PER_ITEM, "goal": goal_label,
         "chunks": [{k: c.get(k) for k in ("chunk_id", "doc", "title", "page_or_section", "text")} for c in chunks],
     }, guarded)
     if result.source == "model" and isinstance(result.output, ActionIdeas) and check(result.output):

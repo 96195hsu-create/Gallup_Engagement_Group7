@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { api, type Messages, type Team, type TeamState } from "./api";
+import { api, ApiError, type Messages, type Team, type TeamState } from "./api";
 
 const DEFAULT_TEAM = "T006"; // showcase team candidate (spec/OPEN_ITEMS.md)
 const STORAGE_KEY = "sota.team";
@@ -46,6 +46,7 @@ interface TeamCtx {
   confirmLeave: () => boolean;
 }
 
+const PUBLIC_PAGES = ["/login", "/form", "/check"];
 const LEAVE = "You have changes on this page that are not saved. Leave without saving?";
 
 const Ctx = createContext<TeamCtx | null>(null);
@@ -70,7 +71,16 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   }, [unsaved]);
 
   useEffect(() => {
-    api.teams().then(setTeams).catch(() => setError(OFFLINE));
+    api
+      .teams()
+      .then(setTeams)
+      .catch((e) => {
+        // sign-in (judges' feedback): a manager signs in first; team members' pages need no sign-in
+        // a full load (not router.push): the provider must start again without the old session
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        if (e instanceof ApiError && e.status === 401 && !PUBLIC_PAGES.includes(window.location.pathname)) window.location.assign("/login");
+        else setError(OFFLINE);
+      });
     api
       .messages()
       .then((r) => {
@@ -99,6 +109,17 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   }, [teamId, load]);
 
   const refresh = useCallback(() => load(teamId), [teamId, load]);
+
+  // a team this manager may not see (left in this browser by another account) gives way to their first team
+  useEffect(() => {
+    if (teams.length && !teams.some((t) => t.team_id === teamId)) {
+      memoryTeam = teams[0].team_id;
+      try {
+        localStorage.setItem(STORAGE_KEY, teams[0].team_id);
+      } catch {}
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    }
+  }, [teams, teamId]);
 
   const setTeamId = (id: string) => {
     setUnsaved(false);

@@ -28,9 +28,10 @@ def _upgrade(con: sqlite3.Connection, db: Path) -> None:
         if have and column not in have:
             con.execute(f"ALTER TABLE cycles ADD COLUMN {column} {kind}")
     if have:  # tables added after the first build
-        from core.feedback import ensure_table
+        from core import feedback, team_check
 
-        ensure_table(con)
+        feedback.ensure_table(con)
+        team_check.ensure_table(con)
     _upgraded.add(db)
 
 

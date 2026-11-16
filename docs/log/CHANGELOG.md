@@ -4,6 +4,42 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-16 · UX review (30 items) and pass test
+
+| item | where | status |
+| --- | --- | --- |
+| 1, 27, 15 value line, who sees what, 12-item strip | `frontend/app/page.tsx` | built |
+| 2, 26 phases and time per step | `components/ui.tsx` StepPill | built |
+| 3, 20 less disclaimer, "AI draft" only where the manager confirms | steps 2, 3, 4, step 1 cards | built |
+| 4, 10 plain words (teams in this company, overall rank, still open from last cycle) | steps 1, 2, 5, home | built; Synthetic Benchmark label kept (AGENTS rule 16) |
+| 5 goal → items → actions on every step | `components/GoalPath.tsx` (`CycleGoalPath` on steps 3, 4, 6) | built |
+| 6, 17, 21 step 5 as two screens, phone-width table, AI asked once up front | `frontend/app/meeting/page.tsx` | built |
+| 7, 25 kit at a glance, full kit folded, meeting mode | `frontend/app/kit/page.tsx` | built |
+| 8, 9, 13, 14 less text, no repeats, one focal point, amber for room to grow | all step pages | built |
+| 11 Decision history leads with what was promised | `frontend/app/history/page.tsx` | built |
+| 12, 19 page-specific chat suggestions; a fixed message links to the results and the plan | `components/AssistantDrawer.tsx` | built |
+| 16 cycle summary | `frontend/app/summary/` | built |
+| 18 at most 2 ideas per item with their reason | `action_ideas` (already 2 per item, with the Gallup source) | built earlier |
+| 22 Bad offers to write it again | `components/Feedback.tsx` (kit, notes, review summary) | built |
+| 23 calendar reminders | `core/calendar_export.py` (VALARM on every event) | built, tested |
+| 24 form and team check links with a paste-ready message | `components/ShareLink.tsx` | built; QR left out by the owner (2026-11-16, would need a new dependency) |
+| 28 messy team | existing data: User Research & Design (3 of 7, hidden), Strategy & PMO (5 of 9) | checked; home handles hidden results |
+| 29, 30 effect tracking design, synthetic-data limits | `frontend/app/about/` | built (design text; before/after view is planned) |
+
+The pass test and its fixes: `docs/UX_PASS_TEST.md`.
+
+## 2026-11-16 · Judges' feedback
+
+| feedback | where | status |
+| --- | --- | --- |
+| "Team confirms" was the manager alone | `core/team_check.py`, `/check`, step 7 Team check; TRACK_NOTE reworded; SPEC 5.2, 6.4 | built: anonymous team check, majority beside the manager's status, difference flagged |
+| Removing names is not anonymity | `core/identifying.py`, step 5 warning and "Fill in myself (no AI)", `extract_notes` v5 | built: words that point to one person listed, made general for the model |
+| Managers see only their teams | `core/access.py`, sign-in middleware in `api/main.py`, `/login`, top bar | built: demo accounts, no passwords |
+| Fewer, goal-relevant ideas linked to Q12 results | `action_ideas` v2 (2 per item, goal first), idea labels with the item's score | built |
+| Goal -> items -> actions; survey items vs discussion questions | `frontend/components/GoalPath.tsx`, kit styling | built |
+| Q12 on the home page; questions to ask in the meeting | `frontend/app/page.tsx`, step 5 "Questions from your kit" | built |
+| Workflow integration | `core/calendar_export.py` (.ics, Teams/Slack message), `docs/INTEGRATIONS.md` | built; live integrations planned |
+
 ## 2026-11-16 · Evaluation findings: the remaining ones (branch `fix/eval-low`)
 
 | finding | where | status |

@@ -6,7 +6,7 @@ import { TrendChart } from "@/components/charts";
 import Link from "next/link";
 import { ButtonLink, Card, CheckIcon, Empty, Note, QPill, TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
-import { changeKind, year } from "@/lib/format";
+import { changeKind, splitPercentile, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 import { KIND_BAR } from "@/components/ui";
@@ -21,6 +21,12 @@ const NEXT = [
   { title: "Check in with the team", text: "Confirm the statuses and record the team’s two answers.", href: "/review", cta: "Open the review" },
   { title: "This cycle is ready to finish", text: "The review is confirmed. Finish this cycle, or keep going for another round.", href: "/review", cta: "Finish or keep going" },
 ];
+const HIDDEN = {
+  title: "This survey had too few answers to show",
+  text: "Fewer than 4 people answered, so the app keeps the results hidden to protect them. You can still talk with the team, and look back at what you did before.",
+  href: "/history",
+  cta: "See what we did before",
+};
 const EDITING = { title: "Finish your edit", text: "Later steps are locked until you confirm it again, or cancel it.", cta: "Go to the edit" };
 
 function Arrow() {
@@ -69,7 +75,12 @@ export default function Home() {
   const results = useData(api.results);
   const scores = useData(api.scores);
   const stage = state?.cycle.stage ?? 0;
-  const next = state?.cycle.reopened_from != null ? { ...NEXT[stage], ...EDITING } : NEXT[stage];
+  const next =
+    state?.cycle.reopened_from != null
+      ? { ...NEXT[stage], ...EDITING }
+      : stage === 0 && results?.hidden
+        ? HIDDEN // a team with too few answers: say so first, and what can still be done
+        : NEXT[stage];
   const tile = (i: number): TileState => (i < CURRENT_TILE[stage] ? "done" : i === CURRENT_TILE[stage] ? "now" : "later");
   const action = { href: next.href, text: next.cta };
   const cards = stage >= 1 ? results?.cards ?? [] : [];
@@ -87,6 +98,11 @@ export default function Home() {
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-12">
       <Brand size="lg" tagline />
+      {/* UX review item 1: the value in one sentence */}
+      <p className="-mt-2 text-[1.0625rem]">
+        In about 30 minutes you will have an agenda and the questions to take into your team meeting, then a short plan the
+        whole team agrees on.
+      </p>
       <CycleClosedNote />
       <section className="relative flex flex-wrap items-center gap-6 overflow-hidden rounded-[10px] bg-bar px-8 py-8 text-white">
         <span className="absolute inset-y-0 left-0 w-2 bg-brand" aria-hidden />
@@ -102,6 +118,61 @@ export default function Home() {
           {next.cta}
         </ButtonLink>
       </section>
+
+      {/* judges: make the Q12 results visible on the home page (every number formatted by the back end) */}
+      {results && !results.hidden && results.overall && (
+        <Card className="p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="t-section">Your Q12 results · {year(results.survey_id)}</h2>
+            <TextLink href="/results">Read the results</TextLink>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-4">
+            <div className="rounded-lg bg-soft px-4 py-3">
+              <p className="t-caption font-semibold uppercase tracking-wide text-muted">Overall engagement</p>
+              <p className="t-figure mt-1">{results.overall.mean}</p>
+              <p className="t-small text-muted">
+                {results.overall.change} since last survey · {splitPercentile(results.overall.percentile_text)[0]} percentile among teams in this company (Synthetic Benchmark)
+              </p>
+            </div>
+            {cards.map((c) => (
+              <div key={c.item_id} className={`rounded-lg border-2 px-4 py-3 ${c.role === "strength" ? "border-brand" : "border-fall-bar"}`}>
+                <p className="flex items-center gap-2">
+                  <QPill id={c.item_id} size="sm" decline={c.decline} rise={c.role === "strength"} />
+                  <span className="t-caption font-semibold uppercase tracking-wide text-muted">{c.role === "strength" ? "Strength" : "Room to grow"}</span>
+                </p>
+                <p className="mt-1 font-semibold">{c.label}</p>
+                <p className="t-small text-muted">
+                  {c.mean} · {c.change} since last survey
+                </p>
+              </div>
+            ))}
+          </div>
+          {/* UX review item 15: all 12 items at a glance, coloured by how they compare with the company's other teams */}
+          {!!results.items?.length && (
+            <div className="mt-4" role="img" aria-label="All 12 items by comparison with the other teams in this company">
+              <div className="grid grid-cols-6 gap-1 sm:grid-cols-12">
+                {results.items
+                  .filter((i) => i.item_id !== "Q00")
+                  .map((i) => (
+                    <span
+                      key={i.item_id}
+                      title={`${i.item_id} ${i.label}: ${i.mean}, ${i.percentile_text}`}
+                      className={`t-caption rounded px-1 py-1.5 text-center font-semibold ${
+                        i.band === "High" ? "bg-tint text-action" : i.band === "Low" ? "bg-fall-bg text-fall" : "bg-soft text-muted"
+                      }`}
+                    >
+                      {i.item_id}
+                    </span>
+                  ))}
+              </div>
+              <p className="t-caption mt-1 text-muted">Green: ahead of most teams in this company · amber: behind most · grey: in the middle</p>
+            </div>
+          )}
+          <p className="t-small mt-3 text-muted">
+            {results.n} of {results.eligible} responded{results.response_rate ? ` (${results.response_rate})` : ""} · {results.synthetic_benchmark_note}
+          </p>
+        </Card>
+      )}
 
       <Card className="p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -171,7 +242,11 @@ export default function Home() {
         </Card>
       )}
 
-      <Note>One team only · no splits by people</Note>
+      {/* UX review item 27: who can see what */}
+      <Note>
+        Only you see this team&apos;s page. Team members see only the form and the team check, never other people&apos;s answers.
+        Nothing goes to HR or your own manager unless you share the cycle summary. <TextLink href="/about">About this app</TextLink>
+      </Note>
     </div>
   );
 }

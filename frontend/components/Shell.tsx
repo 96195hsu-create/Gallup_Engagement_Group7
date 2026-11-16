@@ -10,7 +10,9 @@ import { TopBar } from "./TopBar";
 export function Shell({ children }: { children: React.ReactNode }) {
   const [askOpen, setAskOpen] = useState(false);
   // the team's anonymous form (step 4) is what team members see: no sidebar, no team switcher, no assistant
-  if (usePathname() === "/form") return <main id="main">{children}</main>;
+  const path = usePathname();
+  // pages for team members and the sign-in page: no sidebar
+  if (path === "/form" || path === "/check" || path === "/login") return <main id="main">{children}</main>;
   return (
     <div className="flex min-h-screen">
       <a href="#main" className="sr-only z-50 rounded bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:left-2 focus:top-2">

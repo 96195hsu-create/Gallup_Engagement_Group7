@@ -217,12 +217,12 @@ export function StatusDonut({
       </svg>
       <ul className="w-full max-w-[640px] flex-1 space-y-2.5">
         {segments.map((s) => (
-          <li key={s.label} className="flex items-center gap-2">
+          <li key={s.label} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
             <span className="t-small flex-1 rounded bg-soft px-3 py-1 font-semibold">{s.label}</span>
             <span className={`t-small min-w-[96px] rounded px-3 py-1 text-right font-bold tabular-nums ${s.dark ? "text-ink" : "text-white"}`} style={{ background: s.color }}>
               {s.count}
             </span>
-            {s.note && <span className="t-small w-56 shrink-0 truncate text-muted" title={s.note}>{s.note}</span>}
+            {s.note && <span className="t-small w-full truncate text-muted sm:w-56 sm:shrink-0" title={s.note}>{s.note}</span>}
           </li>
         ))}
       </ul>

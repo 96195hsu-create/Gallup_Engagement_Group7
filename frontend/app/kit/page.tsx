@@ -1,9 +1,10 @@
 "use client";
 
+import { GoalPath } from "@/components/GoalPath";
 import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
-import { ActionBar, Button, ButtonLink, Card, CheckIcon, DraftLabel, Empty, Note, Page, PageHeader, QPill, Tag } from "@/components/ui";
+import { ActionBar, Button, ButtonLink, Card, CheckIcon, Empty, Note, Page, PageHeader, QPill, Tag } from "@/components/ui";
 import { Brand } from "@/components/Brand";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { useAction } from "@/components/useAction";
@@ -90,10 +91,15 @@ function Questions({ draft, list, pick }: { draft: KitDraft; list: KitQuestion[]
   return (
     <ul className="space-y-3">
       {list.map((q, i) => (
-        <li key={`${q.item_id}-${i}`} className={`flex gap-3 rounded-lg border p-3 ${pick?.on(i) ? "border-brand bg-tint/40" : "border-line"}`}>
+        <li
+          key={`${q.item_id}-${i}`}
+          className={`flex gap-3 rounded-lg border border-l-4 border-l-brand p-3 ${pick?.on(i) ? "border-brand bg-tint/40" : "border-line"}`}
+        >
           <PickBox pick={pick} i={i} label={q.text} />
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2">
+              {/* a question to ask in the meeting, not a survey item (judges: tell the two apart) */}
+              <span className="t-caption font-semibold uppercase tracking-wide text-action">Ask the team</span>
               {q.item_id && <QPill id={q.item_id} size="sm" />}
               <Tag tone={q.source === "gallup" ? "green" : "neutral"}>{sourceLabel(draft, q.citation_ids, q.source === "gallup")}</Tag>
             </p>
@@ -127,7 +133,6 @@ function LastTimeItem({ row, pick, i }: { row: LastTimeRow; pick: Pick; i: numbe
             <span className="t-caption mr-2 font-semibold uppercase tracking-wide text-action">Ask the team</span>
             {row.follow_up.text}
           </span>
-          {row.follow_up.source === "model" && <DraftLabel />}
           <PickBox pick={pick} i={i} label={row.follow_up.text} />
         </p>
       )}
@@ -137,6 +142,92 @@ function LastTimeItem({ row, pick, i }: { row: LastTimeRow; pick: Pick; i: numbe
 
 /** What "Print kit" prints (and only that): the kit as one document for the meeting (SPEC 6.6 step 2, part 3).
  *  The app frame and the step 2 controls are hidden when printing (globals.css). */
+/** The kit at a glance (UX review: the page's point in 5 seconds): how to open, the three questions to ask first and the
+ *  time. Everything is the saved draft's own text; the full kit stays one click away. */
+function KitGlance({ draft, onPresent }: { draft: KitDraft; onPresent: () => void }) {
+  const first = draft.agenda[0];
+  const top = draft.questions_to_explore.slice(0, 3);
+  return (
+    <div className="mt-5 grid gap-3 md:grid-cols-[1fr_2fr_auto]">
+      <div className="rounded-lg border border-line bg-surface p-3">
+        <p className="t-caption font-semibold uppercase tracking-wide text-muted">Open with</p>
+        <p className="mt-1 font-semibold">{first ? first.title : "Thank the team"}</p>
+        {first && <p className="t-small text-muted">{first.purpose}</p>}
+      </div>
+      <div className="rounded-lg border border-l-4 border-line border-l-brand bg-surface p-3">
+        <p className="t-caption font-semibold uppercase tracking-wide text-action">Ask the team first</p>
+        {top.length ? (
+          <ol className="mt-1 list-decimal space-y-1 pl-5">
+            {top.map((q, i) => (
+              <li key={i}>{q.text}</li>
+            ))}
+          </ol>
+        ) : (
+          <p className="t-small mt-1 text-muted">No questions yet. Open the whole kit to add your own.</p>
+        )}
+      </div>
+      <div className="rounded-lg border border-line bg-surface p-3">
+        <p className="t-caption font-semibold uppercase tracking-wide text-muted">Time</p>
+        <p className="mt-1 text-2xl font-semibold">{draft.minutes} min</p>
+        <button type="button" onClick={onPresent} className="press t-small mt-2 cursor-pointer rounded-lg border border-brand px-3 py-1.5 font-semibold text-action hover:bg-tint">
+          ▶ Meeting mode
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Meeting mode (UX review item 25): large type, one slide at a time, for a shared screen or projector. Arrow keys
+ *  or the buttons move; Esc closes. Shows the saved kit's own text only: the agenda, then each question to ask. */
+function MeetingMode({ draft, onClose }: { draft: KitDraft; onClose: () => void }) {
+  const slides = [
+    ...draft.agenda.map((a) => ({ kicker: `${a.minutes} min · agenda`, text: a.title, sub: a.purpose })),
+    ...draft.questions_to_explore.map((q) => ({ kicker: `Ask the team${q.item_id ? ` · ${q.item_id}` : ""}`, text: q.text, sub: "" })),
+    ...draft.questions_from_team.map((q) => ({ kicker: "From the team", text: q, sub: "" })),
+  ];
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight" || e.key === " ") setI((n) => Math.min(n + 1, slides.length - 1));
+      if (e.key === "ArrowLeft") setI((n) => Math.max(n - 1, 0));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, slides.length]);
+  const slide = slides[i];
+  return (
+    <div role="dialog" aria-label="Meeting mode" className="fixed inset-0 z-50 flex flex-col bg-bar px-6 py-6 text-white md:px-16 md:py-10">
+      <div className="flex items-center gap-4">
+        <span className="t-small text-white/70">
+          {i + 1} / {slides.length}
+        </span>
+        <button type="button" onClick={onClose} className="press ml-auto cursor-pointer rounded-lg border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">
+          Close (Esc)
+        </button>
+      </div>
+      <div className="flex flex-1 flex-col justify-center">
+        <p className="text-[1.125rem] font-semibold uppercase tracking-wide text-[#7fd1a5]">{slide?.kicker}</p>
+        <p className="mt-4 max-w-[30ch] text-[2rem] font-bold leading-tight md:text-[3.25rem]">{slide?.text}</p>
+        {slide?.sub && <p className="mt-4 max-w-[50ch] text-[1.25rem] text-white/80 md:text-[1.5rem]">{slide.sub}</p>}
+      </div>
+      <div className="flex gap-3">
+        <button type="button" disabled={i === 0} onClick={() => setI(i - 1)} className="press min-h-12 cursor-pointer rounded-lg border border-white/30 px-6 font-semibold disabled:opacity-40">
+          ← Back
+        </button>
+        <button
+          type="button"
+          disabled={i >= slides.length - 1}
+          onClick={() => setI(i + 1)}
+          className="press min-h-12 flex-1 cursor-pointer rounded-lg bg-brand px-6 text-[1.125rem] font-bold disabled:opacity-40 md:flex-none"
+        >
+          Next →
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function PrintKit({ draft, team, goal, date }: { draft: KitDraft; team: string; goal: string | null; date: string }) {
   const section = "mt-5 break-inside-avoid";
   const groups = (list: KitQuestion[]) =>
@@ -208,7 +299,7 @@ function PrintKit({ draft, team, goal, date }: { draft: KitDraft; team: string; 
           <ul className="list-disc pl-5">
             {draft.carryovers.map((c) => (
               <li key={`c${c.commitment_id}`}>
-                {c.item_id} · carried over · {c.text}
+                {c.item_id} · still open from last cycle · {c.text}
               </li>
             ))}
             {draft.last_time.map((r, i) => (
@@ -272,6 +363,7 @@ export default function KitPage() {
   const [editingKit, setEditingKit] = useState(false); // Edit on a finished kit: changed in place, nothing after it depends on it
   const readOnly = flow.readOnly && !editingKit;
   const draft = kit?.draft ?? null;
+  const [presenting, setPresenting] = useState(false);
   const scores = useData(api.scores);
   const history = useData(api.history);
   const { run, feedback, pending } = useAction();
@@ -426,7 +518,7 @@ export default function KitPage() {
             {draft.carryovers.map((c) => (
               <li key={`carry-${c.commitment_id}`}>
                 <p className="flex items-center gap-2 font-semibold">
-                  <QPill id={c.item_id} size="sm" /> <span className="t-small font-normal text-muted">Carried over · {c.progress.replace("_", " ")}</span>
+                  <QPill id={c.item_id} size="sm" /> <span className="t-small font-normal text-muted">Still open from last cycle · {c.progress.replace("_", " ")}</span>
                 </p>
                 <p className="voice mt-1 text-[1.0625rem]">{c.text}</p>
               </li>
@@ -506,7 +598,7 @@ export default function KitPage() {
       </ActionBar>
     ),
     2: (
-      <ActionBar label="Step 2 of 3" next="Check each part, then continue">
+      <ActionBar label="Step 2 of 3" next="Read the three questions, then continue">
         <Button variant="dark" onClick={() => setPart(1)}>
           Back
         </Button>
@@ -533,7 +625,7 @@ export default function KitPage() {
       {draft && <PrintKit draft={draft} team={state?.team.team_name ?? ""} goal={state?.goal?.label ?? null} date={meetingDate} />}
       <div className="no-print space-y-6">
         <PageHeader step={2} title="Plan the meeting">
-          Three short steps. Nothing is sent to the team.
+          About 10 minutes: pick the topics, check the kit, get ready.
         </PageHeader>
 
         {editingKit ? (
@@ -549,6 +641,7 @@ export default function KitPage() {
         ) : (
           <StepBanner screen={2} onEdit={() => setEditingKit(true)} />
         )}
+        <GoalPath goal={state?.goal?.label} items={cards} />
         <Stepper part={part} setPart={setPart} />
 
         {part === 1 && (
@@ -583,7 +676,11 @@ export default function KitPage() {
                           <QPill id={c.item_id} decline={c.decline} rise={c.role === "strength"} />
                           <span className="t-small text-muted">{isStrength ? "Strength · opens the meeting" : "Opportunity"}</span>
                         </span>
-                        <span className="voice mt-2 block text-[1.0625rem] leading-snug">{c.text}</span>
+                        {/* the Q12 statement people rated (survey item), shown apart from the questions to ask the team */}
+                        <span className="mt-2 block rounded-md bg-soft px-2.5 py-1.5">
+                          <span className="t-caption block font-semibold uppercase tracking-wide text-muted">Q12 survey item · what people rated</span>
+                          <span className="voice block text-[1.0625rem] leading-snug">{c.text}</span>
+                        </span>
                         <span className="t-small mt-1 block text-muted">{topicHint(c, prevYear)}</span>
                       </span>
                     </label>
@@ -613,19 +710,19 @@ export default function KitPage() {
                 <p className="mt-1 text-muted">
                   {readOnly
                     ? "The kit as it was used in the meeting."
-                    : "Go through the parts on the left. Tick what you don’t like and regenerate just those, or a whole part."}
+                    : "This is what you take into the meeting. Open the whole kit to change or regenerate a part."}
                 </p>
               </div>
               <span className="t-small flex items-center gap-2 self-center text-muted">
                 {(draft?.kit_source ?? draft?.source) === "model" ? (
                   <>
-                    <DraftLabel />
-                    <Feedback kind="kit" />
+                    <span>Written by AI · edit anything</span>
+                    <Feedback kind="kit" onBad={readOnly ? undefined : createKit} badLabel="Write the kit again" />
                   </>
                 ) : draft ? (
                   <Tag>Template</Tag>
                 ) : null}
-                {draft ? `${draft.minutes} min · ${draft.ticked_items.join(", ")}` : "No kit yet"}
+                {!draft && "No kit yet"}
               </span>
               {!readOnly && (
                 <Button busy={pending === "generate_kit"} busyLabel="Regenerating…" onClick={createKit}>
@@ -633,7 +730,11 @@ export default function KitPage() {
                 </Button>
               )}
             </div>
-            <div className="mt-5 grid gap-5 md:grid-cols-[220px_1fr]">
+            {draft && <KitGlance draft={draft} onPresent={() => setPresenting(true)} />}
+            {draft && presenting && <MeetingMode draft={draft} onClose={() => setPresenting(false)} />}
+            <details className="mt-5" open={editingKit || undefined}>
+              <summary className="font-semibold text-action">See or change the whole kit (agenda, questions, guidance)</summary>
+            <div className="mt-4 grid gap-5 md:grid-cols-[220px_1fr]">
               <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-2">
                 {tabs.map((t, i) => (
                   <button
@@ -676,6 +777,7 @@ export default function KitPage() {
                 {tabs[tabIndex].body}
               </div>
             </div>
+            </details>
             {feedback}
           </Card>
         )}
@@ -696,7 +798,7 @@ export default function KitPage() {
                 on={Boolean(state?.cycle.invite_sent_on)}
                 toggle={() => undefined}
                 title="Invite the team (optional)"
-                text={state?.cycle.invite_sent_on ? `Invitation sent on ${state.cycle.invite_sent_on} (simulated)` : "Find a time most people are free and send a short invitation"}
+                text={state?.cycle.invite_sent_on ? `Invitation sent on ${state.cycle.invite_sent_on}` : "Find a time most people are free and send a short invitation"}
                 aside={<ButtonLink href="/invite">{state?.cycle.invite_sent_on ? "See replies" : "Invite the team"}</ButtonLink>}
               />
               <ReadyCheck

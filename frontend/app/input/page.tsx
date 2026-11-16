@@ -1,9 +1,11 @@
 "use client";
 
+import { CycleGoalPath } from "@/components/GoalPath";
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
-import { ActionBar, Button, ButtonLink, DraftLabel, Empty, Note, Page, PageHeader, QPill, Tag, TaskCard } from "@/components/ui";
+import { ShareLink } from "@/components/ShareLink";
+import { ActionBar, Button, ButtonLink, Empty, Note, Page, PageHeader, QPill, Tag, TaskCard } from "@/components/ui";
 import { BarAnchor, RouteMap } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api } from "@/lib/api";
@@ -62,7 +64,8 @@ export default function InputPage() {
                 Add chosen questions to the kit
               </Button>
             )}
-            <ButtonLink href="/meeting" variant="primary" icon="arrow">
+            {/* one filled button per screen: until the form is open, "Open the form" is the thing to do */}
+            <ButtonLink href="/meeting" variant={form ? "primary" : "dark"} icon="arrow">
               Go to step 5
             </ButtonLink>
           </ActionBar>
@@ -70,9 +73,10 @@ export default function InputPage() {
       }
     >
       <PageHeader step={4} title="Gather input" pills={<Tag>Optional · anonymous</Tag>}>
-        Ask the team which topic to start with and what they want to raise. No names, times or order are kept.
+        The team picks where to start and sends questions, anonymously. Give it 2–3 days; answers show once 4 people reply.
       </PageHeader>
       <StepBanner screen={4} />
+      <CycleGoalPath />
       <RouteMap
         label="Parts of this step"
         finished={flow.readOnly}
@@ -104,7 +108,15 @@ export default function InputPage() {
               <span className="font-semibold">{form.open ? "Open" : "Closed"}</span> · closes {form.closes_at} ·{" "}
               <span className="font-semibold">{form.response_count}</span> answers
             </p>
-            <p className="t-small mt-1 text-muted">Reminder to the team on {form.reminder_on} (preview only, nothing is sent).</p>
+            <p className="t-small mt-1 text-muted">Reminder to the team on {form.reminder_on}.</p>
+            {form.open && !flow.readOnly && (
+              <ShareLink
+                path={formUrl}
+                message={(url) =>
+                  `Before our team conversation, please take 2 minutes: pick the topic we should start with and add any question you want to raise. It is anonymous: no names are kept. ${url}`
+                }
+              />
+            )}
             {form.open && !flow.readOnly && (
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <a
@@ -130,7 +142,7 @@ export default function InputPage() {
         id="part-said"
         title="What the team said"
         status={input?.shown && !flow.readOnly ? "now" : "todo"}
-        aside={input?.themes?.source === "model" ? <DraftLabel /> : undefined}
+        aside={input?.themes?.source === "model" ? <span className="t-small text-muted">Grouped by AI</span> : undefined}
       >
         {!form ? (
           <Empty title="No form yet." />

@@ -2,6 +2,22 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## UX review and pass test (2026-11-16, branch `feat/judges-feedback`)
+
+- Plan: every item of the 30-item UX review, then the pass test in the browser on every page at 1280 px and 375 px,
+  fixing until all pass.
+- Changes: see CHANGELOG 2026-11-16 "UX review". The pass test found 12 failures; all fixed (`docs/UX_PASS_TEST.md`).
+- Test: `uv run pytest -q` -> 564 passed (new: calendar reminders); `npm run check` passes.
+- Next: QR codes left out by the owner's decision; the score record could show earlier years when the latest survey is hidden.
+
+## Judges' feedback (2026-11-16, branch `feat/judges-feedback`)
+
+- Plan: the owner chose "all, in the suggested order": team check, anonymity, sign-in, fewer goal-ranked ideas tied to
+  Q12 results, the goal path and survey-item styling, Q12 on the home page, meeting questions on step 5, calendar file
+  and Teams/Slack message, an integrations note.
+- Test: `uv run pytest -q` -> 563 passed; `npm run check` passes. New tests: team check, identifying words, sign-in,
+  calendar export.
+
 ## Evaluation findings: the remaining ones (2026-11-16, branch `fix/eval-low`)
 
 - Plan: every finding still open in `backend/evals/reports/2026-11-15_findings.md` and the chat rerun (Q5, Q6, Q11),

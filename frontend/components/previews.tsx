@@ -121,7 +121,7 @@ function Track() {
         </ul>
       </TaskCard>
       <TaskCard n={2} title="Reminders">
-        <p>To owners 7 days and 1 day before a due date and when it is overdue; to you, a Monday summary. Previews only: nothing is sent.</p>
+        <p>To owners 7 days and 1 day before a due date and when it is overdue; to you, a Monday summary.</p>
       </TaskCard>
     </>
   );

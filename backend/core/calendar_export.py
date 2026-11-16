@@ -1,0 +1,82 @@
+"""Calendar file and chat message for the manager's own tools (judges' feedback, 2026-11-16).
+
+No account is connected: the manager downloads an .ics file (iCalendar, RFC 5545) and imports it into Outlook or
+Google Calendar, or copies a short message into Teams or Slack. Both hold only this cycle's plan: the team
+conversation (from the invitation), the review date and each commitment's due date. No owner names (AGENTS rule 20:
+owners are for reminders and the plan check only) and no survey numbers.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import date, datetime, timedelta
+
+from core import clock
+
+
+def _plan(con: sqlite3.Connection, cycle: sqlite3.Row) -> dict:
+    from core.team_input import invite_row
+
+    invite = invite_row(con, cycle["cycle_id"])
+    meeting = None
+    if invite is not None and invite["sent_on"]:
+        meeting = {"date": invite["meeting_date"], "start": invite["start_time"], "minutes": invite["length_min"],
+                   "place": invite["location"] or ""}
+    commitments = [dict(r) for r in con.execute(
+        "SELECT commitment_id, item_id, text, due_date FROM commitments WHERE cycle_id=? AND retired=0 ORDER BY due_date, "
+        "commitment_id", (cycle["cycle_id"],))]
+    return {"meeting": meeting, "review": cycle["next_review_date"], "commitments": commitments}
+
+
+def _alarm(trigger: str, text: str) -> list[str]:
+    """A reminder the calendar app shows itself (RFC 5545 VALARM), so the manager is reminded without the app sending
+    anything (UX review item 23)."""
+    return ["BEGIN:VALARM", "ACTION:DISPLAY", f"TRIGGER:{trigger}", f"DESCRIPTION:{_escape(text)}", "END:VALARM"]
+
+
+def _escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def ics(con: sqlite3.Connection, cycle: sqlite3.Row, team_name: str) -> str:
+    plan = _plan(con, cycle)
+    stamp = datetime.now().strftime("%Y%m%dT%H%M%SZ")
+    events = []
+
+    def all_day(uid: str, day: str, summary: str) -> None:
+        start = date.fromisoformat(day)
+        # reminder the working day before (all-day events start at midnight, so -P1D is 00:00 the day before; -PT15H
+        # is 09:00 the day before)
+        events.append(["BEGIN:VEVENT", f"UID:{uid}@envolai", f"DTSTAMP:{stamp}",
+                       f"DTSTART;VALUE=DATE:{start:%Y%m%d}", f"DTEND;VALUE=DATE:{start + timedelta(days=1):%Y%m%d}",
+                       f"SUMMARY:{_escape(summary)}", *_alarm("-PT15H", summary), "END:VEVENT"])
+
+    if plan["meeting"]:
+        m = plan["meeting"]
+        start = datetime.fromisoformat(f"{m['date']}T{m['start']}")
+        events.append(["BEGIN:VEVENT", f"UID:meeting-{cycle['cycle_id']}@envolai", f"DTSTAMP:{stamp}",
+                       f"DTSTART:{start:%Y%m%dT%H%M%S}", f"DTEND:{start + timedelta(minutes=m['minutes']):%Y%m%dT%H%M%S}",
+                       f"SUMMARY:{_escape(f'Team conversation · {team_name}')}", f"LOCATION:{_escape(m['place'])}",
+                       *_alarm("-P1D", "Team conversation tomorrow: open the kit in EnvolAI"), "END:VEVENT"])
+    if plan["review"]:
+        all_day(f"review-{cycle['cycle_id']}-{cycle['review_round']}", plan["review"],
+                f"Review the team's commitments · {team_name}")
+    for c in plan["commitments"]:
+        if c["due_date"]:
+            all_day(f"due-{c['commitment_id']}", c["due_date"], f"Due: {c['text']}")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EnvolAI//Team plan//EN", "CALSCALE:GREGORIAN"]
+    lines += [line for e in events for line in e] + ["END:VCALENDAR"]
+    return "\r\n".join(lines) + "\r\n"
+
+
+def message(con: sqlite3.Connection, cycle: sqlite3.Row, team_name: str) -> str:
+    """A short plain-text plan to paste into Teams or Slack."""
+    plan = _plan(con, cycle)
+    lines = [f"{team_name}: what we agreed"]
+    lines += [f"• {c['text']}" + (f" (by {c['due_date']})" if c["due_date"] else "") for c in plan["commitments"]]
+    if not plan["commitments"]:
+        lines.append("• No commitments recorded yet.")
+    if plan["review"]:
+        lines.append(f"We review how it went on {plan['review']}.")
+    lines.append(f"(From EnvolAI, {clock.today().isoformat()})")
+    return "\n".join(lines)

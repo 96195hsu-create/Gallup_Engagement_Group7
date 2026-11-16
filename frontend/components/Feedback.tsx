@@ -14,7 +14,20 @@ const RATINGS: [1 | 0 | -1, string][] = [
   [-1, "Bad"],
 ];
 
-export function Feedback({ kind, refId, className = "" }: { kind: Kind; refId?: number; className?: string }) {
+export function Feedback({
+  kind,
+  refId,
+  className = "",
+  onBad,
+  badLabel = "Write it again",
+}: {
+  kind: Kind;
+  refId?: number;
+  className?: string;
+  /** offered right after Bad (UX review item 22): the page's own regenerate action */
+  onBad?: () => void;
+  badLabel?: string;
+}) {
   const { teamId } = useTeam();
   const [rated, setRated] = useState<1 | 0 | -1 | null>(null);
   const [message, setMessage] = useState("");
@@ -53,6 +66,11 @@ export function Feedback({ kind, refId, className = "" }: { kind: Kind; refId?: 
       ) : (
         <span className="text-muted" role="status">
           {RATINGS.find(([r]) => r === rated)?.[1]} · {message}
+          {rated === -1 && onBad && (
+            <button type="button" onClick={onBad} className="press ml-2 cursor-pointer rounded-full border border-brand px-2 py-0.5 font-semibold text-action">
+              {badLabel}
+            </button>
+          )}
         </span>
       )}
     </span>

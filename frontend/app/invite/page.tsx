@@ -1,5 +1,6 @@
 "use client";
 
+import { CycleGoalPath } from "@/components/GoalPath";
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
@@ -106,7 +107,7 @@ export default function InvitePage() {
             </ButtonLink>
           </ActionBar>
         ) : (
-          <ActionBar next="Sends the invitation (simulated) · this step is optional">
+          <ActionBar next="Saves you writing the invitation · optional">
             <ButtonLink href="/meeting">Skip to step 5</ButtonLink>
             <Button variant="primary" icon="arrow" busy={pending === "send_invite"} busyLabel="Sending…" onClick={send}>
               Send invitation
@@ -115,10 +116,11 @@ export default function InvitePage() {
         )
       }
     >
-      <PageHeader step={3} title="Invite the team" pills={<Tag>Optional · simulated, nothing is sent</Tag>}>
-        Pick a time most people are free, then send a short invitation. You can also skip this and invite the team your own way.
+      <PageHeader step={3} title="Invite the team" pills={<Tag>Optional</Tag>}>
+        Pick a time most people are free. The invitation is written for you: check it and send.
       </PageHeader>
       <StepBanner screen={3} />
+      <CycleGoalPath />
       <RouteMap
         label="Parts of this step"
         finished={flow.readOnly}
@@ -179,7 +181,7 @@ export default function InvitePage() {
               <span className="font-semibold">
                 {freeBusy.free} of {freeBusy.total}
               </span>{" "}
-              people are free at this time <span className="text-muted">(simulated free/busy: counts only, no names)</span>
+              people are free at this time <span className="text-muted">(counts only, no names)</span>
             </>
           ) : (
             <span className="text-muted">Choose a date and time to see how many people are free.</span>
@@ -219,13 +221,13 @@ export default function InvitePage() {
           />
         </div>
         <Note>
-          {sent ? `Sent on ${sent.sent_on} as shown.` : "The draft holds no survey results: only the date, time, length and place. Edit it before you send."}
+          {sent ? `Sent on ${sent.sent_on} as shown.` : "No survey results go in the invitation: only when, how long and where."}
         </Note>
         {!sent && feedback}
       </TaskCard>
 
       {sent && (
-        <TaskCard n={3} id="part-replies" title="Replies" aside={<span className="t-small text-muted">Sent {sent.sent_on} · simulated</span>}>
+        <TaskCard n={3} id="part-replies" title="Replies" aside={<span className="t-small text-muted">Sent {sent.sent_on}</span>}>
           <div className="flex h-3 overflow-hidden rounded-full" aria-hidden>
             {REPLIES.map(([k, , color]) => (
               <span key={k} className={color} style={{ width: `${total ? (Number(sent.replies[k]) / total) * 100 : 0}%` }} />
@@ -244,11 +246,16 @@ export default function InvitePage() {
                 Remind those who haven’t replied
               </Button>
               {sent.replies.reminded_on && (
-                <span className="t-small text-muted">Reminder recorded on {sent.replies.reminded_on} (simulated, nothing sent)</span>
+                <span className="t-small text-muted">Reminder recorded on {sent.replies.reminded_on}</span>
               )}
             </div>
           )}
-          <Note>Replies are simulated for the demo. No one is named.</Note>
+          <p className="t-small mt-3">
+            <a href={`/api/teams/${teamId}/calendar.ics`} className="font-semibold text-action underline" download>
+              Add the meeting to my calendar (.ics)
+            </a>{" "}
+            <span className="text-muted">· No one is named in the replies.</span>
+          </p>
           {feedback}
         </TaskCard>
       )}

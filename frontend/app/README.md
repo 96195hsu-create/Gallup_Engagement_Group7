@@ -11,8 +11,12 @@ Screens. Each folder is one URL and holds a single `page.tsx`. Screen designs: `
 | `kit/` | `/kit` Step 2: plan the meeting |
 | `invite/` | `/invite` Step 3 (optional, simulated): invite the team |
 | `input/` | `/input` Step 4 (optional): gather the team's anonymous questions |
+| `about/` | `/about` About this app: who sees what, what is simulated, data limits, how the effect is tracked |
+| `check/` | `/check?team=…` The team check at the review: each member marks every commitment anonymously (no sidebar) |
+| `login/` | `/login` Sign in with a demo account; a manager sees only their own team (no sidebar) |
 | `form/` | `/form?team=…` The team's anonymous pre-meeting form (what team members see; no sidebar) |
 | `meeting/` | `/meeting` Step 5: record what was agreed |
+| `summary/` | `/summary` The current cycle on one printable page: goal, items, commitments and status, review answers |
 | `track/` | `/track` Step 6: track actions |
 | `review/` | `/review` Step 7: review and decide |
 | `overview/` | `/overview` Survey overview |

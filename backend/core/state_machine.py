@@ -24,7 +24,7 @@ from core.db import transaction
 from core.messages import REQUIREMENTS, STEP_MAP, msg
 from core.results import check_min_n, current_survey_id, team_results
 from core.records import new_draft
-from core import team_input
+from core import team_check, team_input
 from core.team_members import all_names, replace_names
 from guard.input import validate_input
 from tools.plan_check import CommitmentIn, check_plan
@@ -55,6 +55,7 @@ ACTIONS: dict[str, ActionSpec] = {
     "save_kit_edits": ActionSpec(2, 6),
     "regenerate_kit_part": ActionSpec(2, 6),  # one part or one question of the kit (OPEN_ITEMS #68)
     "organize_notes": ActionSpec(2, 3, _MEETING_DONE),
+    "fill_meeting_manually": ActionSpec(2, 3, _MEETING_DONE),  # step 5 without AI (judges, 2026-11-16)
     "save_meeting_draft": ActionSpec(3, 3, _MEETING_DONE),
     "confirm_meeting": ActionSpec(3, 3, _MEETING_DONE),
     "suggest_action_ideas": ActionSpec(3, 3, _MEETING_DONE),  # options for the Action field; the step stays
@@ -73,6 +74,8 @@ ACTIONS: dict[str, ActionSpec] = {
     "save_review_draft": ActionSpec(5, 5, _REVIEW_DONE),
     "draft_review_summary": ActionSpec(5, 5, _REVIEW_DONE),
     "confirm_review": ActionSpec(5, 5, _REVIEW_DONE),
+    "open_team_check": ActionSpec(5, 5, _REVIEW_DONE),  # the team's anonymous say on each status (judges, 2026-11-16)
+    "add_sample_check_answers": ActionSpec(5, 5, _REVIEW_DONE),  # demo only
     "carryover_choice": ActionSpec(1, 3, _MEETING_DONE),
     "keep_going": ActionSpec(6, 6),
     "adjust_plan": ActionSpec(6, 6),
@@ -225,6 +228,10 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
             ("notes_not_empty", lambda: bool((body.get("notes") or "").strip())),
         ],
         "save_meeting_draft": [("meeting_draft_exists", lambda: _draft(con, cid, "meeting_draft") is not None)],
+        "fill_meeting_manually": [
+            ("RANKING", lambda: current_ranking(con, cid) is not None),
+            ("kit_exists", lambda: _draft(con, cid, "kit") is not None),
+        ],
         "suggest_action_ideas": [
             ("focus_items", lambda: 1 <= len(focus := body.get("focus_items") or []) <= config.MAX_FOCUS_ITEMS
              and set(focus) <= set(json.loads(cycle["linked_items_json"] or "[]"))),
@@ -256,6 +263,8 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
         "close_cycle": [("close_reason", lambda: bool((body.get("reason") or "").strip()))],
         "reschedule_review": [("date_after_today", lambda: bool(body.get("date"))
                                and date.fromisoformat(body["date"]) > clock.today())],
+        "open_team_check": [("non_retired_commitment", lambda: bool(open_commitments))],
+        "add_sample_check_answers": [("team_check_open", lambda: team_check.is_open(con, cycle))],
         "confirm_review": [
             ("both_answers", lambda: bool((body.get("answer_did_we_do_it") or "").strip())
              and bool((body.get("answer_did_it_help") or "").strip())),
@@ -364,6 +373,10 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return ActionResult(True, message=unchanged, step=cycle["step"])
     if action == "organize_notes":
         return _organize_notes(con, cycle, body)
+    if action == "fill_meeting_manually":
+        from core.dispatch import fill_meeting_manually
+        log_event(con, team_id, cycle["cycle_id"], "meeting", "fill_meeting_manually", {})
+        return fill_meeting_manually(con, cycle, body)
     if action == "save_meeting_draft":
         return _save_meeting_draft(con, cycle, body)
     if action == "confirm_meeting":
@@ -384,6 +397,10 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return _draft_review_summary(con, cycle, body)
     if action == "confirm_review":
         return _confirm_review(con, cycle, body)
+    if action in ("open_team_check", "add_sample_check_answers"):
+        log_event(con, team_id, cycle["cycle_id"], "review", action, {})
+        run = team_check.open_check if action == "open_team_check" else team_check.add_sample_answers
+        return run(con, cycle, body)
     if action == "keep_going":
         return _keep_going(con, cycle)
     if action == "new_focus":

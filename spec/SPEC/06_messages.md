@@ -32,9 +32,13 @@
 | CONFIRM_PENDING | {count} AI suggestions to accept or remove before Confirm |
 | FEEDBACK_SAVED | Thanks. Your feedback helps improve the AI. |
 | FEEDBACK_INVALID | This feedback couldn't be saved. Try again after the page reloads. |
-| IDEAS_NONE | The Gallup handouts have no action ideas for these focus items. |
+| IDEAS_NONE | The Gallup handouts have no action ideas for these items. |
 | IDEAS_NOTE | Ideas from the Gallup handouts are in each Action field's list. Add only what the team agreed. |
 | KIT_SELF_REFLECTION_TEMPLATE | Before the meeting, think about how you support {item} on this team today and what you could do differently. |
+| TEAM_CHECK_NOTE | Each person marks every commitment anonymously. Counts show from 4 answers on; names, times and order are not kept. |
+| TEAM_CHECK_DIFFERS | The team's answers differ from the status you chose. Talk it through before you confirm. |
+| POINTERS_FOUND | These words may point to one person: {words}. The AI gets them as “a team member”. Rewrite them in the notes, or send anyway. |
+| NOTES_SENT_NOTE | Organize notes sends the notes to the school's Azure OpenAI with names and words that point to one person made general. To send nothing, fill in the commitments yourself. |
 | NOTES_LINES_LEFT_OUT | Some lines in the notes looked like instructions to the assistant, so the AI draft left them out. They stay in your notes. |
 | UPLOAD_UNSUPPORTED | This file type can't be read. Upload a .txt or .pdf file under 2 MB, or paste the notes. |
 | UPLOAD_DOCX_PENDING | Word files can't be read yet. Please paste the notes instead. |
@@ -43,10 +47,10 @@
 | SAME_DISCUSSION_QUESTION | Is this goal change part of the same team discussion? Yes keeps this cycle and saves the old goal in its history. No closes this cycle and starts a new one. |
 | NEXT_VALUE | Next value: {year} survey |
 | EVIDENCE_NOTE | For reference only; not evidence of cause. |
-| SYNTHETIC_BENCHMARK_NOTE | Percentiles are a Synthetic Benchmark, not Gallup's official percentiles. Colour bands are project-defined. |
+| SYNTHETIC_BENCHMARK_NOTE | Percentile = how this team compares with the other teams in this company (a Synthetic Benchmark, not Gallup's official percentiles). |
 | LEVELS_NOTE | Basic needs are the foundation for the other levels. |
 | ORG_AVERAGE_NOTE | These are the original records from the time. The organization average is for reference only. |
-| TRACK_NOTE | What was done, not whether it worked. The team confirms each status at the review. |
+| TRACK_NOTE | What was done, not whether it worked. At the review you record each status with the team, and the team can also answer anonymously. |
 | REMINDERS_NOTE | Fixed wording · preview only, nothing is sent. |
 | NOTES_AI_NOTE | The AI works mainly from your notes. Anything it adds is marked "AI suggestion" for you to accept or remove. It never adds commitments or reasons that aren't in the notes. |
 | REMINDER_OWNER | Reminder: "{commitment}" is due on {date}. |
@@ -104,8 +108,8 @@ Notes on the table:
 | notes not empty | add the meeting notes | Step 5 |
 | a meeting draft exists | organize the meeting notes | Step 5 |
 | ≥ 1 commitment | add at least one commitment | Step 5 |
-| 1 to 3 focus items | choose one to three focus items the team will work on | Step 5 |
-| every commitment linked to a focus item | link each commitment to one of the focus items | Step 5 |
+| 1 to 3 focus items | choose one to three items the team will improve this time | Step 5 |
+| every commitment linked to a focus item | link each commitment to one of the items to improve | Step 5 |
 | no AI suggestion left unaccepted | accept or remove each AI suggestion | Step 5 |
 | first review date set | set the first review date | Step 5 |
 | a confirmed meeting record / a non-retired commitment | confirm the meeting record | Step 5 |

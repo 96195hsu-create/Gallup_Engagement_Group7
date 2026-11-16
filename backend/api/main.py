@@ -8,11 +8,13 @@ Chat goes through the LangGraph flow (agents/graph.py). Model output never chang
 
 from __future__ import annotations
 
+import re
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -60,10 +62,85 @@ def messages() -> dict:
             "min_n": config.MIN_N, "line_max_items": config.LINE_MAX_ITEMS, "max_charts": config.MAX_CHARTS}  # the UI reads the threshold from here, never a literal (task 03 A1)
 
 
-@app.get("/api/teams")
-def teams() -> list[dict]:
+# ---------------------------------------------------------------- sign-in (core/access.py)
+PUBLIC_TEAM_PAGES = re.compile(r"^/api/teams/[^/]+/(?:form|check)$")  # team members' links: no sign-in
+PUBLIC = {"/api/health", "/api/messages", "/api/accounts", "/api/login", "/api/logout", "/api/me"}
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    """Every team API needs a signed-in manager who may see that team (judges' feedback)."""
+    from core import access
+
+    path = request.url.path
+    request.state.account = access.account_of(request.cookies.get(access.COOKIE))
+    if not config.REQUIRE_LOGIN or not path.startswith("/api/") or path in PUBLIC or PUBLIC_TEAM_PAGES.match(path):
+        return await call_next(request)
+    if path == "/api/demo/today" and request.method == "GET":
+        return await call_next(request)
+    if request.state.account is None:
+        return JSONResponse({"detail": "Sign in first"}, status_code=401)
+    team = re.match(r"^/api/teams/([^/]+)", path)
+    if team:
+        with connect() as con:
+            if not access.may_see(con, request.state.account, team.group(1)):
+                return JSONResponse({"detail": "Not your team"}, status_code=403)
+    if path == "/api/demo/today" and request.state.account != access.DEMO:
+        return JSONResponse({"detail": "Only the demo presenter moves the demo date"}, status_code=403)
+    return await call_next(request)
+
+
+@app.get("/api/accounts")
+def accounts() -> list[dict]:
+    """The demo accounts to sign in with (no passwords)."""
+    from core import access
+
     with connect() as con:
-        return views.team_list(con)
+        return [{"account_id": a["account_id"], "name": a["name"]} for a in access.accounts(con)]
+
+
+class Login(BaseModel):
+    account_id: str
+
+
+@app.post("/api/login")
+def login(body: Login, response: Response) -> dict:
+    from core import access
+
+    with connect() as con:
+        if body.account_id not in {a["account_id"] for a in access.accounts(con)}:
+            raise HTTPException(404, "Unknown account")
+    response.set_cookie(access.COOKIE, access.token(body.account_id), httponly=True, samesite="lax")
+    return {"ok": True}
+
+
+@app.post("/api/logout")
+def logout(response: Response) -> dict:
+    from core import access
+
+    response.delete_cookie(access.COOKIE)
+    return {"ok": True}
+
+
+@app.get("/api/me")
+def me(request: Request) -> dict:
+    from core import access
+
+    account = access.account_of(request.cookies.get(access.COOKIE))
+    with connect() as con:
+        match = next((a for a in access.accounts(con) if a["account_id"] == account), None)
+    return {"signed_in": match is not None, "login_required": config.REQUIRE_LOGIN,
+            "account": {"account_id": match["account_id"], "name": match["name"]} if match else None}
+
+
+@app.get("/api/teams")
+def teams(request: Request) -> list[dict]:
+    """The teams this manager may see (every team for the demo presenter, or when sign-in is off)."""
+    from core import access
+
+    with connect() as con:
+        allowed = access.allowed_teams(con, request.state.account) if config.REQUIRE_LOGIN else None
+        return [t for t in views.team_list(con) if allowed is None or t["team_id"] in allowed]
 
 
 _reminders_on: date | None = None  # the date the reminders were last regenerated for
@@ -149,6 +226,72 @@ def team_form_answer(team_id: str, body: FormAnswer) -> dict:
     with connect() as con:
         _team(con, team_id)
         error = team_input.submit_response(con, active_cycle(con, team_id), body.vote, body.questions)
+        return {"ok": error is None, "message": error}
+
+
+class NotesText(BaseModel):
+    notes: str
+
+
+@app.post("/api/teams/{team_id}/notes/pointers")
+def notes_pointers(team_id: str, body: NotesText) -> dict:
+    """Words in the notes that may point to one person (core/identifying.py), shown before the notes go to the model.
+    Nothing is saved or sent."""
+    from core.identifying import pointers_in
+
+    with connect() as con:
+        _team(con, team_id)
+    return {"pointers": pointers_in(body.notes)}
+
+
+@app.get("/api/teams/{team_id}/calendar.ics")
+def team_calendar(team_id: str) -> Response:
+    """This cycle's plan as a calendar file for Outlook or Google Calendar (judges' feedback: workflow integration).
+    No account is connected; no owner names, no survey numbers."""
+    from core import calendar_export
+
+    with connect() as con:
+        _team(con, team_id)
+        team = con.execute("SELECT team_name FROM teams WHERE team_id=?", (team_id,)).fetchone()["team_name"]
+        body = calendar_export.ics(con, active_cycle(con, team_id), team)
+    return Response(body, media_type="text/calendar",
+                    headers={"Content-Disposition": f'attachment; filename="envolai-{team_id}.ics"'})
+
+
+@app.get("/api/teams/{team_id}/plan-message")
+def team_plan_message(team_id: str) -> dict:
+    """This cycle's plan as a short message to paste into Teams or Slack."""
+    from core import calendar_export
+
+    with connect() as con:
+        _team(con, team_id)
+        team = con.execute("SELECT team_name FROM teams WHERE team_id=?", (team_id,)).fetchone()["team_name"]
+        return {"text": calendar_export.message(con, active_cycle(con, team_id), team)}
+
+
+@app.get("/api/teams/{team_id}/check")
+def team_check_page(team_id: str) -> dict:
+    """The team check (what a team member sees): the open commitments. Never any answers."""
+    from core import team_check
+
+    with connect() as con:
+        _team(con, team_id)
+        team = con.execute("SELECT team_name FROM teams WHERE team_id=?", (team_id,)).fetchone()["team_name"]
+        return {"team_name": team, **team_check.public_view(con, active_cycle(con, team_id))}
+
+
+class CheckAnswer(BaseModel):
+    statuses: dict[str, str]
+
+
+@app.post("/api/teams/{team_id}/check")
+def team_check_answer(team_id: str, body: CheckAnswer) -> dict:
+    """One anonymous answer to the team check: counts only, no identity, time or order."""
+    from core import team_check
+
+    with connect() as con:
+        _team(con, team_id)
+        error = team_check.submit(con, active_cycle(con, team_id), body.statuses)
         return {"ok": error is None, "message": error}
 
 

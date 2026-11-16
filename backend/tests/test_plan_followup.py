@@ -218,3 +218,27 @@ def test_the_manager_can_leave_the_strength_out_of_the_kit(app_db, no_llm):
     with connect() as con:
         assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 20}).ok
     assert client.get("/api/teams/T006/kit").json()["draft"]["ticked_items"] == [strength, "Q07"]
+
+
+def test_confirmed_meeting_record_has_no_listed_names(app_db, no_llm):
+    """F-24 (evaluation 2026-11-15): the confirmed record stores the notes with names replaced (AGENTS rule 20)."""
+    from core.team_members import save
+    names = ["Priya Shah", "Jordan Lee"]  # the names in Gift's F-24 run
+    with connect() as con:
+        save(con, "T006", names)
+        body = _ready(con)
+        notes = f"{names[0]} and {names[1]} agreed to hold a weekly check-in."
+        run_action(con, "T006", "organize_notes", {"notes": notes, "meeting_date": "2026-10-14"})
+        body.update({"notes": notes, "key_points": [f"{names[0]} raised the check-in."],
+                     "quotes": [{"text": "Team member and Team member agreed to hold a weekly check-in."}]})
+        body["commitments"][0]["text"] = f"{names[1]} books the room"
+        assert run_action(con, "T006", "confirm_meeting", body).ok
+        cid = active_cycle(con, "T006")["cycle_id"]
+        stored = con.execute("SELECT json FROM records WHERE cycle_id=? AND kind='meeting' ORDER BY record_id DESC LIMIT 1",
+                             (cid,)).fetchone()[0]
+    record = json.loads(stored)
+    assert record["notes"] == "Team member and Team member agreed to hold a weekly check-in."
+    assert record["key_points"] == ["Team member raised the check-in."]
+    assert record["commitments"][0]["text"] == "Team member books the room"
+    assert record["quotes"]  # the team's words, as they appear in the replaced notes
+    assert not any(n.lower() in stored.lower() for n in names)

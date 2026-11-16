@@ -73,8 +73,9 @@ SPEC 10, 12 and 14 assume Streamlit and plain Python. The team approved instead:
 - `spec/` holds only what defines the app. Explanations and records go to `docs/`, code to `backend/` or `frontend/`.
   A new team-edited document goes in `spec/`.
 - On a task, work in this order: fill in the task's agent section → write the tests so they fail → change the code →
-  run `cd backend && uv run pytest -q` and `cd frontend && npm run check` (VS Code task "Check before release") → open
-  a pull request. Never change what a document in `spec/` means; ask in the pull request instead.
+  run `cd backend && uv run pytest -q` and `cd frontend && npm run check` (VS Code task "Check before release") →
+  commit and merge into `main` once the checks pass (a pull request is optional; no review is required). Never change
+  what a document in `spec/` means; ask in the pull request instead.
 - Keep every diagram true in the same change. Diagrams live only in `docs/diagrams/`: edit the `.mmd`, run
   `cd frontend && npm run diagrams`, commit both; documents embed the `.svg`. CI fails on an out-of-date `.svg`.
   Use the colour classes already in the `.mmd` files (see `docs/diagrams/README.md`).
@@ -198,12 +199,12 @@ subfolder. Keep them true:
     - If a dataset test (SPEC 13.2) disagrees with `app.db`, do not change code to match. Mark that test `xfail(strict=True)` with the OPEN_ITEMS number and report it in `spec/OPEN_ITEMS.md`.
 15. **User-facing text.**
     - All of it is in English.
-    - Every fixed chat message and interface text comes from SPEC 6.4 word for word. To add one, add it to SPEC 6.4 in the same PR.
+    - Every fixed chat message and interface text comes from SPEC 6.4 word for word. To add one, add it to SPEC 6.4 in the same change.
     - Fixed chat messages are used only in the five SPEC cases, plus `RATE_LIMITED` when the GW quota is used up (OPEN_ITEMS #69); other chat replies are model text that passed the output check.
     - Labels: "AI draft" for content waiting for confirmation, "AI-generated" for chat answers, "AI suggestion" inside notes drafts.
 16. The Business Goal and the Decline Indicator never affect ranking or tie-breaks. Percentiles are always labelled Synthetic Benchmark.
 17. Business dates come from `backend/core/clock.today()`, never `date.today()` directly. It follows the computer's date unless `DEMO_TODAY` is set.
-18. Demo 1 features (SPEC 0.2, 15) are not built. Show them as "Soon" where the UI has a place for them. In chat, the assistant says they are not available yet and shows a "Go to" button. Steps 3 and 4 (invitations and the pre-meeting form) were built early as optional, simulated steps (team decision 2026-10-30), and Close cycle (SPEC 15.1) was built early (2026-11-01). Demo 1 features:
+18. There is one version of the app (no Demo 0 / Demo 1 split, 2026-11-16). Any feature in SPEC 15 may be built. Until it is, show it as "Soon" where the UI has a place for it; in chat, the assistant says it is not available yet and shows a "Go to" button. Built so far: steps 3 and 4 (optional, simulated), Close cycle (15.1), Edit on steps 5 to 7 (task 07). Not built yet:
     - several cycles;
     - Action Assistant and `adjust_kit` hand-offs;
     - Adjust the plan;
@@ -214,15 +215,9 @@ subfolder. Keep them true:
     - Before any text (notes or chat) goes to a model, code replaces every name from the team member list with "Team member". Only the replaced text is stored.
     - Owners are chosen from that list and are used only for reminders and the plan check. They are never shown in Decision History and never copied to `agent.db`.
 
-### Humans own these files
+### Prompts and word lists
 
-Do not write their real content. If one is missing, create a stub whose first line is `# TBD: owned by the team` and say so in the PR. The files:
-- `spec/prompts/shared_rules.md` (must contain the literal `{{CANARY}}`);
-- the "must not" section of each agent prompt;
-- `spec/word_lists/*.txt`, including `profanity_en.txt` (tests inject their own word list);
-- expected answers in the eval sets.
-
-You DO implement the built-in minimum lists in `backend/guard/defaults.py` exactly as SPEC 9 lists them.
+`spec/prompts/shared_rules.md` must contain the literal `{{CANARY}}`. Tests inject their own word lists. You DO implement the built-in minimum lists in `backend/guard/defaults.py` exactly as SPEC 9 lists them.
 
 ## GW Azure OpenAI (instructor's rules)
 
@@ -233,7 +228,7 @@ You DO implement the built-in minimum lists in `backend/guard/defaults.py` exact
   - Chat: function calling.
   - The school's deployment is older, so test these settings first with `backend/scripts/smoke_azure.py` [TBC].
 - **Retries.** Empty output → wait, retry once, then fallback. 429 → back off and retry, at most 2 times.
-- **Deployment.** `gpt-5.4` for every mode. Embeddings: `text-embedding-3-small` (Demo 1).
+- **Deployment.** `gpt-5.4` for every mode. Embeddings: `text-embedding-3-small` (RAG hybrid scoring, `backend/rag/embeddings.py`; built 2026-11-16).
 - **Usage limits.** 15 chat messages per manager per hour and 60 per team per day [TBC]. Log tokens for every call.
 - `pytest` and CI never call the model; use `FakeLLM`. The eval sets use the real model only when prompts or versions change.
 - If a live call returns 401/403 or behaves unexpectedly, stop and tell the human.
@@ -260,7 +255,7 @@ cd ../frontend && npm install && npm run dev     # http://localhost:3000
 
 ## Workflow and Git
 
-- One module per branch and pull request. Another team member reviews every PR.
-- Run `pytest` before opening a PR. CI runs it on every push and never calls the model.
+- Merge into `main` once `pytest` and `npm run check` pass. No review is required; a branch or pull request is optional.
+  CI runs the checks on every push and never calls the model.
 - Commit after each green gate with a message naming the phase. Before each commit check that no key, nothing under `data/` but its README, and no PDF from `backend/rag/sources/` is staged.
-- In the PR description, list: what you built, which SPEC sections it covers, any TBD defaults you used, and anything in SPEC you found unclear.
+- If you open a pull request, its description lists what you built and which SPEC sections it covers.

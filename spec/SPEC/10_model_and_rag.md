@@ -41,13 +41,15 @@
   - `d02` = `02_Interpreting_Your_Engagement_Results.pdf`
   - `d03` = `03_State_of_the_Team_Conversation_Outline.pdf`
   - `d04` = `04_Five_Signs_of_an_Effective_Team_Conversation.pdf`
-- Later: the Q12 item summary pages and Gallup public pages (the final list and permissions are [TBC]; a team member owns it), then hybrid scoring 0.5 BM25 + 0.5 `text-embedding-3-small` (Demo 1).
+- Hybrid scoring 0.5 BM25 + 0.5 `text-embedding-3-small` (built 2026-11-16; one version of the app, no Demo 0 / Demo 1 split). Without a key the app uses BM25 alone.
+- Later: the Q12 item summary pages and Gallup public pages (the final list and permissions are [TBC]; a team member owns it).
 
-**Ingest.** `rag/ingest.py` (`pypdf`) splits paragraphs of 80 to 200 words. Each chunk has:
+**Ingest.** `rag/ingest.py` (`pypdf`) cuts each handout at its own sections: one chunk per item, per outline step and per sign. Each item's section is one whole chunk, however short, so one item's guidance is never cut in two or shared with another item. A section over 200 words is split at sentence or bullet boundaries. The page that lists all 12 items gets every level and no item. Each chunk has:
 - `chunk_id` (`<doc>-p<page>-<n>`, for example `d03-p2-1`);
 - `doc`, `title`, `publisher`, `page_or_section`, `section_heading`;
 - `item_ids`, `levels`;
-- `source_url`, `retrieved_on`.
+- `source_url`, `retrieved_on`;
+- `kind` (`item`, `overview` or `section`).
 
 Chunks are saved to `rag/chunks.jsonl`.
 

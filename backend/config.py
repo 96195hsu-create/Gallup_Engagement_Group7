@@ -101,7 +101,7 @@ AZURE_OPENAI_ENDPOINT = _env("AZURE_OPENAI_ENDPOINT", f"https://{AZURE_OPENAI_RE
 AZURE_OPENAI_API_VERSION = _env("AZURE_OPENAI_API_VERSION", "2025-03-01-preview")
 # TBD: start with the flagship to judge quality, then try gpt-5.4-mini
 AZURE_OPENAI_DEPLOYMENT_CHAT = _env("AZURE_OPENAI_DEPLOYMENT_CHAT", "gpt-5.4")
-AZURE_OPENAI_DEPLOYMENT_EMBED = _env("AZURE_OPENAI_DEPLOYMENT_EMBED", "")
+AZURE_OPENAI_DEPLOYMENT_EMBED = _env("AZURE_OPENAI_DEPLOYMENT_EMBED", "text-embedding-3-small")  # on gw-sb-07, checked 2026-11-16
 MAX_OUTPUT_TOKENS = 1600  # instructor's guide: do not lower
 # SPEC 10 says "minimal", which gpt-5.4 rejects; "low" is the closest it accepts. With "medium" the model spent the 1600
 # output tokens on reasoning and Organize notes came back cut off (live test 2026-10-27, spec/OPEN_ITEMS.md #4).

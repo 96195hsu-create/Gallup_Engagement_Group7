@@ -15,7 +15,7 @@ time", "This cycle's items"; usage limits.
 
 | file | sections | open it to change |
 | --- | --- | --- |
-| `00_overview.md` | changes from 1.6, 0 How to read this spec, 0.1 Glossary, 0.2 Demo 0 scope, 1 What the product does | words we use, what is built now and what later |
+| `00_overview.md` | changes from 1.6, 0 How to read this spec, 0.1 Glossary, 0.2 Scope, 1 What the product does | words we use, what is built now and what later |
 | `02_constants.md` | 2.1 Q12 items, 2.2 Business KPIs, 2.3 Time, 2.4 Settings, 2.5 Display formats and labels | Q12 items, the eight KPIs, the demo date, thresholds, how numbers are shown |
 | `03_data.md` | 3.1 Build and tables, 3.2 Drafts and records, 3.3 Decision History, 3.4 Agent database | what is stored; when a draft becomes a record; what agents may read |
 | `04_numbers.md` | 4 Computation rules | how means, changes, percentiles, rankings, plan checks and evidence are computed |
@@ -26,7 +26,7 @@ time", "This cycle's items"; usage limits.
 | `09_guards.md` | 9.1 Input guard, 9.2 Output guard, 9.3 Numbers and placeholders, 9.4 Output check (chat) | what is blocked; how AI text is checked |
 | `10_model_and_rag.md` | 10 Model client and limits, 11 Retrieval (RAG) | the model connection, usage limits; the Gallup documents the AI may quote |
 | `12_build_and_tests.md` | 12 Repository, 13 Acceptance tests, 14 Open items and defaults | the tests that must pass, TBD defaults |
-| `15_demo1.md` | 15 Demo 1 (specified, not built) | several cycles, steps 3 and 4, other Demo 1 actions |
+| `15_demo1.md` | 15 Later features (specified; may be built at any time) | several cycles, steps 3 and 4, other Demo 1 actions |
 
 ## By feature
 

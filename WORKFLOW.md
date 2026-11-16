@@ -2,7 +2,8 @@
 
 The one place that says how a change gets from an idea into the app. If you only read one file, read this one.
 
-You change the app by changing a **document**. A coding agent turns that into tests and code. A teammate reviews.
+You change the app by changing a **document**. A coding agent turns that into tests and code and merges it once every
+check passes.
 You never edit tests or code yourself.
 
 ![How a change gets into the app](docs/diagrams/workflow.svg)
@@ -11,10 +12,9 @@ You never edit tests or code yourself.
 
 | who | does | never does |
 | --- | --- | --- |
-| You (any teammate) | edits documents and prompts, writes the task file, reviews pull requests | edits tests or code |
-| Coding agent (Codex, Claude Code) | writes the tests, changes the code, runs the checks, opens the pull request | changes a document's meaning, merges its own pull request |
-| Reviewer (another teammate) | checks the pull request against the document | approves when a check is red |
-| CI (GitHub) | runs every check again on the pull request | — |
+| You (any teammate) | edits documents and prompts, writes the task file | edits tests or code |
+| Coding agent (Codex, Claude Code) | writes the tests, changes the code, runs the checks, merges into `main` | changes a document's meaning, merges when a check is red |
+| CI (GitHub) | runs every check again on every push | — |
 
 ## Before you start
 
@@ -45,17 +45,12 @@ Open your coding agent in this folder and send exactly:
 > Read AGENTS.md, then do spec/tasks/NN_short_name.md
 
 It writes the tests first, changes the code until they pass, runs **Check before release** (backend tests, frontend
-typecheck and lint) and opens a pull request. You do not need to follow how.
+typecheck and lint) and merges into `main` when they pass. You do not need to follow how.
 
-## 7–9 · Review and release
+## 7 · Release
 
-The reviewer opens the pull request on GitHub and checks:
-
-- [ ] CI is green (every check passed).
-- [ ] The change does what the document says; nothing else changed.
-- [ ] To see it: VS Code → Terminal → Run Build Task (**Start app**), then http://localhost:3000.
-
-Approve and **Merge**. `main` is the current version. Tell the team in the group chat.
+No review is needed. Once every check is green the change is merged into `main`, which is the current version. To see
+it: VS Code → Terminal → Run Build Task (**Start app**), then http://localhost:3000. Tell the team in the group chat.
 
 ## Examples
 

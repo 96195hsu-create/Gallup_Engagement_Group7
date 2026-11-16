@@ -14,11 +14,15 @@ def _step_modes_never_call_azure(monkeypatch):
     """pytest never calls the real model (AGENTS, SPEC 13): no test sees the key, so every step-screen mode falls back
     unless the test installs a FakeLLM with client.set_llm. (Found 2026-10-27: a test that created a kit before
     installing its FakeLLM reached Azure.)"""
+    from rag import embeddings
+
     for name in ("GW_AZURE_OPENAI_KEY", "AZURE_OPENAI_API_KEY"):
         monkeypatch.delenv(name, raising=False)
     client.set_llm(None)
+    embeddings.set_embedder(None)  # nor the embedding API: retrieval is BM25 unless a test installs a FakeEmbedder
     yield
     client.set_llm(None)
+    embeddings.set_embedder(None)
 
 
 @pytest.fixture(autouse=True)

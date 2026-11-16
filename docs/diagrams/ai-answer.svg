@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1608.632 846.2" width="1608.632" height="846.2" style="--bg:#FFFFFF;--fg:#27272A;background:var(--bg)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1690.5030000000002 846.2" width="1690.5030000000002" height="846.2" style="--bg:#FFFFFF;--fg:#27272A;background:var(--bg)">
 <style>
   text { font-family: 'Inter', system-ui, sans-serif; }
   svg {
@@ -26,126 +26,126 @@
   </marker>
 </defs>
 <g class="subgraph" data-id="PROMPT" data-label="System prompt">
-  <rect x="251.92000000000007" y="40" width="259.19999999999993" height="187.60000000000002" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
-  <rect x="251.92000000000007" y="40" width="259.19999999999993" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
-  <text x="263.9200000000001" y="54" font-size="12" font-weight="600" fill="var(--_text-sec)" dy="4.199999999999999">System prompt</text>
+  <rect x="333.79100000000005" y="40" width="259.19999999999993" height="187.60000000000002" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="333.79100000000005" y="40" width="259.19999999999993" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="345.79100000000005" y="54" font-size="12" font-weight="600" fill="var(--_text-sec)" dy="4.199999999999999">System prompt</text>
 </g>
 <g class="subgraph" data-id="INPUT" data-label="Input">
-  <rect x="40" y="255.60000000000002" width="447.12" height="550.6" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
-  <rect x="40" y="255.60000000000002" width="447.12" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="40" y="255.60000000000002" width="528.991" height="550.6" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="40" y="255.60000000000002" width="528.991" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
   <text x="52" y="269.6" font-size="12" font-weight="600" fill="var(--_text-sec)" dy="4.199999999999999">Input</text>
 </g>
-<polyline class="edge" data-from="PROMPT" data-to="model" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="511.12,133.8 523.12,133.8 523.12,323.3833333333334 535.12,323.3833333333334" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
-<polyline class="edge" data-from="INPUT" data-to="model" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="487.12,530.9000000000001 523.12,530.9000000000001 523.12,341.3166666666667 535.12,341.3166666666667" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
-<polyline class="edge" data-from="model" data-to="guard" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="step screens" points="786.7729999999999,323.3833333333334 822.7729999999999,323.3833333333334 822.7729999999999,291.45000000000005 954.7929999999999,291.45000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
-<polyline class="edge" data-from="guard" data-to="fill" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="1144.9429999999998,291.45000000000005 1192.9429999999998,291.45000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
-<polyline class="edge" data-from="fill" data-to="screen" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="1418.6609999999998,291.45000000000005 1466.661,291.45" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
-<polyline class="edge" data-from="model" data-to="cguard" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="chat" points="786.7729999999999,341.3166666666667 822.773,341.3166666666667 822.773,373.25 912.619,373.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
-<polyline class="edge" data-from="cguard" data-to="ask" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="1179.092,373.25 1227.092,373.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="PROMPT" data-to="model" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="592.991,133.8 604.991,133.8 604.991,323.3833333333334 616.991,323.3833333333334" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="INPUT" data-to="model" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="568.991,530.9000000000001 604.991,530.9000000000001 604.991,341.3166666666667 616.991,341.3166666666667" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="model" data-to="guard" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="step screens" points="868.6439999999999,323.3833333333334 904.644,323.3833333333334 904.644,291.45000000000005 1036.664,291.45000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="guard" data-to="fill" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="1226.8139999999999,291.45000000000005 1274.8139999999999,291.45000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="fill" data-to="screen" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="1500.532,291.45000000000005 1548.5320000000002,291.45" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="model" data-to="cguard" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="chat" points="868.6439999999999,341.3166666666667 904.6439999999999,341.3166666666667 904.6439999999999,373.25 994.4899999999999,373.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="cguard" data-to="ask" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="1260.9629999999997,373.25 1308.9629999999997,373.25" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
 <polyline class="edge" data-from="db" data-to="payload" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="fixed SQL, run by code
-backend/core/dispatch.py" points="361.5955,350.5 369.52,481.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
-<polyline class="edge" data-from="pdf" data-to="chunks" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="RAG, not built yet
-backend/rag/retriever.py" points="144.03549999999998,367.40000000000003 144.03549999999998,498" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+backend/core/dispatch.py" points="164.46024999999997,350.5 164.46024999999997,481.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="pdf" data-to="chunks" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="RAG: BM25 + embeddings, one chunk per item, step or sign
+backend/rag/retriever.py, embeddings.py" points="197.06425,622.7 197.06425,753.3000000000001" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
 <polyline class="edge" data-from="adb" data-to="results" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="chat tools and Text-to-SQL, one team
-backend/tools/chat_tools.py, sql_tool.py, sandbox.py" points="185,605.8000000000001 185,736.4000000000001" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+backend/tools/chat_tools.py, sql_tool.py, sandbox.py" points="417.22925000000004,350.5 424.04900000000004,481.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
 <g class="edge-label" data-from="model" data-to="guard" data-label="step screens">
-  <rect x="830.7729999999999" y="275.45000000000005" width="80.02000000000001" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
-  <text x="870.7829999999999" y="290.6" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">step screens</text>
+  <rect x="912.644" y="275.45000000000005" width="80.02000000000001" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="952.654" y="290.6" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">step screens</text>
 </g>
 <g class="edge-label" data-from="model" data-to="cguard" data-label="chat">
-  <rect x="830.773" y="357.25" width="37.846000000000004" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
-  <text x="849.696" y="372.4" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">chat</text>
+  <rect x="912.6439999999999" y="357.25" width="37.846000000000004" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="931.5669999999999" y="372.4" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">chat</text>
 </g>
 <g class="edge-label" data-from="db" data-to="payload" data-label="fixed SQL, run by code
 backend/core/dispatch.py">
-  <rect x="290.09549999999996" y="393.50000000000006" width="142.39000000000001" height="44.6" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
-  <text x="361.29049999999995" y="415.80000000000007" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="361.29049999999995" dy="-3.3000000000000007">fixed SQL, run by code</tspan><tspan x="361.29049999999995" dy="14.3">backend/core/dispatch.py</tspan></text>
+  <rect x="94.0245" y="393.50000000000006" width="142.39000000000001" height="44.6" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="165.2195" y="415.80000000000007" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="165.2195" dy="-3.3000000000000007">fixed SQL, run by code</tspan><tspan x="165.2195" dy="14.3">backend/core/dispatch.py</tspan></text>
 </g>
-<g class="edge-label" data-from="pdf" data-to="chunks" data-label="RAG, not built yet
-backend/rag/retriever.py">
-  <rect x="74.53549999999998" y="410.40000000000003" width="138.82600000000002" height="44.6" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
-  <text x="143.9485" y="432.70000000000005" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="143.9485" dy="-3.3000000000000007">RAG, not built yet</tspan><tspan x="143.9485" dy="14.3">backend/rag/retriever.py</tspan></text>
+<g class="edge-label" data-from="pdf" data-to="chunks" data-label="RAG: BM25 + embeddings, one chunk per item, step or sign
+backend/rag/retriever.py, embeddings.py">
+  <rect x="52" y="665.7" width="287.91999999999985" height="44.6" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="195.95999999999992" y="688" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="195.95999999999992" dy="-3.3000000000000007">RAG: BM25 + embeddings, one chunk per item, step or sign</tspan><tspan x="195.95999999999992" dy="14.3">backend/rag/retriever.py, embeddings.py</tspan></text>
 </g>
 <g class="edge-label" data-from="adb" data-to="results" data-label="chat tools and Text-to-SQL, one team
 backend/tools/chat_tools.py, sql_tool.py, sandbox.py">
-  <rect x="52" y="648.8000000000002" width="265.942" height="44.6" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
-  <text x="184.971" y="671.1000000000001" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="184.971" dy="-3.3000000000000007">chat tools and Text-to-SQL, one team</tspan><tspan x="184.971" dy="14.3">backend/tools/chat_tools.py, sql_tool.py, sandbox.py</tspan></text>
+  <rect x="291.049" y="393.50000000000006" width="265.942" height="44.6" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="424.02" y="415.80000000000007" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)"><tspan x="424.02" dy="-3.3000000000000007">chat tools and Text-to-SQL, one team</tspan><tspan x="424.02" dy="14.3">backend/tools/chat_tools.py, sql_tool.py, sandbox.py</tspan></text>
 </g>
 <g class="node" data-id="model" data-label="GW Azure OpenAI
 backend/llm/client.py, chat_client.py" data-shape="rectangle">
-  <rect x="535.12" y="305.45000000000005" width="251.65299999999993" height="53.800000000000004" rx="0" ry="0" fill="#EEF2FF" stroke="#4F5BD5" stroke-width="1.5px" />
-  <text x="660.9465" y="332.35" text-anchor="middle" font-size="13" font-weight="500" fill="#1E2457"><tspan x="660.9465" dy="-3.9000000000000012">GW Azure OpenAI</tspan><tspan x="660.9465" dy="16.900000000000002">backend/llm/client.py, chat_client.py</tspan></text>
+  <rect x="616.991" y="305.45000000000005" width="251.65299999999993" height="53.800000000000004" rx="0" ry="0" fill="#EEF2FF" stroke="#4F5BD5" stroke-width="1.5px" />
+  <text x="742.8175" y="332.35" text-anchor="middle" font-size="13" font-weight="500" fill="#1E2457"><tspan x="742.8175" dy="-3.9000000000000012">GW Azure OpenAI</tspan><tspan x="742.8175" dy="16.900000000000002">backend/llm/client.py, chat_client.py</tspan></text>
 </g>
 <g class="node" data-id="guard" data-label="output check
 backend/guard/output.py" data-shape="rectangle">
-  <rect x="954.7929999999999" y="264.55" width="190.14999999999998" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <text x="1049.868" y="291.45" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="1049.868" dy="-3.9000000000000012">output check</tspan><tspan x="1049.868" dy="16.900000000000002">backend/guard/output.py</tspan></text>
+  <rect x="1036.664" y="264.55" width="190.14999999999998" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="1131.739" y="291.45" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="1131.739" dy="-3.9000000000000012">output check</tspan><tspan x="1131.739" dy="16.900000000000002">backend/guard/output.py</tspan></text>
 </g>
 <g class="node" data-id="fill" data-label="real numbers filled in
 backend/tools/placeholders.py" data-shape="rectangle">
-  <rect x="1192.9429999999998" y="264.55" width="225.718" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <text x="1305.8019999999997" y="291.45" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="1305.8019999999997" dy="-3.9000000000000012">real numbers filled in</tspan><tspan x="1305.8019999999997" dy="16.900000000000002">backend/tools/placeholders.py</tspan></text>
+  <rect x="1274.8139999999999" y="264.55" width="225.718" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="1387.6729999999998" y="291.45" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="1387.6729999999998" dy="-3.9000000000000012">real numbers filled in</tspan><tspan x="1387.6729999999998" dy="16.900000000000002">backend/tools/placeholders.py</tspan></text>
 </g>
 <g class="node" data-id="screen" data-label="on screen" data-shape="stadium">
-  <rect x="1466.661" y="273" width="101.971" height="36.900000000000006" rx="18.450000000000003" ry="18.450000000000003" fill="#FFFFFF" stroke="#C9D1DB" stroke-width="0.75" />
-  <text x="1517.6465" y="291.45" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">on screen</text>
+  <rect x="1548.5320000000002" y="273" width="101.971" height="36.900000000000006" rx="18.450000000000003" ry="18.450000000000003" fill="#FFFFFF" stroke="#C9D1DB" stroke-width="0.75" />
+  <text x="1599.5175000000002" y="291.45" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">on screen</text>
 </g>
 <g class="node" data-id="cguard" data-label="chat check: numbers match tool results
 backend/guard/chat_output.py" data-shape="rectangle">
-  <rect x="912.619" y="346.35" width="266.47299999999996" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <text x="1045.8555000000001" y="373.25" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="1045.8555000000001" dy="-3.9000000000000012">chat check: numbers match tool results</tspan><tspan x="1045.8555000000001" dy="16.900000000000002">backend/guard/chat_output.py</tspan></text>
+  <rect x="994.4899999999999" y="346.35" width="266.47299999999996" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="1127.7264999999998" y="373.25" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="1127.7264999999998" dy="-3.9000000000000012">chat check: numbers match tool results</tspan><tspan x="1127.7264999999998" dy="16.900000000000002">backend/guard/chat_output.py</tspan></text>
 </g>
 <g class="node" data-id="ask" data-label="Ask panel, AI-generated" data-shape="stadium">
-  <rect x="1227.092" y="354.8" width="181.99899999999997" height="36.900000000000006" rx="18.450000000000003" ry="18.450000000000003" fill="#FFFFFF" stroke="#C9D1DB" stroke-width="0.75" />
-  <text x="1318.0915" y="373.25" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">Ask panel, AI-generated</text>
+  <rect x="1308.9629999999997" y="354.8" width="181.99899999999997" height="36.900000000000006" rx="18.450000000000003" ry="18.450000000000003" fill="#FFFFFF" stroke="#C9D1DB" stroke-width="0.75" />
+  <text x="1399.9624999999996" y="373.25" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">Ask panel, AI-generated</text>
 </g>
 <g class="node" data-id="sr" data-label="spec/prompts/shared_rules.md
 rules for every AI call" data-shape="rectangle">
-  <rect x="259.9955" y="157.8" width="227.19999999999996" height="53.800000000000004" rx="0" ry="0" fill="#E8F5EE" stroke="#2E7D57" stroke-width="1.5px" />
-  <text x="373.59549999999996" y="184.70000000000002" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F"><tspan x="373.59549999999996" dy="-3.9000000000000012">spec/prompts/shared_rules.md</tspan><tspan x="373.59549999999996" dy="16.900000000000002">rules for every AI call</tspan></text>
+  <rect x="356.61075000000005" y="157.8" width="227.19999999999996" height="53.800000000000004" rx="0" ry="0" fill="#E8F5EE" stroke="#2E7D57" stroke-width="1.5px" />
+  <text x="470.21075" y="184.70000000000002" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F"><tspan x="470.21075" dy="-3.9000000000000012">spec/prompts/shared_rules.md</tspan><tspan x="470.21075" dy="16.900000000000002">rules for every AI call</tspan></text>
 </g>
 <g class="node" data-id="mp" data-label="spec/prompts/agent/mode.md
 the one job" data-shape="rectangle">
-  <rect x="259.9955" y="84" width="213.12099999999995" height="53.800000000000004" rx="0" ry="0" fill="#E8F5EE" stroke="#2E7D57" stroke-width="1.5px" />
-  <text x="366.556" y="110.9" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F"><tspan x="366.556" dy="-3.9000000000000012">spec/prompts/agent/mode.md</tspan><tspan x="366.556" dy="16.900000000000002">the one job</tspan></text>
+  <rect x="356.61075000000005" y="84" width="213.12099999999995" height="53.800000000000004" rx="0" ry="0" fill="#E8F5EE" stroke="#2E7D57" stroke-width="1.5px" />
+  <text x="463.17125000000004" y="110.9" text-anchor="middle" font-size="13" font-weight="500" fill="#14301F"><tspan x="463.17125000000004" dy="-3.9000000000000012">spec/prompts/agent/mode.md</tspan><tspan x="463.17125000000004" dy="16.900000000000002">the one job</tspan></text>
 </g>
 <g class="node" data-id="db" data-label="data/app.db" data-shape="cylinder">
-  <rect x="306.164" y="306.6" width="110.863" height="36.900000000000006" fill="#F4F5F7" stroke="none" />
-  <line x1="306.164" y1="306.6" x2="306.164" y2="343.5" stroke="#9AA3AF" stroke-width="0.75" />
-  <line x1="417.027" y1="306.6" x2="417.027" y2="343.5" stroke="#9AA3AF" stroke-width="0.75" />
-  <ellipse cx="361.5955" cy="343.5" rx="55.4315" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <ellipse cx="361.5955" cy="306.6" rx="55.4315" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <text x="361.5955" y="325.05" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">data/app.db</text>
+  <rect x="109.02875" y="306.6" width="110.863" height="36.900000000000006" fill="#F4F5F7" stroke="none" />
+  <line x1="109.02875" y1="306.6" x2="109.02875" y2="343.5" stroke="#9AA3AF" stroke-width="0.75" />
+  <line x1="219.89175" y1="306.6" x2="219.89175" y2="343.5" stroke="#9AA3AF" stroke-width="0.75" />
+  <ellipse cx="164.46025" cy="343.5" rx="55.4315" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <ellipse cx="164.46025" cy="306.6" rx="55.4315" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="164.46025" y="325.05" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">data/app.db</text>
 </g>
 <g class="node" data-id="payload" data-label="JSON input
 placeholders, no raw numbers" data-shape="rectangle">
-  <rect x="259.9955" y="481.1" width="219.049" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <text x="369.52" y="508" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="369.52" dy="-3.9000000000000012">JSON input</tspan><tspan x="369.52" dy="16.900000000000002">placeholders, no raw numbers</tspan></text>
+  <rect x="56" y="481.1" width="219.049" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="165.5245" y="508" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="165.5245" dy="-3.9000000000000012">JSON input</tspan><tspan x="165.5245" dy="16.900000000000002">placeholders, no raw numbers</tspan></text>
 </g>
 <g class="node" data-id="pdf" data-label="Gallup PDFs
 backend/rag/sources/" data-shape="cylinder">
-  <rect x="56" y="306.6" width="176.07099999999997" height="53.80000000000001" fill="#F4F5F7" stroke="none" />
-  <line x1="56" y1="306.6" x2="56" y2="360.40000000000003" stroke="#9AA3AF" stroke-width="0.75" />
-  <line x1="232.07099999999997" y1="306.6" x2="232.07099999999997" y2="360.40000000000003" stroke="#9AA3AF" stroke-width="0.75" />
-  <ellipse cx="144.03549999999998" cy="360.40000000000003" rx="88.03549999999998" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <ellipse cx="144.03549999999998" cy="306.6" rx="88.03549999999998" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <text x="144.03549999999998" y="333.5" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="144.03549999999998" dy="-3.9000000000000012">Gallup PDFs</tspan><tspan x="144.03549999999998" dy="16.900000000000002">backend/rag/sources/</tspan></text>
+  <rect x="109.02875" y="561.9000000000001" width="176.07099999999997" height="53.80000000000001" fill="#F4F5F7" stroke="none" />
+  <line x1="109.02875" y1="561.9000000000001" x2="109.02875" y2="615.7" stroke="#9AA3AF" stroke-width="0.75" />
+  <line x1="285.09975" y1="561.9000000000001" x2="285.09975" y2="615.7" stroke="#9AA3AF" stroke-width="0.75" />
+  <ellipse cx="197.06425" cy="615.7" rx="88.03549999999998" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <ellipse cx="197.06425" cy="561.9000000000001" rx="88.03549999999998" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="197.06425" y="588.8000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="197.06425" dy="-3.9000000000000012">Gallup PDFs</tspan><tspan x="197.06425" dy="16.900000000000002">backend/rag/sources/</tspan></text>
 </g>
 <g class="node" data-id="chunks" data-label="quoted passages" data-shape="rectangle">
-  <rect x="72.30199999999999" y="498" width="143.46699999999998" height="36.900000000000006" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <text x="144.03549999999998" y="516.45" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">quoted passages</text>
+  <rect x="124.26650000000001" y="753.3000000000001" width="143.46699999999998" height="36.900000000000006" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="196" y="771.7500000000001" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">quoted passages</text>
 </g>
 <g class="node" data-id="adb" data-label="data/agent.db" data-shape="cylinder">
-  <rect x="124.38149999999999" y="561.9000000000001" width="121.23700000000001" height="36.900000000000006" fill="#F4F5F7" stroke="none" />
-  <line x1="124.38149999999999" y1="561.9000000000001" x2="124.38149999999999" y2="598.8000000000001" stroke="#9AA3AF" stroke-width="0.75" />
-  <line x1="245.61849999999998" y1="561.9000000000001" x2="245.61849999999998" y2="598.8000000000001" stroke="#9AA3AF" stroke-width="0.75" />
-  <ellipse cx="185" cy="598.8000000000001" rx="60.618500000000004" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <ellipse cx="185" cy="561.9000000000001" rx="60.618500000000004" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <text x="185" y="580.3500000000001" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">data/agent.db</text>
+  <rect x="356.61075000000005" y="306.6" width="121.23700000000001" height="36.900000000000006" fill="#F4F5F7" stroke="none" />
+  <line x1="356.61075000000005" y1="306.6" x2="356.61075000000005" y2="343.5" stroke="#9AA3AF" stroke-width="0.75" />
+  <line x1="477.8477500000001" y1="306.6" x2="477.8477500000001" y2="343.5" stroke="#9AA3AF" stroke-width="0.75" />
+  <ellipse cx="417.22925000000004" cy="343.5" rx="60.618500000000004" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <ellipse cx="417.22925000000004" cy="306.6" rx="60.618500000000004" ry="7" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="417.22925000000004" y="325.05" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933" dy="4.55">data/agent.db</text>
 </g>
 <g class="node" data-id="results" data-label="tool results
 real numbers" data-shape="rectangle">
-  <rect x="125.1225" y="736.4000000000001" width="119.755" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
-  <text x="185" y="763.3000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="185" dy="-3.9000000000000012">tool results</tspan><tspan x="185" dy="16.900000000000002">real numbers</tspan></text>
+  <rect x="364.17150000000004" y="481.1" width="119.755" height="53.800000000000004" rx="0" ry="0" fill="#F4F5F7" stroke="#9AA3AF" stroke-width="0.75" />
+  <text x="424.04900000000004" y="508" text-anchor="middle" font-size="13" font-weight="500" fill="#1F2933"><tspan x="424.04900000000004" dy="-3.9000000000000012">tool results</tspan><tspan x="424.04900000000004" dy="16.900000000000002">real numbers</tspan></text>
 </g>
 </svg>

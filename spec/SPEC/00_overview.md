@@ -50,12 +50,9 @@ Version 1.7 (2026-10-22). Owner: Group 7. Aligned with the team handbook "State 
 | Team member list | Names of the manager and the team members, kept by the manager in `app.db`. It is used only to replace names before text reaches a model, and to choose owners. |
 | AI suggestion | Content the notes did not state but the model proposes (for example a due date). It is marked "AI suggestion" until the manager accepts or removes it. |
 
-### 0.2 Demo 0 scope
+### 0.2 Scope
 
-Demo 0 is the smallest version that runs one cycle end to end. Features marked **Demo 1** are specified (section 15) so the design stays consistent, but MUST NOT be built yet:
-- leave the module and raise `NotImplementedError`;
-- never call it;
-- show the UI element as "Soon".
+There is one version of the app (2026-11-16). The table below shows what was built first ("Demo 0") and what section 15 specifies for later ("Demo 1"). A section 15 feature may be built at any time; until it is, its UI element shows "Soon" and nothing calls it.
 
 | area | Demo 0 | Demo 1 |
 | --- | --- | --- |

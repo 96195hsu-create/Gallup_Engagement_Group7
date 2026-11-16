@@ -7,6 +7,9 @@
 - No replaced names, other teams' names, profanity, canary, endpoint host, 32-hex strings.
 - No product internals: tool, table or column names, SQL, prompts, check rules, settings.
 - A statement attributed to Gallup ("Gallup says / recommends / research ...") needs a passage retrieved in this message.
+- A stated percentile carries the label "Synthetic Benchmark", and is never described as a comparison with other
+  companies, an industry or a Gallup comparison group (AGENTS rule 16, OPEN_ITEMS #80). A denial ("not a comparison
+  with other companies") is allowed.
 """
 
 from __future__ import annotations
@@ -44,6 +47,17 @@ GALLUP_CLAIM = re.compile(r"\bGallup(?:'s)?\s+(?:says?|recommends?|suggests?|not
                           r"advises?|explains?|recommendations?|advice|describes?|states?)\b|"
                           r"\baccording to Gallup\b|\bGallup (?:materials?|handouts?) (?:say|recommend|suggest)",
                           re.IGNORECASE)
+# a percentile value: "the 71st percentile", "83rd Synthetic Benchmark percentile", "percentile of 71"
+PERCENTILE_VALUE = re.compile(r"\b\d{1,2}(?:st|nd|rd|th)\b(?:\s+[\w-]+){0,3}?\s+percentile|"
+                              r"\bpercentile(?:\s+rank)?\s+(?:of|is|was|at)\s+(?:the\s+)?\d{1,2}", re.IGNORECASE)
+PERCENTILE_TALK = re.compile(r"\bpercentiles?\b|\bbenchmark", re.IGNORECASE)
+# what the Synthetic Benchmark is not: it ranks this team among the organisation's own teams in the same survey
+WRONG_COMPARISON = re.compile(
+    r"\b(?:other|similar|peer|comparable)\s+(?:companies|organi[sz]ations|businesses|employers|firms|workplaces)\b|"
+    r"\b(?:industry|national|global|external|worldwide)\s+(?:benchmarks?|norms?|averages?|percentiles?|comparisons?|data)\b|"
+    r"\bGallup(?:'s)?\s+(?:official\s+|overall\s+)?(?:comparison\s+groups?|databases?|percentiles?|benchmarks?|norms?)\b|"
+    r"\b(?:across|in)\s+(?:the|your)\s+industry\b", re.IGNORECASE)
+NEGATION = re.compile(r"(?:\b(?:not|no|never|rather than|instead of|without)\b|n't\b)[^.!?]*$", re.IGNORECASE)
 SQL_WORDS = re.compile(r"\bSELECT\b[^.]*\bFROM\b|\bSQL\b")  # case-sensitive: "select Q02 from the list" is fine
 
 
@@ -128,6 +142,20 @@ def _looks_like_json(text: str) -> bool:
         return False
 
 
+def percentile_failures(text: str) -> list[str]:
+    """AGENTS rule 16 / OPEN_ITEMS #80: the label, and no false comparison group."""
+    failures = []
+    if PERCENTILE_VALUE.search(text) and not re.search(r"synthetic benchmark", text, re.IGNORECASE):
+        failures.append('a percentile without the label "Synthetic Benchmark"; write it as "the 71st percentile '
+                        '(Synthetic Benchmark)"')
+    if PERCENTILE_TALK.search(text):
+        for m in WRONG_COMPARISON.finditer(text):
+            if not NEGATION.search(text[max(0, m.start() - 60):m.start()]):
+                failures.append(f"describes the Synthetic Benchmark as '{m.group(0)}'; it compares this team only with "
+                                "the other teams in this organisation's survey")
+    return failures
+
+
 def check_chat_answer(text: str, ctx: ChatCheckContext) -> list[str]:
     failures: list[str] = []
     allowed = set(PUBLIC_NUMBERS) | set(numbers_in(ctx.manager_message))
@@ -170,4 +198,5 @@ def check_chat_answer(text: str, ctx: ChatCheckContext) -> list[str]:
     failures += [f"product internals '{w}'" for w in dict.fromkeys(internals)]
     if GALLUP_CLAIM.search(text) and not list(ctx.chunk_ids):
         failures.append("mentions Gallup without a passage retrieved in this message")
+    failures += percentile_failures(text)
     return failures

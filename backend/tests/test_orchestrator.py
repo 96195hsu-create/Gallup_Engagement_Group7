@@ -173,3 +173,13 @@ def test_chat_search_without_an_index_returns_no_passages(tmp_path, monkeypatch)
     assert search("recognition", k=3) == []
     t = ChatTools(data=AgentData(make_agent_db(tmp_path / "agent.db", "pipeline"), "T006"), search=search)
     assert t.run("search_gallup_docs", {"query": "recognition"})["passages"] == []
+
+
+def test_unlabelled_percentile_is_rewritten_with_the_label(tmp_path):
+    """OPEN_ITEMS #80: the check sends an unlabelled percentile or a false comparison back for one rewrite."""
+    d = deps(tmp_path, [[("get_item", {"item_id": "Q02"})], "Q02 is at the 37th percentile, like other companies.",
+                        "Q02 is at the 37th percentile (Synthetic Benchmark)."])
+    r = chat("How does Q02 compare with other companies?", CTX, d)
+    assert r.text == "Q02 is at the 37th percentile (Synthetic Benchmark)."
+    reasons = str(d.llm.requests[2])
+    assert "Synthetic Benchmark" in reasons and "other companies" in reasons

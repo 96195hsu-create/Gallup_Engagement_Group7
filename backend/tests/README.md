@@ -38,6 +38,8 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_plan_tools.py` | Plan check, reminders and review evidence (no values reach `review_summary`) |
 | `test_cycle_end.py` | After the review: Keep going (next round, back to step 6), Finish this cycle and Change goal "No" (close, carry-overs, new cycle at step 1), Carry-over choice. Close this cycle and Delete this cycle at any step. The date that follows the computer |
 | `test_cycle_names.py` | Cycle names: built from the month and the focus items or goal; rename, reset, 60 characters, member names replaced, other teams refused |
+| `test_input_check_paths.py` | SPEC 9.1, 13.3 #24 (red team RT-03): kit edits, meeting-draft edits and review answers and summary go through the input check; blocked text is not saved, gets `INPUT_BLOCKED` and is logged; notes are still not blocked |
+| `test_rag_layout.py` | RAG after the evaluation (M-10): one chunk per item, step or sign; item tags from the structure, not "Q12 survey"; the hierarchy overview; sentence splits; outline packing; older index rebuilt; content-word tokens, weak matches left out, intent searches |
 | `test_kit_regenerate.py` | Regenerate one question or one part of the kit: the rest stays; nothing changes without the model or a different answer; bad parts refused |
 | `test_rate_limited.py` | A 429 after the retries is `RATE_LIMITED` in both model clients, in `agent_calls` and in the message (OPEN_ITEMS #69); never calls Azure |
 | `test_team_input.py` | Optional steps 3 and 4: open after the kit, close with the meeting; invitation without survey numbers; simulated replies; anonymous form hidden below 4 answers; questions into the kit; theme indexes |

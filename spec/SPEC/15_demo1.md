@@ -1,6 +1,6 @@
 > SPEC v1.7 (2026-10-22), section 15 Demo 1 (specified, not built). Verbatim team text; do not reword.
 
-## 15. Demo 1 (specified, not built)
+## 15. Later features (specified; may be built at any time)
 
 ### 15.1 Several cycles
 

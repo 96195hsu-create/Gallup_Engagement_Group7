@@ -2,6 +2,21 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## The meeting's question list (2026-11-16)
+
+- Gap (user): the kit's questions and the team's form questions were never brought together into one final list for
+  the meeting; step 5 even left the team's questions out; nothing tracked which were asked.
+- Change: `core/question_list.py` + `save_question_list` (SPEC 5.2). One list: the team's chosen questions, last
+  time's follow-ups, the kit's questions, each tagged with its source; code ticks a default (team, follow-ups, the
+  kit's first three); the manager ticks and orders it on step 2 ("Choose and order the questions"). Meeting mode shows
+  the ticked ones in that order. Step 5 "Questions for the meeting": mark asked, a short note (writing one marks it
+  asked; names replaced), "Add these answers to the meeting notes". Confirm keeps the ticked questions and whether each
+  was asked; Decision History shows "2 of 3 questions asked" and the list. Step 4 says the team's questions go to the
+  meeting's list. No model call anywhere.
+- Test: `tests/test_question_list.py` (failed first); `uv run pytest -q` -> 600 passed; `npm run check` clean. Browser
+  on T006 (FakeLLM script to step 4): glance, picker order, Meeting mode slides, asked and notes, notes copy, history;
+  1280 px and 375 px.
+
 ## Low-effort loop: defaults, exceptions, Undo, next step (2026-11-16)
 
 - Plan (user request after a six-dimension low-cognitive-load review): code prepares a default at each step and the

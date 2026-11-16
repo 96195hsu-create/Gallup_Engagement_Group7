@@ -265,7 +265,7 @@ def history(con: sqlite3.Connection, team_id: str) -> dict:
         for x in commitments:
             x["tracked"] = x["status"] if reviewed else x["progress"]
         c["tracked_as"] = "at_review" if reviewed else "live"
-        c["meeting"] = None if meeting is None else {k: meeting.get(k) for k in ("meeting_date", "focus_items", "key_points", "quotes", "first_review_date")}
+        c["meeting"] = None if meeting is None else {k: meeting.get(k) for k in ("meeting_date", "focus_items", "key_points", "quotes", "first_review_date", "questions")}
         c["commitments"] = commitments
         c["review"] = None if review is None else {k: review.get(k) for k in ("held_date", "answer_did_we_do_it", "answer_did_it_help", "summary_text", "evidence", "statuses")}
         c["decision"] = decision
@@ -284,7 +284,8 @@ def meeting(con: sqlite3.Connection, team_id: str) -> dict:
             "action_ideas": _draft(con, cycle["cycle_id"], "action_ideas"),
             "plan_check_text": _draft(con, cycle["cycle_id"], "plan_check_text"),
             "members": __import__("core.team_members", fromlist=["members"]).members(con, team_id),
-            "next_review_date": cycle["next_review_date"]}
+            "next_review_date": cycle["next_review_date"],
+            "question_list": __import__("core.question_list", fromlist=["x"]).current(con, cycle)}
 
 
 def kit(con: sqlite3.Connection, team_id: str) -> dict:
@@ -293,7 +294,9 @@ def kit(con: sqlite3.Connection, team_id: str) -> dict:
     items = _linked_items(con, cycle)
     for n, item in enumerate(items):
         item["role"] = "strength" if n == 0 else "opportunity"
+    from core import question_list
     return {"draft": _draft(con, cycle["cycle_id"], "kit"), "cycle_items": items,
+            "question_list": question_list.current(con, cycle),
             "minutes_options": list(config.KIT_MINUTES_OPTIONS),
             "default_minutes": config.KIT_DEFAULT_MINUTES}
 

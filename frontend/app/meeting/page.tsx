@@ -6,10 +6,11 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
-import { ActionBar, ButtonLink, Button, CheckIcon, DraftLabel, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
+import { ActionBar, ButtonLink, Button, CheckIcon, DraftLabel, Note, Page, PageHeader, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, errorText, type CardRow, type Member } from "@/lib/api";
 import { useTeam } from "@/lib/team";
+import { QuestionRunner } from "@/components/QuestionList";
 import { splitPercentile } from "@/lib/format";
 import { useData } from "@/lib/useData";
 import { MEETING_DATE_KEY, NOTES_KEY, readLocal, writeLocal } from "@/lib/local";
@@ -529,7 +530,22 @@ export default function MeetingPage() {
         <fieldset disabled={flow.readOnly} className="m-0 min-w-0 space-y-6 border-0 p-0">
           {tab === 1 && (
             <>
-              <MeetingQuestions />
+              {/* the meeting's question list (ticked in step 2): mark each asked, jot the answer, copy into the notes */}
+              {!!meeting?.question_list?.some((q) => q.ask) && (
+                <details className="rounded-[10px] border border-line bg-surface px-5 py-3" open={!flow.readOnly || undefined}>
+                  <summary className="cursor-pointer font-semibold text-action">
+                    Questions for the meeting ({meeting.question_list.filter((q) => q.ask && q.asked).length} of {meeting.question_list.filter((q) => q.ask).length} asked)
+                  </summary>
+                  <div className="mt-3">
+                    <QuestionRunner
+                      rows={meeting.question_list}
+                      readOnly={flow.readOnly}
+                      onSave={(b) => run("save_question_list", b)}
+                      onAddToNotes={(text) => typeNotes(notes.trim() ? `${notes.trim()}\n\n${text}` : text)}
+                    />
+                  </div>
+                </details>
+              )}
               <TaskCard n={1} title="Add the meeting" status={notes.trim() ? "done" : "now"}>
                 <div className="flex flex-col gap-3 md:flex-row">
                   <SourceOption
@@ -1105,32 +1121,6 @@ export default function MeetingPage() {
 
 /** The questions to ask the team, from the kit, where the manager is during the meeting (judges: include suggested
  *  questions for managers to ask during meetings). Read-only here; the kit is changed on Plan the meeting. */
-function MeetingQuestions() {
-  const kit = useData(api.kit);
-  const draft = kit?.draft;
-  const questions = [
-    ...(draft?.questions_to_explore ?? []).map((q) => ({ item: q.item_id, text: q.text })),
-    ...(draft?.last_time ?? []).flatMap((r) => (r.follow_up ? [{ item: r.item_id ? String(r.item_id) : null, text: r.follow_up.text }] : [])),
-  ];
-  if (!questions.length) return null;
-  return (
-    // folded: the notes are this screen's task; the questions are there when the manager needs them in the meeting
-    <details className="rounded-[10px] border border-line bg-surface px-5 py-3">
-      <summary className="cursor-pointer font-semibold text-action">
-        Questions to ask, from your kit ({questions.length})
-      </summary>
-      <ul className="mt-3 space-y-2">
-        {questions.map((q, i) => (
-          <li key={i} className="flex items-start gap-2 border-l-4 border-l-brand pl-3">
-            {q.item && <QPill id={q.item} size="sm" />}
-            <span className="voice">{q.text}</span>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
 // Goal -> item -> action, with one short reason always shown and the rest folded (judges: the path from goal to
 // action). The data has no link between a KPI and a Q12 item, so the goal's part is what the team checks at the review.
 function ActionChain({ goal, card, item, idea }: { goal?: { label: string; baseline: string | null } | null; card?: CardRow; item: string; idea?: { why?: string } }) {

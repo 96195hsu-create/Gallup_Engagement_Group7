@@ -8,7 +8,8 @@ import { ActionBar, Button, ButtonLink, Card, CheckIcon, Empty, Note, Page, Page
 import { Brand } from "@/components/Brand";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { useAction } from "@/components/useAction";
-import { api, type CardRow, type KitData, type KitQuestion, type LastTimeRow } from "@/lib/api";
+import { api, type CardRow, type KitData, type KitQuestion, type LastTimeRow, type QuestionRow } from "@/lib/api";
+import { QuestionPicker, SourceTag } from "@/components/QuestionList";
 import { MEETING_DATE_KEY, readLocal, writeLocal } from "@/lib/local";
 import { tomorrow, unsigned, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -144,9 +145,9 @@ function LastTimeItem({ row, pick, i }: { row: LastTimeRow; pick: Pick; i: numbe
  *  The app frame and the step 2 controls are hidden when printing (globals.css). */
 /** The kit at a glance (UX review: the page's point in 5 seconds): how to open, the three questions to ask first and the
  *  time. Everything is the saved draft's own text; the full kit stays one click away. */
-function KitGlance({ draft, onPresent }: { draft: KitDraft; onPresent: () => void }) {
+function KitGlance({ draft, questions, onPresent, onChoose }: { draft: KitDraft; questions: QuestionRow[]; onPresent: () => void; onChoose?: () => void }) {
   const first = draft.agenda[0];
-  const top = draft.questions_to_explore.slice(0, 3);
+  const ticked = questions.filter((q) => q.ask);
   return (
     <div className="mt-5 grid gap-3 md:grid-cols-[1fr_2fr_auto]">
       <div className="rounded-lg border border-line bg-surface p-3">
@@ -154,16 +155,25 @@ function KitGlance({ draft, onPresent }: { draft: KitDraft; onPresent: () => voi
         <p className="mt-1 font-semibold">{first ? first.title : "Thank the team"}</p>
         {first && <p className="t-small text-muted">{first.purpose}</p>}
       </div>
+      {/* the meeting's question list: kit, last time and the team's questions in one ticked, ordered list */}
       <div className="rounded-lg border border-l-4 border-line border-l-brand bg-surface p-3">
-        <p className="t-caption font-semibold uppercase tracking-wide text-action">Ask the team first</p>
-        {top.length ? (
+        <p className="t-caption font-semibold uppercase tracking-wide text-action">Questions for the meeting ({ticked.length})</p>
+        {ticked.length ? (
           <ol className="mt-1 list-decimal space-y-1 pl-5">
-            {top.map((q, i) => (
-              <li key={i}>{q.text}</li>
+            {ticked.slice(0, 3).map((q) => (
+              <li key={q.text}>
+                {q.text} {q.source !== "ai" && <SourceTag source={q.source} />}
+              </li>
             ))}
           </ol>
         ) : (
-          <p className="t-small mt-1 text-muted">No questions yet. Open the whole kit to add your own.</p>
+          <p className="t-small mt-1 text-muted">No questions ticked yet.</p>
+        )}
+        {ticked.length > 3 && <p className="t-small mt-1 text-muted">and {ticked.length - 3} more</p>}
+        {onChoose && (
+          <button type="button" onClick={onChoose} className="t-small mt-2 min-h-8 cursor-pointer font-semibold text-action hover:underline">
+            Choose and order the questions ({questions.length})
+          </button>
         )}
       </div>
       <div className="rounded-lg border border-line bg-surface p-3">
@@ -179,11 +189,13 @@ function KitGlance({ draft, onPresent }: { draft: KitDraft; onPresent: () => voi
 
 /** Meeting mode (UX review item 25): large type, one slide at a time, for a shared screen or projector. Arrow keys
  *  or the buttons move; Esc closes. Shows the saved kit's own text only: the agenda, then each question to ask. */
-function MeetingMode({ draft, onClose }: { draft: KitDraft; onClose: () => void }) {
+function MeetingMode({ draft, questions, onClose }: { draft: KitDraft; questions: QuestionRow[]; onClose: () => void }) {
+  // the ticked questions in the manager's order (the meeting's question list), after the agenda
   const slides = [
     ...draft.agenda.map((a) => ({ kicker: `${a.minutes} min · agenda`, text: a.title, sub: a.purpose })),
-    ...draft.questions_to_explore.map((q) => ({ kicker: `Ask the team${q.item_id ? ` · ${q.item_id}` : ""}`, text: q.text, sub: "" })),
-    ...draft.questions_from_team.map((q) => ({ kicker: "From the team", text: q, sub: "" })),
+    ...questions
+      .filter((q) => q.ask)
+      .map((q) => ({ kicker: `${q.source === "team" ? "From the team" : q.source === "follow_up" ? "Last time" : "Ask the team"}${q.item_id ? ` · ${q.item_id}` : ""}`, text: q.text, sub: "" })),
   ];
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -364,6 +376,7 @@ export default function KitPage() {
   const readOnly = flow.readOnly && !editingKit;
   const draft = kit?.draft ?? null;
   const [presenting, setPresenting] = useState(false);
+  const [choosing, setChoosing] = useState(false); // the question list picker, opened from the glance
   const scores = useData(api.scores);
   const history = useData(api.history);
   const { run, feedback, pending } = useAction();
@@ -598,7 +611,7 @@ export default function KitPage() {
       </ActionBar>
     ),
     2: (
-      <ActionBar label="Step 2 of 3" next="Read the three questions, then continue">
+      <ActionBar label="Step 2 of 3" next="Check the questions for the meeting, then continue">
         <Button variant="dark" onClick={() => setPart(1)}>
           Back
         </Button>
@@ -730,8 +743,22 @@ export default function KitPage() {
                 </Button>
               )}
             </div>
-            {draft && <KitGlance draft={draft} onPresent={() => setPresenting(true)} />}
-            {draft && presenting && <MeetingMode draft={draft} onClose={() => setPresenting(false)} />}
+            {draft && (
+              <KitGlance
+                draft={draft}
+                questions={kit?.question_list ?? []}
+                onPresent={() => setPresenting(true)}
+                onChoose={(state?.cycle.stage ?? 0) <= 3 ? () => setChoosing(!choosing) : undefined}
+              />
+            )}
+            {draft && choosing && (state?.cycle.stage ?? 0) <= 3 && (
+              <div className="mt-3 rounded-lg border border-line bg-surface p-4">
+                <p className="font-semibold">Tick what to ask, in the order you will ask it</p>
+                <p className="t-small mb-3 text-muted">The team’s questions and last time’s follow-ups start ticked, with the kit’s first three.</p>
+                <QuestionPicker rows={kit?.question_list ?? []} onSave={(b) => run("save_question_list", b)} />
+              </div>
+            )}
+            {draft && presenting && <MeetingMode draft={draft} questions={kit?.question_list ?? []} onClose={() => setPresenting(false)} />}
             <details className="mt-5" open={editingKit || undefined}>
               <summary className="font-semibold text-action">See or change the whole kit (agenda, questions, guidance)</summary>
             <div className="mt-4 grid gap-5 md:grid-cols-[220px_1fr]">

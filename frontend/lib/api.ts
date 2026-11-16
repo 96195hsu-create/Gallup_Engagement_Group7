@@ -118,7 +118,7 @@ export interface History {
     next_review_date: string | null;
     goals: { metric_id: string; label: string; set_on: string; replaced_on: string | null }[];
     records: { record_id: number; kind: string; version: number; confirmed_on: string }[];
-    meeting?: { meeting_date?: string; focus_items?: string[]; key_points?: string[]; quotes?: { text: string }[]; first_review_date?: string } | null;
+    meeting?: { meeting_date?: string; focus_items?: string[]; key_points?: string[]; quotes?: { text: string }[]; first_review_date?: string; questions?: { text: string; source: string; asked: boolean }[] } | null;
     commitments?: { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: string; status: string; answers_quote: string | null; tracked: string }[];
     tracked_as?: "live" | "at_review";
     review?: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; summary_text?: string; evidence?: unknown; statuses?: Record<string, string> } | null;
@@ -149,7 +149,10 @@ export interface Commitment { commitment_id: number; item_id: string; text: stri
 // Step 2 kit draft (task 06): the Kit fields plus code-added parts. `sources` labels "Gallup" questions and guidance.
 export interface KitQuestion { item_id: string | null; text: string; source: "gallup" | "project"; citation_ids: string[] }
 export type LastTimeRow = Record<string, string | number | null> & { follow_up?: { text: string; source: "model" | "template" } };
+// the meeting's question list: kit questions, last time's follow-ups and the team's chosen form questions
+export interface QuestionRow { text: string; source: "team" | "follow_up" | "ai"; item_id: string | null; ask: boolean; asked: boolean; note: string }
 export interface KitData {
+  question_list?: QuestionRow[];
   draft: {
     goal_framing: string | null; goal_framing_citation_ids: string[];
     agenda: { title: string; minutes: number; purpose: string }[];
@@ -168,7 +171,7 @@ export interface KitData {
   default_minutes: number;
 }
 
-export interface MeetingData { draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_source?: "manager" | "notes" | "default" | null; first_review_date_manual?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean; cycle_id?: number }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null;
+export interface MeetingData { question_list?: QuestionRow[]; draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_source?: "manager" | "notes" | "default" | null; first_review_date_manual?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean; cycle_id?: number }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null;
   // step 5, Find action ideas from Gallup: options in each Action field, never commitments by themselves
   plan_check_text?: { message: string; suggestions: string[] } | null;
   action_ideas?: { focus_items: string[]; ideas: { item_id: string; text: string; why?: string; source: { title: string; page: number } | null }[]; model_error?: string | null } | null }

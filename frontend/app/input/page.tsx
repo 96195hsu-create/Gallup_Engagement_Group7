@@ -59,11 +59,11 @@ export default function InputPage() {
       bar={
         flow.readOnly ? undefined : (
           <ActionBar
-            next={input?.kit_questions.length ? `${input.kit_questions.length} team questions are in the kit` : "After the meeting, record what was agreed"}
+            next={input?.kit_questions.length ? `${input.kit_questions.length} team questions are in the meeting's question list (order it in step 2)` : "After the meeting, record what was agreed"}
           >
             {input?.shown && (
               <Button busy={pending === "add_form_questions"} busyLabel="Adding…" onClick={() => run("add_form_questions", { questions: picked })}>
-                Add chosen questions to the kit
+                Add chosen questions to the meeting
               </Button>
             )}
             {/* one filled button per screen: until the form is open, "Open the form" is the thing to do */}

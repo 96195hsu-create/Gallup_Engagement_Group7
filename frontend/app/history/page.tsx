@@ -91,7 +91,7 @@ function CycleTitle({ c }: { c: Cycle }) {
 function CycleFlow({ c }: { c: Cycle }) {
   const [open, setOpen] = useState(false);
   const items = c.commitments ?? [];
-  const hasWords = Boolean(c.meeting?.key_points?.length || c.meeting?.quotes?.length || c.review?.summary_text);
+  const hasWords = Boolean(c.meeting?.key_points?.length || c.meeting?.quotes?.length || c.meeting?.questions?.length || c.review?.summary_text);
   if (!c.meeting) return null; // the row above already says "Not recorded yet"
   return (
     <div className="border-t border-line px-6 py-4">
@@ -104,6 +104,7 @@ function CycleFlow({ c }: { c: Cycle }) {
           </div>
           <p className="t-caption mt-2 text-muted">
             {c.meeting.key_points?.length ?? 0} key points · {c.meeting.quotes?.length ?? 0} quotes
+            {c.meeting.questions?.length ? ` · ${c.meeting.questions.filter((q) => q.asked).length} of ${c.meeting.questions.length} questions asked` : ""}
           </p>
         </Stage>
         <FlowArrow />
@@ -154,11 +155,24 @@ function CycleFlow({ c }: { c: Cycle }) {
           </button>
           {open && (
             <div className="t-small mt-2 grid gap-4 md:grid-cols-2">
-              <ul className="list-disc space-y-1 pl-5">
-                {(c.meeting.key_points ?? []).map((k) => (
-                  <li key={k}>{k}</li>
-                ))}
-              </ul>
+              <div>
+                <ul className="list-disc space-y-1 pl-5">
+                  {(c.meeting.key_points ?? []).map((k) => (
+                    <li key={k}>{k}</li>
+                  ))}
+                </ul>
+                {!!c.meeting.questions?.length && (
+                  <ul className="mt-3 space-y-1">
+                    {c.meeting.questions.map((q) => (
+                      <li key={q.text} className={q.asked ? "" : "text-muted"}>
+                        <span aria-hidden>{q.asked ? "✓ " : "– "}</span>
+                        {q.text}
+                        {!q.asked && <span className="sr-only"> (not asked)</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               <div className="space-y-1">
                 {(c.meeting.quotes ?? []).map((q) => (
                   <p key={q.text} className="voice border-l-2 border-line pl-3 text-muted">

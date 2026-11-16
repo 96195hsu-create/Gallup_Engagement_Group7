@@ -70,3 +70,4 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_llm_judge.py` | Evaluation v5.1, Part 4: the judge sends only question, tool results, passages and answer; writes the sheet; records failed calls; reruns 10%; agreement with humans; model calls report their tokens |
 | `chat_fixtures.py` | Helpers for the handoff tests: a temporary agent.db and scripted models (not a test file) |
 | `fixtures/` | Small hand-made inputs for tests |
+| `test_question_list.py` | The meeting's question list: defaults, saving only known questions, names replaced, kept in the meeting record |

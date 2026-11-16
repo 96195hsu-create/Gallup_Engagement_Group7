@@ -60,7 +60,8 @@ ACTIONS: dict[str, ActionSpec] = {
     "save_meeting_draft": ActionSpec(3, 3, _MEETING_DONE),
     "confirm_meeting": ActionSpec(3, 3, _MEETING_DONE),
     "suggest_action_ideas": ActionSpec(3, 3, _MEETING_DONE),  # options for the Action field; the step stays
-    "explain_plan_check": ActionSpec(3, 3, _MEETING_DONE),  # SPEC 15.3 plan_check_text; the step stays
+    "explain_plan_check": ActionSpec(3, 3, _MEETING_DONE),
+    "save_question_list": ActionSpec(2, 3, _MEETING_DONE),  # the meeting's question list (2026-11-16); step stays  # SPEC 15.3 plan_check_text; the step stays
     # optional steps 3 and 4 (SPEC 15.2, core/team_input.py): after the kit, until the meeting is recorded
     "draft_invite": ActionSpec(2, 3, _INPUT_DONE),
     "send_invite": ActionSpec(2, 3, _INPUT_DONE),
@@ -444,6 +445,10 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return explain_plan_check(con, cycle)
     if action == "update_progress":
         return _update_progress(con, cycle, body)
+    if action == "save_question_list":
+        from core import question_list
+        question_list.save(con, cycle, body.get("questions") or [])
+        return ActionResult(True, step=cycle["step"])
     if action == "postpone_due":
         return _postpone_due(con, cycle, body)
     if action == "restore_draft":
@@ -595,7 +600,8 @@ def _confirm_meeting(con, cycle, body):
         elsewhere.setdefault(other["cycle_id"], []).append(c)
     here = [c for c in body.get("commitments") or [] if _row_cycle(c) in (None, cid)]
     body = {**body, "commitments": here}
-    payload = {**body, "plan_check": _plan_payload(con, cycle, body)}
+    from core import question_list
+    payload = {**body, "plan_check": _plan_payload(con, cycle, body), "questions": question_list.for_record(con, cycle)}
     names = all_names(con, team_id)
     with transaction(con):
         for other_id, rows in elsewhere.items():

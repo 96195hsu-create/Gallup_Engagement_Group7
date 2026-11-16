@@ -455,6 +455,7 @@ export default function HistoryPage() {
   // A cycle shows here once it has a confirmed record; a new, empty cycle has nothing to look back on yet
   const cycles = history.cycles.filter((c) => c.records.length > 0);
   const active = cycles.find((c) => c.status === "active");
+  const closedCount = history.cycles.filter((c) => c.status !== "active").length;
   // A confirmed current review is authoritative for its cycle. Before confirmation,
   // retain the seeded historical records and label them as historical.
   // Action tracking scope (ENV-01): every cycle of this app (default), one cycle, or the team's earlier records. Each
@@ -542,9 +543,10 @@ export default function HistoryPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-5">
           <p className="t-small text-muted">Cycles in this app</p>
-          <p className="t-figure mt-1">{cycles.length}</p>
+          {/* F-41: the current cycle counts even before it has a record (the list below shows only recorded ones) */}
+          <p className="t-figure mt-1">{closedCount + (state?.cycle ? 1 : 0)}</p>
           <p className="t-small mt-1 text-muted">
-            {cycles.filter((c) => c.status !== "active").length} closed, {active ? 1 : 0} current
+            {closedCount} closed, {state?.cycle ? 1 : 0} current
           </p>
         </Card>
         <Card className="p-5">

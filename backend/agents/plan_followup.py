@@ -76,6 +76,36 @@ def agreed_or_suggestion(draft: MeetingDraft, notes: str) -> MeetingDraft:
     return draft.model_copy(update={"commitments": fixed})
 
 
+# #86 (evaluation, B-S15): "Taylor", not on the team list, was not listed under "These words may be names", so it was
+# stored. Code adds a capitalized word that does what people do in notes ("Taylor suggested ...") or that stands in
+# the middle of a sentence, unless it is a known word. The manager checks the list before confirming (SPEC 7.4).
+KNOWN_WORDS = set("""I Team Member Manager Gallup Q12 KPI AI HR OK Monday Tuesday Wednesday Thursday Friday Saturday
+Sunday January February March April May June July August September October November December Basic Needs
+Individual Contribution Teamwork Growth State Conversation Outline Review The A An We Our Next No Yes""".split())
+PERSON_VERB = r"(?:said|says|suggested|suggests|asked|asks|proposed|mentioned|thinks|thought|will|agreed|offered|noted)"
+
+
+def possible_names_in(notes: str) -> list[str]:
+    found: list[str] = []
+    for m in re.finditer(rf"\b([A-Z][a-z]{{2,}})\b(?=\s+{PERSON_VERB}\b)|(?<=[a-z,;] )([A-Z][a-z]{{2,}})\b", notes):
+        word = m.group(1) or m.group(2)
+        if word not in KNOWN_WORDS and word not in found:
+            found.append(word)
+    return found
+
+
+def sensible_dates(draft: MeetingDraft, meeting_date: str) -> MeetingDraft:
+    """#76 (evaluation): the AI once suggested 4494-11-11. An AI-suggested due date before the meeting or more than a
+    year after it is dropped (the manager sets one); a date the notes state is kept as it is."""
+    from datetime import date, timedelta
+
+    start = date.fromisoformat(meeting_date)
+    fixed = [c.model_copy(update={"due_date": None, "due_date_is_suggestion": False})
+             if c.due_date and c.due_date_is_suggestion and not start <= c.due_date <= start + timedelta(days=366) else c
+             for c in draft.commitments]
+    return draft.model_copy(update={"commitments": fixed})
+
+
 def extract_notes(call: ModeCall, *, meeting_date: str, notes: str, cycle_items: list[dict],
                   kit: dict | None, carryovers: list[dict], ctx: GuardContext) -> ModeResult:
     """`notes` must already have names replaced (code, before this call). `carryovers` = commitments brought at
@@ -96,7 +126,9 @@ def extract_notes(call: ModeCall, *, meeting_date: str, notes: str, cycle_items:
     failures = check(result.output)
     if failures:
         return ModeResult(None, "fallback", "GUARD_FAILED: " + "; ".join(failures))
-    return dataclasses.replace(result, output=agreed_or_suggestion(result.output, notes))
+    out = sensible_dates(agreed_or_suggestion(result.output, notes), meeting_date)
+    found = [n for n in possible_names_in(notes) if n not in out.possible_names]
+    return dataclasses.replace(result, output=out.model_copy(update={"possible_names": out.possible_names + found}))
 
 
 IDEAS_PER_ITEM = 3

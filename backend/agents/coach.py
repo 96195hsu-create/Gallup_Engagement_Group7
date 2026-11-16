@@ -24,8 +24,9 @@ Gallup questions are answered by the Orchestrator chat (SPEC 6.1).
 from __future__ import annotations
 
 import dataclasses
+import re
 
-from agents.schemas import AgendaItem, FollowUp, FormThemes, Kit
+from agents.schemas import AgendaItem, FollowUp, FormThemes, Kit, KitQuestion
 from core.agent_runner import ModeCall, ModeResult
 from guard.output import GuardContext
 
@@ -58,15 +59,35 @@ def _scale_agenda(agenda: list[AgendaItem], total: int) -> list[AgendaItem]:
     return [item.model_copy(update={"minutes": minutes}) for item, minutes in zip(agenda, allocated)]
 
 
-def _fallback(total_minutes: int, strength: bool = True) -> Kit:
+def _fallback(total_minutes: int, strength: bool = True, reflect_on: list[str] | None = None) -> Kit:
+    """The template kit. It keeps "For you, before" for every ticked manager-driven item (#83: the template had none,
+    though a kit is never without it then)."""
+    from core.messages import msg
+
     agenda = [
         AgendaItem(title="Goal and purpose", minutes=5, purpose="Set the purpose of the conversation."),
         *([AgendaItem(title="What's working (strength)", minutes=5, purpose="Discuss what is working.")] if strength else []),
         AgendaItem(title="Opportunities", minutes=15, purpose="Discuss opportunities together."),
         AgendaItem(title="Commitments and next review", minutes=5, purpose="Discuss next steps and review."),
     ]
+    reflection = [KitQuestion(item_id=i, text=msg("KIT_SELF_REFLECTION_TEMPLATE").replace("{item}", i),
+                              source="project", citation_ids=[]) for i in reflect_on or []]
     return Kit(goal_framing=None, goal_framing_citation_ids=[], agenda=_scale_agenda(agenda, total_minutes),
-               self_reflection=[], questions_to_explore=[], follow_ups=[], guidance=[], citation_ids=[])
+               self_reflection=reflection, questions_to_explore=[], follow_ups=[], guidance=[], citation_ids=[])
+
+
+STRENGTH_WORDS = re.compile(r"\bstrength|what'?s working|what is working|going well", re.IGNORECASE)
+
+
+def strength_first(agenda: list[AgendaItem], strength_id: str | None) -> list[AgendaItem]:
+    """F-07 (evaluation 2026-11-15): the AI agenda sometimes opened with a generic item and the strength came second.
+    The conversation opens with what works (SPEC 7.3), so the first agenda item about the strength moves to the top."""
+    def about_strength(a: AgendaItem) -> bool:
+        text = f"{a.title} {a.purpose}"
+        return bool(STRENGTH_WORDS.search(text) or (strength_id and re.search(rf"\b{strength_id}\b", text)))
+
+    at = next((n for n, a in enumerate(agenda) if about_strength(a)), None)
+    return agenda if not at else [agenda[at], *agenda[:at], *agenda[at + 1:]]
 
 
 def _ticked(linked_items: list[dict], ticked_items: list[str] | None) -> set[str]:
@@ -115,6 +136,9 @@ def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[d
                "total_minutes": total_minutes,
                "last_time": [{"ref": i, **row} for i, row in enumerate(last_time or [])]}
     required = self_reflection_required(linked_items, ticked)
+    reflect_on = [i["item_id"] for i in linked_items if i.get("item_id") in ticked
+                  and i.get("manager_driven", i.get("item_id") in MANAGER_DRIVEN)]
+    strength_id = next((i["item_id"] for i in linked_items if i.get("role") == "strength" and i.get("item_id") in ticked), None)
 
     def check(output) -> list[str]:
         if required and isinstance(output, Kit) and not [q for q in output.self_reflection
@@ -125,12 +149,12 @@ def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[d
     guarded = dataclasses.replace(ctx, extra_checks=[*ctx.extra_checks, check]) if hasattr(ctx, "extra_checks") else ctx
     result = call(AGENT, "generate_kit", Kit, payload, guarded)
     if result.source != "model":
-        return ModeResult(_fallback(total_minutes, has_strength), "fallback", result.error)
+        return ModeResult(_fallback(total_minutes, has_strength, reflect_on), "fallback", result.error)
     kit = result.output
     if not isinstance(kit, Kit) or not kit.agenda or len(kit.agenda) > total_minutes or any(
         item.minutes <= 0 for item in kit.agenda
     ):
-        return ModeResult(_fallback(total_minutes, has_strength), "fallback", result.error or "GUARD_FAILED")
+        return ModeResult(_fallback(total_minutes, has_strength, reflect_on), "fallback", result.error or "GUARD_FAILED")
 
     def on_ticked(questions):
         return [q for q in questions if q.item_id is None or q.item_id in ticked]
@@ -142,9 +166,9 @@ def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[d
             follow_ups.setdefault(f.ref, f)
     reflection = on_ticked(kit.self_reflection) if required else []
     if check(kit):
-        return ModeResult(_fallback(total_minutes, has_strength), "fallback",
+        return ModeResult(_fallback(total_minutes, has_strength, reflect_on), "fallback",
                           "GUARD_FAILED: self_reflection is required for a ticked manager-driven item")
-    fixed = kit.model_copy(update={"agenda": _scale_agenda(kit.agenda, total_minutes),
+    fixed = kit.model_copy(update={"agenda": _scale_agenda(strength_first(kit.agenda, strength_id), total_minutes),
                                    "questions_to_explore": questions, "self_reflection": reflection,
                                    "follow_ups": [follow_ups[i] for i in sorted(follow_ups)]})
     return ModeResult(fixed, result.source, result.error)

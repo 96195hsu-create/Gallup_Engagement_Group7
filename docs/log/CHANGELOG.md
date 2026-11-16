@@ -4,6 +4,17 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-16 · Evaluation findings: the remaining ones (branch `fix/eval-low`)
+
+| finding | where | status |
+| --- | --- | --- |
+| #88 hiding rule (owner: respondents), #84 message | SPEC 2.4, 4.5, 4.9, 5.3, 6.4; AGENTS rule 11; `core/messages.py` | decided; text now matches the code |
+| Chat Q6 change, Q5 one call, Q11 level names, #82 Confirm, #90 pages | `tools/chat_tools.py`, chat prompt v6 | fixed; checked with the real model |
+| #76 due dates, #77 "not agreed", #86 possible names | `agents/plan_followup.py` | fixed |
+| F-25 message order | `core/state_machine.py` | fixed |
+| #83 template "For you, before", F-07 strength first | `agents/coach.py`; SPEC 6.4 KIT_SELF_REFLECTION_TEMPLATE | fixed |
+| F-41 history count, F-32 step 6 line | `frontend/app/history/page.tsx`, `frontend/app/track/page.tsx` | fixed |
+
 ## 2026-11-16 · Quality: few-shot examples and the managers' feedback
 
 | what | where | status |

@@ -2,6 +2,16 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Evaluation findings: the remaining ones (2026-11-16, branch `fix/eval-low`)
+
+- Plan: every finding still open in `backend/evals/reports/2026-11-15_findings.md` and the chat rerun (Q5, Q6, Q11),
+  with the owner's decision on #88 (respondents).
+- Changes: see CHANGELOG 2026-11-16 "the remaining ones". F-27 (the first review date cannot be cleared) is by design:
+  an empty date always takes the 30-day default, so "Set a date" cannot be needed.
+- Test: `uv run pytest -q` -> 551 passed; `npm run check` passes. Real model: Q5 (one call), Q6 (+0.11 and the label),
+  Q11 (Individual Contribution), "move me to step 6" (Confirm) and "add a commitment" (Record what was agreed) all right.
+- Not done: the history count and the step 6 line were not seen on screen.
+
 ## Quality: few-shot examples and feedback (2026-11-16, branch `feat/quality-feedback`)
 
 - Plan: the recommendation to the owner: fixed few-shot examples first (measured), then collect the managers'

@@ -132,6 +132,10 @@ function TrackContent() {
           commitments.length ? (
             <span className="flex items-center gap-3">
               <Ring done={done} partly={inProgress} total={commitments.length} size={48} />
+              {/* F-32: the ring's numbers in words */}
+              <span className="t-small text-muted">
+                {done} of {commitments.length} done{inProgress ? ` · ${inProgress} in progress` : ""}
+              </span>
               {days !== null && (
                 <span className={`t-small rounded-full px-2.5 py-0.5 font-semibold ${days <= 0 ? "bg-flag-bg text-flag" : days <= 7 ? "bg-fall-bg text-fall" : "bg-soft text-muted"}`}>
                   Review {days > 0 ? `in ${days} days` : days === 0 ? "today" : `${-days} days ago`}

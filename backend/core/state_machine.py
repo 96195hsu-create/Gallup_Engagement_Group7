@@ -230,6 +230,8 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
              and set(focus) <= set(json.loads(cycle["linked_items_json"] or "[]"))),
         ],
         "confirm_meeting": [
+            # F-25 (evaluation 2026-11-15): without organized notes the first thing missing is the notes, not a row
+            ("meeting_draft_exists", lambda: stage(cycle) >= 3 or _draft(con, cid, "meeting_draft") is not None),
             # SPEC v1.7 5.2: a missing owner or due date is only a plan-check warning, never a block
             ("has_commitment", lambda: len(commitments) >= 1),
             ("focus_items", lambda: 1 <= len(focus := body.get("focus_items") or []) <= config.MAX_FOCUS_ITEMS

@@ -66,7 +66,7 @@ def test_ranking_requirement_strings(app_db, no_llm):
             == "First, set a Business Goal."
         run_action(con, "T020", "set_goal", {"metric_id": "quality_score"})  # 3 respondents: no ranking
         r = run_action(con, "T020", "generate_kit", {"opportunities": ["Q02"], "minutes": 30})
-    assert r.message == "First, results are hidden because this team has fewer than 4 members."
+    assert r.message == "First, results are hidden because fewer than 4 people answered this survey."
 
 
 def test_kit_and_notes_requirements(app_db, no_llm):

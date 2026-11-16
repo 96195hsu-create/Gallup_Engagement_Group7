@@ -180,7 +180,7 @@ subfolder. Keep them true:
     - Survey data in `app.db` is team-level answer counts only.
     - `agent.db` has no answer counts, no member list and no owner names.
     - No splits by people and no comparison with other named teams. The only comparison allowed is the organization average (and the gap) in Decision History's "Why chosen" row.
-11. **MIN_N = 4** on **team size** everywhere (results, levels, Synthetic Benchmark, `agent.db`).
+11. **MIN_N = 4** on the **number of respondents** everywhere (results, levels, Synthetic Benchmark, `agent.db`; decided 2026-11-16, OPEN_ITEMS #88).
     - One constant in the back end; the front end reads it from the API.
     - No "5" threshold text, and no claim that 4 is Gallup's threshold (source TBC).
 12. **Secrets.**

@@ -16,6 +16,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 import config
@@ -67,6 +68,14 @@ PUBLIC_TEAM_PAGES = re.compile(r"^/api/teams/[^/]+/(?:form|check)$")  # team mem
 PUBLIC = {"/api/health", "/api/messages", "/api/accounts", "/api/login", "/api/logout", "/api/me"}
 
 
+def _may_see(account: str | None, team_id: str) -> bool:
+    """Runs in a worker thread: a database wait here must not stop the whole server."""
+    from core import access
+
+    with connect() as con:
+        return access.may_see(con, account, team_id)
+
+
 @app.middleware("http")
 async def require_login(request: Request, call_next):
     """Every team API needs a signed-in manager who may see that team (judges' feedback)."""
@@ -81,10 +90,8 @@ async def require_login(request: Request, call_next):
     if request.state.account is None:
         return JSONResponse({"detail": "Sign in first"}, status_code=401)
     team = re.match(r"^/api/teams/([^/]+)", path)
-    if team:
-        with connect() as con:
-            if not access.may_see(con, request.state.account, team.group(1)):
-                return JSONResponse({"detail": "Not your team"}, status_code=403)
+    if team and not await run_in_threadpool(_may_see, request.state.account, team.group(1)):
+        return JSONResponse({"detail": "Not your team"}, status_code=403)
     if path == "/api/demo/today" and request.state.account != access.DEMO:
         return JSONResponse({"detail": "Only the demo presenter moves the demo date"}, status_code=403)
     return await call_next(request)

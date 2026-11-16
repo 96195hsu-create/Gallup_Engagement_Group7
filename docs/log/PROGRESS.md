@@ -2,6 +2,14 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## The sign-in check no longer freezes the server (2026-11-16)
+
+- Problem: the sign-in middleware read the database on the server's main loop. While it waited for a database lock
+  (up to 30 s), every page stopped answering and showed "Can't reach the app server".
+- Change: `api/main.py` runs the team check in a worker thread (`run_in_threadpool`).
+- Test: `tests/test_access.py::test_the_team_check_never_runs_on_the_servers_main_loop` failed first, then passed;
+  `uv run pytest -q` -> 580 passed.
+
 ## Real-model check of the SPEC 15 AI parts (2026-11-16)
 
 - Ran on a copy of `app.db` with gw-sb-07: chat -> `adjust_kit`, `plan_check_text`, and the three assistant requests.

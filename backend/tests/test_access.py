@@ -46,3 +46,26 @@ def test_an_edited_cookie_or_unknown_account_gets_nothing(signed):
     assert signed.post("/api/login", json={"account_id": "m-T999"}).status_code == 404
     signed.cookies.set(access.COOKIE, "demo.forged")
     assert signed.get("/api/teams").status_code == 401
+
+
+def test_the_team_check_never_runs_on_the_servers_main_loop(signed, monkeypatch):
+    """The check reads the database, which can wait up to 30 s for a lock; on the main loop that wait froze every page."""
+    import asyncio
+
+    from core import access
+
+    seen = []
+    real = access.may_see
+
+    def recording(con, account_id, team_id):
+        try:
+            asyncio.get_running_loop()
+            seen.append("main loop")
+        except RuntimeError:
+            seen.append("worker thread")
+        return real(con, account_id, team_id)
+
+    monkeypatch.setattr(access, "may_see", recording)
+    signed.post("/api/login", json={"account_id": "m-T006"})
+    assert signed.get("/api/teams/T006/state").status_code == 200
+    assert seen == ["worker thread"]

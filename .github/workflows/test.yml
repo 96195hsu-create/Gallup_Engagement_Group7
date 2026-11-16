@@ -10,7 +10,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.3.3  # no short major tags since v8
       - run: uv sync
       - run: uv run pytest -q
         env:

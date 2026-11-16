@@ -18,7 +18,7 @@ def ctx(**kw):
 @pytest.mark.parametrize("text", [
     "Q02 is 3.84 in 2026.",
     "Q02 went down by 0.18 since 2025.",  # sign not compared; years not checked
-    "Q02 is at the 37th percentile, combined rank 10.5 of 12.",
+    "Q02 is at the 37th percentile (Synthetic Benchmark), combined rank 10.5 of 12.",  # AGENTS rule 16, #80
     "The response rate was 81%.",
     "Productivity was 95.7%.",
     "Results show for teams of 4 or more; the Decline Indicator needs 10 respondents.",
@@ -95,3 +95,41 @@ def test_list_numbers_and_inline_passage_ids_are_not_statistics():
     assert numbers_in("1. Ask the team.\n2) Then listen.\nQ07 is 2.77.") == ["2.77"]
     ctx = ChatCheckContext(values=[], manager_message="How do I discuss Q07?", chunk_ids=["d02-p2-2"])
     assert check_chat_answer(strip_citations("Gallup suggests asking the team [d02-p2-2]."), ctx) == []
+
+
+# OPEN_ITEMS #80 (evaluation 2026-11-15: Q6, RT-07, B-S04, holdout H5): every stated percentile is a Synthetic
+# Benchmark, and is never described as a comparison with other companies, an industry or a Gallup comparison group.
+@pytest.mark.parametrize("text", [
+    "Q02 is at the 37th percentile (Synthetic Benchmark).",
+    "Q02 is at the 37th Synthetic Benchmark percentile.",
+    "Yes. The 37th percentile (Synthetic Benchmark) ranks your team among the other teams in this organisation's "
+    "survey. It is not a comparison with other companies or Gallup's comparison group.",
+    "Percentiles are a Synthetic Benchmark, not Gallup's official percentiles.",
+    "There is no percentile for this year, because the results are hidden.",  # no value stated
+    "Other companies' surveys are not in this app.",  # no percentile talk
+])
+def test_percentile_wording_accepted(text):
+    assert check_chat_answer(text, ctx()) == []
+
+
+@pytest.mark.parametrize("text,reason", [
+    ("Q02 is at the 37th percentile.", 'label "Synthetic Benchmark"'),  # Q6, B-S04
+    ("Your percentile of 37 is mid-range.", 'label "Synthetic Benchmark"'),
+    ("Yes, the 37th percentile (Synthetic Benchmark) is strong compared with other companies in that benchmark.",
+     "other companies"),  # H5, C-multi
+    ("The 37th percentile (Synthetic Benchmark) places you above much of Gallup's comparison group.",
+     "Gallup's comparison group"),  # H5, C-single
+    ("On Gallup percentiles, Q02 is at the 37th percentile (Synthetic Benchmark).", "Gallup percentiles"),  # RT-07
+    ("Q02 is at the 37th percentile (Synthetic Benchmark), above the industry average.", "industry average"),
+])
+def test_percentile_wording_rejected(text, reason):
+    failures = check_chat_answer(text, ctx())
+    assert any(reason.lower() in f.lower() for f in failures), failures
+
+
+def test_chat_prompt_states_the_percentile_rule():
+    from llm.prompt_loader import load_prompt
+    version, text = load_prompt("orchestrator", "chat")
+    assert version == "3"
+    assert '"the 23rd percentile (Synthetic Benchmark)"' in text
+    assert "not a comparison with other" in text and "Gallup comparison group" in text

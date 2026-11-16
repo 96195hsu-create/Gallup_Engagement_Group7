@@ -26,6 +26,7 @@ from core.results import check_min_n, current_survey_id, team_results
 from core.records import new_draft
 from core import team_input
 from core.team_members import all_names, replace_names
+from guard.input import validate_input
 from tools.plan_check import CommitmentIn, check_plan
 from tools.reminders import schedule as schedule_reminders
 from pipeline import build_agent_db
@@ -273,6 +274,40 @@ def _kit_part_ok(con: sqlite3.Connection, cid: int, body: dict) -> bool:
     return isinstance(chosen, list) and bool(chosen) and all(isinstance(i, int) and 0 <= i < len(items) for i in chosen)
 
 
+# SPEC 9.1: free text the manager types and saves is checked with kind "text" (red team RT-03). Meeting notes are kind
+# "notes" (never blocked); quotes and the AI extraction are the model's words from the notes, not typed.
+_TEXT_CHECKED = {"save_kit_edits": ("kit", ()),
+                 "save_meeting_draft": ("meeting", ("notes", "quotes", "extraction")),
+                 "confirm_meeting": ("meeting", ("notes", "quotes", "extraction")),
+                 "save_review_draft": ("review", ()),
+                 "draft_review_summary": ("review", ()),
+                 "confirm_review": ("review", ())}
+
+
+def _texts(value, path: str = ""):
+    """(field path, text) for every string in a request body."""
+    if isinstance(value, str):
+        yield path, value
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            yield from _texts(v, f"{path}[{i}]")
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield from _texts(v, f"{path}.{k}" if path else str(k))
+
+
+def blocked_input(action: str, body: dict) -> tuple[str, str] | None:
+    """(field, hit) of the first typed text the input guard blocks, or None (SPEC 9.1, kind "text")."""
+    if action not in _TEXT_CHECKED:
+        return None
+    skip = _TEXT_CHECKED[action][1]
+    for field, text in _texts({k: v for k, v in body.items() if k not in skip}):
+        check = validate_input(text, "text")
+        if not check.ok:
+            return field, check.hit or "injection"
+    return None
+
+
 def gate(action: str, at: int, unmet: str | None) -> ActionResult | None:
     """SPEC 5.3.8 requirement order, at stage `at`. A blocking result, or None when the action may run."""
     spec = ACTIONS[action]
@@ -299,6 +334,11 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
     if blocked:
         log_event(con, team_id, cycle["cycle_id"], None, f"{action}_blocked", {"message": blocked.message})
         return blocked
+    hit = blocked_input(action, body)
+    if hit:  # nothing is saved; the hit is logged without the text (SPEC 9.1)
+        log_event(con, team_id, cycle["cycle_id"], _TEXT_CHECKED[action][0], "input_blocked",
+                  {"action": action, "field": hit[0], "hit": hit[1]})
+        return ActionResult(False, msg("INPUT_BLOCKED"), step=at)
     if action == "set_goal":
         return _set_goal(con, cycle, body["metric_id"])
     if action == "change_goal":
@@ -390,16 +430,28 @@ def _organize_notes(con, cycle, body):
     return organize_notes(con, cycle, body)
 
 
+def _without_names(value, names: list[str]):
+    """Every string in a saved meeting body, with listed names replaced (AGENTS rule 20)."""
+    if isinstance(value, str):
+        return replace_names(value, names)
+    if isinstance(value, list):
+        return [_without_names(v, names) for v in value]
+    if isinstance(value, dict):
+        return {k: _without_names(v, names) for k, v in value.items()}
+    return value
+
+
 def _edited_record_text(con, cycle, body: dict) -> dict:
-    """ENV-05: key points the manager edited are stored with names replaced (AGENTS rule 20); a quote stays only when
-    it is the team's exact words from the notes, so an edited text is never shown as a quote."""
-    names = all_names(con, cycle["team_id"])
-    notes = replace_names(body.get("notes") or "", names)
-    points = [replace_names(str(k).strip(), names) for k in body.get("key_points") or [] if str(k).strip()]
-    quotes = [q for q in body.get("quotes") or [] if isinstance(q, dict) and q.get("text") and q["text"] in notes]
-    out = {**body, "key_points": points, "quotes": quotes}
-    if isinstance(body.get("extraction"), dict):
-        out["extraction"] = {**body["extraction"], "key_points": points, "quotes": quotes}
+    """The meeting body as stored: names replaced in every text, notes included (F-24, AGENTS rule 20). ENV-05: a
+    quote stays only when it is the team's exact words from the notes, so an edited text is never shown as a quote."""
+    out = _without_names(body, all_names(con, cycle["team_id"]))
+    notes = out.get("notes") or ""
+    if "key_points" in body:
+        out["key_points"] = [str(k).strip() for k in out.get("key_points") or [] if str(k).strip()]
+    if "quotes" in body:
+        out["quotes"] = [q for q in out.get("quotes") or [] if isinstance(q, dict) and q.get("text") and q["text"] in notes]
+    if isinstance(out.get("extraction"), dict):
+        out["extraction"] = {**out["extraction"], **{k: out[k] for k in ("key_points", "quotes") if k in body}}
     return out
 
 
@@ -411,7 +463,7 @@ def _save_meeting_draft(con, cycle, body):
 
 
 def _confirm_meeting(con, cycle, body):
-    body = _edited_record_text(con, cycle, body) if "key_points" in body or "quotes" in body else body
+    body = _edited_record_text(con, cycle, body)
     today = clock.today().isoformat()
     team_id, cid = cycle["team_id"], cycle["cycle_id"]
     brought = _brought_ids(con, cid)

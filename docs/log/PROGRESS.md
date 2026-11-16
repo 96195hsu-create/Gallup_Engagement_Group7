@@ -2,6 +2,14 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Every SPEC 15 feature (2026-11-16, on `main`, not committed)
+
+- Plan: build what rule 18 listed as not built, plus the rest of SPEC 15.3 (`plan_check_text`, Metrics page).
+- Changes: see CHANGELOG 2026-11-16 "Every SPEC 15 feature built".
+- Test: `uv run pytest -q` -> 579 passed (new: test_adjust_plan, test_handoffs, test_product_kpis, test_several_cycles);
+  `npm run check` passes.
+- Next: browser check of the new screens; the chat hand-offs and `plan_check_text` with the real model.
+
 ## UX review and pass test (2026-11-16, branch `feat/judges-feedback`)
 
 - Plan: every item of the 30-item UX review, then the pass test in the browser on every page at 1280 px and 375 px,

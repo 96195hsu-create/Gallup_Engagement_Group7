@@ -1,10 +1,13 @@
 """Optional steps 3 Invite the team and 4 Gather input (SPEC 15.2, built early at the team's request: OPEN_ITEMS #60).
 
-Both are simulated: nothing is sent and nobody's calendar is read. They never change `cycles.step` (internal Demo 0
-numbering, OPEN_ITEMS #46), so step 5 does not wait for them; they close once the meeting record is confirmed.
+They never change `cycles.step` (internal Demo 0 numbering, OPEN_ITEMS #46), so step 5 does not wait for them; they
+close once the meeting record is confirmed.
 
-Step 3: free/busy is a code simulation from the team's headcount; Plan & Follow-up `invite_message` drafts the text
-(no survey numbers; template fallback); Send writes `invites` with simulated replies; Remind only records that it ran.
+Step 3 goes out through the manager's own email app and calendar (user decision 2026-11-16): no account is connected
+and the app sends nothing itself. Plan & Follow-up `invite_message` drafts the text (no survey numbers; template
+fallback); Send records what the manager sent from their email app; the calendar file holds the meeting. Replies
+arrive in the manager's calendar, and the manager records the counts here (Record replies). Remind records the date
+the manager sent a reminder.
 Step 4: one anonymous form per cycle (`input_forms`): a vote on which ticked topic to start with plus free questions,
 stored with no identity, time or order. Below FORM_MIN_N responses nothing is shown (FORM_HIDDEN). Coach
 `form_themes` groups the questions (fallback: the plain list); chosen questions go to the kit's "Questions from the
@@ -58,16 +61,6 @@ def _headcount(con, team_id: str) -> int:
 
 def _seed(*parts: object) -> int:
     return int(hashlib.sha256("|".join(map(str, parts)).encode()).hexdigest()[:8], 16)
-
-
-def free_busy(con, team_id: str, day: str | None, start: str | None) -> dict | None:
-    """Simulated free/busy (SPEC 15.2: "how many people are free, from free/busy only"): a stable 5-25 % of the team
-    is busy at a given date and time. Counts only; no names, no calendars."""
-    total = _headcount(con, team_id)
-    if not (day and start and total):
-        return None
-    busy = round(total * (5 + _seed(team_id, day, start) % 21) / 100)
-    return {"free": total - busy, "total": total}
 
 
 def default_length(con, cycle_id: int) -> int:
@@ -130,7 +123,7 @@ def invite_view(con, cycle: sqlite3.Row, day: str | None = None, start: str | No
         "length_options": list(config.INVITE_LENGTH_OPTIONS),
         "defaults": {"meeting_date": day, "start_time": start, "length_min": details.get("length_min") or default_length(con, cycle["cycle_id"]),
                      "location": details.get("location") or ""},
-        "free_busy": free_busy(con, cycle["team_id"], day, start),
+        "headcount": _headcount(con, cycle["team_id"]),
     }
 
 
@@ -146,6 +139,8 @@ def requirements(con, action: str, cycle: sqlite3.Row, body: dict) -> list:
         "send_invite": kit + details + [("invite_message", lambda: bool((body.get("subject") or "").strip())
                                    and bool((body.get("body") or "").strip()))],
         "remind_invite": kit + [("invite_sent", lambda: invite_row(con, cid) is not None)],
+        "record_replies": kit + [("invite_sent", lambda: invite_row(con, cid) is not None),
+                                 ("reply_counts", lambda: _reply_counts(body, _headcount(con, cycle["team_id"])) is not None)],
         "open_form": [("kit_exists", lambda: _kit(con, cid) is not None),
                       ("form_closes", lambda: bool(body.get("closes_at"))
                        and body["closes_at"][:10] > clock.today().isoformat())],
@@ -182,13 +177,8 @@ def send_invite(con, cycle: sqlite3.Row, body: dict):
     from core.state_machine import ActionResult
 
     total = _headcount(con, cycle["team_id"])
-    fb = free_busy(con, cycle["team_id"], body["meeting_date"], body["start_time"]) or {"free": total}
-    rng = random.Random(_seed(cycle["cycle_id"], body["meeting_date"], body["start_time"]))
-    accepted = round(fb["free"] * rng.uniform(0.55, 0.75))
-    maybe = round(fb["free"] * rng.uniform(0.05, 0.15))
-    declined = total - fb["free"]  # the busy ones decline
-    replies = {"accepted": accepted, "maybe": maybe, "declined": declined,
-               "no_reply": max(total - accepted - maybe - declined, 0), "simulated": True}
+    # sent from the manager's email app; nobody has replied yet
+    replies = {"accepted": 0, "maybe": 0, "declined": 0, "no_reply": total, "recorded": False}
     names = all_names(con, cycle["team_id"])
     message = {"subject": replace_names(body["subject"].strip(), names), "body": replace_names(body["body"].strip(), names),
                "kit_minutes": _kit(con, cycle["cycle_id"])["minutes"]}  # the length may differ on purpose; a later change may not
@@ -201,8 +191,33 @@ def send_invite(con, cycle: sqlite3.Row, body: dict):
     return ActionResult(True, step=cycle["step"])
 
 
+REPLY_KINDS = ("accepted", "maybe", "declined")
+
+
+def _reply_counts(body: dict, total: int) -> dict | None:
+    """The counts the manager read in their calendar: whole numbers, at most the team's headcount together."""
+    try:
+        counts = {k: int(body.get(k) or 0) for k in REPLY_KINDS}
+    except (TypeError, ValueError):
+        return None
+    if any(v < 0 for v in counts.values()) or sum(counts.values()) > total:
+        return None
+    return {**counts, "no_reply": total - sum(counts.values())}
+
+
+def record_replies(con, cycle: sqlite3.Row, body: dict):
+    """The replies the manager sees in their calendar, as counts (no names)."""
+    from core.state_machine import ActionResult
+
+    row = invite_row(con, cycle["cycle_id"])
+    replies = {**json.loads(row["replies_json"] or "{}"), **_reply_counts(body, _headcount(con, cycle["team_id"])),
+               "recorded": True}
+    con.execute("UPDATE invites SET replies_json=? WHERE invite_id=?", (json.dumps(replies), row["invite_id"]))
+    return ActionResult(True, step=cycle["step"])
+
+
 def remind_invite(con, cycle: sqlite3.Row, body: dict):
-    """"Remind" those who have not replied: simulated, so it records the date and sends nothing."""
+    """The manager sent a reminder from their email app: the date is recorded."""
     from core.state_machine import ActionResult
 
     row = invite_row(con, cycle["cycle_id"])
@@ -306,6 +321,7 @@ ACTIONS = {
     "draft_invite": draft_invite,
     "send_invite": send_invite,
     "remind_invite": remind_invite,
+    "record_replies": record_replies,
     "open_form": open_form,
     "add_sample_responses": add_sample_responses,
     "group_form_questions": group_form_questions,

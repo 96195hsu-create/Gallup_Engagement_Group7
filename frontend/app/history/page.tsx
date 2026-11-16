@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAction } from "@/components/useAction";
 import { StatusDonut } from "@/components/charts";
-import { Card, Empty, Note, QPill, Tag, TextLink } from "@/components/ui";
+import { Button, Card, Empty, Note, QPill, Tag, TextLink } from "@/components/ui";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -483,6 +485,32 @@ function Timeline({
 }
 
 /** Decision history: this app's cycles, then the team's earlier decisions as they were written. Read-only in Demo 0. */
+/** SPEC 15.3 Edit confirmed record: the current meeting or review version opens on its step as a draft. Confirming
+ *  it there writes a new version; the old one stays in this history (replaced_by). */
+function EditRecords({ stage, editing }: { stage: number; editing: boolean }) {
+  const router = useRouter();
+  const { run, pending, feedback } = useAction();
+  const edit = async (action: string, page: string) => {
+    if ((await run(action))?.ok) router.push(page);
+  };
+  if (editing || stage < 4) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-t border-line px-6 py-4">
+      <span className="t-small text-muted">Something wrong in this record?</span>
+      <Button variant="secondary" busy={pending === "edit_meeting"} busyLabel="Opening…" onClick={() => edit("edit_meeting", "/meeting")}>
+        Edit the meeting record
+      </Button>
+      {stage === 6 && (
+        <Button variant="secondary" busy={pending === "edit_review"} busyLabel="Opening…" onClick={() => edit("edit_review", "/review")}>
+          Edit the review
+        </Button>
+      )}
+      <span className="t-small w-full text-muted">The current version stays here until you confirm the new one.</span>
+      {feedback}
+    </div>
+  );
+}
+
 export default function HistoryPage() {
   const { state, m } = useTeam();
   const history = useData(api.history);
@@ -497,7 +525,8 @@ export default function HistoryPage() {
   const items = [...new Set(history.past_decisions.map((d) => d.issue_focus))].sort();
   // A cycle shows here once it has a confirmed record; a new, empty cycle has nothing to look back on yet
   const cycles = history.cycles.filter((c) => c.records.length > 0);
-  const active = cycles.find((c) => c.status === "active");
+  // the cycle being worked on (SPEC 15.1: one of several active cycles), else the oldest active one
+  const active = cycles.find((c) => c.cycle_id === state?.cycle.cycle_id) ?? cycles.find((c) => c.status === "active");
   const closedCount = history.cycles.filter((c) => c.status !== "active").length;
   // A confirmed current review is authoritative for its cycle. Before confirmation,
   // retain the seeded historical records and label them as historical.
@@ -693,7 +722,11 @@ export default function HistoryPage() {
           <Card key={c.cycle_id} id={`cycle-${c.cycle_number}`} current={current} className="scroll-mt-24 overflow-hidden">
             <div className="flex flex-wrap items-center gap-3 p-6">
               <CycleTitle c={c} />
-              {current ? <Tag tone="green">Current cycle</Tag> : <Tag>Closed</Tag>}
+              {current ? (
+                <Tag tone="green">{(state?.cycles.length ?? 1) > 1 ? (c.cycle_id === state?.cycle.cycle_id ? "Active · working on" : "Active") : "Current cycle"}</Tag>
+              ) : (
+                <Tag>Closed</Tag>
+              )}
               <span className="t-small text-muted">
                 Started {c.started_on}
                 {c.closed_on && ` · Closed ${c.closed_on}`}
@@ -737,6 +770,7 @@ export default function HistoryPage() {
               </div>
             </div>
             <CycleFlow c={c} />
+            {c.cycle_id === state?.cycle.cycle_id && <EditRecords stage={state.cycle.stage} editing={state.cycle.reopened_from != null} />}
           </Card>
         );
       })}

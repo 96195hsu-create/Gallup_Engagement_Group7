@@ -4,6 +4,22 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-16 · Every SPEC 15 feature built (user decision: no "Soon", no demo version)
+
+The user decided the whole SPEC is the product to submit. Rule 18 in AGENTS.md now says every SPEC 15 feature is built.
+Step 3 goes out from the manager's own email app (user's choice; no account, no new dependency).
+
+| SPEC | what was built | where |
+| --- | --- | --- |
+| 15.1 several cycles | up to 3 active; Start another cycle; switcher (Home list, sidebar); `ITEM_IN_ACTIVE_CYCLE`, `CYCLE_LIMIT`; a step 5 row can go to another active cycle; close into another active cycle; team links name their cycle | `core/state_machine.py`, `components/CycleSwitcher.tsx`, `app/meeting/`, `components/ManageCycle.tsx` |
+| 15.2 step 3 | no simulated free/busy or replies: Send opens the email app and downloads the meeting (.ics); the manager records reply counts; reminders open the email app | `core/team_input.py`, `core/calendar_export.py`, `app/invite/`, `app/track/` |
+| 15.3 Adjust the plan | decision, review round + 1, back to step 2; the meeting draft starts from the open commitments and Confirm reconciles them | `core/state_machine.py`, `core/dispatch.py`, `app/review/` |
+| 15.3 Reschedule review | date after today; reminders follow | `core/state_machine.py`, `app/track/` |
+| 15.3 Edit confirmed record | from Decision History too (opens the step as a draft) | `app/history/` |
+| 15.3 `adjust_kit`, assistant | chat hand-offs run by code after the answer; a kit draft, or an answer with options for the team | `agents/coach.py`, `agents/plan_followup.py`, `core/chat_service.py`, `spec/prompts/` |
+| 15.3 `plan_check_text` | "Explain these and suggest what to do" on step 5 | `core/dispatch.py`, `app/meeting/` |
+| 15.3 Metrics page | `compute_product_kpis()`, demo presenter only, "Simulated demo data" | `tools/product_kpis.py`, `app/metrics/` |
+
 ## 2026-11-16 · UX review (30 items) and pass test
 
 | item | where | status |

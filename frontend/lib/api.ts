@@ -18,6 +18,9 @@ export interface TeamState {
   // label: the cycle's name (the manager's, or built from its month and focus items or goal; core/cycle_names.py)
   cycle: { cycle_id: number; cycle_number: number; label: string; name: string | null; step: number; stage: number; reopened_from: number | null; next_review_date: string | null; invite_sent_on?: string | null; form_opened_on?: string | null };
   stale: { screen: number; text: string }[]; // work an earlier change has overtaken (SPEC 3.2 needs_review)
+  // SPEC 15.1: every active cycle (the selected one is `cycle`), at most max_active_cycles
+  cycles: { cycle_id: number; cycle_number: number; label: string; stage: number; selected: boolean; focus_items: string[]; next_review_date: string | null }[];
+  max_active_cycles: number;
   last_closed: { cycle_number: number; closed_on: string; label: string } | null; // the latest cycle that ended (a deleted one never shows)
   goal: { metric_id: string; label: string; baseline: string | null; baseline_period: string | null; set_on: string } | null;
   survey: { survey_id: string; n: number; eligible: number };
@@ -163,17 +166,18 @@ export interface KitData {
   default_minutes: number;
 }
 
-export interface MeetingData { draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_source?: "manager" | "notes" | "default" | null; first_review_date_manual?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null;
+export interface MeetingData { draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_source?: "manager" | "notes" | "default" | null; first_review_date_manual?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean; cycle_id?: number }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null;
   // step 5, Find action ideas from Gallup: options in each Action field, never commitments by themselves
+  plan_check_text?: { message: string; suggestions: string[] } | null;
   action_ideas?: { focus_items: string[]; ideas: { item_id: string; text: string; source: { title: string; page: number } | null }[]; model_error?: string | null } | null }
-// Optional steps 3 and 4 (SPEC 15.2; simulated: nothing is sent, no calendar is read)
+// Optional steps 3 and 4 (SPEC 15.2). Step 3 goes out from the manager's own email app; no calendar is read
 export interface InviteText { subject: string; body: string }
 export interface InviteData {
   draft: (InviteText & { meeting_date: string; start_time: string; length_min: number; location: string; source: string }) | null;
-  sent: { meeting_date: string; start_time: string; length_min: number; location: string; message: InviteText; sent_on: string; replies: { accepted: number; maybe: number; declined: number; no_reply: number; reminded_on?: string } } | null;
+  sent: { meeting_date: string; start_time: string; length_min: number; location: string; message: InviteText; sent_on: string; replies: { accepted: number; maybe: number; declined: number; no_reply: number; recorded?: boolean; reminded_on?: string } } | null;
   length_options: number[];
   defaults: { meeting_date: string | null; start_time: string; length_min: number; location: string };
-  free_busy: { free: number; total: number } | null;
+  headcount: number;
 }
 export interface FormOption { item_id: string; short_name: string; text: string }
 export interface InputData {
@@ -227,6 +231,20 @@ export function errorText(e: unknown): string {
 
 export type Messages = Record<string, string>;
 
+export interface Rate {
+  numerator: number;
+  denominator: number;
+  rate: string | null;
+}
+export interface ProductKpis {
+  label: string;
+  window: { from: string; to: string };
+  conversation_days: number;
+  conversation_rate: Rate;
+  shared_ownership_rate: Rate;
+  review_completion_rate: Rate;
+}
+
 export interface FavoriteView {
   items: string[];
   charts: string[];
@@ -243,6 +261,8 @@ export const api = {
   logout: () => call<{ ok: boolean }>("/logout", { method: "POST" }),
   me: () => call<{ signed_in: boolean; login_required: boolean; account: { account_id: string; name: string } | null }>("/me"),
   state: (t: string) => call<TeamState>(`/teams/${t}/state`),
+  // SPEC 15.3 Metrics page (demo presenter only): counts across teams, no team names
+  metrics: () => call<ProductKpis>("/metrics"),
   results: (t: string) => call<Results>(`/teams/${t}/results`),
   scores: (t: string) => call<Scores>(`/teams/${t}/scores`),
   history: (t: string) => call<History>(`/teams/${t}/history`),
@@ -251,18 +271,18 @@ export const api = {
     call<InviteData>(`/teams/${t}/invite${date && time ? `?date=${encodeURIComponent(date)}&start_time=${encodeURIComponent(time)}` : ""}`),
   input: (t: string) => call<InputData>(`/teams/${t}/input`),
   carryovers: (t: string) => call<{ carryovers: Carryover[]; editable: boolean }>(`/teams/${t}/carryovers`),
-  form: (t: string) => call<TeamForm>(`/teams/${t}/form`),
+  form: (t: string, cycle?: string | null) => call<TeamForm>(`/teams/${t}/form${cycle ? `?cycle=${cycle}` : ""}`),
   // the team check at the review: what a team member sees, and one anonymous answer
-  check: (t: string) => call<TeamCheck>(`/teams/${t}/check`),
+  check: (t: string, cycle?: string | null) => call<TeamCheck>(`/teams/${t}/check${cycle ? `?cycle=${cycle}` : ""}`),
   // the plan as a short message for Teams or Slack (the calendar file is a plain link: /api/teams/{t}/calendar.ics)
   planMessage: (t: string) => call<{ text: string }>(`/teams/${t}/plan-message`),
   // words in the notes that may point to one person, before they go to the model (nothing is saved)
   notesPointers: (t: string, notes: string) =>
     call<{ pointers: string[] }>(`/teams/${t}/notes/pointers`, { method: "POST", body: JSON.stringify({ notes }) }),
-  answerCheck: (t: string, statuses: Record<string, string>) =>
-    call<{ ok: boolean; message: string | null }>(`/teams/${t}/check`, { method: "POST", body: JSON.stringify({ statuses }) }),
-  answerForm: (t: string, vote: string | null, questions: string[]) =>
-    call<{ ok: boolean; message: string | null }>(`/teams/${t}/form`, { method: "POST", body: JSON.stringify({ vote, questions }) }),
+  answerCheck: (t: string, statuses: Record<string, string>, cycle?: string | null) =>
+    call<{ ok: boolean; message: string | null }>(`/teams/${t}/check${cycle ? `?cycle=${cycle}` : ""}`, { method: "POST", body: JSON.stringify({ statuses }) }),
+  answerForm: (t: string, vote: string | null, questions: string[], cycle?: string | null) =>
+    call<{ ok: boolean; message: string | null }>(`/teams/${t}/form${cycle ? `?cycle=${cycle}` : ""}`, { method: "POST", body: JSON.stringify({ vote, questions }) }),
   meeting: (t: string) => call<MeetingData>(`/teams/${t}/meeting`),
   track: (t: string) => call<TrackData>(`/teams/${t}/track`),
   review: (t: string) => call<ReviewData>(`/teams/${t}/review`),
@@ -288,6 +308,7 @@ export const api = {
   resetView: (t: string) => call<{ favorite: null }>(`/teams/${t}/view`, { method: "DELETE" }),
   // team member list (task 03 A9): owner select and "Edit team list"; names never go to a model
   members: (t: string) => call<{ members: Member[] }>(`/teams/${t}/members`),
+  selectCycle: (t: string, cycleId: number) => call<{ ok: boolean }>(`/teams/${t}/cycles/${cycleId}/select`, { method: "POST" }),
   renameCycle: (t: string, cycleId: number, name: string) =>
     call<{ name: string | null; label: string }>(`/teams/${t}/cycles/${cycleId}/name`, { method: "PUT", body: JSON.stringify({ name }) }),
   saveMembers: (t: string, names: string[]) =>

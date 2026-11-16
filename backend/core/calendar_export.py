@@ -69,6 +69,28 @@ def ics(con: sqlite3.Connection, cycle: sqlite3.Row, team_name: str) -> str:
     return "\r\n".join(lines) + "\r\n"
 
 
+def meeting_ics(con: sqlite3.Connection, cycle: sqlite3.Row, team_name: str) -> str | None:
+    """The team conversation alone, with the invitation text, for the manager to open in Outlook or Google Calendar
+    and send to the team from there (step 3, user decision 2026-11-16). None until the invitation is sent."""
+    import json
+
+    from core.team_input import invite_row
+
+    invite = invite_row(con, cycle["cycle_id"])
+    if invite is None or not invite["sent_on"]:
+        return None
+    text = json.loads(invite["message"])
+    start = datetime.fromisoformat(f"{invite['meeting_date']}T{invite['start_time']}")
+    stamp = datetime.now().strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EnvolAI//Team conversation//EN", "CALSCALE:GREGORIAN",
+             "BEGIN:VEVENT", f"UID:meeting-{cycle['cycle_id']}@envolai", f"DTSTAMP:{stamp}",
+             f"DTSTART:{start:%Y%m%dT%H%M%S}", f"DTEND:{start + timedelta(minutes=invite['length_min']):%Y%m%dT%H%M%S}",
+             f"SUMMARY:{_escape(text.get('subject') or f'Team conversation · {team_name}')}",
+             f"DESCRIPTION:{_escape(text.get('body') or '')}", f"LOCATION:{_escape(invite['location'] or '')}",
+             *_alarm("-P1D", "Team conversation tomorrow"), "END:VEVENT", "END:VCALENDAR"]
+    return "\r\n".join(lines) + "\r\n"
+
+
 def message(con: sqlite3.Connection, cycle: sqlite3.Row, team_name: str) -> str:
     """A short plain-text plan to paste into Teams or Slack."""
     plan = _plan(con, cycle)

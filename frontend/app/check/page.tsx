@@ -23,7 +23,9 @@ export default function CheckPage() {
 /** The team check at the review: what a team member sees. No sign-in, no name; nothing they answered is shown back.
  *  Opened from step 7 with ?team=… (the app shows it without its sidebar). */
 function TeamCheckPage() {
-  const team = useSearchParams().get("team") ?? "";
+  const params = useSearchParams();
+  const team = params.get("team") ?? "";
+  const cycle = params.get("cycle"); // SPEC 15.1: the link names its cycle
   const [check, setCheck] = useState<TeamCheck | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
@@ -33,16 +35,16 @@ function TeamCheckPage() {
   useEffect(() => {
     if (team)
       api
-        .check(team)
+        .check(team, cycle)
         .then(setCheck)
         .catch((e) => setMessage(errorText(e)));
-  }, [team]);
+  }, [team, cycle]);
 
   async function submit() {
     if (busy) return;
     setBusy(true);
     try {
-      const r = await api.answerCheck(team, answers);
+      const r = await api.answerCheck(team, answers, cycle);
       if (r.ok) setDone(true);
       else setMessage(r.message ?? "");
     } catch (e) {

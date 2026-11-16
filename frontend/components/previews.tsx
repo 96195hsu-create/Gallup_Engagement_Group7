@@ -56,7 +56,7 @@ function Plan() {
 function Invite() {
   return (
     <>
-      <TaskCard n={1} title="When and where" aside={<Tag tone="green">64 of 72 people are free</Tag>}>
+      <TaskCard n={1} title="When and where">
         <p className="font-semibold">Tuesday at 10:00 · 30 minutes · Room 4</p>
       </TaskCard>
       <TaskCard n={2} title="The invitation">
@@ -64,7 +64,7 @@ function Invite() {
         <p className="t-small mt-3 text-muted">Holds the date, time and length only: never survey numbers.</p>
       </TaskCard>
       <TaskCard n={3} title="Replies">
-        <p>40 accepted · 6 maybe · 8 declined · 18 no reply, with a Remind button</p>
+        <p>Sent from your email app, with the meeting for your calendar. You enter the replies you see: 40 accepted · 6 maybe · 8 declined · 18 no reply</p>
       </TaskCard>
     </>
   );

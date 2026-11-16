@@ -21,4 +21,5 @@ UI pieces used by several screens.
 | `previews.tsx` | Example content for each step while it is locked |
 | `Brand.tsx` | The EnvolAI mark and name |
 | `RouteMap.tsx` | The route map under a step's title (parts: done, now, to do, optional) and the icons for each kind of part |
+| `CycleSwitcher.tsx` | Several active cycles (SPEC 15.1): the list on Home with Start another cycle, and the sidebar switcher |
 | `ManageCycle.tsx` | Finish, close or delete the current cycle, and the note after one closes |

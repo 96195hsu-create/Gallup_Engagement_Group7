@@ -29,6 +29,22 @@ width (375 px). Teams used: Support Center - Evening (step 1), Support Center - 
 | About | pass | n/a | pass | pass | pass | Who sees what, what the AI does, what is simulated, data limits, how the effect is tracked |
 | Chat (Ask) | pass | pass | pass | pass | pass | "Try asking" with three questions for the current page; a fixed "can't answer" links to the results and the plan |
 
+## Every SPEC 15 feature (same day, Brand & Communications with two active cycles)
+
+| page | checked | 375 px |
+| --- | --- | --- |
+| Home | "2 active cycles" list: each with its focus items and next step, Switch to this cycle, Start another cycle | pass |
+| Sidebar | "Working on" switcher appears with two cycles | desktop only (Home has the list on phones) |
+| Step 3 | Send from my email app; scheduling-assistant hint replaces the made-up free/busy count; preview text updated | pass |
+| Step 5 | Item list offers "For … (cycle 1)"; an item focused in another cycle shows "focus of cycle 1"; confirm put each row in its cycle | pass |
+| Step 6 | Move the review: the date moved to 2026-11-27 | pass |
+| Step 7 | Change the plan beside Keep going and Finish; it went back to step 2 and step 5 opened on the current plan | pass |
+| Decision history | Edit the meeting record only on the cycle being worked on; "Active · working on" tag | pass |
+| Is the app working? | three measures, "Simulated demo data", demo presenter only | pass |
+
+Fixed during this check: step 5 opened on the last round's draft after Change the plan; the edit buttons showed on every
+active cycle; the step 3 preview still described made-up replies.
+
 ## Failures found and fixed during the test
 
 | page | failure | fix |

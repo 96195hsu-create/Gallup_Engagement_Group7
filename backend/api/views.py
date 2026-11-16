@@ -14,7 +14,7 @@ from core.messages import msg, unavailable
 from core.results import current_survey_id, surveys, team_results
 from core import team_input
 from core.cycle_names import label as cycle_label
-from core.state_machine import active_cycle, current_goal, current_ranking, kpi_available, stage
+from core.state_machine import active_cycle, active_cycles, current_goal, current_ranking, kpi_available, stage
 from tools.ranking import RankingResult
 from tools.stats import change, fmt_change, fmt_kpi, fmt_mean, fmt_percentile, fmt_rank, percentile_band
 from tools.stats import kpi_change as _kpi_change  # moved to tools.stats (task 06): core code uses it too
@@ -90,6 +90,12 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
                   # optional steps 3 and 4 (SPEC 15.2): done once the invitation is sent / the form is opened
                   "invite_sent_on": (i := team_input.invite_row(con, cycle["cycle_id"])) and i["sent_on"],
                   "form_opened_on": (f := team_input.form_row(con, cycle["cycle_id"])) and f["opened_on"]},
+        # SPEC 15.1: every active cycle with its stage, for the switcher and the Dashboard list
+        "cycles": [{"cycle_id": c["cycle_id"], "cycle_number": c["cycle_number"], "label": cycle_label(con, c),
+                    "stage": stage(c), "selected": c["cycle_id"] == cycle["cycle_id"],
+                    "focus_items": json.loads(c["focus_item_ids_json"] or "[]"), "next_review_date": c["next_review_date"]}
+                   for c in active_cycles(con, team_id)],
+        "max_active_cycles": config.MAX_ACTIVE_CYCLES,
         "stale": _stale(con, cycle),
         "last_closed": (c := con.execute("SELECT * FROM cycles WHERE team_id=? AND status='closed' "
                                          "AND deleted_on IS NULL ORDER BY cycle_id DESC LIMIT 1", (team_id,)).fetchone())
@@ -274,6 +280,7 @@ def meeting(con: sqlite3.Connection, team_id: str) -> dict:
     cycle = active_cycle(con, team_id)
     return {"draft": _draft(con, cycle["cycle_id"], "meeting_draft"), "cycle_items": _linked_items(con, cycle),
             "action_ideas": _draft(con, cycle["cycle_id"], "action_ideas"),
+            "plan_check_text": _draft(con, cycle["cycle_id"], "plan_check_text"),
             "members": __import__("core.team_members", fromlist=["members"]).members(con, team_id),
             "next_review_date": cycle["next_review_date"]}
 

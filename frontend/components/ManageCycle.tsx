@@ -17,6 +17,8 @@ export function ManageCycle() {
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [reason, setReason] = useState("");
+  const others = (state?.cycles ?? []).filter((c) => !c.selected);
+  const [into, setInto] = useState<number | "">(""); // SPEC 15.1: "" = a new cycle; else another active cycle
   const stage = state?.cycle.stage ?? 0;
   const n = state?.cycle.cycle_number ?? 1;
   const finished = stage === 6;
@@ -32,7 +34,8 @@ export function ManageCycle() {
       setOpen(false);
       setDeleting(false);
       setReason("");
-      router.push("/results");
+      setInto("");
+      router.push(body.into_cycle_id ? "/" : "/results");
     }
   };
 
@@ -54,6 +57,19 @@ export function ManageCycle() {
         <section className="mt-4">
           <h3 className="font-semibold">{finished ? "Finish this cycle" : "Close this cycle and start a new one"}</h3>
           <p className="t-small mt-1 text-muted">{m(finished ? "FINISH_CYCLE_CONFIRM" : "CLOSE_CYCLE_CONFIRM")}</p>
+          {!finished && others.length > 0 && (
+            <label className="mt-3 block">
+              <span className="t-small font-semibold">Where do unfinished commitments go?</span>
+              <select value={into} onChange={(e) => setInto(e.target.value ? Number(e.target.value) : "")} className="mt-1 min-h-11 w-full px-3">
+                <option value="">A new cycle that starts now</option>
+                {others.map((c) => (
+                  <option key={c.cycle_id} value={c.cycle_id}>
+                    {c.label} (cycle {c.cycle_number}), already active
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {!finished && (
             <label className="mt-3 block">
               <span className="t-small font-semibold">Why are you closing it?</span>
@@ -65,7 +81,7 @@ export function ManageCycle() {
               variant="outline"
               busy={pending === "new_focus" || pending === "close_cycle"}
               busyLabel="Closing…"
-              onClick={() => (finished ? end("new_focus") : end("close_cycle", { reason }))}
+              onClick={() => (finished ? end("new_focus") : end("close_cycle", into ? { reason, into_cycle_id: into } : { reason }))}
             >
               {finished ? `Finish cycle ${n}` : `Close cycle ${n}`}
             </Button>

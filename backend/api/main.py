@@ -188,7 +188,7 @@ def team_history(team_id: str) -> dict:
 
 @app.get("/api/teams/{team_id}/invite")
 def team_invite(team_id: str, date: str | None = None, start_time: str | None = None) -> dict:
-    """Step 3 (optional, simulated): the invitation draft, what was sent, replies and simulated free/busy."""
+    """Step 3 (optional): the invitation draft, what was sent from the manager's email app, and the recorded replies."""
     with connect() as con:
         _team(con, team_id)
         return team_input.invite_view(con, active_cycle(con, team_id), date, start_time)
@@ -202,13 +202,19 @@ def team_input_view(team_id: str) -> dict:
         return team_input.form_view(con, active_cycle(con, team_id))
 
 
+def _linked_cycle(con, team_id: str, cycle: int | None):
+    """The cycle a team member's link names (SPEC 15.1: a team may have several active cycles), else the manager's."""
+    from core.state_machine import active_cycles
+
+    return next((c for c in active_cycles(con, team_id) if c["cycle_id"] == cycle), None) or active_cycle(con, team_id)
+
+
 @app.get("/api/teams/{team_id}/form")
-def team_form(team_id: str) -> dict:
+def team_form(team_id: str, cycle: int | None = None) -> dict:
     """The team's anonymous form (what a team member sees): the topics and whether it is open. Never any answers."""
     with connect() as con:
         _team(con, team_id)
-        cycle = active_cycle(con, team_id)
-        view = team_input.form_view(con, cycle)
+        view = team_input.form_view(con, _linked_cycle(con, team_id, cycle))
         team = con.execute("SELECT team_name FROM teams WHERE team_id=?", (team_id,)).fetchone()["team_name"]
         return {"team_name": team, "open": bool(view["form"] and view["form"]["open"]),
                 "closes_at": view["form"]["closes_at"] if view["form"] else None, "options": view["options"],
@@ -221,11 +227,11 @@ class FormAnswer(BaseModel):
 
 
 @app.post("/api/teams/{team_id}/form")
-def team_form_answer(team_id: str, body: FormAnswer) -> dict:
+def team_form_answer(team_id: str, body: FormAnswer, cycle: int | None = None) -> dict:
     """One anonymous answer. Stores no identity, time or order (SPEC 15.2)."""
     with connect() as con:
         _team(con, team_id)
-        error = team_input.submit_response(con, active_cycle(con, team_id), body.vote, body.questions)
+        error = team_input.submit_response(con, _linked_cycle(con, team_id, cycle), body.vote, body.questions)
         return {"ok": error is None, "message": error}
 
 
@@ -258,6 +264,35 @@ def team_calendar(team_id: str) -> Response:
                     headers={"Content-Disposition": f'attachment; filename="envolai-{team_id}.ics"'})
 
 
+@app.get("/api/metrics")
+def metrics(request: Request) -> dict:
+    """SPEC 15.3 Metrics page: product success measures across teams (counts only, no team names), for the demo
+    presenter account; a manager account sees only their own team (core/access.py)."""
+    from core import access
+    from tools.product_kpis import compute_product_kpis
+
+    if request.state.account != access.DEMO:
+        raise HTTPException(403, "Only the demo presenter account sees measures across teams.")
+    with connect() as con:
+        return compute_product_kpis(con)
+
+
+@app.get("/api/teams/{team_id}/invite.ics")
+def team_invite_calendar(team_id: str) -> Response:
+    """The sent invitation as a calendar event the manager opens in Outlook or Google Calendar and sends to the team
+    from there. The app sends nothing itself (user decision 2026-11-16)."""
+    from core import calendar_export
+
+    with connect() as con:
+        _team(con, team_id)
+        team = con.execute("SELECT team_name FROM teams WHERE team_id=?", (team_id,)).fetchone()["team_name"]
+        body = calendar_export.meeting_ics(con, active_cycle(con, team_id), team)
+    if body is None:
+        raise HTTPException(404, "Send the invitation first.")
+    return Response(body, media_type="text/calendar",
+                    headers={"Content-Disposition": f'attachment; filename="team-conversation-{team_id}.ics"'})
+
+
 @app.get("/api/teams/{team_id}/plan-message")
 def team_plan_message(team_id: str) -> dict:
     """This cycle's plan as a short message to paste into Teams or Slack."""
@@ -270,14 +305,14 @@ def team_plan_message(team_id: str) -> dict:
 
 
 @app.get("/api/teams/{team_id}/check")
-def team_check_page(team_id: str) -> dict:
+def team_check_page(team_id: str, cycle: int | None = None) -> dict:
     """The team check (what a team member sees): the open commitments. Never any answers."""
     from core import team_check
 
     with connect() as con:
         _team(con, team_id)
         team = con.execute("SELECT team_name FROM teams WHERE team_id=?", (team_id,)).fetchone()["team_name"]
-        return {"team_name": team, **team_check.public_view(con, active_cycle(con, team_id))}
+        return {"team_name": team, **team_check.public_view(con, _linked_cycle(con, team_id, cycle))}
 
 
 class CheckAnswer(BaseModel):
@@ -285,13 +320,13 @@ class CheckAnswer(BaseModel):
 
 
 @app.post("/api/teams/{team_id}/check")
-def team_check_answer(team_id: str, body: CheckAnswer) -> dict:
+def team_check_answer(team_id: str, body: CheckAnswer, cycle: int | None = None) -> dict:
     """One anonymous answer to the team check: counts only, no identity, time or order."""
     from core import team_check
 
     with connect() as con:
         _team(con, team_id)
-        error = team_check.submit(con, active_cycle(con, team_id), body.statuses)
+        error = team_check.submit(con, _linked_cycle(con, team_id, cycle), body.statuses)
         return {"ok": error is None, "message": error}
 
 
@@ -446,6 +481,18 @@ def save_members(team_id: str, body: TeamList) -> dict:
         except ValueError:
             return {"members": team_members.members(con, team_id),
                     "message": msg("MISSING_PREREQ", requirement="enter a name")}
+
+
+@app.post("/api/teams/{team_id}/cycles/{cycle_id}/select")
+def choose_cycle(team_id: str, cycle_id: int) -> dict:
+    """SPEC 15.1 cycle switcher: which active cycle the pages and actions work on. It changes no cycle's state."""
+    from core.state_machine import select_cycle
+
+    with connect() as con:
+        _team(con, team_id)
+        if not select_cycle(con, team_id, cycle_id):
+            raise HTTPException(404, "Not an active cycle of this team")
+    return {"ok": True}
 
 
 class CycleName(BaseModel):

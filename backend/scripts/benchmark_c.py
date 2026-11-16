@@ -283,14 +283,14 @@ def run_package(http: TestClient, pid: str, rec: Recorder) -> tuple[list[dict], 
     out["kit"] = body
     out["kit_sources"] = kit.get("sources") or []
 
-    # ---- step 3: invitation (simulated)
+    # ---- step 3: invitation (the manager's email app)
     inv = {"meeting_date": D0.isoformat(), "start_time": "10:00", "length_min": p["minutes"], "location": "Room 2"}
     act("draft_invite", inv)
     draft = get("invite")["draft"] or {}
     text = f"{draft.get('subject', '')} {draft.get('body', '')}"
     check("3", "invitation has no survey numbers", [], re.findall(r"\b\d\.\d\d\b|\d+(?:st|nd|rd|th) percentile", text))
     act("send_invite", {**inv, "subject": draft.get("subject", ""), "body": draft.get("body", "")})
-    check("3", "invitation is simulated (nothing sent)", True, bool((get("invite")["sent"] or {}).get("replies", {}).get("simulated")))
+    check("3", "invitation sent from the email app, no replies made up", False, bool((get("invite")["sent"] or {}).get("replies", {}).get("recorded")))
 
     # ---- step 4: the team's form, answers one by one before the meeting date
     act("open_form", {"closes_at": D0.isoformat()})

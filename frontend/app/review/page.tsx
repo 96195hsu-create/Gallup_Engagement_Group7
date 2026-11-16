@@ -109,7 +109,7 @@ function Answer({
 
 /** Step 7 of 7 (SPEC steps 4 and 5): confirm statuses, the team's two answers, evidence side by side.
  *  It does not repeat the tracker (ui_reference M) and never presents evidence as cause. */
-type Choice = "keep_going" | "new_focus";
+type Choice = "keep_going" | "adjust_plan" | "new_focus";
 
 /** The ways on after a confirmed review, chosen in the sticky bar so they are always in reach. Each says what will
  *  happen and asks once before it runs. */
@@ -131,6 +131,13 @@ function useWhatNext(cycleNumber: number, heldDate: string) {
       text: `This review is saved. You go back to step 6 with the same commitments, and the next check-in is on ${next || "the held date + 30 days"}.`,
       yes: "Yes, keep going",
       go: "/track",
+    },
+    {
+      key: "adjust_plan",
+      title: "Change the plan",
+      text: "This review is saved. You go back to step 2 to plan another meeting with the team. The commitments come with you: keep, change, drop or add to them in step 5.",
+      yes: "Yes, change the plan",
+      go: "/kit",
     },
     {
       key: "new_focus",
@@ -224,7 +231,7 @@ export default function ReviewPage() {
     <Page
       bar={
         choosing ? (
-          <ActionBar label={choice.chosen ? choice.chosen.title : "Review confirmed"} next={choice.chosen ? choice.chosen.text : `Commitments done? Not yet: keep going (next check-in ${choice.next || "in 30 days"}). Done: finish this cycle.`}>
+          <ActionBar label={choice.chosen ? choice.chosen.title : "Review confirmed"} next={choice.chosen ? choice.chosen.text : `Not done yet: keep going (next check-in ${choice.next || "in 30 days"}). Not working: change the plan. Done: finish this cycle.`}>
             {choice.chosen ? (
               <>
                 <Button variant="dark" onClick={() => choice.setPicked(null)}>
@@ -238,6 +245,9 @@ export default function ReviewPage() {
               <>
                 <Button variant="dark" onClick={() => choice.setPicked("keep_going")}>
                   Keep going
+                </Button>
+                <Button variant="dark" onClick={() => choice.setPicked("adjust_plan")}>
+                  Change the plan
                 </Button>
                 <Button variant="primary" icon="check" onClick={() => choice.setPicked("new_focus")}>
                   Finish this cycle
@@ -445,6 +455,7 @@ function TeamCheckBar({
   pending: string | null;
   m: (key: string) => string;
 }) {
+  const { state } = useTeam();
   if (readOnly && !check) return null;
   return (
     <div className="mb-4 rounded-lg border border-line bg-soft px-4 py-3">
@@ -473,7 +484,7 @@ function TeamCheckBar({
       <p className="t-caption mt-1.5 text-muted">{m("TEAM_CHECK_NOTE")}</p>
       {check?.open && !readOnly && (
         <ShareLink
-          path={`/check?team=${teamId}`}
+          path={`/check?team=${teamId}&cycle=${state?.cycle.cycle_id ?? ""}`}
           message={(url) => `Quick check before our review: for each thing we agreed, is it done, in progress or not started? Anonymous, 1 minute. ${url}`}
         />
       )}

@@ -131,11 +131,10 @@ CREATE TABLE cycles (
     deleted_on          TEXT,
     name                TEXT,                                      -- the manager's name for the cycle; NULL: core/cycle_names.label builds one                                      -- Delete this cycle: closed and hidden; its rows stay (AGENTS rule 6)
     owner_reminders_on  INTEGER NOT NULL DEFAULT 1,
-    monday_summary_on   INTEGER NOT NULL DEFAULT 1
+    monday_summary_on   INTEGER NOT NULL DEFAULT 1,
+    selected            INTEGER NOT NULL DEFAULT 0                 -- the cycle the manager is looking at (SPEC 15.1 switcher)
 );
-
--- One active cycle per team (SPEC 3.1, Demo 0), even when two first page loads race.
-CREATE UNIQUE INDEX one_active_cycle_per_team ON cycles(team_id) WHERE status = 'active';
+-- Up to MAX_ACTIVE_CYCLES active cycles per team (SPEC 15.1); state_machine.active_cycle creates the first one.
 
 CREATE TABLE goals (
     goal_id        INTEGER PRIMARY KEY AUTOINCREMENT,

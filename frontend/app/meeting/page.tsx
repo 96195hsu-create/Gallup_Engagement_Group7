@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
-import { ActionBar, ButtonLink, Button, CheckIcon, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
+import { ActionBar, ButtonLink, Button, CheckIcon, DraftLabel, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, errorText, type Member } from "@/lib/api";
 import { useTeam } from "@/lib/team";
@@ -22,6 +22,7 @@ interface Row {
   dueAi?: boolean; // the due date (only) is an AI suggestion; Remove clears the date, not the commitment
   commitmentId?: number; // a brought carry-over keeps its commitment id (SPEC 5.2)
   carriedOver?: boolean; // brought from an earlier cycle; exempt from the focus-item link rule
+  cycle?: number; // SPEC 15.1: one meeting for several cycles; the row goes to this other active cycle
 }
 
 const EMPTY_ROW: Row = { item: "", text: "", owner: "", due: "" };
@@ -204,6 +205,8 @@ function SourceOption({
 /** Step 5 of 7: AI output is a draft; only Confirm writes a record. */
 export default function MeetingPage() {
   const { state, teamId, m } = useTeam();
+  // other active cycles with a recorded meeting can take rows from this meeting (SPEC 15.1)
+  const otherCycles = (state?.cycles ?? []).filter((c) => !c.selected && c.stage >= 4 && c.focus_items.length);
   const results = useData(api.results);
   const meeting = useData(api.meeting);
   const track = useData(api.track); // after Confirm: the confirmed commitments and review date
@@ -277,6 +280,7 @@ export default function MeetingPage() {
             ai: Boolean(c.is_suggestion ?? c.ai_suggestion),
             dueAi: Boolean(c.due_date_is_suggestion ?? c.due_date_ai_suggestion),
             commitmentId: c.commitment_id ?? undefined,
+            cycle: c.cycle_id ?? undefined,
             carriedOver: Boolean(c.carried_over),
           })),
         );
@@ -356,6 +360,7 @@ export default function MeetingPage() {
         due_date: r.due || null,
         ai_suggestion: Boolean(r.ai),
         due_date_ai_suggestion: Boolean(r.dueAi && r.due),
+        ...(r.cycle ? { cycle_id: r.cycle } : {}),
         // the row's id: a brought carry-over keeps it, and Edit reconciles against it (SPEC 15.3)
         ...(r.commitmentId ? { commitment_id: r.commitmentId, carried_over: Boolean(r.carriedOver) } : {}),
       })),
@@ -738,18 +743,26 @@ export default function MeetingPage() {
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <span className="font-semibold">Items to improve this time</span>
                 <span className="t-small text-muted">Choose 1 to 3 (one is usually enough)</span>
-                {cards.map((c) => (
-                  <button
-                    key={c.item_id}
-                    type="button"
-                    aria-pressed={focus.includes(c.item_id)}
-                    onClick={() => toggleFocus(c.item_id)}
-                    className={`press t-small cursor-pointer rounded-full border px-3 py-1 font-semibold ${focus.includes(c.item_id) ? "border-ink bg-ink text-white" : "border-line hover:bg-soft"}`}
-                  >
-                    {focus.includes(c.item_id) && <span aria-hidden>✓ </span>}
-                    {c.item_id} {c.label}
-                  </button>
-                ))}
+                {cards.map((c) => {
+                  // SPEC 15.1: an item is a focus item of one active cycle at a time
+                  const taken = (state?.cycles ?? []).find((o) => !o.selected && o.focus_items.includes(c.item_id));
+                  return taken ? (
+                    <span key={c.item_id} className="t-small rounded-full border border-dashed border-line px-3 py-1 text-muted">
+                      {c.item_id} {c.label} · focus of cycle {taken.cycle_number}
+                    </span>
+                  ) : (
+                    <button
+                      key={c.item_id}
+                      type="button"
+                      aria-pressed={focus.includes(c.item_id)}
+                      onClick={() => toggleFocus(c.item_id)}
+                      className={`press t-small cursor-pointer rounded-full border px-3 py-1 font-semibold ${focus.includes(c.item_id) ? "border-ink bg-ink text-white" : "border-line hover:bg-soft"}`}
+                    >
+                      {focus.includes(c.item_id) && <span aria-hidden>✓ </span>}
+                      {c.item_id} {c.label}
+                    </button>
+                  );
+                })}
                 {cards.length === 0 && <span className="t-small text-muted">Set a business goal in step 1 first.</span>}
               </div>
               {/* Order on this tab: focus items first, then link each commitment to one of them (SPEC 5.2) */}
@@ -783,20 +796,33 @@ export default function MeetingPage() {
                             <>
                               {/* only focus items can be chosen; nothing until a focus item is ticked */}
                               <select
-                                value={focus.includes(r.item) ? r.item : ""}
-                                disabled={!focus.length}
-                                onChange={(e) => update(i, { item: e.target.value })}
+                                value={r.cycle ? `${r.cycle}:${r.item}` : focus.includes(r.item) ? r.item : ""}
+                                disabled={!focus.length && !otherCycles.length}
+                                onChange={(e) => {
+                                  const [a, b] = e.target.value.split(":");
+                                  update(i, b ? { item: b, cycle: Number(a) } : { item: a, cycle: undefined });
+                                }}
                                 aria-label={`Item to improve for commitment ${i + 1}`}
                                 className="px-2 font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                               >
-                                <option value="">{focus.length ? "Item…" : "Focus first"}</option>
+                                <option value="">{focus.length || otherCycles.length ? "Item…" : "Focus first"}</option>
                                 {focus.map((id) => (
                                   <option key={id} value={id}>
                                     {id}
                                   </option>
                                 ))}
+                                {/* SPEC 15.1: one meeting may cover several cycles; a row can go to another active cycle */}
+                                {otherCycles.map((c) => (
+                                  <optgroup key={c.cycle_id} label={`For ${c.label} (cycle ${c.cycle_number})`}>
+                                    {c.focus_items.map((id) => (
+                                      <option key={id} value={`${c.cycle_id}:${id}`}>
+                                        {id} · cycle {c.cycle_number}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                ))}
                               </select>
-                              {r.item && !focus.includes(r.item) && (
+                              {r.item && !r.cycle && !focus.includes(r.item) && (
                                 <p className="t-caption mt-1 text-fall">
                                   AI linked it to {r.item}: tick {r.item} above or choose another
                                 </p>
@@ -995,6 +1021,33 @@ export default function MeetingPage() {
                       <li key={w}>{w}</li>
                     ))}
                   </ul>
+                  {meeting?.plan_check_text ? (
+                    <div className="t-small mt-3 border-t border-line pt-3">
+                      <p className="flex flex-wrap items-center gap-2">
+                        <DraftLabel /> {meeting.plan_check_text.message}
+                      </p>
+                      <ul className="mt-1.5 list-disc space-y-1 pl-5">
+                        {meeting.plan_check_text.suggestions.map((t) => (
+                          <li key={t}>{t}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {!flow.readOnly && (
+                    <button
+                      type="button"
+                      className="t-small mt-2 cursor-pointer font-semibold text-action hover:underline"
+                      onClick={async () => {
+                        const saved = await run("save_meeting_draft", body());
+                        if (saved?.ok) {
+                          setDirty(false);
+                          await run("explain_plan_check");
+                        }
+                      }}
+                    >
+                      {pending === "explain_plan_check" ? "Explaining…" : meeting?.plan_check_text ? "Explain again" : "Explain these and suggest what to do"}
+                    </button>
+                  )}
                 </div>
               )}
               {!!meeting?.action_ideas?.ideas.length && <Note>{m("IDEAS_NOTE")}</Note>}

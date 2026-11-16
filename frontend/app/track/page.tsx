@@ -188,11 +188,19 @@ function TrackContent() {
         <ul className="t-small mt-4 space-y-1.5 rounded-lg bg-soft px-4 py-3">
           {track?.reminders.length ? (
             track.reminders.map((r, i) => (
-              <li key={`${r.kind}-${r.scheduled_on}-${i}`}>
+              <li key={`${r.kind}-${r.scheduled_on}-${i}`} className="flex flex-wrap items-baseline gap-x-2">
                 <span className="text-muted">
-                  {r.scheduled_on} · {WHEN[r.kind] ?? r.kind} ·{" "}
+                  {r.scheduled_on} · {WHEN[r.kind] ?? r.kind} ·
                 </span>
-                {r.text}
+                <span className="min-w-0 flex-1">{r.text}</span>
+                {!flow.readOnly && (
+                  <a
+                    href={`mailto:?subject=${encodeURIComponent(`Reminder · ${WHEN[r.kind] ?? "team plan"}`)}&body=${encodeURIComponent(r.text)}`}
+                    className="font-semibold text-action underline"
+                  >
+                    Send
+                  </a>
+                )}
               </li>
             ))
           ) : (
@@ -201,8 +209,28 @@ function TrackContent() {
         </ul>
         <Note>{m("REMINDERS_NOTE")}</Note>
       </TaskCard>
+      {review && (state?.cycle.stage === 4 || state?.cycle.stage === 5) && (
+        <MoveReview current={review} pending={pending === "reschedule_review"} onMove={(date) => run("reschedule_review", { date })} />
+      )}
       <BarAnchor id="part-review" />
     </Page>
+  );
+}
+
+/** SPEC 15.3 Reschedule review: a later date; the reminders follow it. The back end checks the date. */
+function MoveReview({ current, pending, onMove }: { current: string; pending: boolean; onMove: (date: string) => void }) {
+  const [date, setDate] = useState(current);
+  return (
+    <div className="mt-6 flex flex-wrap items-end gap-3 rounded-lg border border-line p-4">
+      <label className="t-small font-semibold">
+        Review date
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-line px-3 font-normal" />
+      </label>
+      <Button variant="secondary" busy={pending} busyLabel="Moving…" onClick={() => onMove(date)}>
+        Move the review
+      </Button>
+      <span className="t-small text-muted">Reminders move with it.</span>
+    </div>
   );
 }
 

@@ -48,13 +48,15 @@ MESSAGES = {
     "LEVELS_NOTE": "Basic needs are the foundation for the other levels.",
     "ORG_AVERAGE_NOTE": "These are the original records from the time. The organization average is for reference only.",
     "TRACK_NOTE": "What was done, not whether it worked. At the review you record each status with the team, and the team can also answer anonymously.",
-    "REMINDERS_NOTE": "Fixed wording · preview only, nothing is sent.",
+    "REMINDERS_NOTE": "Fixed wording, no owner names. Send opens your email app; the calendar file reminds you too.",
     "NOTES_AI_NOTE": "The AI works mainly from your notes. Anything it adds is marked \"AI suggestion\" for you to accept or remove. It never adds commitments or reasons that aren't in the notes.",
     "REMINDER_OWNER": "Reminder: \"{commitment}\" is due on {date}.",
     "REMINDER_OVERDUE": "\"{commitment}\" was due on {date}.",
     "MONDAY_SUMMARY": "This week: {done} of {count} commitments done. Next review on {date}.",
     "MISSING_PREREQ": "First, {requirement}.",
     "NOT_NOW": "{reason}",
+    "ITEM_IN_ACTIVE_CYCLE": "{item} is already a focus item of {cycle_name}. Add actions there, or close that cycle first.",
+    "CYCLE_LIMIT": "This team already has {n} active cycles. Close one before starting another.",
     "EMPTY_STEP_2": "No conversation kit yet. Create one when you're ready.",
     "EMPTY_STEP_5": "No meeting record yet. Add your notes after the team conversation.",
     "EMPTY_STEP_6": "No commitments yet. Record the meeting first.",
@@ -122,6 +124,7 @@ REQUIREMENTS = {
     "invite_details": ("choose a meeting date after today, a start time and a length", None),
     "invite_message": ("write or draft the invitation", None),
     "invite_sent": ("send the invitation", None),
+    "reply_counts": ("enter replies that add up to no more than the team's size", None),
     "form_closes": ("choose when the form closes (the meeting date, after today)", None),
     "form_open": ("open the form, and keep it open until the meeting", None),
     "form_min_n": ("wait until 4 or more people have responded", None),
@@ -131,6 +134,7 @@ REQUIREMENTS = {
     # Close this cycle (SPEC 15.1 requires a reason; the dialog shows the message)
     "close_reason": ("write why you are closing this cycle", None),
     "kit_part": ("choose a part of the kit to regenerate", None),
+    "plan_flags": ("save the meeting draft; the plan check has nothing to explain yet", 3),
 }
 
 # SPEC 5.3.1 step map for actions pressed before their allowed stages (state_machine.stage)

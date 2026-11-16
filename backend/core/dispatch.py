@@ -146,7 +146,76 @@ def regenerate_kit_part(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict)
     return None
 
 
-def _build_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> tuple[str, dict, dict]:
+def adjust_kit(con: sqlite3.Connection, cycle: sqlite3.Row, instruction: str) -> str | None:
+    """SPEC 15.3 Coach `adjust_kit`, from a chat hand-off: a new kit draft for the same topics and length, shown on
+    step 2 as "AI draft". Fallback: the current kit stays. Returns why nothing was written, or None."""
+    from core.state_machine import stage
+
+    row = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='kit' ORDER BY version DESC LIMIT 1",
+                      (cycle["cycle_id"],)).fetchone()
+    if row is None:
+        return "There is no kit yet. Create it on Plan the meeting first."
+    if stage(cycle) >= 3:
+        return "The meeting is already recorded, so the kit is kept as it was."
+    current = json.loads(row["json"])
+    linked = json.loads(cycle["linked_items_json"] or "[]")
+    ticked = current["ticked_items"]
+    names = all_names(con, cycle["team_id"])
+    source, new, meta = _build_kit(con, cycle, {"opportunities": [i for i in ticked if i in linked[1:]],
+                                                "minutes": current["minutes"],
+                                                "include_strength": bool(linked) and linked[0] in ticked},
+                                   adjust={"current": current, "instruction": replace_names(instruction, names)})
+    if source != "model":
+        return unavailable(new.get("model_error"))
+    new["questions_from_team"] = current.get("questions_from_team", [])
+    new_draft(con, cycle["cycle_id"], "kit", "model", json.dumps(new), {**meta, "adjusted_in_chat": True})
+    return None
+
+
+def assistant(con: sqlite3.Connection, cycle: sqlite3.Row, request: str, question: str, history: list[dict]) -> dict:
+    """SPEC 15.3 Plan & Follow-up assistant (chat hand-off). Needs at least one non-retired commitment. Returns
+    {"text", "options"} or {"error": fixed message}."""
+    rows = [{"text": r["text"], "item_id": r["item_id"], "status": r["progress"], "due_date": r["due_date"]}
+            for r in con.execute("SELECT text, item_id, progress, due_date FROM commitments WHERE cycle_id=? AND retired=0 "
+                                 "ORDER BY due_date, commitment_id", (cycle["cycle_id"],))]
+    if not rows:
+        return {"error": "There are no commitments yet. They are recorded on Record what was agreed."}
+    names = all_names(con, cycle["team_id"])
+    s = session(con, cycle["team_id"], cycle["cycle_id"])
+    ctx = guard_context(s, "assistant", [question, cycle["next_review_date"] or ""] + [r["text"] for r in rows])
+    result = plan_followup.assistant_reply(
+        mode_caller(con, cycle["team_id"]), request=request, question=replace_names(question, names),
+        history=[{**h, "text": replace_names(h["text"], names)} for h in history], commitments=rows,
+        next_review_date=cycle["next_review_date"], ctx=ctx)
+    if result.source != "model" or result.output is None:
+        return {"error": msg("MODEL_UNAVAILABLE")}
+    return {"text": result.output.text, "options": list(result.output.options_for_team)}
+
+
+def explain_plan_check(con: sqlite3.Connection, cycle: sqlite3.Row):
+    """SPEC 15.3 Plan `plan_check_text` (button on step 5): explain only the flags code found on the meeting draft,
+    with d04 passages. Fallback: the template texts stay (nothing is written)."""
+    from core.state_machine import ActionResult
+    from rag.retriever import search
+
+    draft = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='meeting_draft' ORDER BY version DESC LIMIT 1",
+                        (cycle["cycle_id"],)).fetchone()
+    flags = [{"code": w["code"], "message": w["message"]} for w in json.loads(draft["json"])["plan_check"]["warnings"]]
+    chunks = [{k: c.get(k) for k in ("chunk_id", "doc", "title", "page_or_section", "text")}
+              for c in (search(query="signs of an effective team conversation commitments owners", doc="d04", k=2) or [])]
+    s = session(con, cycle["team_id"], cycle["cycle_id"])
+    ctx = guard_context(s, "plan_check_text", [f["message"] for f in flags])
+    ctx.allowed_chunks = {c["chunk_id"]: c["text"] for c in chunks}
+    result = plan_followup.plan_check_text(mode_caller(con, cycle["team_id"]), flags=flags, chunks=chunks, ctx=ctx)
+    if result.source != "model" or result.output is None:
+        return ActionResult(True, step=3, message=unavailable(result.error))
+    new_draft(con, cycle["cycle_id"], "plan_check_text", "model",
+              json.dumps({**result.output.model_dump(mode="json"), "flags": [f["code"] for f in flags],
+                          "sources": [{k: c.get(k) for k in ("chunk_id", "doc", "title", "page_or_section")} for c in chunks]}), {})
+    return ActionResult(True, step=3)
+
+
+def _build_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict, adjust: dict | None = None) -> tuple[str, dict, dict]:
     """The kit for the chosen topics and length: (source, draft payload, draft meta). Nothing is written.
 
     body: {"opportunities": [1 or 2 opportunity ids], "minutes": one of KIT_MINUTES_OPTIONS, "include_strength": bool}.
@@ -172,10 +241,15 @@ def _build_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> tuple
                  if not (h.get("kind") == "commitment"
                          and (h.get("cycle_no", h.get("cycle")) == cycle["cycle_number"]  # this cycle is not "last time"
                               or h.get("action_text") in carried_texts))]  # brought carry-overs are listed separately
-    ctx = guard_context(s, "generate_kit", [goal_label or "", str(minutes)] + results_analysis.history_texts(last_time))
+    mode = "adjust_kit" if adjust else "generate_kit"
+    ctx = guard_context(s, mode, [goal_label or "", str(minutes)] + results_analysis.history_texts(last_time)
+                        + ([adjust["instruction"]] if adjust else []))
     ctx.allowed_chunks = {c["chunk_id"]: c["text"] for c in chunks}
-    result = coach.generate_kit(mode_caller(con, cycle["team_id"]), goal_label=goal_label, linked_items=linked_items,
-                                chunks=chunks, total_minutes=minutes, ctx=ctx, ticked_items=ticked, last_time=last_time)
+    inputs = dict(goal_label=goal_label, linked_items=linked_items, chunks=chunks, total_minutes=minutes, ctx=ctx,
+                  ticked_items=ticked, last_time=last_time)
+    caller = mode_caller(con, cycle["team_id"])
+    result = coach.adjust_kit(caller, current_kit=adjust["current"], instruction=adjust["instruction"], **inputs) \
+        if adjust else coach.generate_kit(caller, **inputs)
     written = {f.ref: f.text for f in result.output.follow_ups}
     # every row gets a question: the Coach's (an AI draft) or the template
     last_time = [{**row, "follow_up": {"text": written[i], "source": "model"} if i in written
@@ -214,6 +288,25 @@ def _brought_carryovers(con: sqlite3.Connection, cycle_id: int) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def _plan_rows(con: sqlite3.Connection, cycle_id: int) -> list[dict]:
+    """The rows a meeting draft starts from: carry-overs brought at step 1 (`carried_over`), then this cycle's own
+    commitments that are not retired (after Adjust the plan, SPEC 15.3). Both keep their id, so Confirm reconciles
+    them: an unchanged row stays, a changed one becomes a new row with its progress and status."""
+    brought = [{"commitment_id": c["commitment_id"], "text": c["text"], "item_id": c["item_id"], "due_date": c["due_date"],
+                "owner_member_id": c["owner_member_id"], "carried_over": True, "is_suggestion": False}
+               for c in _brought_carryovers(con, cycle_id)]
+    own = [{**dict(r), "carried_over": False, "is_suggestion": False} for r in con.execute(
+        "SELECT commitment_id, text, item_id, due_date, owner_member_id FROM commitments WHERE cycle_id=? AND retired=0 "
+        "AND commitment_id NOT IN (SELECT commitment_id FROM carryovers WHERE to_cycle_id=?) ORDER BY commitment_id",
+        (cycle_id, cycle_id))]
+    return brought + own
+
+
+def _focus_so_far(cycle: sqlite3.Row, focus: list[str]) -> list[str]:
+    """The draft's focus items, or the ones the cycle already confirmed (after Adjust the plan)."""
+    return focus or json.loads(cycle["focus_item_ids_json"] or "[]")
+
+
 EMPTY_EXTRACTION = {"key_points": [], "quotes": [], "focus_items": [], "first_review_date": None,
                     "first_review_date_is_suggestion": False, "commitments": [], "suggestions": [], "possible_names": [],
                     "citation_ids": []}
@@ -250,8 +343,7 @@ def organize_notes(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
                                          cycle_items=_cycle_items(con, cycle["cycle_id"]), kit=json.loads(kit["json"]) if kit else None,
                                          carryovers=carryovers, ctx=ctx)
     extraction = result.output.model_dump(mode="json") if result.output else dict(EMPTY_EXTRACTION)
-    brought = [{"commitment_id": c["commitment_id"], "text": c["text"], "item_id": c["item_id"], "due_date": c["due_date"],
-                "owner_member_id": c["owner_member_id"], "carried_over": True, "is_suggestion": False} for c in carryovers]
+    brought = _plan_rows(con, cycle["cycle_id"])
     # First review date (ENV-02): the manager's own pick wins; then a date the notes state; then the default. A date
     # only counts as the manager's when the manager chose it, so an earlier default never hides the date in the notes.
     if body.get("first_review_date") and body.get("first_review_date_manual"):
@@ -265,7 +357,7 @@ def organize_notes(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     commitments = brought + extraction["commitments"]
     payload = {"meeting_date": meeting_date, "notes": notes, "first_review_date": review_date,
                "first_review_date_is_suggestion": review_suggestion, "first_review_date_source": review_source,
-               "focus_items": extraction["focus_items"], "commitments": commitments, "extraction": extraction,
+               "focus_items": _focus_so_far(cycle, extraction["focus_items"]), "commitments": commitments, "extraction": extraction,
                "model_error": result.error}
     payload["plan_check"] = _plan_payload(con, cycle, {"commitments": commitments, "first_review_date": review_date})
     new_draft(con, cycle["cycle_id"], "meeting_draft", result.source, json.dumps(payload), {})
@@ -355,7 +447,8 @@ def fill_meeting_manually(con: sqlite3.Connection, cycle: sqlite3.Row, body: dic
     review = (date.fromisoformat(meeting_date) + timedelta(days=config.REVIEW_DEFAULT_DAYS)).isoformat()
     payload = {"meeting_date": meeting_date, "notes": replace_names(body.get("notes") or "", all_names(con, cycle["team_id"])),
                "first_review_date": review, "first_review_date_is_suggestion": False, "first_review_date_source": "default",
-               "focus_items": [], "commitments": [], "extraction": None, "model_error": None}
+               "focus_items": _focus_so_far(cycle, []), "commitments": _plan_rows(con, cycle["cycle_id"]),
+               "extraction": None, "model_error": None}
     payload["plan_check"] = _plan_payload_for(con, cycle, payload)
     new_draft(con, cycle["cycle_id"], "meeting_draft", "manager_edit", json.dumps(payload), {})
     con.execute("UPDATE cycles SET step=3 WHERE cycle_id=?", (cycle["cycle_id"],))

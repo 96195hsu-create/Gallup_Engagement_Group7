@@ -78,7 +78,7 @@ SQL_TABLE_TEXT = "; ".join(f"{t}({c})" for t, c in SQL_TABLES.items())
 DOC_WORDS = {"d01": r"hierarch|elements of engagement", "d02": r"interpret", "d03": r"outline|agenda|steps?",
              "d04": r"five signs|signs of an effective|effective (?:team )?conversation"}
 
-HANDOFF = {  # SPEC 8.2 request_handoff targets -> page of the "Go to" button. Demo 0: none is available.
+HANDOFF = {  # SPEC 8.2 request_handoff targets -> page of the "Go to" button. core/chat_service.py runs the agent.
     "coach.adjust_kit": "Plan the meeting",
     "plan.assistant_unstick": "Track actions",
     "plan.assistant_prep_review": "Review and decide",
@@ -185,7 +185,8 @@ class ChatTools:
     sql: Callable[[str], dict] | None = None  # returns {"rows": [...]} or {"error": "..."} (+ "raw" for check_answer)
     rag_k: int = 3  # RAG_K_CHAT, per message in total
     max_rows: int = 100  # SQL_MAX_ROWS
-    handoff_available: bool = False  # Demo 0
+    handoff_available: bool = True  # SPEC 15.3: core/chat_service.run_handoff runs the target after the answer
+    handoff: dict | None = None  # {"target", "instruction"} the Orchestrator asked for
     values: list[Recorded] = field(default_factory=list)
     chunks: dict[str, dict] = field(default_factory=dict)
     sources: list[dict] = field(default_factory=list)
@@ -241,7 +242,7 @@ class ChatTools:
                 "doc": {"type": "string", "enum": ["d01", "d02", "d03", "d04"]}}, ["query"]),
             fn("request_handoff", "Ask the app to hand work to another agent or to show a 'Go to' button for a page.",
                {"target": {"type": "string", "enum": [*HANDOFF, "go_to"]},
-                "instruction": {"type": "string", "description": "For go_to: the page name."}}, ["target"]),
+                "instruction": {"type": "string", "description": "For go_to: the page name. Otherwise: what the manager asked for."}}, ["target"]),
         ]
 
     # ---- execution
@@ -485,6 +486,8 @@ class ChatTools:
         if target not in HANDOFF:
             return {"error": "unknown target"}
         self.button = {"label": f"Go to {HANDOFF[target]}", "page": HANDOFF[target]}
+        if self.handoff_available:
+            self.handoff = {"target": target, "instruction": (instruction or "").strip()}
         return {"available": self.handoff_available, "page": HANDOFF[target]}
 
 

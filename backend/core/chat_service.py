@@ -48,6 +48,8 @@ def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str
     started = datetime.now(timezone.utc)
     reply = orchestrator.chat(message, ctx, deps)
     text = reply.text if reply.text is not None else _host_msg(reply.fixed_key)
+    if reply.text is not None and tools.handoff:  # SPEC 15.3: the agent the Orchestrator handed to, run by code
+        text = f"{text}\n\n{run_handoff(con, team_id, tools.handoff, reply.stored_message, history)}"
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     _insert(con, "chat_turns", {"team_id": team_id, "ts": now, "role": "user", "text": reply.stored_message,
                                 "screen": active_screen, "counted": int(reply.counted)})
@@ -75,6 +77,28 @@ def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str
                          **({"excerpt": s["excerpt"]} if s.get("excerpt") else {})}
                         for s in reply.sources] if reply.text else [],
             "table": reply.table if reply.text else None}
+
+
+ASSISTANT = {"plan.assistant_unstick": "unstick", "plan.assistant_prep_review": "prep_review",
+             "plan.assistant_update": "update"}
+
+
+def run_handoff(con: sqlite3.Connection, team_id: str, handoff: dict, message: str, history: list[dict]) -> str:
+    """Run the agent a chat hand-off names (SPEC 15.3) and return the text to add below the Orchestrator's answer.
+    adjust_kit writes a kit draft (code writes it; the step does not move); the assistant only answers."""
+    from core import dispatch
+    from core.state_machine import active_cycle
+
+    cycle = active_cycle(con, team_id)
+    instruction = handoff.get("instruction") or message
+    if handoff["target"] == "coach.adjust_kit":
+        why = dispatch.adjust_kit(con, cycle, instruction)
+        return why or "I made a new draft of the kit. Check it on Plan the meeting before you use it (AI draft)."
+    found = dispatch.assistant(con, cycle, ASSISTANT[handoff["target"]], instruction, history)
+    if "error" in found:
+        return found["error"]
+    options = "\n".join(f"• {o}" for o in found["options"])
+    return f"{found['text']}\n\nOptions to take back to the team (project-authored, for the team to decide):\n{options}"
 
 
 def _agent_data(team_id: str) -> AgentData:

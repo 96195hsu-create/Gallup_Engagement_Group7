@@ -16,7 +16,8 @@ import config
 
 
 # Columns added after the first build, so pulling a change does not reset a team's demo
-_ADDED_COLUMNS = {"review_opened": "INTEGER NOT NULL DEFAULT 0", "reopened_from": "INTEGER", "deleted_on": "TEXT", "name": "TEXT"}
+_ADDED_COLUMNS = {"review_opened": "INTEGER NOT NULL DEFAULT 0", "reopened_from": "INTEGER", "deleted_on": "TEXT", "name": "TEXT",
+                  "selected": "INTEGER NOT NULL DEFAULT 0"}
 _upgraded: set[Path] = set()
 
 
@@ -27,6 +28,8 @@ def _upgrade(con: sqlite3.Connection, db: Path) -> None:
     for column, kind in _ADDED_COLUMNS.items():
         if have and column not in have:
             con.execute(f"ALTER TABLE cycles ADD COLUMN {column} {kind}")
+    if have:  # several active cycles per team (SPEC 15.1) replace the one-per-team index
+        con.execute("DROP INDEX IF EXISTS one_active_cycle_per_team")
     if have:  # tables added after the first build
         from core import feedback, team_check
 

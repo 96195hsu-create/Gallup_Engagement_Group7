@@ -51,7 +51,11 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_calendar_export.py` | The plan as an .ics file (meeting, review, due dates) and a Teams/Slack message; no owner names |
 | `test_kit_regenerate.py` | Regenerate one question or one part of the kit: the rest stays; nothing changes without the model or a different answer; bad parts refused |
 | `test_rate_limited.py` | A 429 after the retries is `RATE_LIMITED` in both model clients, in `agent_calls` and in the message (OPEN_ITEMS #69); never calls Azure |
-| `test_team_input.py` | Optional steps 3 and 4: open after the kit, close with the meeting; invitation without survey numbers; simulated replies; anonymous form hidden below 4 answers; questions into the kit; theme indexes |
+| `test_adjust_plan.py` | SPEC 15.3 Adjust the plan (back to step 2, commitments carried and reconciled, new review round) and Reschedule review |
+| `test_handoffs.py` | SPEC 15.3 chat hand-offs: adjust_kit writes a kit draft (or keeps the kit), the assistant needs a commitment and sees no owners; plan_check_text |
+| `test_product_kpis.py` | SPEC 4 item 14 product success measures and the Metrics page's access (demo presenter only) |
+| `test_several_cycles.py` | SPEC 15.1 several cycles: the limit, a switcher that changes no state, one active cycle per focus item, one meeting for several cycles, close into another cycle, delete |
+| `test_team_input.py` | Optional steps 3 and 4: open after the kit, close with the meeting; invitation without survey numbers; sent from the manager's email app, replies recorded by the manager, meeting .ics; anonymous form hidden below 4 answers; questions into the kit; theme indexes |
 | `test_strict_flow.py` | The strict flow (task 07): each step waits for the one before; Edit on steps 5, 6 and 7, Cancel, reconciled commitments and record versions; what a change upstream marks or keeps |
 | `test_agent_handoffs.py` | Task 06 integration: brought carry-overs move (forged ids ignored), owners from this team only, suggested dates block Confirm, no KPI value in `review_summary`, notes may cite the kit's passages, `GET /kit` |
 | `test_ranking_sensitivity.py` | Evaluation v5.1, 3.3: the three percentile methods, fewer than 10 peers, the course case under every rank method, and that the baseline reproduces the stored picks and percentiles |

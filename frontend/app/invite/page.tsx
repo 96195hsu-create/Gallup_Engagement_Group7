@@ -23,7 +23,20 @@ const REPLIES: [keyof NonNullable<InviteData["sent"]>["replies"], string, string
   ["no_reply", "No reply", "bg-chip"],
 ];
 
-/** Step 3 of 7, optional (SPEC 15.2): invite the team. Simulated: no email or calendar invitation is sent. */
+/** Opens the manager's own email app with the text filled in (user decision 2026-11-16: the app sends nothing itself). */
+function openEmail(subject: string, body: string) {
+  window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+/** Downloads the meeting as a calendar file, to open in Outlook or Google Calendar and send to the team from there. */
+function downloadMeeting(teamId: string) {
+  const a = document.createElement("a");
+  a.href = `/api/teams/${teamId}/invite.ics`;
+  a.download = "";
+  a.click();
+}
+
+/** Step 3 of 7, optional (SPEC 15.2): invite the team from the manager's own email app and calendar. */
 export default function InvitePage() {
   const { teamId, state } = useTeam();
   const flow = useStep(3);
@@ -36,7 +49,7 @@ export default function InvitePage() {
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
   const [dirty, setDirty] = useState(false);
-  const [freeBusy, setFreeBusy] = useState<InviteData["free_busy"]>(null);
+  const [counts, setCounts] = useState<Record<string, string>>({});
   const sent = invite?.sent ?? null;
   useUnsaved(dirty && !sent);
 
@@ -56,19 +69,6 @@ export default function InvitePage() {
     return () => cancelAnimationFrame(id);
   }, [invite, dirty, teamId]);
 
-  // Simulated free/busy for the chosen date and time (counts only)
-  useEffect(() => {
-    if (!day || !time) return;
-    let live = true;
-    api
-      .invite(teamId, day, time)
-      .then((r) => live && setFreeBusy(r.free_busy))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [teamId, day, time]);
-
   const edit =
     <T,>(set: (v: T) => void) =>
     (v: T) => {
@@ -85,16 +85,20 @@ export default function InvitePage() {
     if (r?.ok) {
       setDirty(false);
       writeLocal(MEETING_DATE_KEY(teamId), day); // step 5's default meeting date
+      downloadMeeting(teamId);
+      openEmail(subject, text);
     }
   };
+  const remind = async () => {
+    openEmail(`Reminder: ${subject}`, `A reminder about our team conversation. Please reply to the invitation if you haven't yet.\n\n${text}`);
+    await run("remind_invite");
+  };
+  const recordReplies = () =>
+    run("record_replies", Object.fromEntries(REPLIES.slice(0, 3).map(([k]) => [k, Number(counts[k] ?? sent?.replies[k] ?? 0)])));
 
   if (!flow.open) return <LockedStep screen={3} title="Invite the team" />;
   const locked = flow.readOnly || Boolean(sent);
-  const total = sent
-    ? Object.entries(sent.replies)
-        .filter(([k]) => k !== "reminded_on")
-        .reduce((a, [, v]) => a + Number(v), 0)
-    : 0;
+  const total = sent ? REPLIES.reduce((a, [k]) => a + Number(sent.replies[k]), 0) : 0;
 
   return (
     <Page
@@ -109,8 +113,8 @@ export default function InvitePage() {
         ) : (
           <ActionBar next="Saves you writing the invitation · optional">
             <ButtonLink href="/meeting">Skip to step 5</ButtonLink>
-            <Button variant="primary" icon="arrow" busy={pending === "send_invite"} busyLabel="Sending…" onClick={send}>
-              Send invitation
+            <Button variant="primary" icon="arrow" busy={pending === "send_invite"} busyLabel="Opening…" onClick={send}>
+              Send from my email app
             </Button>
           </ActionBar>
         )
@@ -175,18 +179,7 @@ export default function InvitePage() {
             />
           </label>
         </div>
-        <p className="t-small mt-3">
-          {freeBusy ? (
-            <>
-              <span className="font-semibold">
-                {freeBusy.free} of {freeBusy.total}
-              </span>{" "}
-              people are free at this time <span className="text-muted">(counts only, no names)</span>
-            </>
-          ) : (
-            <span className="text-muted">Choose a date and time to see how many people are free.</span>
-          )}
-        </p>
+        <p className="t-small mt-3 text-muted">To see who is free, use the scheduling assistant in Outlook or Google Calendar.</p>
       </TaskCard>
 
       <TaskCard
@@ -221,40 +214,71 @@ export default function InvitePage() {
           />
         </div>
         <Note>
-          {sent ? `Sent on ${sent.sent_on} as shown.` : "No survey results go in the invitation: only when, how long and where."}
+          {sent
+            ? `Sent on ${sent.sent_on} as shown.`
+            : "Send opens your email app with this text, and downloads the meeting for your calendar. Add the team as recipients, attach or open the calendar file, and press Send. No survey results go in the invitation."}
         </Note>
         {!sent && feedback}
       </TaskCard>
 
       {sent && (
         <TaskCard n={3} id="part-replies" title="Replies" aside={<span className="t-small text-muted">Sent {sent.sent_on}</span>}>
-          <div className="flex h-3 overflow-hidden rounded-full" aria-hidden>
-            {REPLIES.map(([k, , color]) => (
-              <span key={k} className={color} style={{ width: `${total ? (Number(sent.replies[k]) / total) * 100 : 0}%` }} />
-            ))}
-          </div>
-          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
-            {REPLIES.map(([k, label]) => (
-              <li key={k}>
-                <span className="font-semibold">{sent.replies[k]}</span> <span className="text-muted">{label}</span>
-              </li>
-            ))}
-          </ul>
-          {!flow.readOnly && sent.replies.no_reply > 0 && (
-            <div className="mt-4 flex items-center gap-3">
-              <Button variant="outline" busy={pending === "remind_invite"} busyLabel="Reminding…" onClick={() => run("remind_invite")}>
-                Remind those who haven’t replied
-              </Button>
-              {sent.replies.reminded_on && (
-                <span className="t-small text-muted">Reminder recorded on {sent.replies.reminded_on}</span>
-              )}
+          {sent.replies.recorded && (
+            <>
+              <div className="flex h-3 overflow-hidden rounded-full" aria-hidden>
+                {REPLIES.map(([k, , color]) => (
+                  <span key={k} className={color} style={{ width: `${total ? (Number(sent.replies[k]) / total) * 100 : 0}%` }} />
+                ))}
+              </div>
+              <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
+                {REPLIES.map(([k, label]) => (
+                  <li key={k}>
+                    <span className="font-semibold">{sent.replies[k]}</span> <span className="text-muted">{label}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {!flow.readOnly && (
+            <div className="mt-4">
+              <p className="t-small text-muted">Replies come to your calendar. Enter the counts you see there (no names).</p>
+              <div className="mt-2 flex flex-wrap items-end gap-3">
+                {REPLIES.slice(0, 3).map(([k, label]) => (
+                  <label key={k} className="t-small flex flex-col gap-1">
+                    {label}
+                    <input
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      value={counts[k] ?? String(sent.replies[k])}
+                      onChange={(e) => setCounts({ ...counts, [k]: e.target.value })}
+                      className="min-h-10 w-24 px-3"
+                    />
+                  </label>
+                ))}
+                <Button variant="outline" busy={pending === "record_replies"} busyLabel="Saving…" onClick={recordReplies}>
+                  Save replies
+                </Button>
+              </div>
             </div>
           )}
-          <p className="t-small mt-3">
-            <a href={`/api/teams/${teamId}/calendar.ics`} className="font-semibold text-action underline" download>
-              Add the meeting to my calendar (.ics)
-            </a>{" "}
-            <span className="text-muted">· No one is named in the replies.</span>
+          {!flow.readOnly && sent.replies.no_reply > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button variant="secondary" busy={pending === "remind_invite"} busyLabel="Opening…" onClick={remind}>
+                Send a reminder from my email app
+              </Button>
+              {sent.replies.reminded_on && <span className="t-small text-muted">Reminder sent on {sent.replies.reminded_on}</span>}
+            </div>
+          )}
+          <p className="t-small mt-3 flex flex-wrap gap-x-4 gap-y-1">
+            <a href={`/api/teams/${teamId}/invite.ics`} className="font-semibold text-action underline" download>
+              Download the meeting for my calendar (.ics)
+            </a>
+            {!flow.readOnly && (
+              <button type="button" className="cursor-pointer font-semibold text-action underline" onClick={() => openEmail(subject, text)}>
+                Open the invitation in my email app again
+              </button>
+            )}
           </p>
           {feedback}
         </TaskCard>

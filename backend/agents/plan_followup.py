@@ -19,7 +19,7 @@ from __future__ import annotations
 import dataclasses
 import re
 
-from agents.schemas import ActionIdeas, Invite, MeetingDraft, ReviewSummary
+from agents.schemas import ActionIdeas, AssistantReply, Invite, MeetingDraft, PlanCheckText, ReviewSummary
 from core.agent_runner import ModeCall, ModeResult
 from guard.output import GuardContext
 
@@ -201,9 +201,35 @@ def invite_message(call: ModeCall, *, meeting_date: str, start_time: str, length
                                                    "length_min": length_min, "location": location or None}, ctx)
 
 
-def plan_check_text(*args, **kwargs):
-    raise NotImplementedError("Not in Demo 0: PLAN_FLAG_* template texts are used")
+def plan_check_text(call: ModeCall, *, flags: list[dict], chunks: list[dict], ctx: GuardContext) -> ModeResult:
+    """SPEC 15.3 `plan_check_text`: explain only the flags code found (`flags` = [{"code", "message"}]), with d04
+    passages. One suggestion per flag. Fallback: the caller keeps the template texts."""
+    def check(output) -> list[str]:
+        if isinstance(output, PlanCheckText) and len(output.suggestions) != len(flags):
+            return [f"give exactly {len(flags)} suggestions, one per flag"]
+        return []
+
+    guarded = dataclasses.replace(ctx, extra_checks=[*ctx.extra_checks, check]) if hasattr(ctx, "extra_checks") else ctx
+    result = call(AGENT, "plan_check_text", PlanCheckText, {
+        "flags": flags, "chunks": [{k: c.get(k) for k in ("chunk_id", "doc", "title", "page_or_section", "text")} for c in chunks],
+    }, guarded)
+    if result.source == "model" and check(result.output):
+        return ModeResult(None, "fallback", "GUARD_FAILED: " + "; ".join(check(result.output)))
+    return result
 
 
-def assistant_reply(*args, **kwargs):
-    raise NotImplementedError("Action Assistant: not in Demo 0")
+ASSISTANT_REQUESTS = ("unstick", "prep_review", "update")
+
+
+def assistant_reply(call: ModeCall, *, request: str, question: str, history: list[dict], commitments: list[dict],
+                    next_review_date: str | None, ctx: GuardContext) -> ModeResult:
+    """SPEC 15.3 `assistant_unstick` / `assistant_prep_review` / `assistant_update` (chat hand-off; one prompt,
+    `request` says which). `commitments` = [{"text", "item_id", "status", "due_date"}], never owners. The ideas are
+    options to take back to the team, never a new commitment; with no Gallup passage they are project-authored."""
+    if request not in ASSISTANT_REQUESTS:
+        raise ValueError(f"request must be one of {ASSISTANT_REQUESTS}")
+    if any(set(c) - {"text", "item_id", "status", "due_date"} for c in commitments):
+        raise ValueError("the assistant receives no owners (AGENTS rule 20)")
+    return call(AGENT, "assistant", AssistantReply, {
+        "request": request, "question": question, "history": history[-6:], "commitments": commitments,
+        "next_review_date": next_review_date}, ctx)

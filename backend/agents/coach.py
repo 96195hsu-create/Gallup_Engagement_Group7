@@ -123,8 +123,9 @@ def kit_chunks(linked_items: list[dict], ticked_items: list[str] | None, search,
 
 def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[dict], chunks: list[dict],
                  total_minutes: int, ctx: GuardContext, ticked_items: list[str] | None = None,
-                 last_time: list[dict] | None = None) -> ModeResult:
-    """Generate an editable kit from application-prepared inputs, or return the template fallback."""
+                 last_time: list[dict] | None = None, mode: str = "generate_kit", extra: dict | None = None) -> ModeResult:
+    """Generate an editable kit from application-prepared inputs, or return the template fallback. `adjust_kit` runs
+    the same contract with the current kit and the manager's instruction added (`mode`, `extra`)."""
     options = minutes_options()
     if total_minutes not in options:
         raise ValueError(f"Meeting length must be one of {options} minutes")
@@ -134,7 +135,7 @@ def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[d
     payload = {"goal": goal_label, "linked_items": linked_items, "ticked_items": sorted(ticked),
                "chunks": [{k: c[k] for k in CHUNK_FIELDS if k in c} for c in chunks],
                "total_minutes": total_minutes,
-               "last_time": [{"ref": i, **row} for i, row in enumerate(last_time or [])]}
+               "last_time": [{"ref": i, **row} for i, row in enumerate(last_time or [])], **(extra or {})}
     required = self_reflection_required(linked_items, ticked)
     reflect_on = [i["item_id"] for i in linked_items if i.get("item_id") in ticked
                   and i.get("manager_driven", i.get("item_id") in MANAGER_DRIVEN)]
@@ -147,7 +148,7 @@ def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[d
         return []
 
     guarded = dataclasses.replace(ctx, extra_checks=[*ctx.extra_checks, check]) if hasattr(ctx, "extra_checks") else ctx
-    result = call(AGENT, "generate_kit", Kit, payload, guarded)
+    result = call(AGENT, mode, Kit, payload, guarded)
     if result.source != "model":
         return ModeResult(_fallback(total_minutes, has_strength, reflect_on), "fallback", result.error)
     kit = result.output
@@ -204,5 +205,8 @@ def form_themes(call: ModeCall, *, questions: list[str], ctx: GuardContext) -> M
     return result
 
 
-def adjust_kit(*args, **kwargs):
-    raise NotImplementedError("Not in Demo 0")
+def adjust_kit(call: ModeCall, *, current_kit: dict, instruction: str, **kit_inputs) -> ModeResult:
+    """SPEC 15.3 Coach `adjust_kit` (chat hand-off): the current kit, the manager's instruction and the passages it may
+    cite -> a new `Kit` draft under the same contract as generate_kit. The caller keeps the current kit on fallback."""
+    keep = {k: current_kit.get(k) for k in ("goal_framing", "agenda", "self_reflection", "questions_to_explore", "guidance")}
+    return generate_kit(call, mode="adjust_kit", extra={"current_kit": keep, "instruction": instruction}, **kit_inputs)

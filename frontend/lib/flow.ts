@@ -33,7 +33,7 @@ export const FLOW: Record<Screen, Rule> = {
     opensAt: 2,
     locked: "Create the conversation kit in step 2 first. The invitation uses its meeting length.",
     lockedGoTo: 2,
-    does: "Optional. Find a time most people are free and send a short invitation. It is simulated: nothing is sent.",
+    does: "Optional. Pick a time and send a short invitation from your own email app, with the meeting for your calendar.",
     readOnlyFrom: 4,
     readOnly: "The meeting is recorded, so the invitation is closed.",
   },

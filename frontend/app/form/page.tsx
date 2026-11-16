@@ -17,7 +17,9 @@ export default function FormPage() {
 /** The team's anonymous pre-meeting form (SPEC 15.2): what a team member sees. No sign-in, no name, and nothing they
  *  answered is shown back. Opened from step 4 with ?team=… (the app shows it without its sidebar). */
 function TeamFormPage() {
-  const team = useSearchParams().get("team") ?? "";
+  const params = useSearchParams();
+  const team = params.get("team") ?? "";
+  const cycle = params.get("cycle"); // SPEC 15.1: the link names its cycle
   const [form, setForm] = useState<TeamForm | null>(null);
   const [vote, setVote] = useState<string | null>(null);
   const [questions, setQuestions] = useState(["", "", ""]);
@@ -28,10 +30,10 @@ function TeamFormPage() {
   useEffect(() => {
     if (team)
       api
-        .form(team)
+        .form(team, cycle)
         .then(setForm)
         .catch((e) => setMessage(errorText(e)));
-  }, [team]);
+  }, [team, cycle]);
 
   async function submit() {
     if (busy) return;
@@ -41,6 +43,7 @@ function TeamFormPage() {
         team,
         vote,
         questions.filter((q) => q.trim()),
+        cycle,
       );
       if (r.ok) setDone(true);
       else setMessage(r.message ?? "");

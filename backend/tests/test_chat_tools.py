@@ -82,10 +82,11 @@ def test_sql_sandbox_cut_to_100_rows_and_errors_logged(tmp_path):
     assert t2.sql_log == [{"sql": "DELETE FROM item_scores", "rows": 0, "error": "only SELECT is allowed"}]
 
 
-def test_handoff_is_not_available_in_demo_0_and_go_to_sets_a_button(tmp_path):
+def test_handoff_is_recorded_for_the_app_and_go_to_sets_a_button(tmp_path):
     t = tools(tmp_path)
     assert t.run("request_handoff", {"target": "coach.adjust_kit", "instruction": "20 minutes"}) == {
-        "available": False, "page": "Plan the meeting"}
+        "available": True, "page": "Plan the meeting"}
+    assert t.handoff == {"target": "coach.adjust_kit", "instruction": "20 minutes"}
     assert t.button == {"label": "Go to Plan the meeting", "page": "Plan the meeting"}
     assert t.run("request_handoff", {"target": "go_to", "instruction": "decision history"})["page"] == "Decision History"
 

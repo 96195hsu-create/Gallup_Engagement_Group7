@@ -31,7 +31,7 @@ def test_steps_3_and_4_open_after_the_kit_and_close_with_the_meeting(app_db, no_
         assert closed in run_action(con, "T006", "open_form", {"closes_at": "2026-10-21"}).message
 
 
-def test_invite_template_has_only_date_time_and_length_and_send_simulates_replies(app_db, no_llm):
+def test_invite_template_has_only_date_time_and_length_and_replies_are_recorded(app_db, no_llm):
     with connect() as con:
         _kit(con)
         step = active_cycle(con, "T006")["step"]
@@ -42,13 +42,22 @@ def test_invite_template_has_only_date_time_and_length_and_send_simulates_replie
         assert draft["source"] == "fallback" and "2026-10-21" in draft["body"] and "10:00" in draft["body"]
         digits = {t for t in json.dumps([draft["subject"], draft["body"]]).replace("2026-10-21", "").replace("10:00", "").split() if any(ch.isdigit() for ch in t)}
         assert digits <= {"30", "4"}  # the length and "Room 4"; no survey numbers
-        assert view["free_busy"]["total"] == 72 and 0 < view["free_busy"]["free"] < 72
+        assert view["headcount"] == 72 and "free_busy" not in view  # nobody's calendar is read
+        assert client.get("/api/teams/T006/invite.ics").status_code == 404  # nothing to put in a calendar yet
         assert run_action(con, "T006", "send_invite", {**WHEN, "subject": " ", "body": "x"}).message == "First, write or draft the invitation."
         assert run_action(con, "T006", "send_invite", {**WHEN, "subject": draft["subject"], "body": draft["body"]}).ok
         assert active_cycle(con, "T006")["step"] == step  # optional steps never move the cycle
     sent = client.get("/api/teams/T006/invite").json()["sent"]
-    replies = sent["replies"]
-    assert sum(replies[k] for k in ("accepted", "maybe", "declined", "no_reply")) == 72 and replies["simulated"]
+    # sent from the manager's email app: nobody has replied yet, and nothing is made up
+    assert sent["replies"] == {"accepted": 0, "maybe": 0, "declined": 0, "no_reply": 72, "recorded": False}
+    ics = client.get("/api/teams/T006/invite.ics").text
+    assert "DTSTART:20261021T100000" in ics and "DESCRIPTION:" in ics and "TRIGGER:-P1D" in ics
+    with connect() as con:
+        assert run_action(con, "T006", "record_replies", {"accepted": 70, "maybe": 2, "declined": 1}).message \
+            == "First, enter replies that add up to no more than the team's size."
+        assert run_action(con, "T006", "record_replies", {"accepted": 40, "maybe": 5, "declined": 3}).ok
+    replies = client.get("/api/teams/T006/invite").json()["sent"]["replies"]
+    assert (replies["accepted"], replies["no_reply"], replies["recorded"]) == (40, 24, True)
     assert client.get("/api/teams/T006/state").json()["cycle"]["invite_sent_on"] == "2026-10-14"
     with connect() as con:
         assert run_action(con, "T006", "remind_invite", {}).ok

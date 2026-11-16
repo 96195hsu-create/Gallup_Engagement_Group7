@@ -2,7 +2,7 @@
 
 import { Card, TextLink } from "@/components/ui";
 
-/** About this app (UX review items 27, 29 and 30): who sees what, what is simulated, what the synthetic data can and
+/** About this app (UX review items 27, 29 and 30): who sees what, how it reaches the team, what the synthetic data can and
  *  cannot show, and how the effect of a cycle will be tracked. Static text; no data, no model call. */
 export default function AboutPage() {
   return (
@@ -26,10 +26,10 @@ export default function AboutPage() {
         <li>The AI never guesses why a score changed. It asks questions for the team to answer.</li>
       </Section>
 
-      <Section title="What is simulated in this version">
-        <li>Invitations, reminders and the free/busy count are not sent or read from a real calendar or mailbox.</li>
-        <li>Sample answers on steps 3, 4 and 7 stand in for a real team. The calendar file (.ics) and copied messages are real.</li>
-        <li>Planned next: your company calendar, Teams or Slack, and single sign-on with your company account.</li>
+      <Section title="How it reaches your team">
+        <li>Invitations and reminders open in your own email app, ready to send, and the meeting downloads for your calendar. The app never sends anything by itself and reads no calendar.</li>
+        <li>The calendar files (.ics) and the messages for Teams or Slack are real. Your team answers the form and the team check by their links.</li>
+        <li>The &ldquo;Add sample answers&rdquo; buttons fill in made-up answers so you can try steps 4 and 7 without a team.</li>
       </Section>
 
       <Section title="Limits of the data">

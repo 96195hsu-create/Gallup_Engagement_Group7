@@ -2,6 +2,7 @@
 
 import { Brand } from "@/components/Brand";
 import { CycleClosedNote, ManageCycle } from "@/components/ManageCycle";
+import { CyclesPanel } from "@/components/CycleSwitcher";
 import { TrendChart } from "@/components/charts";
 import Link from "next/link";
 import { ButtonLink, Card, CheckIcon, Empty, Note, QPill, TextLink } from "@/components/ui";
@@ -173,6 +174,8 @@ export default function Home() {
           </p>
         </Card>
       )}
+
+      <CyclesPanel />
 
       <Card className="p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

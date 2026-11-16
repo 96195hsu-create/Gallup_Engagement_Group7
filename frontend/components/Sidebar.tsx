@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Brand } from "./Brand";
 import { DateField } from "./DateField";
 import { ManageCycle } from "./ManageCycle";
+import { CycleSelect } from "./CycleSwitcher";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -45,6 +46,7 @@ const RECORDS = [
   { href: "/scores", name: "Score record" },
   { href: "/history", name: "Decision history" },
   { href: "/summary", name: "Cycle summary" },
+  { href: "/metrics", name: "Is the app working?" },
   { href: "/about", name: "About this app" },
 ];
 
@@ -142,6 +144,7 @@ export function Sidebar() {
         </button>
       </div>
 
+      <CycleSelect />
       <nav aria-label="This cycle" className="space-y-1">
         {PHASES.map((p) => {
           const ps = phaseState(p);

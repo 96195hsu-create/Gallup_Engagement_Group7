@@ -204,12 +204,10 @@ subfolder. Keep them true:
     - Labels: "AI draft" for content waiting for confirmation, "AI-generated" for chat answers, "AI suggestion" inside notes drafts.
 16. The Business Goal and the Decline Indicator never affect ranking or tie-breaks. Percentiles are always labelled Synthetic Benchmark.
 17. Business dates come from `backend/core/clock.today()`, never `date.today()` directly. It follows the computer's date unless `DEMO_TODAY` is set.
-18. There is one version of the app (no Demo 0 / Demo 1 split, 2026-11-16). Any feature in SPEC 15 may be built. Until it is, show it as "Soon" where the UI has a place for it; in chat, the assistant says it is not available yet and shows a "Go to" button. Built so far: steps 3 and 4 (optional, simulated), Close cycle (15.1), Edit on steps 5 to 7 (task 07). Not built yet:
-    - several cycles;
-    - Action Assistant and `adjust_kit` hand-offs;
-    - Adjust the plan;
-    - record editing from Decision History (Edit on steps 5 to 7 is built: task 07);
-    - real email or calendar sending.
+18. There is one version of the app (no Demo 0 / Demo 1 split, 2026-11-16). Every feature in SPEC 15 is built (user decision 2026-11-16: the whole SPEC is the product to submit; nothing shows as "Soon"):
+    - several cycles (15.1: up to `MAX_ACTIVE_CYCLES`, a switcher, one active cycle per focus item, one meeting for several cycles);
+    - steps 3 and 4 (15.2). Step 3 goes out from the manager's own email app and calendar: the app connects no account and sends nothing itself, and the manager records the reply counts;
+    - Adjust the plan, Reschedule review, Edit confirmed record (from the step or from Decision History), Regenerate, Coach `adjust_kit` and the Plan & Follow-up assistant as chat hand-offs, `plan_check_text`, and the Metrics page (15.3).
 19. Execution statuses are Not started / In progress / Done (`not_started` / `in_progress` / `done`) for both step 6 progress and the team-confirmed review status. Never "Partly" / "Not done", and never a score.
 20. **Names and owners.**
     - Before any text (notes or chat) goes to a model, code replaces every name from the team member list with "Team member". Only the replaced text is stored.

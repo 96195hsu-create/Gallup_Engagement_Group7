@@ -51,7 +51,7 @@
 | LEVELS_NOTE | Basic needs are the foundation for the other levels. |
 | ORG_AVERAGE_NOTE | These are the original records from the time. The organization average is for reference only. |
 | TRACK_NOTE | What was done, not whether it worked. At the review you record each status with the team, and the team can also answer anonymously. |
-| REMINDERS_NOTE | Fixed wording · preview only, nothing is sent. |
+| REMINDERS_NOTE | Fixed wording, no owner names. Send opens your email app; the calendar file reminds you too. |
 | NOTES_AI_NOTE | The AI works mainly from your notes. Anything it adds is marked "AI suggestion" for you to accept or remove. It never adds commitments or reasons that aren't in the notes. |
 | REMINDER_OWNER | Reminder: "{commitment}" is due on {date}. |
 | REMINDER_OVERDUE | "{commitment}" was due on {date}. |

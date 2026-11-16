@@ -27,7 +27,7 @@ All data in the demo is synthetic.
 | --- | --- | --- | --- |
 | 1 | Read the results | Choose the business goal this cycle supports, then **Set goal** | This cycle's three items: one strength and two opportunities (picked by the ranking rule, not by the goal), with "Why these three?" |
 | 2 | Plan the meeting | Tick one or two opportunities; the strength opens the meeting unless you untick it, choose 20 / 30 / 45 / 60 minutes, **Create the kit** | An agenda, questions marked "Gallup" (with document and page) or "Project-authored", "For you, before" when a topic depends mainly on you, "Last time on…" with an "Ask the team" follow-up question on each earlier decision, and Gallup guidance with sources. Don't like some of it? Tick those items and click **↻ Regenerate n chosen**, or **↻ Regenerate this part**; **Regenerate all** redoes the whole kit |
-| 3 (optional) | Invite the team | Pick date, start time, length and place; **Draft the invitation** (or write it); **Send invitation** | Simulated free/busy ("64 of 72 people are free"), an invitation with no survey numbers, simulated replies and a **Remind** button. Nothing is sent |
+| 3 (optional) | Invite the team | Pick date, start time, length and place; **Draft the invitation** (or write it); **Send from my email app** | Your email app opens with the invitation (no survey numbers) and the meeting downloads as a calendar file. Add the team and send. Enter the reply counts you see in your calendar; **Send a reminder from my email app** |
 | 4 (optional) | Gather input | **Open the form** (it closes at the meeting); share the team's form link; optionally **Add 5 sample answers (demo)** | Votes on where to start and the team's questions, shown only from 4 answers, in random order and without names; **Group into themes** (AI draft); **Add chosen questions to the kit** puts them under "Questions from the team" |
 | 5 | Record what was agreed | Paste or upload the notes (.txt or .pdf, 2 MB max), **Organize notes** (a second time it asks before replacing the draft), edit or remove key points and remove quotes you don't want, then check the commitments (beside **First review**: Your date, which always stays; From the notes; or Default: 30 days after the meeting): 1–3 focus items, an item and an owner for each commitment, due dates, first review date. **Confirm meeting record** | Key points, the team's words quoted exactly, draft commitments and a plan check (warnings only) |
 | 6 | Track actions | Set Not started / In progress / Done as work moves; switch reminders on or off; **Open the review** when it is time | Progress, days to the review and reminder previews |
@@ -48,7 +48,24 @@ To change the business goal instead, use **Change goal** on step 1; "No, start a
 
 After Finish this cycle or Change goal "No", step 1 shows "Still open from Cycle n": for each unfinished commitment choose
 **Bring it** (it goes into the kit's "Last time" and the meeting draft), **Close it** (with a reason) or **Decide
-later**. Adjust the plan is marked "Soon".
+later**.
+
+- **Change the plan** (Adjust the plan): this review is saved and you go back to step 2 to plan another meeting. The
+  commitments come with you into step 5: keep, change, drop or add to them. A changed commitment keeps its progress.
+
+## Several cycles
+
+Most teams work on one cycle at a time. For a different topic, **Start another cycle** on Home (at most 3 active).
+Home lists every active cycle with its next step; switch with **Switch to this cycle** (or the "Working on" list in the
+sidebar). Switching changes nothing in either cycle. An item can be a focus item of one active cycle only. In step 5, a
+commitment can go to another active cycle whose meeting is recorded: pick its item under "For …" in the Item list.
+When you close a cycle, choose whether unfinished commitments go to a new cycle or to another active one.
+
+## Chat can do more than answer
+
+Ask the assistant to change the kit ("make it 20 minutes", "add a question about being heard"): it writes a new kit
+draft on step 2 for you to check. On steps 6 and 7, ask for help with a stuck commitment, preparing the review, or an
+update for the team: it answers and gives two or three options to take back to the team.
 
 ## Cycle names
 

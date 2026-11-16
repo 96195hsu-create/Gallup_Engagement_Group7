@@ -26,7 +26,10 @@ def test_catalog_matches_spec_word_for_word():
     spec = _spec_catalog()
     assert {k: MESSAGES[k] for k in spec} == spec
     demo1 = {k: v for k, v in _demo1_catalog().items() if k in MESSAGES}
-    assert demo1 == {"FORM_HIDDEN": "Answers show once {n} or more people have responded. Answers are anonymous."}
+    assert demo1 == {"FORM_HIDDEN": "Answers show once {n} or more people have responded. Answers are anonymous.",
+                     # SPEC 15.1 several cycles
+                     "ITEM_IN_ACTIVE_CYCLE": "{item} is already a focus item of {cycle_name}. Add actions there, or close that cycle first.",
+                     "CYCLE_LIMIT": "This team already has {n} active cycles. Close one before starting another."}
     assert {k: MESSAGES[k] for k in demo1} == demo1
     assert set(MESSAGES) - set(spec) - set(demo1) == {"NOT_BUILT"}  # skeleton text, listed in spec/OPEN_ITEMS.md
 

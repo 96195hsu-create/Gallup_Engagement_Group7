@@ -49,6 +49,7 @@ KIT_MINUTES_OPTIONS = (20, 30, 45, 60)  # SPEC v1.7 2.4
 KIT_DEFAULT_MINUTES = 30
 INVITE_LENGTH_OPTIONS = KIT_MINUTES_OPTIONS  # the kit's lengths: an invitation never sets a length no kit has (ENV-04, OPEN_ITEMS #70)
 FORM_MIN_N = 4  # SPEC 2.4: show nothing from the pre-meeting form below this many responses
+MAX_ACTIVE_CYCLES = 3  # SPEC 15.1: active cycles per team; the UI recommends one at a time
 MAX_FOCUS_ITEMS = 3  # SPEC v1.7 2.4: focus items chosen in the meeting (recommended 1)
 NOTES_UPLOAD_MAX_BYTES = 2 * 1024 * 1024  # SPEC v1.7 2.4
 MAX_GUARD_RETRIES = 1

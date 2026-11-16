@@ -50,7 +50,7 @@ export default function InputPage() {
         { title: "Other questions", items: once(questions.filter((_, i) => !inTheme.has(i))) },
       ]
     : [{ title: "", items: once(questions) }];
-  const formUrl = `/form?team=${teamId}`;
+  const formUrl = `/form?team=${teamId}&cycle=${state?.cycle.cycle_id ?? ""}`;
 
   return (
     <Page

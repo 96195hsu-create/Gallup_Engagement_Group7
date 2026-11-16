@@ -21,7 +21,7 @@ export default function SummaryPage() {
   const history = useData(api.history);
   const results = useData(api.results);
   if (!history) return null;
-  const cycle = history.cycles.find((c) => c.status === "active") ?? history.cycles[0];
+  const cycle = history.cycles.find((c) => c.cycle_id === state?.cycle.cycle_id) ?? history.cycles.find((c) => c.status === "active") ?? history.cycles[0];
   const list = cycle?.commitments ?? [];
   if (!cycle || !list.length)
     return (

@@ -56,7 +56,7 @@ export function TopBar({ onAsk }: { onAsk: () => void }) {
                 if (confirmLeave()) setTeamId(e.target.value);
                 e.target.blur(); // no lasting focus box after a mouse pick
               }}
-              className="team-pick press max-w-[260px] cursor-pointer rounded-lg px-3 font-semibold hover:bg-soft"
+              className="team-pick press min-h-10 min-w-[9rem] max-w-[260px] cursor-pointer rounded-lg px-3 font-semibold hover:bg-soft"
             >
               {teams.map((t) => (
                 <option key={t.team_id} value={t.team_id}>
@@ -71,7 +71,7 @@ export function TopBar({ onAsk }: { onAsk: () => void }) {
         {account && (
           <span className="t-small ml-auto flex items-center gap-2 text-muted">
             {account}
-            <button type="button" onClick={signOut} className="cursor-pointer font-semibold text-action hover:underline">
+            <button type="button" onClick={signOut} className="min-h-8 cursor-pointer rounded px-2 font-semibold text-action hover:bg-tint hover:underline">
               Sign out
             </button>
           </span>

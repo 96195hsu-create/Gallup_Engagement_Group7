@@ -92,7 +92,7 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
             <span key={c.item_id} className="absolute top-1/2 -translate-x-1/2" style={{ left: `${at(c.combined)}%` }}>
               <span className={`absolute left-1/2 block h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${strength ? "bg-brand" : "bg-fall-bar"}`} />
               <span
-                className={`t-caption absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 font-bold text-white ${strength ? "bg-brand" : "bg-fall-bar"} ${below ? "top-3" : "-top-9"}`}
+                className={`t-caption absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 font-bold ${strength ? "bg-brand text-white" : "bg-fall-bar text-ink"} ${below ? "top-3" : "-top-9"}`}
               >
                 {c.item_id}
               </span>

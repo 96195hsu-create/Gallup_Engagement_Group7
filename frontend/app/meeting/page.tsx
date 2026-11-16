@@ -8,8 +8,9 @@ import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { ActionBar, ButtonLink, Button, CheckIcon, DraftLabel, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
-import { api, errorText, type Member } from "@/lib/api";
+import { api, errorText, type CardRow, type Member } from "@/lib/api";
 import { useTeam } from "@/lib/team";
+import { splitPercentile } from "@/lib/format";
 import { useData } from "@/lib/useData";
 import { MEETING_DATE_KEY, NOTES_KEY, readLocal, writeLocal } from "@/lib/local";
 
@@ -166,7 +167,7 @@ function AiChoice({ teamId, note, ai, self }: { teamId: string; note: string; ai
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3">
       {choice === "ai" ? ai : self}
-      <button type="button" onClick={() => choose(choice === "ai" ? "self" : "ai")} className="t-small cursor-pointer text-muted underline hover:text-ink">
+      <button type="button" onClick={() => choose(choice === "ai" ? "self" : "ai")} className="t-small min-h-8 cursor-pointer rounded px-2 text-muted underline hover:bg-soft hover:text-ink">
         {choice === "ai" ? "Fill in myself instead" : "Use AI instead"}
       </button>
     </div>
@@ -382,17 +383,14 @@ export default function MeetingPage() {
     const c = cards.find((x) => x.item_id === item);
     return c ? `${item} ${c.mean}${c.change ? ` (${c.change})` : ""}` : item;
   };
-  const actionOptions = (item: string) => {
-    const fromNotes = [
-      ...(meeting?.draft?.commitments ?? []).filter((c) => !item || c.item_id === item).map((c) => c.text),
+  // at most two Gallup ideas for an item, best first (the back end keeps that order)
+  const ideasFor = (item: string) => (meeting?.action_ideas?.ideas ?? []).filter((d) => d.item_id === item).slice(0, 2);
+  // at most two things the notes gave for this item (the AI draft's commitments, then its suggestions)
+  const notesFor = (item: string) =>
+    [...new Set([
+      ...(meeting?.draft?.commitments ?? []).filter((c) => c.item_id === item).map((c) => c.text),
       ...(meeting?.draft?.extraction?.suggestions ?? []),
-    ].map((text) => ({ text, from: "From the meeting notes" }));
-    const fromGallup = (meeting?.action_ideas?.ideas ?? [])
-      .filter((d) => !item || d.item_id === item)
-      .map((d) => ({ text: d.text, from: `Gallup idea for ${scoreOf(d.item_id)}${d.source ? ` · ${d.source.title}, p. ${d.source.page}` : ""}` }));
-    const seen = new Set<string>();
-    return [...fromNotes, ...fromGallup].filter((o) => o.text.trim() && !seen.has(o.text) && seen.add(o.text));
-  };
+    ].filter((t) => t.trim()))].slice(0, 2);
   // what does stop Confirm: AI suggestions not accepted or removed yet (rows, due dates, the first review date)
   const pendingCount =
     rows.filter((r) => r.text.trim() && (r.ai || (r.dueAi && r.due))).length + (reviewDateAi && reviewDate ? 1 : 0);
@@ -830,28 +828,46 @@ export default function MeetingPage() {
                             </>
                           )}
                         </td>
-                        <td data-label="Action" className="block w-full py-1.5 md:table-cell md:min-w-[240px] md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:uppercase before:tracking-wide before:text-muted before:content-[attr(data-label)]">
-                          {/* type freely, or pick an option: what the notes gave for this item, or a Gallup idea */}
-                          <input
+                        <td data-label="Action" className="block w-full py-1.5 md:table-cell md:min-w-[340px] md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:uppercase before:tracking-wide before:text-muted before:content-[attr(data-label)]">
+                          {/* type freely, or pick one of the buttons under it (notes, Gallup ideas); wraps so a whole idea shows */}
+                          <textarea
                             value={r.text}
                             readOnly={r.carriedOver}
                             onChange={(e) => update(i, { text: e.target.value })}
-                            list={r.carriedOver ? undefined : `action-options-${i}`}
+                            rows={2}
                             aria-label="Action"
                             placeholder="What will be done · type or pick an idea"
-                            className="w-full px-3 font-semibold"
+                            className="block w-full resize-none px-3 py-2 font-semibold leading-snug"
                           />
-                          {r.item && !r.carriedOver && (
-                            <p className="t-caption mt-1 text-muted">
-                              For {scoreOf(r.item)} · type, or pick from the list (notes and Gallup ideas)
-                            </p>
-                          )}
-                          {!r.carriedOver && (
-                            <datalist id={`action-options-${i}`}>
-                              {actionOptions(r.item).map((o) => (
-                                <option key={`${o.from}-${o.text}`} value={o.text} label={o.from} />
+                          {/* judges: make the path from goal to action explicit, where the action is chosen */}
+                          {r.item && !r.carriedOver && !r.text.trim() && (
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              {/* no ideas asked for yet: the same action as the button below, right where they are used */}
+                              {!meeting?.action_ideas && (
+                                <button
+                                  type="button"
+                                  disabled={pending === "suggest_action_ideas"}
+                                  onClick={() => run("suggest_action_ideas", { focus_items: focus })}
+                                  className="press t-caption cursor-pointer font-semibold text-action hover:underline disabled:cursor-wait disabled:opacity-60"
+                                >
+                                  {pending === "suggest_action_ideas" ? "Finding ideas…" : "Get 2 ideas from Gallup"}
+                                </button>
+                              )}
+                              {[...notesFor(r.item).map((text) => ({ text, gallup: false })), ...ideasFor(r.item).map((d) => ({ text: d.text, gallup: true }))].filter((o) => !rows.some((x) => x.text.trim() === o.text)).map((o) => (
+                                <button
+                                  key={o.text}
+                                  type="button"
+                                  onClick={() => update(i, { text: o.text })}
+                                  className="press t-caption cursor-pointer rounded-full border border-line px-2.5 py-1 text-left hover:border-brand hover:bg-tint/40"
+                                >
+                                  + {o.text}
+                                  {o.gallup && <span className="ml-1.5 font-semibold text-muted">Gallup</span>}
+                                </button>
                               ))}
-                            </datalist>
+                            </div>
+                          )}
+                          {r.item && !r.carriedOver && r.text.trim() && (
+                            <ActionChain goal={state?.goal} card={cards.find((c) => c.item_id === r.item)} item={scoreOf(r.item)} idea={ideasFor(r.item).find((d) => d.text === r.text.trim())} />
                           )}
                           {r.carriedOver && <p className="t-caption mt-1 text-muted">Still open from last cycle · keeps its progress</p>}
                           {r.ai && (
@@ -1086,5 +1102,44 @@ function MeetingQuestions() {
         ))}
       </ul>
     </details>
+  );
+}
+
+// Goal -> item -> action, with one short reason always shown and the rest folded (judges: the path from goal to
+// action). The data has no link between a KPI and a Q12 item, so the goal's part is what the team checks at the review.
+function ActionChain({ goal, card, item, idea }: { goal?: { label: string; baseline: string | null } | null; card?: CardRow; item: string; idea?: { why?: string } }) {
+  const itemWhy = card
+    ? `${card.role === "strength" ? "A strength" : "Room to grow"}: ${splitPercentile(card.percentile_text)[0]} percentile among teams in this company (Synthetic Benchmark)`
+    : null;
+  const shown = idea?.why ?? itemWhy;
+  const more = [
+    goal ? `${goal.label} is checked again at the review, to see whether the actions helped.` : null,
+    idea?.why ? itemWhy : null,
+    card?.goal_context,
+  ].filter(Boolean) as string[];
+  return (
+    <div className="t-caption mt-1 text-muted">
+      <p className="flex flex-wrap items-center gap-x-1">
+        <span className="font-semibold text-ink">{goal ? `${goal.label}${goal.baseline ? ` ${goal.baseline}` : ""}` : "Goal"}</span>
+        <span aria-hidden>→</span>
+        <span className="font-semibold text-ink">{item}</span>
+        <span aria-hidden>→</span>
+        <span>this action</span>
+      </p>
+      {shown && <p>Why: {shown}</p>}
+      {more.length > 0 && (
+        <details className="group">
+          <summary className="cursor-pointer list-none text-action [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">More</span>
+            <span className="hidden group-open:inline">Less</span>
+          </summary>
+          <ul className="mt-0.5 space-y-0.5 border-l-2 border-line pl-2">
+            {more.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }

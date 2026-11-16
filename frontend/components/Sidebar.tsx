@@ -138,7 +138,7 @@ export function Sidebar() {
           type="button"
           onClick={() => setOpen(Object.fromEntries(PHASES.map((p) => [p.n, !allOpen])))}
           aria-expanded={allOpen}
-          className="press t-caption ml-auto cursor-pointer rounded-md border border-line px-2 py-1 text-ink hover:bg-soft"
+          className="press t-caption ml-auto min-h-8 cursor-pointer rounded-md border border-line px-3 text-ink hover:bg-soft"
         >
           {allOpen ? "Close all" : "Open all"}
         </button>
@@ -157,7 +157,7 @@ export function Sidebar() {
                 if (o !== isOpen(p.n)) setOpen((s) => ({ ...s, [p.n]: o }));
               }}
             >
-              <summary className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-soft">
+              <summary className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 hover:bg-soft">
                 <PhaseTile n={p.n} state={ps} />
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className={`block text-[1.0625rem] font-semibold ${ps === "later" ? "text-muted" : "text-ink"}`}>{p.name}</span>

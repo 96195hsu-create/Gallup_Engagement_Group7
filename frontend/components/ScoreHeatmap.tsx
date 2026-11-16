@@ -25,7 +25,7 @@ export interface HeatSeries {
 export function ScoreHeatmap({ xs, series, label, onRemove }: { xs: string[]; series: HeatSeries[]; label: string; onRemove?: (id: string) => void }) {
   const [at, setAt] = useState<{ id: string; col: number } | null>(null);
   const active = series.find((s) => s.id === at?.id);
-  const grid = { gridTemplateColumns: `minmax(170px, 1.3fr) repeat(${xs.length}, minmax(64px, 1fr))` };
+  const grid = { gridTemplateColumns: `minmax(7rem, 1.3fr) repeat(${xs.length}, minmax(3.25rem, 1fr))` };
 
   return (
     <div>
@@ -52,7 +52,7 @@ export function ScoreHeatmap({ xs, series, label, onRemove }: { xs: string[]; se
                     type="button"
                     aria-label={`Remove ${s.id}`}
                     onClick={() => onRemove(s.id)}
-                    className="shrink-0 cursor-pointer rounded px-1 text-muted opacity-0 hover:bg-chip hover:text-ink focus:opacity-100 group-hover:opacity-100"
+                    className="inline-flex min-h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center rounded text-muted hover:bg-chip hover:text-ink"
                   >
                     ×
                   </button>

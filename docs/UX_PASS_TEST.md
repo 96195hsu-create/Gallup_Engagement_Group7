@@ -70,3 +70,22 @@ active cycle; the step 3 preview still described made-up replies.
   a new front-end dependency (AGENTS rule 13). The paste-ready message and copy link cover sharing.
 - The score record still hides every year when the latest survey is hidden (the messy team's earlier years are not
   shown there).
+
+## Six-principle check (2026-11-16, second round)
+
+Checked against six usability principles: intuitive and discoverable, consistent, feedback and system status,
+error prevention and forgiveness, simple and focused, accessible and responsive. Every page was measured in the
+browser at 1280 px and 375 px for control size (24 px minimum), text contrast (4.5:1, or 3:1 for large text) and
+sideways scrolling.
+
+| principle | already in place | found and fixed this round |
+| --- | --- | --- |
+| 1 Intuitive, discoverable | One green button per screen; "Your next step" banner; step map | Remove (×) buttons on the item charts only appeared on mouse hover, so phone users never saw them: now always shown. The team picker shrank to 18 px at phone width and hid the team name: now at least 9rem wide |
+| 2 Consistent | One button set (`ui.tsx`); same bar on every step; same status words everywhere | The filled green button and the green hover were two different greens: one darker green for both |
+| 3 Feedback, status | Buttons show a spinner and "…ing" label and ignore a second click; inline status message after each action; "x of y done" rings | None needed |
+| 4 Error prevention, forgiveness | Close and Delete cycle explain what happens and ask once; leaving a page with unsaved edits asks first; Edit reopens a finished step; records are versioned, never overwritten | Every failed request said "Couldn't reach the app server", even when the sign-in had ended or the team wasn't the manager's, and one message pointed to the backend terminal. Now one plain message per cause, each saying what to do (SPEC 6.4) |
+| 5 Simple, focused | Folded sections for the full kit, ranks, questions; one task per screen | None needed |
+| 6 Accessible, responsive | Skip link, focus ring, reduced motion, labelled icon buttons | White on the filled green was 3.6:1, now 5.4:1. White on the amber badge (2.2:1) and the grey "Not started" count (2.5:1) are now dark text. Sign out, Open all, sidebar phase headers, Rename and "Use AI instead" were 17–23 px tall: now 32–44 px. The score grid made Survey overview 417 px wide at 375 px: now fits |
+
+Left as is: the "Items & chart" link inside a sentence and inline text links (the 24 px rule exempts links in a
+sentence); the gold favourite star (decoration next to the word "Favorite").

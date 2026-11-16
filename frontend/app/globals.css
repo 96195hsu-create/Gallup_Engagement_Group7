@@ -9,9 +9,9 @@
   --line: #e2e3e0;
   --chip: #eeefec;         /* neutral Q pills and tags */
   --soft: #f6f6f4;         /* grey rows inside cards */
-  --brand: #009c4e;        /* the one filled button, current step */
+  --brand: #007a3d;        /* the one filled button, current step; white text passes 4.5:1 */
   --action: #007a3d;       /* links and green-outline buttons; passes 4.5:1 on white */
-  --action-hover: #00863f;
+  --action-hover: #00632f;
   --tint: #e5f4eb;         /* current nav item, "Do this now" */
   --bar: #242729;          /* fixed next-step bar */
   /* Change colours (rule D): one rule for every rise or fall */

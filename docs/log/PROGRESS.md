@@ -2,6 +2,33 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Six-principle UX check (2026-11-16)
+
+- Checked every page at 1280 px and 375 px for control size, contrast and sideways scroll; results in
+  `docs/UX_PASS_TEST.md` ("Six-principle check").
+- Fixed: plain error message per cause (`lib/api.ts`, SPEC 6.4), darker filled green, dark text on amber and grey
+  badges, always-visible remove buttons, wider team picker and larger small buttons, score grid fits 375 px.
+- Test: `npm run check` clean; `uv run pytest -q` -> 587 passed; browser re-check clean.
+
+## From goal to action, where the action is chosen; the server freeze (2026-11-16)
+
+- Judges: make the path from goal to action explicit. On step 5 each commitment row now shows, while the Action is
+  empty, up to two Gallup ideas for its item as one-click buttons; once filled, one line `goal -> item score -> this
+  action` with a folded "Why?": the item's role and percentile (Synthetic Benchmark), the card's goal context when the
+  model gave one, and the idea's own reason. The old caption under the field is gone, so the row is not longer.
+- `action_ideas` prompt v3: every idea carries a `why` (at most 12 words, no score); the guard refuses a longer one or
+  one that mentions a score. Checked once with the real model on T021: two ideas, each with a short why and a source.
+- A commitment with no focus item already cannot be confirmed (`commitments_linked`); unchanged.
+- Second round (own review in the browser, 1280 px and 375 px): the goal shows its value ("Turnover rate 14.0%")
+  and, under More, that it is checked again at the review (the data has no KPI-to-item link, so none is claimed); one
+  short "Why" is always shown; a row with no ideas yet has "Get 2 ideas from Gallup"; the Action field wraps so a whole
+  idea shows; notes suggestions are buttons too (the hidden dropdown is gone); an option another row uses is hidden;
+  ideas saved before they had a why are asked again (`tests/test_action_ideas.py`).
+- The "Can't reach the app server" freezes: SQLite 3.51.0 (Anaconda's Python) deadlocked when two threads closed
+  connections at once. `core/db.py` now opens and closes connections one at a time.
+- Test: `tests/test_action_ideas.py` (why kept, too long or score refused), `tests/test_db_connect.py`; failed first,
+  then `uv run pytest -q` -> 587 passed; `npm run check` clean; 375 px: no sideways scroll.
+
 ## The sign-in check no longer freezes the server (2026-11-16)
 
 - Problem: the sign-in middleware read the database on the server's main loop. While it waited for a database lock

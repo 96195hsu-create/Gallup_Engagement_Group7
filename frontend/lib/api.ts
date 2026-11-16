@@ -169,7 +169,7 @@ export interface KitData {
 export interface MeetingData { draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_source?: "manager" | "notes" | "default" | null; first_review_date_manual?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean; cycle_id?: number }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null;
   // step 5, Find action ideas from Gallup: options in each Action field, never commitments by themselves
   plan_check_text?: { message: string; suggestions: string[] } | null;
-  action_ideas?: { focus_items: string[]; ideas: { item_id: string; text: string; source: { title: string; page: number } | null }[]; model_error?: string | null } | null }
+  action_ideas?: { focus_items: string[]; ideas: { item_id: string; text: string; why?: string; source: { title: string; page: number } | null }[]; model_error?: string | null } | null }
 // Optional steps 3 and 4 (SPEC 15.2). Step 3 goes out from the manager's own email app; no calendar is read
 export interface InviteText { subject: string; body: string }
 export interface InviteData {
@@ -223,10 +223,16 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** What went wrong and what to do, in plain words; never a bare status code. */
 export function errorText(e: unknown): string {
-  return e instanceof ApiError && e.status >= 500 && e.status !== 502 && e.status !== 504
-    ? "Something went wrong on the app server. Try again; if it keeps happening, check the backend terminal."
-    : "Couldn't reach the app server. Check that it's running, then try again.";
+  const status = e instanceof ApiError ? e.status : 0;
+  if (status === 401) return "Your sign-in has ended. Sign in again, then repeat the last step.";
+  if (status === 403) return "This team isn't yours, so the app can't change it. Pick your own team at the top.";
+  if (status === 404) return "That item no longer exists. Reload the page to see the current state.";
+  if (status === 409 || status === 422) return "That change doesn't fit what's on the page now. Reload the page and try again.";
+  if (status === 429) return "Too many requests in a short time. Wait a minute, then try again.";
+  if (status >= 500 && status !== 502 && status !== 504) return "Something went wrong on the app server. Reload the page to check what was saved, then try again.";
+  return "Couldn't reach the app server. Your changes on this page are kept; try again in a moment.";
 }
 
 export type Messages = Record<string, string>;

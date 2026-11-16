@@ -76,7 +76,7 @@ export function TrendLines({ xs, series, label, onRemove }: { xs: string[]; seri
                 type="button"
                 aria-label={`Remove ${s.id}`}
                 onClick={() => onRemove(s.id)}
-                className="cursor-pointer rounded-full px-1 text-muted opacity-0 hover:bg-chip hover:text-ink focus:opacity-100 group-hover:opacity-100"
+                className="inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-chip hover:text-ink"
               >
                 ×
               </button>

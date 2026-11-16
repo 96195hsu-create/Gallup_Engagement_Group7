@@ -78,7 +78,7 @@ function CycleTitle({ c }: { c: Cycle }) {
           setDraft(c.name ?? "");
           setEditing(true);
         }}
-        className="t-small cursor-pointer font-semibold text-action hover:underline"
+        className="t-small min-h-8 cursor-pointer rounded px-2 font-semibold text-action hover:bg-tint hover:underline"
       >
         Rename
       </button>
@@ -690,6 +690,7 @@ export default function HistoryPage() {
               label: "Not started",
               count: notStarted,
               color: "#a3a5a3",
+              dark: true,
               note: note(
                 "planned, not begun",
                 itemsWith((s) => s === "not_started"),

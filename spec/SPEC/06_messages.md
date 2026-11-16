@@ -122,3 +122,13 @@ Notes on the table:
 | Set goal, Carry-over choice, Use new survey | The cycle has moved past step 1. Use Change goal to change the goal. |
 | Organize notes, Save draft (step 5), Confirm meeting record | The meeting is already recorded. |
 | Open the review | The review is already open. |
+
+| when a request to the app server fails (UX review, 2026-11-16) | interface text |
+| --- | --- |
+| the sign-in has ended | Your sign-in has ended. Sign in again, then repeat the last step. |
+| the team is not the manager's | This team isn't yours, so the app can't change it. Pick your own team at the top. |
+| the item is gone | That item no longer exists. Reload the page to see the current state. |
+| the change no longer fits the page | That change doesn't fit what's on the page now. Reload the page and try again. |
+| too many requests | Too many requests in a short time. Wait a minute, then try again. |
+| a server error | Something went wrong on the app server. Reload the page to check what was saved, then try again. |
+| the server can't be reached | Couldn't reach the app server. Your changes on this page are kept; try again in a moment. |

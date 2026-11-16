@@ -10,6 +10,20 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Test: `tests/test_access.py::test_the_team_check_never_runs_on_the_servers_main_loop` failed first, then passed;
   `uv run pytest -q` -> 580 passed.
 
+## Remaining issues fixed (2026-11-16)
+
+- A restart no longer signs everyone out: the cookie key is made once and kept in `data/session_secret` (git-ignored,
+  owner-only). Checked: signed in, restarted the backend, still signed in.
+- GitHub CI: the last runs on `main` all passed.
+- Score record: a hidden newest survey no longer hides the earlier years (User Research & Design shows 2024-2025 with a
+  note on 2026).
+- "Add sample answers" is shown to, and accepted from, the demo presenter account only.
+- Adjusting the kit in chat adds at most 2 new questions (prompt v2 and a code limit).
+- Home's items tile shows "…" while the results load instead of "Not yet". The step 7 status seen earlier came from a
+  direct API call, not the page: confirming on the page shows the saved statuses.
+- Phones get the cycle switcher under the screens bar.
+- Test: `uv run pytest -q` -> 583 passed; `npm run check` passes; browser checks at 1280 and 375 px.
+
 ## Real-model check of the SPEC 15 AI parts (2026-11-16)
 
 - Ran on a copy of `app.db` with gw-sb-07: chat -> `adjust_kit`, `plan_check_text`, and the three assistant requests.

@@ -198,7 +198,8 @@ export default function Home() {
                 ))}
               </div>
             ) : (
-              <p className={VALUE}>Not yet</p>
+              // while the results load after a goal is set, say nothing rather than "Not yet"
+              <p className={VALUE}>{stage >= 1 && !results ? "…" : "Not yet"}</p>
             )}
           </GlanceTile>
           <Arrow />

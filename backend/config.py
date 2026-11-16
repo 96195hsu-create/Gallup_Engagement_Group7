@@ -111,9 +111,31 @@ REASONING_EFFORT = _env("REASONING_EFFORT", "low")
 # prompt with the shared rules and every mode of all four agents, merged unchanged (method C-single). Evaluation only.
 PROMPT_SET = _env("PROMPT_SET", "multi")
 # Sign-in (judges' feedback, 2026-11-16): a manager sees only their own teams. Demo accounts, no passwords; the session
-# cookie is signed with SESSION_SECRET (from .env, or a new random one at each start, which signs everyone out).
+# cookie is signed with SESSION_SECRET (from the environment, else data/session_secret, made once and git-ignored).
 REQUIRE_LOGIN = _env("REQUIRE_LOGIN", "1") != "0"
-SESSION_SECRET = _env("SESSION_SECRET", "") or __import__("secrets").token_hex(16)
+
+
+def _session_secret() -> str:
+    """From the environment, else kept in data/session_secret (git-ignored), made once, so a restart signs no one out."""
+    if _env("SESSION_SECRET", ""):
+        return _env("SESSION_SECRET", "")
+    path = DATA_DIR / "session_secret"
+    try:
+        if path.exists() and path.read_text().strip():
+            return path.read_text().strip()
+        import os
+        import secrets
+        value = secrets.token_hex(32)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # readable by this user only
+        with os.fdopen(fd, "w") as f:
+            f.write(value)
+        return value
+    except OSError:  # a read-only folder: a new one at each start, as before
+        return __import__("secrets").token_hex(32)
+
+
+SESSION_SECRET = _session_secret()
 # "azure" = call GW Azure OpenAI; "fake" = canned FakeLLM (no network, used by tests)
 LLM_MODE = _env("LLM_MODE", "azure")
 # SPEC 2.4: a random string generated at each back-end start-up (or set in .env); never logged or stored. One value

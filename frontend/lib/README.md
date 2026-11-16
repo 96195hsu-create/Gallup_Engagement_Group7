@@ -6,6 +6,7 @@ Non-visual helpers.
 | --- | --- |
 | `api.ts` | Typed client for every backend endpoint |
 | `useData.ts` | Fetches team data and refetches after an action |
+| `presenter.ts` | Whether the demo presenter is signed in (only they see "Add sample answers") |
 | `team.tsx` | The selected team (kept in this browser) |
 | `local.ts` | Per-browser drafts and conveniences, never records |
 | `format.ts` | Display helpers for already-formatted values |

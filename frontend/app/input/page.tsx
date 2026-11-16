@@ -10,6 +10,7 @@ import { BarAnchor, RouteMap } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api } from "@/lib/api";
 import { MEETING_DATE_KEY, readLocal } from "@/lib/local";
+import { usePresenter } from "@/lib/presenter";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 import { tomorrow } from "@/lib/format";
@@ -18,6 +19,7 @@ import { tomorrow } from "@/lib/format";
  *  questions go to the kit as "Questions from the team". */
 export default function InputPage() {
   const { teamId, state } = useTeam();
+  const presenter = usePresenter();
   const flow = useStep(4);
   const input = useData(api.input);
   const invite = useData(api.invite);
@@ -127,9 +129,11 @@ export default function InputPage() {
                 >
                   Open the team’s form ↗
                 </a>
-                <Button variant="outline" busy={pending === "add_sample_responses"} busyLabel="Adding…" onClick={() => run("add_sample_responses")}>
+                {presenter && (
+<Button variant="outline" busy={pending === "add_sample_responses"} busyLabel="Adding…" onClick={() => run("add_sample_responses")}>
                   Add 5 sample answers (demo)
                 </Button>
+)}
               </div>
             )}
           </>

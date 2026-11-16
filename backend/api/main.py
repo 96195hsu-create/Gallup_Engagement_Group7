@@ -376,11 +376,19 @@ def _result(r: ActionResult) -> dict:
     return {"ok": r.ok, "message": r.message, "go_to_screen": r.go_to_screen, "step": r.step}
 
 
+SAMPLE_ACTIONS = {"add_sample_responses", "add_sample_check_answers"}
+
+
 @app.post("/api/teams/{team_id}/actions/{action}")
-def action(team_id: str, action: str, body: dict | None = None) -> dict:
+def action(team_id: str, action: str, request: Request, body: dict | None = None) -> dict:
     """Buttons only (SPEC 5.2). Body carries the widget values the action needs."""
+    from core import access
+
     if action not in ACTIONS:
         raise HTTPException(404, "Unknown action")
+    if action in SAMPLE_ACTIONS and config.REQUIRE_LOGIN and request.state.account != access.DEMO:
+        # made-up answers stand in for a team only in a demo; a manager's team answers by its links
+        raise HTTPException(403, "Only the demo presenter account adds sample answers.")
     with connect() as con:
         _team(con, team_id)
         try:

@@ -10,6 +10,7 @@ import { BarAnchor, Icon, RouteMap, type Part } from "@/components/RouteMap";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { useAction } from "@/components/useAction";
 import { api, type TeamCheckView } from "@/lib/api";
+import { usePresenter } from "@/lib/presenter";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
@@ -456,6 +457,7 @@ function TeamCheckBar({
   m: (key: string) => string;
 }) {
   const { state } = useTeam();
+  const presenter = usePresenter();
   if (readOnly && !check) return null;
   return (
     <div className="mb-4 rounded-lg border border-line bg-soft px-4 py-3">
@@ -473,9 +475,11 @@ function TeamCheckBar({
             </span>
             {check.open && (
               <>
-                <Button variant="outline" busy={pending === "add_sample_check_answers"} busyLabel="Adding…" onClick={() => run("add_sample_check_answers")}>
+                {presenter && (
+<Button variant="outline" busy={pending === "add_sample_check_answers"} busyLabel="Adding…" onClick={() => run("add_sample_check_answers")}>
                   Add 5 sample answers (demo)
                 </Button>
+)}
               </>
             )}
           </>

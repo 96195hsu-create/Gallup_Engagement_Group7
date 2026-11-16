@@ -39,9 +39,12 @@ export default function ScoresPage() {
   if (!scores || !results) return null;
 
   const years = scores.years;
-  const latest = years[years.length - 1];
-  const prev = years[years.length - 2];
-  if (latest.hidden) return <Empty title={scores.hidden_message} />;
+  // the newest survey with enough answers; a hidden newest year never hides the earlier ones
+  const shownAt = years.map((y) => !y.hidden).lastIndexOf(true);
+  if (shownAt < 0) return <Empty title={scores.hidden_message} />;
+  const latest = years[shownAt];
+  const prev = years[shownAt - 1];
+  const newestHidden = shownAt < years.length - 1 ? years[years.length - 1] : null;
 
   const cards = (state?.cycle.step ?? 0) >= 1 ? results.cards ?? [] : [];
   const picked = new Set(cards.map((c) => c.item_id));
@@ -135,6 +138,11 @@ export default function ScoresPage() {
           <p className="mt-2 text-[1.0625rem] text-muted">
             Every Q12 number this team has, {year(years[0].survey_id)} to {year(latest.survey_id)}. Start with the three cards, then open a level.
           </p>
+          {newestHidden && (
+            <p role="status" className="t-small mt-3 rounded-lg bg-fall-bg px-3 py-2 text-ink">
+              {year(newestHidden.survey_id)} survey: {scores.hidden_message} Showing {year(latest.survey_id)}, the newest year with enough answers.
+            </p>
+          )}
         </div>
         <Button onClick={() => downloadCsv(scores, teamId)}>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>

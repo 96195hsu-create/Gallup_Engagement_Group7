@@ -69,3 +69,20 @@ def test_the_team_check_never_runs_on_the_servers_main_loop(signed, monkeypatch)
     signed.post("/api/login", json={"account_id": "m-T006"})
     assert signed.get("/api/teams/T006/state").status_code == 200
     assert seen == ["worker thread"]
+
+
+def test_the_session_key_survives_a_restart(tmp_path, monkeypatch):
+    """A restart signs no one out: the key is made once and kept in a git-ignored file only this user can read."""
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.delenv("SESSION_SECRET", raising=False)
+    first = config._session_secret()
+    assert config._session_secret() == first and len(first) == 64
+    assert oct((tmp_path / "session_secret").stat().st_mode & 0o777) == "0o600"
+
+
+def test_only_the_presenter_adds_sample_answers(signed):
+    signed.post("/api/login", json={"account_id": "m-T006"})
+    assert signed.post("/api/teams/T006/actions/add_sample_responses", json={}).status_code == 403
+    assert signed.post("/api/teams/T006/actions/add_sample_check_answers", json={}).status_code == 403
+    signed.post("/api/login", json={"account_id": "demo"})
+    assert signed.post("/api/teams/T006/actions/add_sample_responses", json={}).status_code == 200

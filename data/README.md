@@ -9,4 +9,5 @@ Local data only. Everything here except this README is git-ignored: the dataset 
 | `evals/` | AI-test answers (questions, answers, tool results and Gallup passages) saved by `backend/scripts/run_evals.py` for the people who check the judge |
 | `benchmark/` | Evaluation Part 2 deliverables (C and B outputs, with Q12 item text and Gallup quotes), the blind scoring sheet and its code key, made by `backend/scripts/benchmark_c.py` and `benchmark_b.py` |
 | `app.db` | The app's database (team-level counts, cycles, drafts, records), made by `backend/pipeline/build_app_db.py` |
+| `session_secret` | The key that signs sign-in cookies, made once by `backend/config.py` so a restart signs no one out. Never share it |
 | `agent.db` | Read-only database for the agents' tools (SPEC 3.4), made from `app.db` by `backend/pipeline/build_agent_db.py` |

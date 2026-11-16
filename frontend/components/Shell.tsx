@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { AssistantDrawer } from "./AssistantDrawer";
+import { CycleSelect } from "./CycleSwitcher";
 import { MobileNav, Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
@@ -21,6 +22,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileNav />
+        {/* phones have no sidebar: the cycle switcher sits under the screens bar (SPEC 15.1) */}
+        <div className="md:hidden">
+          <CycleSelect />
+        </div>
         <TopBar onAsk={() => setAskOpen(true)} />
         <main id="main" className="flex flex-1 flex-col px-4 pt-8 md:px-10">
           {children}

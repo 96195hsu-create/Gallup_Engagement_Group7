@@ -146,6 +146,9 @@ def regenerate_kit_part(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict)
     return None
 
 
+ADJUST_NEW_QUESTIONS = 2  # new questions one chat request may add to the kit
+
+
 def adjust_kit(con: sqlite3.Connection, cycle: sqlite3.Row, instruction: str) -> str | None:
     """SPEC 15.3 Coach `adjust_kit`, from a chat hand-off: a new kit draft for the same topics and length, shown on
     step 2 as "AI draft". Fallback: the current kit stays. Returns why nothing was written, or None."""
@@ -171,6 +174,12 @@ def adjust_kit(con: sqlite3.Connection, cycle: sqlite3.Row, instruction: str) ->
     if source != "model":
         return unavailable(new.get("model_error"))
     new["questions_from_team"] = current.get("questions_from_team", [])
+    # the change the manager asked for, not a longer kit: the questions kept come first, then at most
+    # ADJUST_NEW_QUESTIONS new ones
+    kept = {q["text"] for q in current.get("questions_to_explore", [])}
+    old = [q for q in new["questions_to_explore"] if q["text"] in kept]
+    added = [q for q in new["questions_to_explore"] if q["text"] not in kept][:ADJUST_NEW_QUESTIONS]
+    new["questions_to_explore"] = old + added
     new_draft(con, cycle["cycle_id"], "kit", "model", json.dumps(new), {**meta, "adjusted_in_chat": True})
     return None
 

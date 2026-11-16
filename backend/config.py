@@ -109,6 +109,10 @@ REASONING_EFFORT = _env("REASONING_EFFORT", "low")
 # Evaluation v5.1, 3.2: "multi" = each agent mode loads its own prompt (the app, method C-multi); "baseline-1" = one
 # prompt with the shared rules and every mode of all four agents, merged unchanged (method C-single). Evaluation only.
 PROMPT_SET = _env("PROMPT_SET", "multi")
+# Sign-in (judges' feedback, 2026-11-16): a manager sees only their own teams. Demo accounts, no passwords; the session
+# cookie is signed with SESSION_SECRET (from .env, or a new random one at each start, which signs everyone out).
+REQUIRE_LOGIN = _env("REQUIRE_LOGIN", "1") != "0"
+SESSION_SECRET = _env("SESSION_SECRET", "") or __import__("secrets").token_hex(16)
 # "azure" = call GW Azure OpenAI; "fake" = canned FakeLLM (no network, used by tests)
 LLM_MODE = _env("LLM_MODE", "azure")
 # SPEC 2.4: a random string generated at each back-end start-up (or set in .env); never logged or stored. One value

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { StatusDonut } from "@/components/charts";
-import { Card, Empty, Note, QPill, Tag } from "@/components/ui";
+import { Card, Empty, Note, QPill, Tag, TextLink } from "@/components/ui";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -179,6 +179,49 @@ const STATUS: Record<string, { label: string; icon: string; cls: string }> = {
   in_progress: { label: "In progress", icon: "◐", cls: "bg-fall-bg text-fall" },
   planned: { label: "Not started", icon: "○", cls: "bg-chip text-muted" },
 };
+
+const PROMISE_STATUS: Record<string, { label: string; icon: string; cls: string }> = {
+  done: STATUS.complete,
+  in_progress: STATUS.in_progress,
+  not_started: STATUS.planned,
+};
+
+/** The latest cycle's commitments with their status (live in the current cycle, as confirmed at review when closed).
+ *  The "x of y done" count is a count of rows the back end sent, not a statistic. */
+function Promises({ cycle }: { cycle?: Cycle }) {
+  const list = cycle?.commitments ?? [];
+  if (!cycle || !list.length) return null;
+  const done = list.filter((x) => x.tracked === "done").length;
+  return (
+    <Card current className="p-6">
+      <div className="flex flex-wrap items-baseline gap-3">
+        <h2 className="t-section mr-auto">What we promised</h2>
+        <p className="text-[1.375rem] font-bold">
+          {done} of {list.length} done
+        </p>
+      </div>
+      <p className="t-small text-muted">
+        {cycle.label} · <TextLink href="/summary">Cycle summary to share</TextLink>
+      </p>
+      <ul className="mt-3 divide-y divide-line">
+        {list.map((x) => {
+          const st = PROMISE_STATUS[x.tracked] ?? PROMISE_STATUS.not_started;
+          return (
+            <li key={x.commitment_id} className="flex flex-wrap items-center gap-3 py-2.5">
+              <QPill id={x.item_id} size="sm" />
+              <span className="min-w-[12rem] flex-1">{x.text}</span>
+              {x.due_date && <span className="t-small text-muted">by {x.due_date}</span>}
+              <span className={`t-small inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${st.cls}`}>
+                <span aria-hidden>{st.icon}</span>
+                {st.label}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
 
 /** The action's status as last recorded (an old record, so "as of" its last follow-up). */
 function StatusPill({ status, asOf }: { status: string; asOf?: string }) {
@@ -499,7 +542,7 @@ export default function HistoryPage() {
       <header className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="t-title">Decision history</h1>
-          <p className="mt-2 text-[1.0625rem] text-muted">What each cycle chose, did and heard from the team. Newest first.</p>
+          <p className="mt-2 text-[1.0625rem] text-muted">What the team promised, and whether it got done.</p>
         </div>
         <label className="flex items-center gap-3 text-muted">
           Q12 item
@@ -511,6 +554,9 @@ export default function HistoryPage() {
           </select>
         </label>
       </header>
+
+      {/* UX review item 11: lead with what the team promised and whether it got done */}
+      <Promises cycle={active ?? cycles[0]} />
 
       {/* Jump to */}
       <Card className="sticky top-2 z-10 flex flex-wrap items-center gap-2 px-5 py-3">

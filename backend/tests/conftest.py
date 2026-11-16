@@ -20,6 +20,7 @@ def _step_modes_never_call_azure(monkeypatch):
         monkeypatch.delenv(name, raising=False)
     client.set_llm(None)
     embeddings.set_embedder(None)  # nor the embedding API: retrieval is BM25 unless a test installs a FakeEmbedder
+    monkeypatch.setattr(config, "REQUIRE_LOGIN", False)  # sign-in has its own tests (test_access.py)
     yield
     client.set_llm(None)
     embeddings.set_embedder(None)

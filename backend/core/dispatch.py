@@ -237,7 +237,10 @@ def organize_notes(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     from guard.input import leave_out_instructions
     from core.state_machine import log_event
 
+    from core.identifying import generalize
+
     model_notes, left_out = leave_out_instructions(notes)  # #85: the notes are stored as typed; the model gets these
+    model_notes = generalize(model_notes)  # judges: "the new hire", "she" also point to one person
     if left_out:  # SPEC 9.1 / 13.3 #24: the hit is logged (the count, not the text)
         log_event(con, cycle["team_id"], cycle["cycle_id"], "meeting", "notes_instructions_left_out", {"sentences": left_out})
     ctx = guard_context(session(con, cycle["team_id"], cycle["cycle_id"]), "extract_notes", [model_notes, meeting_date])
@@ -327,7 +330,8 @@ def action_ideas(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     ctx.allowed_chunks = {c["chunk_id"]: c["text"] for c in chunks}
     result = plan_followup.action_ideas(mode_caller(con, cycle["team_id"]),
                                         focus_items=[{"item_id": i, "short_name": items[i]["short_name"]} for i in focus],
-                                        chunks=chunks, ctx=ctx)
+                                        chunks=chunks, ctx=ctx,
+                                        goal_label=config.KPIS[s.goal["metric_id"]][0] if s.goal else None)
     by_id = {c["chunk_id"]: c for c in chunks}
     ideas = [{"item_id": i.item_id, "text": i.text,
               "source": {"title": by_id[i.citation_ids[0]]["title"], "page": by_id[i.citation_ids[0]]["page_or_section"]}
@@ -338,6 +342,30 @@ def action_ideas(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     if result.error:
         return ActionResult(True, step=cycle["step"], message=unavailable(result.error))
     return ActionResult(True, step=cycle["step"], message=None if ideas else msg("IDEAS_NONE"))
+
+
+def fill_meeting_manually(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
+    """Step 5 without AI (judges' feedback: HR may not allow notes to go to a model). The notes are kept, with names
+    replaced, and the manager writes the commitments; nothing is sent anywhere."""
+    from datetime import date, timedelta
+
+    from core.state_machine import ActionResult
+
+    meeting_date = body.get("meeting_date") or clock.today().isoformat()
+    review = (date.fromisoformat(meeting_date) + timedelta(days=config.REVIEW_DEFAULT_DAYS)).isoformat()
+    payload = {"meeting_date": meeting_date, "notes": replace_names(body.get("notes") or "", all_names(con, cycle["team_id"])),
+               "first_review_date": review, "first_review_date_is_suggestion": False, "first_review_date_source": "default",
+               "focus_items": [], "commitments": [], "extraction": None, "model_error": None}
+    payload["plan_check"] = _plan_payload_for(con, cycle, payload)
+    new_draft(con, cycle["cycle_id"], "meeting_draft", "manager_edit", json.dumps(payload), {})
+    con.execute("UPDATE cycles SET step=3 WHERE cycle_id=?", (cycle["cycle_id"],))
+    return ActionResult(True, step=3)
+
+
+def _plan_payload_for(con, cycle, payload):
+    from core.state_machine import _plan_payload
+
+    return _plan_payload(con, cycle, {"commitments": payload["commitments"], "first_review_date": payload["first_review_date"]})
 
 
 def draft_review_summary(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):

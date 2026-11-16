@@ -1,14 +1,15 @@
 "use client";
 
+import { ShareLink } from "@/components/ShareLink";
+import { GoalPath } from "@/components/GoalPath";
 import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LinkedItems } from "@/components/linked";
 import { ActionBar, Button, CheckIcon, DraftLabel, Empty, Note, Page, PageHeader, QPill, Ring, STATUS_TONE, Tag, TaskCard, TextLink } from "@/components/ui";
 import { BarAnchor, Icon, RouteMap, type Part } from "@/components/RouteMap";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { useAction } from "@/components/useAction";
-import { api } from "@/lib/api";
+import { api, type TeamCheckView } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
@@ -147,7 +148,7 @@ function useWhatNext(cycleNumber: number, heldDate: string) {
 }
 
 export default function ReviewPage() {
-  const { state, m } = useTeam();
+  const { state, m, teamId } = useTeam();
   const results = useData(api.results);
   const review = useData(api.review);
   const { run, feedback, pending } = useAction();
@@ -257,20 +258,30 @@ export default function ReviewPage() {
       }
     >
       <PageHeader step={7} title="Check in with the team" />
+      {/* UX review item 13: one focal point, how many commitments are done (a count of rows, not a statistic) */}
+      {!!review?.commitments.length && (
+        <div className="mt-4 flex flex-wrap items-center gap-4 rounded-lg border-2 border-brand bg-tint/40 px-5 py-4">
+          <p className="text-[2rem] font-bold leading-none">
+            {review.commitments.filter((c) => (statuses[String(c.commitment_id)] ?? c.progress) === "done").length} of {review.commitments.length}
+          </p>
+          <p className="font-semibold">
+            commitments done
+            <span className="t-small block font-normal text-muted">
+              Ask the team, agree each status, then write down their two answers. <TextLink href="/summary">Cycle summary</TextLink>
+            </span>
+          </p>
+        </div>
+      )}
       <StepBanner screen={7} />
+      <GoalPath goal={state?.goal?.label} items={cards} focus={review?.evidence.items} actions={review?.commitments.length ?? 0} />
       {choice.feedback}
       <RouteMap label="Parts of this check-in" parts={parts} />
 
-      {cards.length > 0 && (
-        <LinkedItems
-          cards={cards}
-          focus={review?.evidence.items ?? []}
-          note={review?.evidence.items.length ? "Focus items chosen in the meeting." : "Focus items are marked once the meeting record is confirmed."}
-        />
-      )}
+      {/* the items to improve are in the goal path above (UX review item 9: say it once) */}
 
-      <TaskCard n={1} id="part-statuses" status={confirmed || answered ? "done" : "now"} title="Confirm the statuses with the team" aside={<TextLink href="/track">Open the tracker</TextLink>}>
-        <p className="t-small mb-4 text-muted">From step 6 · change only if the team disagrees</p>
+      <TaskCard n={1} id="part-statuses" status={confirmed || answered ? "done" : "now"} title="Record each status with the team" aside={<TextLink href="/track">Open the tracker</TextLink>}>
+        <p className="t-small mb-4 text-muted">From step 6 · you record what the team says; the team check lets each person answer too</p>
+        <TeamCheckBar check={review?.team_check ?? null} teamId={teamId} readOnly={confirmed} run={run} pending={pending} m={m} />
         {!review?.commitments.length ? (
           <Empty title={m("EMPTY_STEP_7")} />
         ) : (
@@ -282,10 +293,16 @@ export default function ReviewPage() {
                   <span className="font-semibold">{c.text}</span>
                 </p>
                 <StatusControl
-                  label={`Team-confirmed status of: ${c.text}`}
+                  label={`Status recorded with the team for: ${c.text}`}
                   readOnly={confirmed}
                   value={statuses[String(c.commitment_id)] ?? c.progress}
                   onSelect={(s) => edit(setStatuses)({ ...statuses, [String(c.commitment_id)]: s })}
+                />
+                <TeamVotes
+                  check={review?.team_check ?? null}
+                  id={String(c.commitment_id)}
+                  chosen={statuses[String(c.commitment_id)] ?? c.progress}
+                  differs={m("TEAM_CHECK_DIFFERS")}
                 />
               </li>
             ))}
@@ -385,7 +402,7 @@ export default function ReviewPage() {
         aside={
           <>
             <DraftLabel />
-            {!confirmed && <Feedback kind="review_draft" />}
+            {!confirmed && <Feedback kind="review_draft" onBad={() => save("draft_review_summary")} badLabel="Draft again" />}
             {!confirmed && <Tag>Optional</Tag>}
           </>
         }
@@ -407,5 +424,73 @@ export default function ReviewPage() {
       </TaskCard>
       <BarAnchor id="part-confirm" />
     </Page>
+  );
+}
+
+const STATUS_WORD: Record<string, string> = { done: "done", in_progress: "in progress", not_started: "not started" };
+
+/** The team check (judges' feedback): open the anonymous link, see how many have answered, add demo answers. */
+function TeamCheckBar({
+  check,
+  teamId,
+  readOnly,
+  run,
+  pending,
+  m,
+}: {
+  check: TeamCheckView | null;
+  teamId: string;
+  readOnly: boolean;
+  run: (action: string, body?: Record<string, unknown>) => Promise<unknown>;
+  pending: string | null;
+  m: (key: string) => string;
+}) {
+  if (readOnly && !check) return null;
+  return (
+    <div className="mb-4 rounded-lg border border-line bg-soft px-4 py-3">
+      <p className="flex flex-wrap items-center gap-3">
+        <span className="font-semibold">Team check</span>
+        {!check ? (
+          <Button variant="outline" busy={pending === "open_team_check"} busyLabel="Opening…" onClick={() => run("open_team_check")}>
+            Open the team check
+          </Button>
+        ) : (
+          <>
+            <span className="t-small text-muted">
+              {check.response_count} {check.response_count === 1 ? "answer" : "answers"}
+              {check.shown ? "" : ` · counts show from ${check.min_n}`}
+            </span>
+            {check.open && (
+              <>
+                <Button variant="outline" busy={pending === "add_sample_check_answers"} busyLabel="Adding…" onClick={() => run("add_sample_check_answers")}>
+                  Add 5 sample answers (demo)
+                </Button>
+              </>
+            )}
+          </>
+        )}
+      </p>
+      <p className="t-caption mt-1.5 text-muted">{m("TEAM_CHECK_NOTE")}</p>
+      {check?.open && !readOnly && (
+        <ShareLink
+          path={`/check?team=${teamId}`}
+          message={(url) => `Quick check before our review: for each thing we agreed, is it done, in progress or not started? Anonymous, 1 minute. ${url}`}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The team's counts beside the status the manager chose, and a flag when the team's majority differs. */
+function TeamVotes({ check, id, chosen, differs }: { check: TeamCheckView | null; id: string; chosen: string; differs: string }) {
+  const votes = check?.shown ? check.votes[id] : undefined;
+  if (!votes) return null;
+  const parts = (["done", "in_progress", "not_started"] as const).filter((s) => votes[s]).map((s) => `${votes[s]} ${STATUS_WORD[s]}`);
+  const majority = check?.majority[id];
+  return (
+    <p className="t-small mt-2 text-muted">
+      Team: {parts.join(" · ")}
+      {majority && majority !== chosen && <span className="ml-2 font-semibold text-fall">{differs}</span>}
+    </p>
   );
 }

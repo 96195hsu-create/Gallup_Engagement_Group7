@@ -38,6 +38,9 @@ Only these actions change data, and each only at its **allowed steps** of the ac
 | Organize notes | Step 5 | 1 to 5 | ranking exists; notes not empty | Replace names (7.4) → Plan `extract_notes` → meeting_draft; `check_plan`. | 1 to 4 → 5 |
 | Save draft | Step 5 | 5 | a meeting draft exists | Input guard on edited fields (not on the notes); new meeting_draft (`manager_edit`); `check_plan`. | none |
 | Find action ideas from Gallup | Step 5 | 5 | one to three focus items of this cycle | Retrieve passages per focus item; Plan `action_ideas` → action_ideas draft (options in each Action field; the same focus items reuse it). Added 2026-11-16. | none |
+| Fill in myself (no AI) | Step 5 | 4–5 | a ranking; a kit draft | New meeting_draft (`manager_edit`) with the notes (names replaced) and no commitments; nothing is sent to a model. Added 2026-11-16 (judges). | to 5 |
+| Open the team check | Step 7 | 7 | open commitments | A team check for this review round: an anonymous link where each member marks every commitment; counts shown from FORM_MIN_N answers. Added 2026-11-16 (judges). | none |
+| Add 5 sample answers (demo) | Step 7 | 7 | the team check is open | Five demo answers. | none |
 | Confirm meeting record | Step 5 | 5 | ≥ 1 commitment; 1 to 3 focus items from this cycle's items; every commitment linked to a focus item; no AI suggestion left unaccepted; first review date set (default meeting date + 30 days) | See below the table. | 5 → 6 |
 | Update progress | Step 6 | 6, 7 | a non-retired commitment | Set `progress`; `schedule_reminders`. | none |
 | Reminder settings | Step 6 | 6, 7 | none | Set `owner_reminders_on` / `monday_summary_on` for the cycle; `schedule_reminders`. | none |

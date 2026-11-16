@@ -10,7 +10,19 @@ import { useTeam } from "@/lib/team";
 const SCREEN_OF_PATH: Record<string, string> = {
   "/": "dashboard", "/overview": "overview", "/results": "1", "/kit": "2", "/meeting": "3", "/track": "track", "/review": "4", "/scores": "scores", "/history": "history",
 };
-const SUGGESTIONS = ["Tell me about Q02", "Why did Q02 drop?", "Open the conversation kit"];
+// UX review item 12: three questions that fit the page the manager is on (asked as written; the answer is checked as usual)
+const SUGGESTIONS: Record<string, string[]> = {
+  "/": ["How did our engagement change since the last survey?", "Which items are our strengths?", "What should I do next?"],
+  "/results": ["How were the three items picked?", "How do we compare with other teams in this company?", "Which items dropped since the last survey?"],
+  "/kit": ["How should I open the team conversation?", "What does Gallup suggest for our items to improve?", "How long should the meeting be?"],
+  "/invite": ["What should the invitation say?", "When is a good time to meet?", "What happens after I send it?"],
+  "/input": ["How do I get the team to answer the form?", "Why are answers hidden until 4 people reply?", "What do I do with the team's questions?"],
+  "/meeting": ["How do I write a good commitment?", "What does Gallup suggest for our items to improve?", "What did we agree last time?"],
+  "/track": ["Which commitments are due soon?", "What is still not started?", "How do I follow up without micromanaging?"],
+  "/review": ["What did the team promise this cycle?", "How did our items to improve change?", "What should we do in the next cycle?"],
+  "/history": ["What did we work on before?", "Which items came up more than once?", "How has overall engagement changed over the years?"],
+  "/scores": ["Which items changed most since the last survey?", "Show the overall engagement trend", "Which items are behind most teams in this company?"],
+};
 // The five fixed chat cases (SPEC 6.4): code text, so never labelled "AI-generated".
 const FIXED = ["REFUSAL_INPUT", "MODEL_UNAVAILABLE", "CONTENT_FILTERED", "OUTPUT_CHECK_FAILED", "USAGE_LIMIT_HOURLY", "USAGE_LIMIT_DAILY"];
 
@@ -86,7 +98,8 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
       <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4 text-[0.875rem]" aria-live="polite">
         {turns.length === 0 && (
           <div className="space-y-2">
-            {SUGGESTIONS.map((q) => (
+            <p className="t-caption font-semibold uppercase tracking-wide text-muted">Try asking</p>
+            {(SUGGESTIONS[path] ?? SUGGESTIONS["/"]).map((q) => (
               <button key={q} type="button" onClick={() => send(q)} className="t-small block w-full cursor-pointer rounded-lg border border-line px-3 py-2.5 text-left hover:bg-page">
                 {q}
               </button>
@@ -105,6 +118,17 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
                 </Link>
               )}
               {!!t.sources?.length && <Sources sources={t.sources} onClose={onClose} />}
+              {/* UX review item 19: a fixed "can't answer" message still points somewhere useful */}
+              {t.role === "assistant" && !t.ai && !t.button && (
+                <span className="t-small mt-2 flex flex-wrap gap-x-3 font-semibold">
+                  <Link href="/results" onClick={onClose} className="text-action underline">
+                    Open the results
+                  </Link>
+                  <Link href="/track" onClick={onClose} className="text-action underline">
+                    Open the plan
+                  </Link>
+                </span>
+              )}
               {t.ai && t.turnId && <Feedback kind="chat" refId={t.turnId} className="mt-1.5" />}
             </div>
           </div>
@@ -121,6 +145,15 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
         <div ref={end} />
       </div>
 
+      {turns.length > 0 && !busy && (
+        <div className="flex gap-1.5 overflow-x-auto border-t border-line px-3 pt-2">
+          {(SUGGESTIONS[path] ?? SUGGESTIONS["/"]).map((q) => (
+            <button key={q} type="button" onClick={() => send(q)} className="t-caption shrink-0 cursor-pointer rounded-full border border-line px-2.5 py-1 hover:bg-page">
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
       <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex gap-2 border-t border-line p-3">
         <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about your team’s results…" aria-label="Message" className="flex-1 px-3" />
         <button type="submit" className="press min-h-10 cursor-pointer rounded-lg bg-action px-4 font-semibold text-white hover:bg-action-hover">

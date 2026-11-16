@@ -105,7 +105,7 @@ def test_every_spec_action_is_registered():
                             "save_review_draft", "draft_review_summary", "confirm_review", "keep_going",
                             "adjust_plan", "new_focus", "update_progress", "reminder_settings", "open_review",
                             "carryover_choice", "edit_meeting", "edit_tracking", "edit_review", "cancel_edit",
-                            "close_cycle", "delete_cycle", "regenerate_kit_part", "redo_cards", "suggest_action_ideas",
+                            "close_cycle", "delete_cycle", "regenerate_kit_part", "redo_cards", "suggest_action_ideas", "open_team_check", "add_sample_check_answers", "fill_meeting_manually",
                             # optional steps 3 and 4 (SPEC 15.2, core/team_input.py)
                             "draft_invite", "send_invite", "remind_invite", "open_form", "add_sample_responses",
                             "group_form_questions", "add_form_questions"}
@@ -136,14 +136,14 @@ def test_confirm_meeting_with_a_missing_owner_is_not_blocked(app_db, no_llm):
     base = {"meeting_date": "2026-10-14", "commitments": no_owner}
     with connect() as con:
         assert run_action(con, "T006", "confirm_meeting", base).message \
-            == "First, choose one to three focus items the team will work on."
+            == "First, choose one to three items the team will improve this time."
         assert run_action(con, "T006", "confirm_meeting", {**base, "focus_items": ["Q01", "Q02", "Q07", "Q12"]}).message \
-            == "First, choose one to three focus items the team will work on."
+            == "First, choose one to three items the team will improve this time."
         # SPEC 5.3.10: focus items are this cycle's items (T006: Q12, Q07, Q02)
         assert run_action(con, "T006", "confirm_meeting", {**base, "focus_items": ["Q01"]}).message \
-            == "First, choose one to three focus items the team will work on."
+            == "First, choose one to three items the team will improve this time."
         assert run_action(con, "T006", "confirm_meeting", {**base, "focus_items": ["Q02"]}).message \
-            == "First, link each commitment to one of the focus items."
+            == "First, link each commitment to one of the items to improve."
         ai = [{**no_owner[0], "ai_suggestion": True}]
         assert run_action(con, "T006", "confirm_meeting", {**base, "commitments": ai, "focus_items": ["Q07"]}).message \
             == "First, accept or remove each AI suggestion."

@@ -188,12 +188,14 @@ export interface InputData {
   kit_questions: string[];
   kit_exists: boolean;
 }
+export interface TeamCheck { team_name: string; open: boolean; commitments: { commitment_id: number; item_id: string | null; text: string }[] }
+export interface TeamCheckView { opened_on: string; open: boolean; response_count: number; min_n: number; shown: boolean; votes: Record<string, Partial<Record<"not_started" | "in_progress" | "done", number>>>; majority: Record<string, "not_started" | "in_progress" | "done"> }
 export interface TeamForm { team_name: string; open: boolean; closes_at: string | null; options: FormOption[]; max_questions: number; min_n: number }
 
 export interface Carryover { carryover_id: number; choice: "bring" | "close_with_reason" | "decide_later"; reason: string | null; commitment_id: number; item_id: string; text: string; progress: string; status: string; due_date: string | null; from_cycle: number; from_label: string }
 
 export interface TrackData { commitments: Commitment[]; reminders: { kind: string; recipient: string; scheduled_on: string; text: string }[]; next_review_date: string | null; focus_items: string[]; owner_reminders_on: boolean; monday_summary_on: boolean }
-export interface ReviewData { draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; summary_text?: string } | null; confirmed: boolean; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string } | null; items: string[]; note: string } }
+export interface ReviewData { draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; summary_text?: string } | null; confirmed: boolean; team_check?: TeamCheckView | null; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string } | null; items: string[]; note: string } }
 
 /** status 0 = the server could not be reached; otherwise the HTTP status. */
 export class ApiError extends Error {
@@ -235,6 +237,11 @@ export const api = {
   demoToday: () => call<{ demo_mode: boolean; today: string }>("/demo/today"),
   setDemoToday: (date: string) => call<{ today: string }>("/demo/today", { method: "POST", body: JSON.stringify({ date }) }),
   teams: () => call<Team[]>("/teams"),
+  // sign-in (judges' feedback): demo accounts, no passwords; the server keeps a signed session cookie
+  accounts: () => call<{ account_id: string; name: string }[]>("/accounts"),
+  login: (account_id: string) => call<{ ok: boolean }>("/login", { method: "POST", body: JSON.stringify({ account_id }) }),
+  logout: () => call<{ ok: boolean }>("/logout", { method: "POST" }),
+  me: () => call<{ signed_in: boolean; login_required: boolean; account: { account_id: string; name: string } | null }>("/me"),
   state: (t: string) => call<TeamState>(`/teams/${t}/state`),
   results: (t: string) => call<Results>(`/teams/${t}/results`),
   scores: (t: string) => call<Scores>(`/teams/${t}/scores`),
@@ -245,6 +252,15 @@ export const api = {
   input: (t: string) => call<InputData>(`/teams/${t}/input`),
   carryovers: (t: string) => call<{ carryovers: Carryover[]; editable: boolean }>(`/teams/${t}/carryovers`),
   form: (t: string) => call<TeamForm>(`/teams/${t}/form`),
+  // the team check at the review: what a team member sees, and one anonymous answer
+  check: (t: string) => call<TeamCheck>(`/teams/${t}/check`),
+  // the plan as a short message for Teams or Slack (the calendar file is a plain link: /api/teams/{t}/calendar.ics)
+  planMessage: (t: string) => call<{ text: string }>(`/teams/${t}/plan-message`),
+  // words in the notes that may point to one person, before they go to the model (nothing is saved)
+  notesPointers: (t: string, notes: string) =>
+    call<{ pointers: string[] }>(`/teams/${t}/notes/pointers`, { method: "POST", body: JSON.stringify({ notes }) }),
+  answerCheck: (t: string, statuses: Record<string, string>) =>
+    call<{ ok: boolean; message: string | null }>(`/teams/${t}/check`, { method: "POST", body: JSON.stringify({ statuses }) }),
   answerForm: (t: string, vote: string | null, questions: string[]) =>
     call<{ ok: boolean; message: string | null }>(`/teams/${t}/form`, { method: "POST", body: JSON.stringify({ vote, questions }) }),
   meeting: (t: string) => call<MeetingData>(`/teams/${t}/meeting`),

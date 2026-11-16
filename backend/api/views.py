@@ -343,5 +343,8 @@ def review(con: sqlite3.Connection, team_id: str) -> dict:
     if confirmed_body and (cycle["step"] != 5 or confirmed_body.get("review_round", 1) != cycle["review_round"]):
         confirmed_body = None  # Keep going started a new round, or Edit reopened it: not confirmed now
     evidence = (confirmed_body or {}).get("evidence") or review_evidence(con, team_id)  # a record keeps its own values
+    from core import team_check
+
     return {"draft": confirmed_body or _draft(con, cycle["cycle_id"], "review_draft", cycle["review_round"]), "confirmed": bool(confirmed_body),
+            "team_check": team_check.manager_view(con, cycle),
             "commitments": commitments, "evidence": evidence}

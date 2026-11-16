@@ -4,7 +4,11 @@ The app's own logic: what step a cycle is in, who may change it, and how agents 
 
 | file | what it is |
 | --- | --- |
+| `access.py` | Sign-in: demo accounts (one manager per team, a demo presenter for all), the signed session cookie, which teams an account may see |
+| `calendar_export.py` | This cycle's plan as an .ics calendar file and a short Teams/Slack message: the meeting, the review date, the commitments' due dates; no owners, no survey numbers |
 | `feedback.py` | The manager's thumbs up or down on a chat answer or an AI draft (`feedback` table): the note is input-checked and stored with names replaced; changes no draft, record or step |
+| `identifying.py` | Words in notes that point to one person beyond names ("the new hire", a shift, a title, he/she): listed before the notes go to the model, and made general in what the model receives |
+| `team_check.py` | The team check at the review: an anonymous link where each member marks every commitment; counts only, shown from 4 answers on; step 7 shows the team's majority beside the manager's status |
 | `state_machine.py` | SPEC 5 workflow: the only place that changes `cycles.step` |
 | `notes_file.py` | Meeting notes from an uploaded .txt, .docx or .pdf (task 03 A4); saves nothing |
 | `view_prefs.py` | Survey overview Favorite view per team (`team_view_prefs`); changes only on the manager's Save / Reset |

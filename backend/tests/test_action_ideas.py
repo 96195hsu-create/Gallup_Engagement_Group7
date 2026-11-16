@@ -78,7 +78,7 @@ def test_focus_items_are_needed_first(app_db):
     with connect() as con:
         _at_step_5(con)
         r = run_action(con, "T006", "suggest_action_ideas", {"focus_items": []})
-    assert not r.ok and "focus items" in r.message
+    assert not r.ok and "items the team will improve" in r.message
 
 
 def test_no_ideas_found_says_so(app_db, monkeypatch):

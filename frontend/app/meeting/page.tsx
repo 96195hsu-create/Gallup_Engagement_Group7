@@ -1,11 +1,12 @@
 "use client";
 
+import { GoalPath } from "@/components/GoalPath";
 import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
-import { ActionBar, ButtonLink, Button, CheckIcon, Note, Page, PageHeader, TaskCard } from "@/components/ui";
+import { ActionBar, ButtonLink, Button, CheckIcon, Note, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, errorText, type Member } from "@/lib/api";
 import { useTeam } from "@/lib/team";
@@ -83,8 +84,9 @@ function TeamListEditor({ members, onSave, onClose }: { members: Member[]; onSav
   );
 }
 
-/** The two parts of step 5 are side tabs on one page; switching never leaves it (ui_reference R). */
-function SideTabs({
+/** Step 5 is two screens, one after the other (UX review item 6): organize the notes, then confirm the commitments.
+ *  Both stay in this page's state, so nothing typed is lost when the manager goes back. */
+function ScreenSteps({
   tab,
   setTab,
   notesStatus,
@@ -98,25 +100,28 @@ function SideTabs({
   commitStatus: string | null;
 }) {
   const tabs = [
-    { n: 1 as const, name: "Meeting notes", status: notesStatus, done: Boolean(notesStatus) },
-    { n: 2 as const, name: "Commitments", status: commitStatus, done: confirmed },
+    { n: 1 as const, name: "Organize the notes", status: notesStatus, done: Boolean(notesStatus) },
+    { n: 2 as const, name: "Confirm the commitments", status: commitStatus, done: confirmed },
   ];
   return (
-    <div>
-      <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-2.5">
-        {tabs.map((t) => {
-          const active = tab === t.n;
-          return (
+    <nav aria-label="Screens of this step" className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-stretch">
+      {tabs.map((t, i) => {
+        const active = tab === t.n;
+        return (
+          <div key={t.n} className="flex flex-1 items-center gap-2">
+            {i > 0 && (
+              <span aria-hidden className="hidden text-muted sm:block">
+                →
+              </span>
+            )}
             <button
-              key={t.n}
-              role="tab"
-              aria-selected={active}
               type="button"
+              aria-current={active ? "step" : undefined}
               onClick={() => setTab(t.n)}
-              className={`press flex cursor-pointer items-center gap-3 rounded-[10px] px-4 py-3.5 text-left ${active ? "border-2 border-brand bg-surface" : "border border-line bg-soft hover:bg-surface"}`}
+              className={`press flex flex-1 cursor-pointer items-center gap-3 rounded-[10px] px-4 py-3 text-left ${active ? "border-2 border-brand bg-tint/40" : "border border-line bg-soft hover:bg-surface"}`}
             >
               <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.875rem] font-semibold ${t.done ? "bg-brand text-white" : "bg-ink text-white"}`}
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.875rem] font-semibold text-white ${t.done ? "bg-brand" : "bg-ink"}`}
                 aria-hidden
               >
                 {t.done ? <CheckIcon /> : t.n}
@@ -126,10 +131,43 @@ function SideTabs({
                 <span className={`t-small font-semibold ${t.done ? "text-action" : t.status ? "text-fall" : "text-muted"}`}>{t.status ?? "Not started"}</span>
               </span>
             </button>
-          );
-        })}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** UX review item 21: ask once, before any button, whether the AI may read the notes; remembered per team in this
+ *  browser and changeable at any time. Nothing is sent until the manager presses the button. */
+function AiChoice({ teamId, note, ai, self }: { teamId: string; note: string; ai: React.ReactNode; self: React.ReactNode }) {
+  const key = `envolai.notes-ai.${teamId}`;
+  const [choice, setChoice] = useState<string>(() => (typeof window === "undefined" ? "" : readLocal(key)));
+  const choose = (c: string) => {
+    writeLocal(key, c);
+    setChoice(c);
+  };
+  if (choice !== "ai" && choice !== "self")
+    return (
+      <div className="mt-3 rounded-lg border border-line bg-soft p-4" role="group" aria-label="How to organize the notes">
+        <p className="font-semibold">Should the AI organize these notes?</p>
+        <p className="t-small mt-1 text-muted">{note}</p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <Button variant="outline" onClick={() => choose("ai")}>
+            Yes, use AI
+          </Button>
+          <Button variant="secondary" onClick={() => choose("self")}>
+            No, I’ll fill in myself
+          </Button>
+        </div>
       </div>
-      <p className="t-small mt-4 px-1 text-muted">Both parts stay on this page. Nothing is saved as a record until you confirm.</p>
+    );
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      {choice === "ai" ? ai : self}
+      <button type="button" onClick={() => choose(choice === "ai" ? "self" : "ai")} className="t-small cursor-pointer text-muted underline hover:text-ink">
+        {choice === "ai" ? "Fill in myself instead" : "Use AI instead"}
+      </button>
     </div>
   );
 }
@@ -182,6 +220,7 @@ export default function MeetingPage() {
   // where the first review date came from (ENV-02): the manager's pick wins over the notes and the default
   const [reviewSource, setReviewSource] = useState<"manager" | "notes" | "default" | null>(null);
   const [replacing, setReplacing] = useState(false); // Organize notes again: asked first (REORGANIZE_CONFIRM)
+  const [pointers, setPointers] = useState<string[] | null>(null); // words that may point to one person (judges)
   // ENV-05: the manager edits the key points; quotes are the team's exact words, so they can only be removed
   const [points, setPoints] = useState<string[]>([]);
   const [quotes, setQuotes] = useState<{ text: string }[]>([]);
@@ -193,6 +232,11 @@ export default function MeetingPage() {
   const flow = useStep(5);
   useUnsaved(dirty && !flow.readOnly);
   const tab = chosenTab ?? (flow.editing ? 2 : 1); // an edit is about the commitments
+  // a new screen starts at its top
+  const go = (t: 1 | 2) => {
+    setTab(t);
+    window.scrollTo({ top: 0 });
+  };
   // Cancel on an edit drops what was typed: the confirmed record shows again
   useEffect(() => {
     if (!flow.readOnly) return;
@@ -318,9 +362,21 @@ export default function MeetingPage() {
   });
   // Plan check (SPEC 4.11, 5.2; #78): every warning, thresholds included, computed by the back end as the rows change.
   // Warnings only: they never block Confirm. An AI suggestion not accepted yet is not counted.
+  // Organize notes: first list the words that may point to one person, then (or straight away) organize
+  const organize = () => (meeting?.draft?.extraction ? setReplacing(true) : run("organize_notes", body()).then((r) => r?.ok && setDirty(false)));
+  const checkThenOrganize = async () => {
+    const found = await api.notesPointers(teamId, notes).then((r) => r.pointers).catch(() => []);
+    if (found.length) setPointers(found);
+    else organize();
+  };
   const [warnings, setWarnings] = useState<string[]>([]);
   // Options for a row's Action field: what the notes gave (the AI draft's commitments for that item and its
   // suggestions), then Gallup ideas for that item. The manager may still type anything.
+  // the item's real Q12 result, as the back end formatted it (judges: connect actions to the Q12 results)
+  const scoreOf = (item: string) => {
+    const c = cards.find((x) => x.item_id === item);
+    return c ? `${item} ${c.mean}${c.change ? ` (${c.change})` : ""}` : item;
+  };
   const actionOptions = (item: string) => {
     const fromNotes = [
       ...(meeting?.draft?.commitments ?? []).filter((c) => !item || c.item_id === item).map((c) => c.text),
@@ -328,7 +384,7 @@ export default function MeetingPage() {
     ].map((text) => ({ text, from: "From the meeting notes" }));
     const fromGallup = (meeting?.action_ideas?.ideas ?? [])
       .filter((d) => !item || d.item_id === item)
-      .map((d) => ({ text: d.text, from: d.source ? `Gallup · ${d.source.title}, p. ${d.source.page}` : "Gallup" }));
+      .map((d) => ({ text: d.text, from: `Gallup idea for ${scoreOf(d.item_id)}${d.source ? ` · ${d.source.title}, p. ${d.source.page}` : ""}` }));
     const seen = new Set<string>();
     return [...fromNotes, ...fromGallup].filter((o) => o.text.trim() && !seen.has(o.text) && seen.add(o.text));
   };
@@ -392,14 +448,14 @@ export default function MeetingPage() {
       </ButtonLink>
     </ActionBar>
   ) : tab === 1 ? (
-      <ActionBar label="Part 1 of 2" next="Then check who does what by when">
-        <Button variant="primary" icon="arrow" onClick={() => setTab(2)}>
+      <ActionBar label="Screen 1 of 2" next="Then check who does what by when">
+        <Button variant="primary" icon="arrow" onClick={() => go(2)}>
           Check the commitments
         </Button>
       </ActionBar>
     ) : (
       <ActionBar
-        label="Part 2 of 2"
+        label="Screen 2 of 2"
         next={
           pendingCount
             ? m("CONFIRM_PENDING").replace("{count}", String(pendingCount))
@@ -433,13 +489,20 @@ export default function MeetingPage() {
       </PageHeader>
       <div className="mb-6 space-y-3 empty:hidden">
         <StepBanner screen={5} />
+        <GoalPath
+          goal={state?.goal?.label}
+          items={cards}
+          focus={focus}
+          actions={rows.filter((r) => r.text.trim() && !r.ai).length}
+        />
       </div>
 
-      <div className="grid items-start gap-6 md:grid-cols-[230px_1fr]">
-        <SideTabs tab={tab} setTab={setTab} notesStatus={notes.trim() ? "Notes added" : null} commitStatus={flow.readOnly ? `${filled} confirmed` : filled ? `${filled} to check` : null} confirmed={flow.readOnly} />
+      <div>
+        <ScreenSteps tab={tab} setTab={go} notesStatus={notes.trim() ? "Notes added" : null} commitStatus={flow.readOnly ? `${filled} confirmed` : filled ? `${filled} to check` : null} confirmed={flow.readOnly} />
         <fieldset disabled={flow.readOnly} className="m-0 min-w-0 space-y-6 border-0 p-0">
           {tab === 1 && (
             <>
+              <MeetingQuestions />
               <TaskCard n={1} title="Add the meeting" status={notes.trim() ? "done" : "now"}>
                 <div className="flex flex-col gap-3 md:flex-row">
                   <SourceOption
@@ -509,16 +572,45 @@ export default function MeetingPage() {
                 {flow.editing ? (
                   <Note>The notes stay with this record. Organize notes is off while you edit, so it cannot replace the commitments.</Note>
                 ) : (
-                  <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <Button
-                      variant="outline"
-                      busy={pending === "organize_notes"}
-                      busyLabel="Organizing…"
-                      onClick={() => (meeting?.draft?.extraction ? setReplacing(true) : run("organize_notes", body()).then((r) => r?.ok && setDirty(false)))}
-                    >
-                      Organize notes
-                    </Button>
-                    <span className="t-small max-w-[60ch] text-muted">{m("NOTES_AI_NOTE")} Kept in this browser as you type.</span>
+                  <AiChoice
+                    teamId={teamId}
+                    note={`${m("NOTES_AI_NOTE")} ${m("NOTES_SENT_NOTE")}`}
+                    ai={
+                      <Button variant="outline" busy={pending === "organize_notes"} busyLabel="Organizing…" onClick={checkThenOrganize}>
+                        Organize notes with AI
+                      </Button>
+                    }
+                    self={
+                      <Button
+                        variant="outline"
+                        busy={pending === "fill_meeting_manually"}
+                        busyLabel="Opening…"
+                        onClick={() => run("fill_meeting_manually", body()).then((r) => r?.ok && setDirty(false))}
+                      >
+                        Fill in the commitments myself
+                      </Button>
+                    }
+                  />
+                )}
+                {pointers && pointers.length > 0 && (
+                  <div className="settle mt-3 rounded-lg border border-line bg-soft p-4" role="group" aria-label="Words that may point to one person">
+                    <p>{m("POINTERS_FOUND").replace("{words}", pointers.map((w) => `“${w}”`).join(", "))}</p>
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      <Button
+                        variant="outline"
+                        busy={pending === "organize_notes"}
+                        busyLabel="Organizing…"
+                        onClick={() => {
+                          setPointers(null);
+                          organize();
+                        }}
+                      >
+                        Send anyway
+                      </Button>
+                      <Button variant="secondary" onClick={() => setPointers(null)}>
+                        Edit the notes
+                      </Button>
+                    </div>
                   </div>
                 )}
                 {replacing && (
@@ -635,7 +727,7 @@ export default function MeetingPage() {
                   </p>
                 ) : null}
                 <Note>AI draft · edit the key points before you confirm · quotes are the team’s exact words: remove one, don’t reword it</Note>
-                {meeting?.draft?.extraction && <Feedback kind="meeting_draft" className="mt-2" />}
+                {meeting?.draft?.extraction && <Feedback kind="meeting_draft" className="mt-2" onBad={flow.readOnly ? undefined : () => run("organize_notes", body())} badLabel="Organize again" />}
               </TaskCard>
             </>
           )}
@@ -644,7 +736,7 @@ export default function MeetingPage() {
             <TaskCard n={1} title="Check the commitments" status={flow.readOnly ? "done" : "now"}>
               {/* Focus items (SPEC v1.7 0.1): 1 to 3 of this cycle's items the team chose; every commitment links to one */}
               <div className="mb-4 flex flex-wrap items-center gap-2">
-                <span className="font-semibold">Focus items</span>
+                <span className="font-semibold">Items to improve this time</span>
                 <span className="t-small text-muted">Choose 1 to 3 (one is usually enough)</span>
                 {cards.map((c) => (
                   <button
@@ -663,12 +755,13 @@ export default function MeetingPage() {
               {/* Order on this tab: focus items first, then link each commitment to one of them (SPEC 5.2) */}
               {cards.length > 0 && focus.length === 0 && (
                 <p role="status" className="t-small mb-3 rounded-lg bg-fall-bg px-3 py-2 text-ink">
-                  First tick 1 to 3 focus items above. Each commitment then links to one of them.
+                  First tick 1 to 3 items to improve above. Each commitment then links to one of them.
                 </p>
               )}
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="t-small text-left text-muted">
+              {/* UX review item 17: at phone width each commitment is a card (rows stack, each field labelled) */}
+              <div className="md:overflow-x-auto">
+                <table className="block w-full md:table">
+                  <thead className="t-small hidden text-left text-muted md:table-header-group">
                     <tr className="border-b border-line">
                       <th className="pb-2 pr-3 font-normal">Item</th>
                       <th className="pb-2 pr-3 font-normal">Action</th>
@@ -677,10 +770,10 @@ export default function MeetingPage() {
                       <th />
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="block space-y-3 md:table-row-group md:space-y-0">
                     {rows.map((r, i) => (
-                      <tr key={i} className="border-b border-line">
-                        <td className="py-3 pr-3">
+                      <tr key={i} className="block rounded-lg border border-line p-3 md:table-row md:rounded-none md:border-0 md:border-b md:p-0">
+                        <td data-label="Item" className="block py-1.5 md:table-cell md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:uppercase before:tracking-wide before:text-muted before:content-[attr(data-label)]">
                           {r.carriedOver ? (
                             // a brought carry-over keeps its item (SPEC 5.2); it need not be a focus item
                             <span className="px-2 font-semibold" title="Carried over from an earlier cycle">
@@ -693,7 +786,7 @@ export default function MeetingPage() {
                                 value={focus.includes(r.item) ? r.item : ""}
                                 disabled={!focus.length}
                                 onChange={(e) => update(i, { item: e.target.value })}
-                                aria-label={`Focus item for commitment ${i + 1}`}
+                                aria-label={`Item to improve for commitment ${i + 1}`}
                                 className="px-2 font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                               >
                                 <option value="">{focus.length ? "Item…" : "Focus first"}</option>
@@ -711,7 +804,7 @@ export default function MeetingPage() {
                             </>
                           )}
                         </td>
-                        <td className="w-full min-w-[240px] py-3 pr-3">
+                        <td data-label="Action" className="block w-full py-1.5 md:table-cell md:min-w-[240px] md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:uppercase before:tracking-wide before:text-muted before:content-[attr(data-label)]">
                           {/* type freely, or pick an option: what the notes gave for this item, or a Gallup idea */}
                           <input
                             value={r.text}
@@ -722,6 +815,11 @@ export default function MeetingPage() {
                             placeholder="What will be done · type or pick an idea"
                             className="w-full px-3 font-semibold"
                           />
+                          {r.item && !r.carriedOver && (
+                            <p className="t-caption mt-1 text-muted">
+                              For {scoreOf(r.item)} · type, or pick from the list (notes and Gallup ideas)
+                            </p>
+                          )}
                           {!r.carriedOver && (
                             <datalist id={`action-options-${i}`}>
                               {actionOptions(r.item).map((o) => (
@@ -729,7 +827,7 @@ export default function MeetingPage() {
                               ))}
                             </datalist>
                           )}
-                          {r.carriedOver && <p className="t-caption mt-1 text-muted">Carried over · keeps its progress</p>}
+                          {r.carriedOver && <p className="t-caption mt-1 text-muted">Still open from last cycle · keeps its progress</p>}
                           {r.ai && (
                             <span className="t-caption mt-1.5 flex items-center gap-2">
                               <span className="rounded-full bg-fall-bg px-2 py-0.5 font-semibold text-fall">AI suggestion</span>
@@ -754,13 +852,13 @@ export default function MeetingPage() {
                           )}
                           {r.ai && <p className="t-caption mt-1 text-muted">{m("SUGGESTION_ROW_HINT")}</p>}
                         </td>
-                        <td className="py-3 pr-3">
+                        <td data-label="Owner" className="block py-1.5 md:table-cell md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:uppercase before:tracking-wide before:text-muted before:content-[attr(data-label)]">
                           {/* owner from the team member list, or none (used only for reminders and the plan check) */}
                           <select
                             value={r.owner}
                             onChange={(e) => update(i, { owner: e.target.value })}
                             aria-label={`Owner for commitment ${i + 1}`}
-                            className="w-40 px-2 font-semibold"
+                            className="w-full px-2 font-semibold md:w-40"
                           >
                             <option value="">No owner</option>
                             {members.map((p) => (
@@ -770,14 +868,14 @@ export default function MeetingPage() {
                             ))}
                           </select>
                         </td>
-                        <td className="py-3 pr-3">
+                        <td data-label="Due" className="block py-1.5 md:table-cell md:py-3 md:pr-3 before:text-[0.75rem] md:before:hidden before:block before:font-semibold before:uppercase before:tracking-wide before:text-muted before:content-[attr(data-label)]">
                           <DateField
                             label="Due date"
                             value={r.due}
                             min={state?.demo_today}
                             onChange={(d) => update(i, { due: d, dueAi: false })}
                             placeholder="Due date"
-                            className="w-40"
+                            className="w-full md:w-40"
                           />
                           {r.dueAi && r.due && (
                             <span className="t-caption mt-1.5 flex items-center gap-2">
@@ -799,7 +897,7 @@ export default function MeetingPage() {
                             </span>
                           )}
                         </td>
-                        <td className="py-3 text-right">
+                        <td className="block pt-1.5 text-right md:table-cell md:py-3">
                           <button
                             type="button"
                             onClick={() => {
@@ -907,5 +1005,33 @@ export default function MeetingPage() {
         </fieldset>
       </div>
     </Page>
+  );
+}
+
+/** The questions to ask the team, from the kit, where the manager is during the meeting (judges: include suggested
+ *  questions for managers to ask during meetings). Read-only here; the kit is changed on Plan the meeting. */
+function MeetingQuestions() {
+  const kit = useData(api.kit);
+  const draft = kit?.draft;
+  const questions = [
+    ...(draft?.questions_to_explore ?? []).map((q) => ({ item: q.item_id, text: q.text })),
+    ...(draft?.last_time ?? []).flatMap((r) => (r.follow_up ? [{ item: r.item_id ? String(r.item_id) : null, text: r.follow_up.text }] : [])),
+  ];
+  if (!questions.length) return null;
+  return (
+    // folded: the notes are this screen's task; the questions are there when the manager needs them in the meeting
+    <details className="rounded-[10px] border border-line bg-surface px-5 py-3">
+      <summary className="cursor-pointer font-semibold text-action">
+        Questions to ask, from your kit ({questions.length})
+      </summary>
+      <ul className="mt-3 space-y-2">
+        {questions.map((q, i) => (
+          <li key={i} className="flex items-start gap-2 border-l-4 border-l-brand pl-3">
+            {q.item && <QPill id={q.item} size="sm" />}
+            <span className="voice">{q.text}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

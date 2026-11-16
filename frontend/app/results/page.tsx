@@ -1,9 +1,10 @@
 "use client";
 
+import { GoalPath } from "@/components/GoalPath";
 import { Feedback } from "@/components/Feedback";
 import { useState } from "react";
 import { CycleClosedNote } from "@/components/ManageCycle";
-import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, DraftLabel, Empty, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
+import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, Empty, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
 import { BarAnchor, RouteMap, type Part } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type Carryover, type ItemRow, type Results } from "@/lib/api";
@@ -18,7 +19,7 @@ function RolePill({ card }: { card: CardRow }) {
   return (
     <span
       className={`t-small inline-flex shrink-0 rounded-full px-2.5 py-0.5 font-semibold ${
-        card.role === "strength" ? "bg-brand text-white" : "bg-flag-bar text-white"
+        card.role === "strength" ? "bg-brand text-white" : "bg-fall-bar text-ink"
       }`}
     >
       {roleName(card)}
@@ -26,14 +27,15 @@ function RolePill({ card }: { card: CardRow }) {
   );
 }
 
-/** One picked item: the strength in green, each opportunity in red. A drop shows on its change chip. */
+/** One picked item: the strength in green, each opportunity in amber ("room to grow", not "bad": UX review item 14;
+ *  red is kept for warnings and drops). A drop shows on its change chip. */
 function PickCard({ card }: { card: CardRow }) {
   const [pct, band] = splitPercentile(card.percentile_text);
   const strength = card.role === "strength";
-  const frame = strength ? "border-2 border-brand bg-rise-bg/40" : "border-2 border-flag-bar bg-flag-row";
+  const frame = strength ? "border-2 border-brand bg-rise-bg/40" : "border-2 border-fall-bar bg-fall-bg/40";
   return (
     <article className={`flex flex-col overflow-hidden rounded-[10px] ${frame}`}>
-      <span className={`h-1.5 ${strength ? "bg-brand" : "bg-flag-bar"}`} aria-hidden />
+      <span className={`h-1.5 ${strength ? "bg-brand" : "bg-fall-bar"}`} aria-hidden />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-2">
           <RolePill card={card} />
@@ -49,14 +51,10 @@ function PickCard({ card }: { card: CardRow }) {
             </span>
           </span>
         </div>
-        {/* Why this item (task 03 A7): the fixed CARD_FALLBACK line, or the model's text labelled AI draft */}
-        <p className="t-caption mt-3 text-muted" title={card.why}>
-          {card.why_source === "model" && (
-            <span className="mr-1.5 align-middle">
-              <DraftLabel />
-            </span>
-          )}
-          <span className={card.why_source === "model" ? "line-clamp-3" : ""}>{card.why}</span>
+        {/* UX review (step 1 too technical): a plain line here; the detailed reason with its ranks (task 03 A7) is in
+            "How were these three picked?" */}
+        <p className="t-small mt-3 text-muted">
+          {strength ? "Your best item, counting your score and how you compare with other teams." : "One of your two lowest items, on the same two counts."}
         </p>
       </div>
     </article>
@@ -81,20 +79,20 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
     <section className="mt-6 border-t border-line pt-5" aria-label="Why these three">
       <h3 className="font-semibold">Why these three?</h3>
 
-      <div className="relative mx-3 mt-10 mb-12" role="img" aria-label={cards.map((c) => `${c.item_id} combined rank ${c.combined}`).join(", ")}>
+      <div className="relative mx-3 mt-10 mb-12" role="img" aria-label={cards.map((c) => `${c.item_id} overall rank ${c.combined}`).join(", ")}>
         <div className="flex h-3 overflow-hidden rounded-full">
           <span className="w-[18%] bg-rise-bar/70" />
           <span className="flex-1 bg-chip" />
-          <span className="w-[24%] bg-flag-bar/70" />
+          <span className="w-[24%] bg-fall-bar/70" />
         </div>
         {cards.map((c, i) => {
           const strength = c.role === "strength";
           const below = i === 2; // the two opportunities sit close together: one label above the ruler, one below
           return (
             <span key={c.item_id} className="absolute top-1/2 -translate-x-1/2" style={{ left: `${at(c.combined)}%` }}>
-              <span className={`absolute left-1/2 block h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${strength ? "bg-brand" : "bg-flag-bar"}`} />
+              <span className={`absolute left-1/2 block h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${strength ? "bg-brand" : "bg-fall-bar"}`} />
               <span
-                className={`t-caption absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 font-bold text-white ${strength ? "bg-brand" : "bg-flag-bar"} ${below ? "top-3" : "-top-9"}`}
+                className={`t-caption absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 font-bold text-white ${strength ? "bg-brand" : "bg-fall-bar"} ${below ? "top-3" : "-top-9"}`}
               >
                 {c.item_id}
               </span>
@@ -102,7 +100,7 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
           );
         })}
         <span className="t-caption absolute -bottom-9 left-0 font-semibold text-rise">1 · Best</span>
-        <span className="t-caption absolute -bottom-9 right-0 font-semibold text-flag">12 · Lowest</span>
+        <span className="t-caption absolute -bottom-9 right-0 font-semibold text-fall">12 · Lowest</span>
       </div>
 
       <ul className="grid gap-2 md:grid-cols-3">
@@ -110,31 +108,31 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
           const strength = c.role === "strength";
           const tie = tieLine(c);
           return (
-            <li key={c.item_id} className={`flex items-center gap-3 rounded-lg border-l-4 bg-soft px-3 py-2 ${strength ? "border-brand" : "border-flag-bar"}`}>
+            <li key={c.item_id} className={`flex items-center gap-3 rounded-lg border-l-4 bg-soft px-3 py-2 ${strength ? "border-brand" : "border-fall-bar"}`}>
               <div className="min-w-0 flex-1">
                 <p className="truncate">
                   <span className="font-bold">{c.item_id}</span> {c.label}
                 </p>
-                <p className={`t-caption font-semibold ${strength ? "text-rise" : "text-flag"}`}>{PLACE[i]}</p>
+                <p className={`t-caption font-semibold ${strength ? "text-rise" : "text-fall"}`}>{PLACE[i]}</p>
                 <p className="t-caption text-muted tabular-nums">
-                  score #{c.rank_mean} · percentile #{c.rank_pct}
+                  score rank {c.rank_mean} · rank vs other teams {c.rank_pct}
                 </p>
                 {tie && <p className="t-caption text-muted">{tie}</p>}
+                {c.why && <p className="t-caption mt-1 text-muted">{c.why}</p>}
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-[1.375rem] font-bold leading-none tabular-nums">{c.combined}</p>
-                <p className="t-caption text-muted">combined</p>
+                <p className="t-caption text-muted">overall rank</p>
               </div>
             </li>
           );
         })}
       </ul>
       <p className="t-caption mt-2 text-muted">
-        Rank 1 = best of 12 · the combined rank is the average of the two · the goal{flagged ? " and the drops" : ""} never change the picks.
+        Rank 1 = best of 12 · overall rank = the average of the score rank and the rank vs other teams · the goal{flagged ? " and the drops" : ""} never change the picks.
       </p>
       {explanation && (
         <p className="t-small mt-3 flex flex-wrap items-baseline gap-2">
-          <DraftLabel />
           <span className="max-w-[80ch]">{explanation}</span>
           <Feedback kind="cards" />
         </p>
@@ -157,7 +155,7 @@ function QuietChange({ change, decline = false }: { change: string | null; decli
 
 /** "Overall …" card that expands in place into all 12 items, grouped by level (ui_reference R). */
 function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNullable<Results["overall"]>; cards: CardRow[] }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false); // all 12: a second layer, folded (UX review item 13)
   const role = (id: string) => cards.find((c) => c.item_id === id);
   const row = (it: ItemRow) => (
     <li key={it.item_id} className="grid grid-cols-[52px_1fr_auto_auto_auto] items-center gap-2 border-t border-line py-1.5">
@@ -182,7 +180,7 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-[1.125rem] font-semibold">Overall {overall.mean}</span>
         <QuietChange change={overall.change} />
-        <span className="t-small text-muted">{splitPercentile(overall.percentile_text).join(" ")} · Synthetic Benchmark</span>
+        <span className="t-small text-muted">{splitPercentile(overall.percentile_text)[0]} percentile among teams in this company · Synthetic Benchmark</span>
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto flex cursor-pointer items-center gap-1.5 font-semibold text-action">
           <ChevronIcon className={open ? "rotate-90" : ""} />
           {open ? "Hide the 12 items" : "Show all 12 items"}
@@ -195,7 +193,7 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
         </div>
       )}
       <Note>
-        Change vs previous survey · Synthetic Benchmark · trends in <TextLink href="/scores">Score record</TextLink>
+        Change since the last survey · trends in <TextLink href="/scores">Score record</TextLink>
       </Note>
     </Card>
   );
@@ -314,6 +312,7 @@ export default function ResultsPage() {
       <PageHeader step={1} title="Read your results">
         Two things to do here, then move on.
       </PageHeader>
+      <GoalPath goal={state?.goal?.label} items={cards} />
       <CycleClosedNote />
 
       {state?.new_survey_notice && (
@@ -409,7 +408,11 @@ export default function ResultsPage() {
                 <PickCard key={c.item_id} card={c} />
               ))}
             </div>
-            <WhyThese cards={cards} explanation={results?.explanation} />
+            {/* UX review item 13: the three cards are the focal point; how they were picked is one click away */}
+            <details className="mt-5">
+              <summary className="t-small font-semibold text-action">How were these three picked?</summary>
+              <WhyThese cards={cards} explanation={results?.explanation} />
+            </details>
           </>
         )}
       </TaskCard>

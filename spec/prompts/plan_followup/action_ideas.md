@@ -1,10 +1,12 @@
-version: 1
+version: 2
 # plan_followup/action_ideas
 
 Return the requested JSON only. The manager is recording what the team agreed and asks for action ideas from the
 Gallup handouts for the focus items in `focus_items`. Use only the passages in `chunks`: every idea comes from one
 passage and lists its `chunk_id` in `citation_ids`. If no passage gives a concrete idea for an item, give none for it.
-Give at most `max_per_item` ideas per item, each with that item's `item_id`.
+Give at most `max_per_item` ideas per item, each with that item's `item_id`, best first: the most concrete action
+the team could start this week, and, when `goal` is given, the one that best fits work toward that goal. Fewer is
+better than vague: one clear idea beats two general ones. Never say an idea will move the goal.
 
 Write each idea as one short imperative action the team could take (at most 15 words), in your own words, close to
 the passage: a discussion question from the handouts becomes "Discuss ..." or "Ask the team ...". No names, no owners,

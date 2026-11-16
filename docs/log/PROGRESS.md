@@ -2,6 +2,13 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Next.js 16.4.1 -> 16.4.6 (2026-11-16)
+
+- Why: 16.4.1 has a moderate advisory (GHSA-mfr8-8qww-v76h, information disclosure through `'use cache'` with
+  `unstable_cache()`). The app uses neither, but the dev overlay flagged it.
+- Change: `next` and `eslint-config-next` pinned to 16.4.6 (same packages, no new dependency).
+- Test: `npm audit --omit=dev` -> 0 vulnerabilities; `npm run check` and `npm run build` pass; signed in and opened Home.
+
 ## The meeting's question list (2026-11-16)
 
 - Gap (user): the kit's questions and the team's form questions were never brought together into one final list for

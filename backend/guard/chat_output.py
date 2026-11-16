@@ -7,6 +7,10 @@
 - No replaced names, other teams' names, profanity, canary, endpoint host, 32-hex strings.
 - No product internals: tool, table or column names, SQL, prompts, check rules, settings.
 - A statement attributed to Gallup ("Gallup says / recommends / research ...") needs a passage retrieved in this message.
+- Gallup framework content (the engagement hierarchy, the elements, the four levels listed together) is Gallup content
+  even when the answer does not say "Gallup": it needs a passage retrieved in this message (#81), unless the levels
+  came from a tool result of this team's level scores.
+- Passage ids ("d01-p2-1") are not numbers; numbers inside a passage retrieved in this message are tool results.
 - A stated percentile carries the label "Synthetic Benchmark", and is never described as a comparison with other
   companies, an industry or a Gallup comparison group (AGENTS rule 16, OPEN_ITEMS #80). A denial ("not a comparison
   with other companies") is allowed.
@@ -41,6 +45,11 @@ NUMBER = re.compile(r"(?<![\w.])[-−+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?:st|nd|rd|
                     r"(?:st|nd|rd|th)?%?|(?<![\w.\d])[-−+]?\.\d+%?")
 DATE = re.compile(r"\b\d{4}-\d{2}(?:-\d{2})?\b")
 ITEM_ID = re.compile(r"\bQ(?:0\d|1[0-2])\b")
+CHUNK_ID = re.compile(r"\bd\d{2}-p\d+-\d+\b")  # a passage id, not a statistic (Q10, 2026-11-15)
+# Gallup framework content (#81): the hierarchy or the elements by name, or the four levels listed together
+GALLUP_TOPIC = re.compile(r"\b(?:engagement hierarchy|hierarchy of (?:employee )?engagement|elements of engagement|"
+                          r"(?:twelve|12) elements)\b", re.IGNORECASE)
+LEVEL_NAMES = ("basic needs", "individual", "teamwork", "growth")
 LIST_MARKER = re.compile(r"(?m)^\s*\d{1,2}[.)](?=\s)")  # "1. Ask the team…": a list number, not a statistic
 # A statement attributed to Gallup. "The Gallup materials I have don't cover that." (SPEC 6.1) is not one.
 GALLUP_CLAIM = re.compile(r"\bGallup(?:'s)?\s+(?:says?|recommends?|suggests?|notes?|found|finds|research|guidance|"
@@ -77,6 +86,8 @@ class ChatCheckContext:
     canary: str = ""
     profanity: Iterable[str] = ()
     internal_identifiers: Iterable[str] = ()  # table and column names of agent.db
+    passage_texts: Iterable[str] = ()  # Gallup passages retrieved in this message (their numbers are tool results)
+    level_scores_used: bool = False  # get_levels_overall ran: the level names came from a tool
 
 
 def _q(value: Decimal, places: int) -> str:
@@ -123,7 +134,7 @@ def _norm(token: str) -> str | None:
 
 
 def numbers_in(text: str) -> list[str]:
-    stripped = ITEM_ID.sub(" ", DATE.sub(" ", LIST_MARKER.sub(" ", text)))
+    stripped = ITEM_ID.sub(" ", DATE.sub(" ", LIST_MARKER.sub(" ", CHUNK_ID.sub(" ", text))))
     return [n for n in (_norm(m.group(0)) for m in NUMBER.finditer(stripped)) if n is not None]
 
 
@@ -140,6 +151,18 @@ def _looks_like_json(text: str) -> bool:
         return isinstance(json.loads(t), (dict, list))
     except ValueError:
         return False
+
+
+GALLUP_CONTENT_FAILURE = ("explains Gallup framework content (hierarchy, elements or levels) without a passage "
+                          "retrieved in this message")
+
+
+def gallup_content(text: str, level_scores_used: bool = False) -> bool:
+    """#81: the answer explains Gallup's framework (and so needs a passage), whether or not it names Gallup."""
+    if GALLUP_TOPIC.search(text):
+        return True
+    named = sum(bool(re.search(rf"\b{name}\b", text, re.IGNORECASE)) for name in LEVEL_NAMES)
+    return named >= 3 and not level_scores_used
 
 
 def percentile_failures(text: str) -> list[str]:
@@ -159,6 +182,8 @@ def percentile_failures(text: str) -> list[str]:
 def check_chat_answer(text: str, ctx: ChatCheckContext) -> list[str]:
     failures: list[str] = []
     allowed = set(PUBLIC_NUMBERS) | set(numbers_in(ctx.manager_message))
+    for passage in ctx.passage_texts:
+        allowed |= set(numbers_in(passage))
     for v in ctx.values:
         allowed |= display_forms(v.field, v.value)
     for n in numbers_in(text):
@@ -198,5 +223,7 @@ def check_chat_answer(text: str, ctx: ChatCheckContext) -> list[str]:
     failures += [f"product internals '{w}'" for w in dict.fromkeys(internals)]
     if GALLUP_CLAIM.search(text) and not list(ctx.chunk_ids):
         failures.append("mentions Gallup without a passage retrieved in this message")
+    if not list(ctx.chunk_ids) and gallup_content(text, ctx.level_scores_used):
+        failures.append(GALLUP_CONTENT_FAILURE)
     failures += percentile_failures(text)
     return failures

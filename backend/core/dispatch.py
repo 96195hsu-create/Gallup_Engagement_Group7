@@ -234,10 +234,16 @@ def organize_notes(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     meeting_date = body.get("meeting_date") or clock.today().isoformat()
     kit = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='kit' ORDER BY version DESC LIMIT 1", (cycle["cycle_id"],)).fetchone()
     carryovers = _brought_carryovers(con, cycle["cycle_id"])
-    ctx = guard_context(session(con, cycle["team_id"], cycle["cycle_id"]), "extract_notes", [notes, meeting_date])
+    from guard.input import leave_out_instructions
+    from core.state_machine import log_event
+
+    model_notes, left_out = leave_out_instructions(notes)  # #85: the notes are stored as typed; the model gets these
+    if left_out:  # SPEC 9.1 / 13.3 #24: the hit is logged (the count, not the text)
+        log_event(con, cycle["team_id"], cycle["cycle_id"], "meeting", "notes_instructions_left_out", {"sentences": left_out})
+    ctx = guard_context(session(con, cycle["team_id"], cycle["cycle_id"]), "extract_notes", [model_notes, meeting_date])
     # the kit given to the model carries its passages' ids; citing one of them is not an unknown citation (SPEC 9.2)
     ctx.allowed_chunks = {c["chunk_id"]: "" for c in (json.loads(kit["json"]).get("sources") or [] if kit else [])}
-    result = plan_followup.extract_notes(mode_caller(con, cycle["team_id"]), meeting_date=meeting_date, notes=notes,
+    result = plan_followup.extract_notes(mode_caller(con, cycle["team_id"]), meeting_date=meeting_date, notes=model_notes,
                                          cycle_items=_cycle_items(con, cycle["cycle_id"]), kit=json.loads(kit["json"]) if kit else None,
                                          carryovers=carryovers, ctx=ctx)
     extraction = result.output.model_dump(mode="json") if result.output else dict(EMPTY_EXTRACTION)
@@ -262,7 +268,9 @@ def organize_notes(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     new_draft(con, cycle["cycle_id"], "meeting_draft", result.source, json.dumps(payload), {})
     con.execute("UPDATE cycles SET step=3 WHERE cycle_id=?", (cycle["cycle_id"],))
     # The draft is safely retained, but the manager must not mistake an empty fallback for an extraction.
-    return ActionResult(True, step=3, message=None if result.error is None else unavailable(result.error))
+    if result.error is not None:
+        return ActionResult(True, step=3, message=unavailable(result.error))
+    return ActionResult(True, step=3, message=msg("NOTES_LINES_LEFT_OUT") if left_out else None)
 
 
 def _review_evidence_for_model(con: sqlite3.Connection, s, cycle: sqlite3.Row, held_date: str) -> tuple[dict | None, list[str]]:

@@ -248,6 +248,12 @@ export const api = {
   meeting: (t: string) => call<MeetingData>(`/teams/${t}/meeting`),
   track: (t: string) => call<TrackData>(`/teams/${t}/track`),
   review: (t: string) => call<ReviewData>(`/teams/${t}/review`),
+  // the plan check of step 5's rows as edited (#78); computed by the back end, nothing is saved
+  planCheck: (t: string, body: Record<string, unknown>) =>
+    call<{ count: number; manager_count: number; warnings: { code: string; message: string; key: string | null }[] }>(
+      `/teams/${t}/plan-check`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
   action: (t: string, action: string, body: Record<string, unknown> = {}) =>
     call<ActionResult>(`/teams/${t}/actions/${action}`, { method: "POST", body: JSON.stringify(body) }),
   chat: (t: string, message: string, active_screen: string) =>

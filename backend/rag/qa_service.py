@@ -65,7 +65,9 @@ def _within_conversation_docs(question: str, k: int) -> list[dict] | None:
     # for all of them; the question's own words ("open" ~ "approach", "start") tell them apart
     found = sorted((p for d in CONVERSATION_DOCS for p in search(rest, doc=d, k=k, semantic=False)),
                    key=lambda p: p["score"], reverse=True)
-    return [p for p in found if p["score"] >= MIN_RELATIVE_SCORE * found[0]["score"]][:k] if found else []
+    if not found:  # nothing in the two handouts matches the other words: search everything instead (Q10)
+        return None
+    return [p for p in found if p["score"] >= MIN_RELATIVE_SCORE * found[0]["score"]][:k]
 
 
 def _searches(question: str, item_id, level, doc) -> list[tuple[str, dict]]:

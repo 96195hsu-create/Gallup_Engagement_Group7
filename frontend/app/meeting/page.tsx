@@ -315,12 +315,28 @@ export default function MeetingPage() {
         ...(r.commitmentId ? { commitment_id: r.commitmentId, carried_over: Boolean(r.carriedOver) } : {}),
       })),
   });
-  // Plan-check warnings (SPEC v1.7 5.2): a missing owner or due date only warns; it never blocks Confirm.
-  const listed = rows.filter((r) => r.text.trim());
-  const warnings = [
-    ...(listed.some((r) => !r.owner) ? [m("PLAN_FLAG_missing_owner")] : []),
-    ...(listed.some((r) => !r.due) ? [m("PLAN_FLAG_missing_due_date")] : []),
-  ];
+  // Plan check (SPEC 4.11, 5.2; #78): every warning, thresholds included, computed by the back end as the rows change.
+  // Warnings only: they never block Confirm. An AI suggestion not accepted yet is not counted.
+  const [warnings, setWarnings] = useState<string[]>([]);
+  // what does stop Confirm: AI suggestions not accepted or removed yet (rows, due dates, the first review date)
+  const pendingCount =
+    rows.filter((r) => r.text.trim() && (r.ai || (r.dueAi && r.due))).length + (reviewDateAi && reviewDate ? 1 : 0);
+  const planInput = JSON.stringify({ meeting_date: meetingOn, first_review_date: reviewDate || null, commitments: body().commitments });
+  const loaded = meeting !== null && meeting !== undefined; // no check on the empty first render (it said "No commitments yet")
+  useEffect(() => {
+    if (flow.readOnly || !loaded) return;
+    let live = true;
+    const id = setTimeout(() => {
+      api
+        .planCheck(teamId, JSON.parse(planInput))
+        .then((r) => live && setWarnings([...new Set(r.warnings.map((w) => w.message))]))
+        .catch(() => undefined);
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(id);
+    };
+  }, [planInput, teamId, flow.readOnly, loaded]);
   const toggleFocus = (id: string) => {
     const next = focus.includes(id) ? focus.filter((x) => x !== id) : focus.length < 3 ? [...focus, id] : focus;
     setDirty(true);
@@ -368,7 +384,14 @@ export default function MeetingPage() {
         </Button>
       </ActionBar>
     ) : (
-      <ActionBar label="Part 2 of 2" next={`Saves the plan and schedules the first review${reviewDate ? ` on ${reviewDate}` : ""}`}>
+      <ActionBar
+        label="Part 2 of 2"
+        next={
+          pendingCount
+            ? m("CONFIRM_PENDING").replace("{count}", String(pendingCount))
+            : `Saves the plan and schedules the first review${reviewDate ? ` on ${reviewDate}` : ""}`
+        }
+      >
         <Button
           variant="dark"
           busy={pending === "save_meeting_draft"}
@@ -705,6 +728,7 @@ export default function MeetingPage() {
                               </button>
                             </span>
                           )}
+                          {r.ai && <p className="t-caption mt-1 text-muted">{m("SUGGESTION_ROW_HINT")}</p>}
                         </td>
                         <td className="py-3 pr-3">
                           {/* owner from the team member list, or none (used only for reminders and the plan check) */}
@@ -721,7 +745,6 @@ export default function MeetingPage() {
                               </option>
                             ))}
                           </select>
-                          {!r.owner && <p className="t-caption mt-1 text-fall">This commitment has no owner yet.</p>}
                         </td>
                         <td className="py-3 pr-3">
                           <DateField
@@ -835,13 +858,16 @@ export default function MeetingPage() {
               </div>
               {editTeam && <TeamListEditor members={members} onSave={saveTeam} onClose={() => setEditTeam(false)} />}
               {warnings.length > 0 && (
-                <ul className="t-small mt-4 space-y-1 rounded-lg bg-fall-bg px-4 py-2.5 text-fall" role="status">
-                  {warnings.map((w) => (
-                    <li key={w}>{w}</li>
-                  ))}
-                </ul>
+                <div className="mt-4 rounded-lg border border-line bg-soft px-4 py-3" role="status">
+                  <p className="t-small font-semibold text-muted">{m("PLAN_CHECK_TITLE")}</p>
+                  <ul className="t-small mt-1.5 list-disc space-y-1 pl-5">
+                    {warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
               )}
-              <Note>Plan check: warnings only, they never block Confirm · no review date = 30 days after the meeting</Note>
+              <Note>No review date = 30 days after the meeting.</Note>
               {feedback}
             </TaskCard>
           )}

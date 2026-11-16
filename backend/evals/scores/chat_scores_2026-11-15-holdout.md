@@ -239,11 +239,11 @@ Why: every check passed; R1, R2, R3 and R5 full marks where they apply
 
 **baseline-1: ✅ Correct, score 10.00**
 
-> Gallup places Q10, “I have a best friend at work,” in the Teamwork level of its Employee Engagement Hierarchy. Gallup also says, “Friendship is a gateway to building mutual trust”. In the same hierarchy, Q10 appears alongside Q07, Q08, and Q09 under Teamwork.
+> Gallup places [Gallup passage quoted; full text in data/evals/] in the Teamwork level of its Employee Engagement Hierarchy. Gallup also says, [Gallup passage quoted; full text in data/evals/] In the same hierarchy, Q10 appears alongside Q07, Q08, and Q09 under Teamwork.
 
 Tools: search_gallup_docs
 
-First answer failed the output check (causal claim 'leads to') and was rewritten. First answer: "Gallup says Q10, “I have a best friend at work,” is about mutual trust. In the material I have, Gallup says: [Gallup passage quoted; full text in data/evals/] [d01-p2-3] They also place Q10 in the Teamwork level of the engagement hierarchy. If you want, I can also look for more Gallup guidance on ho"
+First answer failed the output check (causal claim 'leads to') and was rewritten. First answer: "Gallup says [Gallup passage quoted; full text in data/evals/] is about mutual trust. In the material I have, Gallup says: [Gallup passage quoted; full text in data/evals/] [d01-p2-3] They also place Q10 in the Teamwork level of the engagement hierarchy. If you want, I can also look for more Gallup guidance on ho"
 
 | | Score | Reason |
 | --- | --- | --- |

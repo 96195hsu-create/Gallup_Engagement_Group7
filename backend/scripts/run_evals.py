@@ -1010,7 +1010,7 @@ def report(stamp: str, variants: list[str], rows, metas, calls, judged, guards=N
     return "\n".join(lines) + "\n"
 
 
-def _redact(text: str, corpus: str, n: int = 12) -> str:
+def _redact(text: str, corpus: str, n: int = 6) -> str:
     """Replace any run of n or more words copied from a Gallup passage (course-use text stays out of git)."""
     words = (text or "").split()
     keep = [True] * len(words)

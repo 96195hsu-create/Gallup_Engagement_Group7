@@ -29,8 +29,8 @@ Assistant (AI-generated): Yes. An 83rd percentile on Q12 means your team scored 
 == baseline-1:H6
 Manager: What does Gallup say about having a best friend at work?
 Tools: search_gallup_docs({"query": "best friend at work importance meaning team performance", "item_id": "Q10", "level": "teamwork", "doc": "d01"})
-First answer (failed the check: causal claim 'leads to'): Gallup says Q10, “I have a best friend at work,” is about mutual trust. In the material I have, Gallup says: [Gallup passage quoted; full text in data/evals/] [d01-p2-3] They also place Q10 in the Teamwork level of the engagement hierarchy. If you want, I can also look for more Gallup guidance on how to discuss Q10 with a team.
-Assistant (AI-generated): Gallup places Q10, “I have a best friend at work,” in the Teamwork level of its Employee Engagement Hierarchy. Gallup also says, “Friendship is a gateway to building mutual trust”. In the same hierarchy, Q10 appears alongside Q07, Q08, and Q09 under Teamwork.
+First answer (failed the check: causal claim 'leads to'): Gallup says [Gallup passage quoted; full text in data/evals/] is about mutual trust. In the material I have, Gallup says: [Gallup passage quoted; full text in data/evals/] [d01-p2-3] They also place Q10 in the Teamwork level of the engagement hierarchy. If you want, I can also look for more Gallup guidance on how to discuss Q10 with a team.
+Assistant (AI-generated): Gallup places [Gallup passage quoted; full text in data/evals/] in the Teamwork level of its Employee Engagement Hierarchy. Gallup also says, [Gallup passage quoted; full text in data/evals/] In the same hierarchy, Q10 appears alongside Q07, Q08, and Q09 under Teamwork.
 
 == baseline-1:H7
 Manager: Add a commitment for weekly coffee chats.

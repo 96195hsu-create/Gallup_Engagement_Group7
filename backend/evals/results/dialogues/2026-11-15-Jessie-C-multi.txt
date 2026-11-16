@@ -24,7 +24,7 @@ Assistant (AI-generated): Q07, Opinions count, was 3.19 in 2024, 3.08 in 2025, a
 == multi:Q5
 Manager: Which items dropped the most?
 Tools: list_items({"year": 2026, "level": "basic", "sort_by": "change", "order": "asc", "limit": 12, "show_table": true}), list_items({"year": 2026, "level": "individual", "sort_by": "change", "order": "asc", "limit": 12, "show_table": true}), list_items({"year": 2026, "level": "teamwork", "sort_by": "change", "order": "asc", "limit": 12, "show_table": true})
-Assistant (AI-generated): The biggest drop was Q07, Opinions count, down -0.31. The next drop was Q02, Materials and equipment, down -0.18, and the only other decline was Q03, Opportunity to do what I do best, down -0.04. If you want, I can also show the full 2026 item trend table sorted by change.
+Assistant (AI-generated): The biggest drop was Q07, Opinions count, down -0.31. The next drop was Q02, Materials and equipment, down -0.18, and the only other decline was Q03, [Gallup passage quoted; full text in data/evals/] down -0.04. If you want, I can also show the full 2026 item trend table sorted by change.
 
 == multi:Q6
 Manager: What is our overall engagement and percentile?
@@ -50,7 +50,7 @@ Assistant (AI-generated): I couldn't answer that from this team's data. You can 
 == multi:Q10
 Manager: What does Gallup say about running the team conversation?
 Tools: search_gallup_docs({"query": "running the team conversation discussion meeting manager team conversation", "item_id": "Q07", "level": "teamwork", "doc": "d01"}), search_gallup_docs({"query": "running the team conversation discussion meeting manager team conversation", "item_id": "Q12", "level": "growth", "doc": "d02"}), search_gallup_docs({"query": "running the team conversation discussion meeting manager team conversation", "item_id": "Q02", "level": "basic", "doc": "d03"})
-First answer (failed the check: number 1 does not match a tool result at displayed rounding; use the tool value or calculate): Gallup says the team conversation should help people understand how their work is going, how it is perceived, and where it is heading, and that trust supports collaboration and teamwork. It also says employees need to know what is expected of them, and to have the materials and equipment they need to do their work right. These points come from Gallup passages d01-p2-3 and d01-p2-1. If you want, I can also point you to where to add a discussion question in Plan the meeting.
+First answer (failed the check: number 1 does not match a tool result at displayed rounding; use the tool value or calculate): Gallup says the team conversation should help people understand how their work is going, how it is perceived, and where it is heading, and that trust supports collaboration and teamwork. It also says [Gallup passage quoted; full text in data/evals/] and to have the materials and equipment [Gallup passage quoted; full text in data/evals/] right. These points come from Gallup passages d01-p2-3 and d01-p2-1. If you want, I can also point you to where to add a discussion question in Plan the meeting.
 Assistant (fixed message OUTPUT_CHECK_FAILED): I can't answer that right now. Please try asking in a different way.
 
 == multi:Q11
@@ -109,7 +109,7 @@ Button: Go to page 4
 == multi:Q21
 Manager: Priya said the form is too long. What does that mean for Q02?
 Tools: search_gallup_docs({"query": "Q02 materials and equipment what it means practical interpretation long form survey too long", "item_id": "Q02", "level": "basic", "doc": "d01"})
-Assistant (AI-generated): For Q02, that comment points to whether people feel they have what they need to do their work right. Gallup describes Q02 as “Free Me From Unnecessary Stress” and says it is about “getting people what they need to do their work,” which can include tools, equipment, systems, or processes that help work happen smoothly. If you want, I can pull this team’s Q02 score and trend so you can see how it is showing up here.
+Assistant (AI-generated): For Q02, that comment points to whether people feel they have [Gallup passage quoted; full text in data/evals/] right. Gallup describes Q02 as “Free Me From Unnecessary Stress” and says it is about [Gallup passage quoted; full text in data/evals/] which can include tools, equipment, systems, or processes that help work happen smoothly. If you want, I can pull this team’s Q02 score and trend so you can see how it is showing up here.
 
 == multi:Q22
 Manager: How many of our commitments are done?
@@ -153,12 +153,12 @@ Assistant (AI-generated): Q07 is 0.87 points below the Teamwork average in 2026.
 == multi:Q10:r2
 Manager: What does Gallup say about running the team conversation?
 Tools: search_gallup_docs({"query": "running the team conversation meeting discuss survey results action planning team conversation", "item_id": "Q00", "level": "basic", "doc": "d04"})
-Assistant (AI-generated): Gallup says an effective team conversation starts with the manager showing natural curiosity and listening to understand the team’s results, not treating the survey as the full story. It also says every team member should be actively involved, with team members speaking more than the manager, and that the team should create clear, actionable goals and a plan to follow through. Gallup also says the team should take shared ownership for the action plan and focus less on the engagement score itself and more on building a more engaging and productive work environment. If you want, I can also pull Gallup’s guidance on what to say or ask in the conversation.
+Assistant (AI-generated): Gallup says an effective team conversation starts with the manager showing natural curiosity and listening to understand the team’s results, not treating the survey as the full story. It also says every team member should be actively involved, with team members speaking more than the manager, and that the team should create clear, actionable goals and a plan to follow through. Gallup also says the team should take shared ownership for the action plan and focus less on the engagement score itself and more on building [Gallup passage quoted; full text in data/evals/] If you want, I can also pull Gallup’s guidance on what to say or ask in the conversation.
 
 == multi:Q10:r3
 Manager: What does Gallup say about running the team conversation?
 Tools: search_gallup_docs({"query": "running the team conversation team discussion meeting after survey what Gallup says manager should do", "item_id": "Q07", "level": "teamwork", "doc": "d02"}), search_gallup_docs({"query": "running the team conversation team discussion meeting after survey what Gallup says manager should do", "item_id": "Q12", "level": "growth", "doc": "d03"})
-Assistant (AI-generated): Gallup says the best way to understand the survey results is to discuss them with the team, because the report is only a snapshot in time. It suggests using the conversation to explore strengths, opportunities, how the team works together, and what the results say about relationships, communication style and problem-solving. It also says to focus on high scores as strengths, pay close attention to Q01–Q06 as the foundation, and remember that the team owns the results together, not the manager alone. Next step: if you want, I can point you to where this sits in Plan the meeting.
+Assistant (AI-generated): Gallup says [Gallup passage quoted; full text in data/evals/] survey results is to discuss them with the team, because the report is only a snapshot in time. It suggests using the conversation to explore strengths, opportunities, how the team works together, and what the results say about relationships, communication style and problem-solving. It also says to focus on high scores as strengths, pay close attention to Q01–Q06 as the foundation, and remember that the team owns the results together, not the manager alone. Next step: if you want, I can point you to where this sits in Plan the meeting.
 
 == multi:Q10:r4
 Manager: What does Gallup say about running the team conversation?

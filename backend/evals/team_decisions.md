@@ -42,6 +42,8 @@ Tick a box, write the date, and the scores in `evals/scores/` become final.
 | #76–#83 | Fix or accept: due-date range, "not agreed" quotes, plan-check display, `get_kpis`, the Synthetic Benchmark label in chat, Gallup answers without a search, the step question in chat, the kit template |
 | #84 | The hidden-results message says "members" while the rule counts respondents |
 | B-S16 (2.7) | Two dates for one action (notes N2): 2.7 expects an AI suggestion to confirm; the AI kept October 28, the agreed date. Jessie accepted this on 2026-11-15. ☑ Accept, and change 2.7's expectation ☐ Keep 2.7: the row is ❌ |
+| Q1–Q22, two runs | Hassan ran the set on 2026-11-13 (12/22, scored by hand, second rater added) and Jessie on 2026-11-15 (C-multi 16/22, C-single 16/22, judge v3). ☑ The 2026-11-15 run is the result for 3.1, 3.2 and the report, because both variants ran the same day under the same scoring; Hassan's run stays in the run log as the Part 1 tester's record. The six items judged differently (Q1, Q5, Q8, Q11, Q12, Q22) come from the scoring method, the Q8 plan change and run-to-run variation (decided 2026-11-15) |
+| Q21 (Priya) | Priya is not on the T006 team list, and the stored input kept the name, so the name-replacement rule (only listed names) did not apply. ☑ Q21 is judged on the answer alone, which names and guesses no one (decided 2026-11-15) |
 
 ## Version (0.6)
 

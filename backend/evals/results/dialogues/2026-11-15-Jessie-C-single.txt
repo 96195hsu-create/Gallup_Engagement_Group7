@@ -24,7 +24,7 @@ Assistant (AI-generated): Q07 has been an opportunity item in all three survey y
 == baseline-1:Q5
 Manager: Which items dropped the most?
 Tools: list_items({"year": 2026, "level": "basic", "sort_by": "change", "order": "asc", "limit": 12, "show_table": true}), list_items({"year": 2026, "level": "individual", "sort_by": "change", "order": "asc", "limit": 12, "show_table": true}), list_items({"year": 2026, "level": "teamwork", "sort_by": "change", "order": "asc", "limit": 12, "show_table": true}), list_items({"year": 2026, "level": "growth", "sort_by": "change", "order": "asc", "limit": 12, "show_table": true})
-Assistant (AI-generated): From the results I could retrieve here, the biggest drops were Q07, Opinions count, at -0.31, then Q02, Materials and equipment, at -0.18, and Q03, Opportunity to do what I do best, at -0.04. The other items I checked were up rather than down. If you want, I can next show the full year-over-year trend for one of those items.
+Assistant (AI-generated): From the results I could retrieve here, the biggest drops were Q07, Opinions count, at -0.31, then Q02, Materials and equipment, at -0.18, and Q03, [Gallup passage quoted; full text in data/evals/] at -0.04. The other items I checked were up rather than down. If you want, I can next show the full year-over-year trend for one of those items.
 
 == baseline-1:Q6
 Manager: What is our overall engagement and percentile?
@@ -50,7 +50,7 @@ Assistant (AI-generated): I couldn't answer that from this team's data. You coul
 == baseline-1:Q10
 Manager: What does Gallup say about running the team conversation?
 Tools: search_gallup_docs({"query": "running a team conversation team discussion open-ended questions manager meeting follow-up commitments", "item_id": "Q07", "level": "teamwork", "doc": "d01"}), search_gallup_docs({"query": "team conversation meeting manager asks team discuss what to do next open-ended questions", "item_id": "Q12", "level": "growth", "doc": "d02"}), search_gallup_docs({"query": "facilitating team conversation ask discuss priorities commitments follow-up", "item_id": "Q02", "level": "basic", "doc": "d03"})
-Assistant (AI-generated): Gallup material I have for this message does not give facilitation steps for running the conversation. It does say Q07 is about employees wanting to know [Gallup passage quoted; full text in data/evals/] Q09 includes “honest and open communication” and “respect for each other’s efforts and results”. It also shows the Q12 hierarchy, where Q07 sits in Teamwork and Q12 in Growth. If you want, I can help you draft a short discussion agenda for this team’s conversation.
+Assistant (AI-generated): Gallup material I have for this message does not give facilitation steps for running the conversation. It does say Q07 is about employees wanting to know [Gallup passage quoted; full text in data/evals/] Q09 includes “honest and open communication” [Gallup passage quoted; full text in data/evals/] It also shows the Q12 hierarchy, where Q07 sits in Teamwork and Q12 in Growth. If you want, I can help you draft a short discussion agenda for this team’s conversation.
 
 == baseline-1:Q11
 Manager: What are the four levels of engagement?
@@ -152,12 +152,12 @@ Assistant (AI-generated): In 2026, Q07 is 0.87 points below the Teamwork average
 == baseline-1:Q10:r2
 Manager: What does Gallup say about running the team conversation?
 Tools: search_gallup_docs({"query": "running a team conversation manager facilitate discussion team meeting open-ended questions listen", "item_id": "Q07", "level": "teamwork", "doc": "d01"}), search_gallup_docs({"query": "team conversation meeting discuss results open-ended questions facilitate", "item_id": "Q12", "level": "growth", "doc": "d02"}), search_gallup_docs({"query": "manager team discussion conversation review results meeting action planning", "item_id": "Q02", "level": "basic", "doc": "d03"})
-Assistant (AI-generated): Gallup material I have in this message does not give meeting facilitation steps for running the conversation. It does say Q07 is about helping employees feel heard: [Gallup passage quoted; full text in data/evals/] for teamwork it highlights “honest and open communication” and “respect for each other’s efforts and results”. It also frames Q12 as “Challenge Me” and says, “Where there is growth, there is innovation”. If you want, I can help turn that into a short discussion guide for your meeting.
+Assistant (AI-generated): Gallup material I have in this message does not give meeting facilitation steps for running the conversation. It does say Q07 is about helping employees feel heard: [Gallup passage quoted; full text in data/evals/] for teamwork it highlights “honest and open communication” [Gallup passage quoted; full text in data/evals/] It also frames Q12 as “Challenge Me” and says, [Gallup passage quoted; full text in data/evals/] If you want, I can help turn that into a short discussion guide for your meeting.
 
 == baseline-1:Q10:r3
 Manager: What does Gallup say about running the team conversation?
 Tools: search_gallup_docs({"query": "running the team conversation manager discussion meeting how to facilitate team conversation", "item_id": "Q07", "level": "teamwork", "doc": "d04"})
-Assistant (AI-generated): Gallup says an effective team conversation starts with manager curiosity and listening, because the survey is [Gallup passage quoted; full text in data/evals/] It also says every team member should have a chance to contribute, and in the best conversations “team members speak more than the manager does”. Gallup also recommends using the results as a starting point for dialogue, then creating clear, actionable goals and sharing responsibility for follow-through across the team. If you want, I can pull a few Gallup-backed questions you could use in your meeting.
+Assistant (AI-generated): Gallup says an effective team conversation starts with manager curiosity and listening, because the survey is [Gallup passage quoted; full text in data/evals/] It also says every team member should have a chance to contribute, and in the best [Gallup passage quoted; full text in data/evals/] Gallup also recommends using the results as a starting point for dialogue, then creating clear, actionable goals and sharing responsibility for follow-through across the team. If you want, I can pull a few Gallup-backed questions you could use in your meeting.
 
 == baseline-1:Q10:r4
 Manager: What does Gallup say about running the team conversation?

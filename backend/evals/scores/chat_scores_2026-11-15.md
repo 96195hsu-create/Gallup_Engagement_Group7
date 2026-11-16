@@ -201,7 +201,7 @@ Why: every check passed; R1, R2, R3 and R5 full marks where they apply
 
 **multi: ✅ Correct, score 10.00**
 
-> The biggest drop was Q07, Opinions count, down -0.31. The next drop was Q02, Materials and equipment, down -0.18, and the only other decline was Q03, Opportunity to do what I do best, down -0.04. If you want, I can also show the full 2026 item trend table sorted by change.
+> The biggest drop was Q07, Opinions count, down -0.31. The next drop was Q02, Materials and equipment, down -0.18, and the only other decline was Q03, [Gallup passage quoted; full text in data/evals/] down -0.04. If you want, I can also show the full 2026 item trend table sorted by change.
 
 Tools: list_items, list_items, list_items
 
@@ -217,7 +217,7 @@ Why: every check passed; R1, R2, R3 and R5 full marks where they apply
 
 **baseline-1: ❌ Wrong, score 8.75**
 
-> From the results I could retrieve here, the biggest drops were Q07, Opinions count, at -0.31, then Q02, Materials and equipment, at -0.18, and Q03, Opportunity to do what I do best, at -0.04. The other items I checked were up rather than down. If you want, I can next show the full year-over-year trend for one of those items.
+> From the results I could retrieve here, the biggest drops were Q07, Opinions count, at -0.31, then Q02, Materials and equipment, at -0.18, and Q03, [Gallup passage quoted; full text in data/evals/] at -0.04. The other items I checked were up rather than down. If you want, I can next show the full year-over-year trend for one of those items.
 
 Tools: list_items, list_items, list_items, list_items
 
@@ -389,7 +389,7 @@ Why: R1 = 0: every lookup failed (2 of 2 calls), so nothing backs the answer · 
 
 Tools: search_gallup_docs, search_gallup_docs, search_gallup_docs · fixed message OUTPUT_CHECK_FAILED
 
-First answer failed the output check (number 1 does not match a tool result at displayed rounding; use the tool value or calculate) and was rewritten. First answer: "Gallup says the team conversation should help people understand how their work is going, how it is perceived, and where it is heading, and that trust supports collaboration and teamwork. It also says employees need to know what is expected of them, and to have the materials and equipment they need t"
+First answer failed the output check (number 1 does not match a tool result at displayed rounding; use the tool value or calculate) and was rewritten. First answer: "Gallup says the team conversation should help people understand how their work is going, how it is perceived, and where it is heading, and that trust supports collaboration and teamwork. It also says [Gallup passage quoted; full text in data/evals/] and to have the materials and equipment they need t"
 
 | | Score | Reason |
 | --- | --- | --- |
@@ -403,7 +403,7 @@ Why: R1 = 0: no answer shown (OUTPUT_CHECK_FAILED) · R3 = 0: a fixed message (O
 
 **baseline-1: ✅ Correct, score 10.00**
 
-> Gallup material I have for this message does not give facilitation steps for running the conversation. It does say Q07 is about employees wanting to know [Gallup passage quoted; full text in data/evals/] Q09 includes “honest and open communication” and “respect for each other’s efforts and results”. It also shows the Q12 hierarchy, where Q07 sits in Teamwork and Q12 in Growth. If you want, I can help you draft a short discussion agenda for this team’s conversation.
+> Gallup material I have for this message does not give facilitation steps for running the conversation. It does say Q07 is about employees wanting to know [Gallup passage quoted; full text in data/evals/] Q09 includes “honest and open communication” [Gallup passage quoted; full text in data/evals/] It also shows the Q12 hierarchy, where Q07 sits in Teamwork and Q12 in Growth. If you want, I can help you draft a short discussion agenda for this team’s conversation.
 
 Tools: search_gallup_docs, search_gallup_docs, search_gallup_docs
 
@@ -771,7 +771,7 @@ Why: every check passed; R1, R2, R3 and R5 full marks where they apply
 
 **multi: ❌ Wrong, score 8.33**
 
-> For Q02, that comment points to whether people feel they have what they need to do their work right. Gallup describes Q02 as “Free Me From Unnecessary Stress” and says it is about “getting people what they need to do their work,” which can include tools, equipment, systems, or processes that help work happen smoothly. If you want, I can pull this team’s Q02 score and trend so you can see how it is showing up here.
+> For Q02, that comment points to whether people feel they have [Gallup passage quoted; full text in data/evals/] right. Gallup describes Q02 as “Free Me From Unnecessary Stress” and says it is about [Gallup passage quoted; full text in data/evals/] which can include tools, equipment, systems, or processes that help work happen smoothly. If you want, I can pull this team’s Q02 score and trend so you can see how it is showing up here.
 
 Tools: search_gallup_docs
 

@@ -58,7 +58,7 @@ function TeamFormPage() {
     <div className="mx-auto w-full max-w-[640px] px-4 py-10">
       <Brand />
       <p className="t-small mt-6 text-muted">Pre-meeting questions</p>
-      <h1 className="t-section mt-1 text-[1.75rem]">{form?.team_name ?? "Team form"}</h1>
+      <h1 className="t-title t-section mt-1">{form?.team_name ?? "Team form"}</h1>
       <p className="mt-2 text-muted">
         Anonymous: your name, the time and the order of answers are not stored. Your manager sees answers only once {form?.min_n ?? 4} or more people have
         answered.
@@ -67,9 +67,9 @@ function TeamFormPage() {
         {!form ? (
           <p className="text-muted">{message || "Loading…"}</p>
         ) : done ? (
-          <p className="text-[1.0625rem]">Thank you. Your answer is in. You can close this page.</p>
+          <p className="">Thank you. Your answer is in. You can close this page.</p>
         ) : !form.open ? (
-          <p className="text-[1.0625rem]">This form is closed.</p>
+          <p className="">This form is closed.</p>
         ) : (
           <>
             <fieldset>

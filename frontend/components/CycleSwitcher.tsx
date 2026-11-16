@@ -27,6 +27,7 @@ function useSwitch() {
 }
 
 /** Home: every active cycle with its next step, and Start another cycle (SPEC 15.1 Dashboard). */
+/** Home: the running cycles when there are several (design 20); with one cycle only its "Start another cycle" button. */
 export function CyclesPanel() {
   const router = useRouter();
   const { state } = useTeam();
@@ -38,10 +39,16 @@ export function CyclesPanel() {
   const start = async () => {
     if ((await run("start_cycle"))?.ok) router.push("/results");
   };
+  if (cycles.length < 2)
+    return full ? null : (
+      <Button variant="secondary" busy={pending === "start_cycle"} busyLabel="Starting…" onClick={start}>
+        Start another cycle
+      </Button>
+    );
   return (
     <section aria-label="Active cycles" className="rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="t-section">{cycles.length > 1 ? `${cycles.length} active cycles` : "Your cycle"}</h2>
+        <h2 className="t-section">{`Running cycles · ${cycles.length} of ${state.max_active_cycles}`}</h2>
         {!full && (
           <span className="ml-auto">
             <Button variant="secondary" busy={pending === "start_cycle"} busyLabel="Starting…" onClick={start}>
@@ -50,7 +57,7 @@ export function CyclesPanel() {
           </span>
         )}
       </div>
-      {cycles.length > 1 && (
+      {(
         <ul className="mt-3 divide-y divide-line">
           {cycles.map((c) => {
             const screen = currentScreen(c.stage);

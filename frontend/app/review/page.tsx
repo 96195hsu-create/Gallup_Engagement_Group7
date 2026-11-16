@@ -1,7 +1,7 @@
 "use client";
 
 import { ShareLink } from "@/components/ShareLink";
-import { GoalPath } from "@/components/GoalPath";
+import { LinkedItems } from "@/components/linked";
 import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -90,13 +90,13 @@ function Answer({
         ))}
       </div>
       {readOnly ? (
-        note && <p className="voice text-[0.9375rem]">{note}</p>
+        note && <p className="voice">{note}</p>
       ) : open || note ? (
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="The team’s words (optional)"
-          className="voice px-3 text-[0.9375rem]"
+          className="voice px-3"
           aria-label={`${question} note`}
         />
       ) : (
@@ -269,28 +269,19 @@ export default function ReviewPage() {
       }
     >
       <PageHeader step={7} title="Check in with the team" />
-      {/* UX review item 13: one focal point, how many commitments are done (a count of rows, not a statistic) */}
-      {!!review?.commitments.length && (
-        <div className="mt-4 flex flex-wrap items-center gap-4 rounded-lg border-2 border-brand bg-tint/40 px-5 py-4">
-          <p className="text-[2rem] font-bold leading-none">
-            {review.commitments.filter((c) => (statuses[String(c.commitment_id)] ?? c.progress) === "done").length} of {review.commitments.length}
-          </p>
-          <p className="font-semibold">
-            commitments done
-            <span className="t-small block font-normal text-muted">
-              Ask the team, agree each status, then write down their two answers. <TextLink href="/summary">Cycle summary</TextLink>
-            </span>
-          </p>
-        </div>
-      )}
       <StepBanner screen={7} />
-      <GoalPath goal={state?.goal?.label} items={cards} focus={review?.evidence.items} actions={review?.commitments.length ?? 0} />
       {choice.feedback}
       <RouteMap label="Parts of this check-in" parts={parts} />
 
-      {/* the items to improve are in the goal path above (UX review item 9: say it once) */}
+      {cards.length > 0 && (
+        <LinkedItems
+          cards={cards}
+          focus={review?.evidence.items ?? []}
+          note={review?.evidence.items.length ? "Focus items chosen in the meeting." : "Focus items are marked once the meeting record is confirmed."}
+        />
+      )}
 
-      <TaskCard n={1} id="part-statuses" status={confirmed || answered ? "done" : "now"} title="Record each status with the team" aside={<TextLink href="/track">Open the tracker</TextLink>}>
+      <TaskCard n={1} id="part-statuses" status={confirmed || answered ? "done" : "now"} title="Confirm the statuses with the team" aside={<TextLink href="/track">Open the tracker</TextLink>}>
         <p className="t-small mb-4 text-muted">From step 6 · you record what the team says; the team check lets each person answer too</p>
         <TeamCheckBar check={review?.team_check ?? null} teamId={teamId} readOnly={confirmed} run={run} pending={pending} m={m} />
         {!review?.commitments.length ? (
@@ -390,7 +381,7 @@ export default function ReviewPage() {
               <div className="mt-2 flex items-center gap-2">
                 <span className="rounded-lg bg-soft px-3 py-2 text-center">
                   <span className="t-caption block text-muted">Before</span>
-                  <span className="text-[1.125rem] font-semibold">{kpi.before}</span>
+                  <span className="t-section">{kpi.before}</span>
                 </span>
                 <svg aria-hidden width="18" height="14" viewBox="0 0 18 14" className="shrink-0 text-muted">
                   <path d="M1 7h14M11 3l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 2" strokeLinecap="round" />

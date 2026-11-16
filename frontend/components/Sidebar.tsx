@@ -45,9 +45,7 @@ const TOP = [
 const RECORDS = [
   { href: "/scores", name: "Score record" },
   { href: "/history", name: "Decision history" },
-  { href: "/summary", name: "Cycle summary" },
   { href: "/metrics", name: "Is the app working?" },
-  { href: "/about", name: "About this app" },
 ];
 
 function TopLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {

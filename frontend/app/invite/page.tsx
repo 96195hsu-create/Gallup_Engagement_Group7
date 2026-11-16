@@ -1,6 +1,5 @@
 "use client";
 
-import { CycleGoalPath } from "@/components/GoalPath";
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
@@ -124,7 +123,6 @@ export default function InvitePage() {
         Pick a time most people are free. The invitation is written for you: check it and send.
       </PageHeader>
       <StepBanner screen={3} />
-      <CycleGoalPath />
       <RouteMap
         label="Parts of this step"
         finished={flow.readOnly}

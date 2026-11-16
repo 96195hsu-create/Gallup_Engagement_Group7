@@ -385,7 +385,7 @@ function Overview() {
           <div className="flex flex-wrap items-start gap-x-6 gap-y-1">
             <div className="min-w-0 flex-1">
               <p className="t-small">
-                <span className="font-bold">{id}</span> <span className="font-semibold">{it.label}</span>
+                <span className="font-semibold">{id}</span> <span className="font-semibold">{it.label}</span>
                 <span className="text-muted">
                   {" "}
                   · {it.level ? LEVEL_NAME[it.level] : "Overall satisfaction"}
@@ -396,7 +396,7 @@ function Overview() {
             </div>
             {v && (
               <p className="flex items-center gap-2">
-                <span className="text-[1.125rem] font-bold">{v.mean}</span>
+                <span className="t-section">{v.mean}</span>
                 <ChangeChip change={v.change} decline={v.decline} />
                 <BandPill text={splitPercentile(v.percentile_text)[0]} band={splitPercentile(v.percentile_text)[1]} />
               </p>
@@ -420,7 +420,7 @@ function Overview() {
       <header className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
           <p className="t-small font-semibold text-action">Survey overview · {year(cur.survey_id)}</p>
-          <h1 className="mt-1 text-[1.75rem] font-bold leading-tight">{headline(years, idx, flagged)}</h1>
+          <h1 className="t-title mt-1">{headline(years, idx, flagged)}</h1>
         </div>
         {shownYears.length > 0 && (
           <label className="flex items-center gap-3 text-muted">
@@ -687,7 +687,7 @@ function Overview() {
                           <p className="t-small flex flex-wrap items-center gap-2">
                             <span className="font-semibold">{LEVEL_NAME[l]}</span>
                             <span className="text-muted">{LEVEL_RANGE[l]}</span>
-                            <span className="ml-auto text-[1.125rem] font-bold">{lv.mean}</span>
+                            <span className="t-section ml-auto">{lv.mean}</span>
                             {lv.change && <ChangeChip change={lv.change} />}
                             {lv.hasFlag && <span className="font-semibold text-flag">includes a decline flag</span>}
                           </p>
@@ -734,7 +734,7 @@ function Overview() {
                             <span className="t-caption block text-muted">{LEVEL_RANGE[l.level]}</span>
                           </td>
                           <td className="w-[34%] px-1">{l.mean && <DotPair mean={l.mean} prev={l.prev} lo={lo} hi={hi} kind={changeKind(l.change)} />}</td>
-                          <td className="text-right text-[1.125rem] font-semibold">{l.mean}</td>
+                          <td className="t-section text-right">{l.mean}</td>
                           <td className="pl-2 text-right">{l.change ? <ChangeChip change={l.change} /> : <span className="t-small text-muted">—</span>}</td>
                         </tr>
                       ))}
@@ -786,7 +786,7 @@ function Overview() {
                   )}
                 </div>
                 <div className="mt-1 flex items-end gap-2">
-                  <span className={`text-[1.375rem] font-semibold ${BIZ_TEXT[v.verdict ?? ""] ?? ""}`}>{v.value}</span>
+                  <span className={`t-figure ${BIZ_TEXT[v.verdict ?? ""] ?? ""}`}>{v.value}</span>
                   <span className="ml-auto">
                     <Sparkline values={upto.map((x) => x.raw)} width={70} height={24} />
                   </span>

@@ -76,6 +76,7 @@ html { font-size: 93.75%; }
 
 /* The team's own words and Q12 statements */
 .voice { font-family: var(--font-serif); }
+.voice.t-section { font-weight: 400; } /* a Q12 statement at card size stays regular, as in the designs */
 
 .press { transition: background-color 200ms, border-color 200ms, color 200ms, transform 100ms ease-out; }
 .press:active { transform: scale(0.98); }

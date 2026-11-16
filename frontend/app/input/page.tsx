@@ -1,6 +1,5 @@
 "use client";
 
-import { CycleGoalPath } from "@/components/GoalPath";
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
@@ -78,7 +77,6 @@ export default function InputPage() {
         The team picks where to start and sends questions, anonymously. Give it 2–3 days; answers show once 4 people reply.
       </PageHeader>
       <StepBanner screen={4} />
-      <CycleGoalPath />
       <RouteMap
         label="Parts of this step"
         finished={flow.readOnly}

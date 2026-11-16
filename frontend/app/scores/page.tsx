@@ -83,9 +83,9 @@ export default function ScoresPage() {
     const kind = changeKind(v?.change, decline);
     return (
       <tr key={id} className={`border-t border-line align-middle ${decline ? "bg-flag-row shadow-[inset_4px_0_0_var(--flag-bar)]" : ""}`}>
-        <th scope="row" className="py-3 pl-4 pr-3 text-left font-bold">{id}</th>
+        <th scope="row" className="py-3 pl-4 pr-3 text-left font-semibold">{id}</th>
         <td className="py-3 pr-4">
-          <span className="voice text-[1.0625rem]">{text[id]}</span>
+          <span className="voice">{text[id]}</span>
           {(decline || picked.has(id)) && (
             <span className="mt-1 flex flex-wrap gap-1.5">
               {decline && <Tag tone="flag">Decline</Tag>}
@@ -95,7 +95,7 @@ export default function ScoresPage() {
         </td>
         {mode === "summary" && (
           <>
-            <td className="py-3 pr-3 text-right text-[1.125rem] font-bold">{v?.mean ?? "—"}</td>
+            <td className="t-section py-3 pr-3 text-right">{v?.mean ?? "—"}</td>
             <td className="py-3 pr-3">
               <span className="flex items-center justify-end gap-2">
                 <MiniBar change={v?.change ?? "—"} decline={decline} />
@@ -135,7 +135,7 @@ export default function ScoresPage() {
       <header className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="t-title">Score record</h1>
-          <p className="mt-2 text-[1.0625rem] text-muted">
+          <p className="mt-2 text-muted">
             Every Q12 number this team has, {year(years[0].survey_id)} to {year(latest.survey_id)}. Start with the three cards, then open a level.
           </p>
           {newestHidden && (
@@ -180,7 +180,7 @@ export default function ScoresPage() {
         ) : (
           <Card className="p-5">
             <p className="t-small font-semibold">Needs attention</p>
-            <p className="mt-2 text-[1.25rem] font-semibold">No decline flags</p>
+            <p className="t-section mt-2">No decline flags</p>
           </Card>
         )}
         <Card className="p-5">
@@ -284,7 +284,7 @@ export default function ScoresPage() {
                           <span className="sr-only">{isOpen(l) ? "Close" : "Open"} {LEVEL_NAME[l]}</span>
                         </button>
                         <div>
-                          <p className="text-[1.125rem] font-semibold">{LEVEL_NAME[l]}</p>
+                          <p className="t-section">{LEVEL_NAME[l]}</p>
                           <p className="t-small text-muted">
                             {LEVEL_RANGE[l].replace("–", " to Q")} · {levelItems(l).length} items
                             {parts.map((p, i) => (
@@ -294,7 +294,7 @@ export default function ScoresPage() {
                         </div>
                         <span className="ml-auto flex items-center gap-2">
                           <span className="t-small text-muted">Level mean</span>
-                          <span className="text-[1.25rem] font-semibold">{latest.levels[l]}</span>
+                          <span className="t-section">{latest.levels[l]}</span>
                           {info && <ChangeChip change={info.change} />}
                         </span>
                       </div>
@@ -306,7 +306,7 @@ export default function ScoresPage() {
             })}
             <tbody>
               <tr className="border-t border-line">
-                <td colSpan={colCount} className="t-small px-4 pb-1 pt-4 font-semibold uppercase tracking-wide text-muted">
+                <td colSpan={colCount} className="t-small px-4 pb-1 pt-4 font-semibold text-muted">
                   Overall satisfaction · <span className="normal-case">not part of the Q12 levels</span>
                 </td>
               </tr>

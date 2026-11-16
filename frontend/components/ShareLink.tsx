@@ -23,8 +23,8 @@ export function ShareLink({ path, message }: { path: string; message: (url: stri
   };
   return (
     <div className="mt-4 rounded-lg border border-line bg-soft p-3">
-      <p className="t-caption font-semibold uppercase tracking-wide text-muted">Send to the team</p>
-      <p className="mt-1 break-all font-mono text-[0.875rem]">{url}</p>
+      <p className="t-caption font-semibold text-muted">Send to the team</p>
+      <p className="t-small mt-1 break-all">{url}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => copy("message")}>
           {copied === "message" ? "Copied ✓" : "Copy message for Teams or Slack"}

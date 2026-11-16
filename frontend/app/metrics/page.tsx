@@ -36,7 +36,7 @@ export default function MetricsPage() {
 function Measure({ title, rate, of }: { title: string; rate: Rate; of: string }) {
   return (
     <Card className="flex flex-wrap items-center gap-5 p-6">
-      <p className="text-[2.25rem] font-bold leading-none">{rate.rate ?? "–"}</p>
+      <p className="t-figure">{rate.rate ?? "–"}</p>
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{title}</p>
         <p className="t-small text-muted">

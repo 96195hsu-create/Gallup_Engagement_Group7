@@ -58,7 +58,7 @@ function TeamCheckPage() {
     <div className="mx-auto w-full max-w-[640px] px-4 py-10">
       <Brand />
       <p className="t-small mt-6 text-muted">Team check</p>
-      <h1 className="t-section mt-1 text-[1.75rem]">{check?.team_name ?? "Team check"}</h1>
+      <h1 className="t-title t-section mt-1">{check?.team_name ?? "Team check"}</h1>
       <p className="mt-2 text-muted">
         How far did we get with what we agreed? Anonymous: your name, the time and the order of answers are not stored. Your manager sees the counts only
         once 4 or more people have answered.
@@ -67,9 +67,9 @@ function TeamCheckPage() {
         {!check ? (
           <p className="text-muted">{message || "Loading…"}</p>
         ) : done ? (
-          <p className="text-[1.0625rem]">Thank you. Your answer is in. You can close this page.</p>
+          <p className="">Thank you. Your answer is in. You can close this page.</p>
         ) : !check.open ? (
-          <p className="text-[1.0625rem]">This check is closed.</p>
+          <p className="">This check is closed.</p>
         ) : (
           <>
             <ul className="space-y-4">

@@ -1,6 +1,5 @@
 "use client";
 
-import { GoalPath } from "@/components/GoalPath";
 import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
@@ -9,7 +8,7 @@ import { Brand } from "@/components/Brand";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type KitData, type KitQuestion, type LastTimeRow, type QuestionRow } from "@/lib/api";
-import { QuestionPicker, SourceTag } from "@/components/QuestionList";
+import { QuestionPicker } from "@/components/QuestionList";
 import { MEETING_DATE_KEY, readLocal, writeLocal } from "@/lib/local";
 import { tomorrow, unsigned, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -48,7 +47,7 @@ function Stepper({ part, setPart }: { part: Part; setPart: (p: Part) => void }) 
             </span>
             <span className="leading-tight">
               <span className="t-caption block text-muted">Step {p.n} of 3</span>
-              <span className="text-[1.0625rem] font-semibold">{p.name}</span>
+              <span className="t-panel">{p.name}</span>
             </span>
           </button>
         );
@@ -100,11 +99,11 @@ function Questions({ draft, list, pick }: { draft: KitDraft; list: KitQuestion[]
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2">
               {/* a question to ask in the meeting, not a survey item (judges: tell the two apart) */}
-              <span className="t-caption font-semibold uppercase tracking-wide text-action">Ask the team</span>
+              <span className="t-caption font-semibold text-action">Ask the team</span>
               {q.item_id && <QPill id={q.item_id} size="sm" />}
               <Tag tone={q.source === "gallup" ? "green" : "neutral"}>{sourceLabel(draft, q.citation_ids, q.source === "gallup")}</Tag>
             </p>
-            <p className="voice mt-1.5 text-[1.0625rem]">{q.text}</p>
+            <p className="mt-1.5">{q.text}</p>
           </div>
         </li>
       ))}
@@ -123,7 +122,7 @@ function LastTimeItem({ row, pick, i }: { row: LastTimeRow; pick: Pick; i: numbe
         {row.item_id && <QPill id={String(row.item_id)} size="sm" />} {when}
         <span className="t-small font-normal text-muted">{row.kind === "commitment" ? "Earlier commitment" : "Earlier decision"}</span>
       </p>
-      {text && <p className="voice mt-1 text-[1.0625rem]">{text}</p>}
+      {text && <p className="mt-1">{text}</p>}
       {status && <p className="t-small mt-1 text-muted">{status}</p>}
       {row.follow_up && (
         <p className="mt-2 flex items-start gap-2 rounded-lg border-l-4 border-brand bg-tint/40 px-3 py-2">
@@ -131,7 +130,7 @@ function LastTimeItem({ row, pick, i }: { row: LastTimeRow; pick: Pick; i: numbe
             <path d="M3 2v6a3 3 0 0 0 3 3h7M10 8l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span className="flex-1">
-            <span className="t-caption mr-2 font-semibold uppercase tracking-wide text-action">Ask the team</span>
+            <span className="t-caption mr-2 font-semibold text-action">Ask the team</span>
             {row.follow_up.text}
           </span>
           <PickBox pick={pick} i={i} label={row.follow_up.text} />
@@ -143,50 +142,6 @@ function LastTimeItem({ row, pick, i }: { row: LastTimeRow; pick: Pick; i: numbe
 
 /** What "Print kit" prints (and only that): the kit as one document for the meeting (SPEC 6.6 step 2, part 3).
  *  The app frame and the step 2 controls are hidden when printing (globals.css). */
-/** The kit at a glance (UX review: the page's point in 5 seconds): how to open, the three questions to ask first and the
- *  time. Everything is the saved draft's own text; the full kit stays one click away. */
-function KitGlance({ draft, questions, onPresent, onChoose }: { draft: KitDraft; questions: QuestionRow[]; onPresent: () => void; onChoose?: () => void }) {
-  const first = draft.agenda[0];
-  const ticked = questions.filter((q) => q.ask);
-  return (
-    <div className="mt-5 grid gap-3 md:grid-cols-[1fr_2fr_auto]">
-      <div className="rounded-lg border border-line bg-surface p-3">
-        <p className="t-caption font-semibold uppercase tracking-wide text-muted">Open with</p>
-        <p className="mt-1 font-semibold">{first ? first.title : "Thank the team"}</p>
-        {first && <p className="t-small text-muted">{first.purpose}</p>}
-      </div>
-      {/* the meeting's question list: kit, last time and the team's questions in one ticked, ordered list */}
-      <div className="rounded-lg border border-l-4 border-line border-l-brand bg-surface p-3">
-        <p className="t-caption font-semibold uppercase tracking-wide text-action">Questions for the meeting ({ticked.length})</p>
-        {ticked.length ? (
-          <ol className="mt-1 list-decimal space-y-1 pl-5">
-            {ticked.slice(0, 3).map((q) => (
-              <li key={q.text}>
-                {q.text} {q.source !== "ai" && <SourceTag source={q.source} />}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="t-small mt-1 text-muted">No questions ticked yet.</p>
-        )}
-        {ticked.length > 3 && <p className="t-small mt-1 text-muted">and {ticked.length - 3} more</p>}
-        {onChoose && (
-          <button type="button" onClick={onChoose} className="t-small mt-2 min-h-8 cursor-pointer font-semibold text-action hover:underline">
-            Choose and order the questions ({questions.length})
-          </button>
-        )}
-      </div>
-      <div className="rounded-lg border border-line bg-surface p-3">
-        <p className="t-caption font-semibold uppercase tracking-wide text-muted">Time</p>
-        <p className="mt-1 text-2xl font-semibold">{draft.minutes} min</p>
-        <button type="button" onClick={onPresent} className="press t-small mt-2 cursor-pointer rounded-lg border border-brand px-3 py-1.5 font-semibold text-action hover:bg-tint">
-          ▶ Meeting mode
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /** Meeting mode (UX review item 25): large type, one slide at a time, for a shared screen or projector. Arrow keys
  *  or the buttons move; Esc closes. Shows the saved kit's own text only: the agenda, then each question to ask. */
 function MeetingMode({ draft, questions, onClose }: { draft: KitDraft; questions: QuestionRow[]; onClose: () => void }) {
@@ -219,8 +174,8 @@ function MeetingMode({ draft, questions, onClose }: { draft: KitDraft; questions
         </button>
       </div>
       <div className="flex flex-1 flex-col justify-center">
-        <p className="text-[1.125rem] font-semibold uppercase tracking-wide text-[#7fd1a5]">{slide?.kicker}</p>
-        <p className="mt-4 max-w-[30ch] text-[2rem] font-bold leading-tight md:text-[3.25rem]">{slide?.text}</p>
+        <p className="t-section text-[#7fd1a5]">{slide?.kicker}</p>
+        <p className="mt-4 max-w-[30ch] text-[2rem] font-semibold leading-tight md:text-[3.25rem]">{slide?.text}</p>
         {slide?.sub && <p className="mt-4 max-w-[50ch] text-[1.25rem] text-white/80 md:text-[1.5rem]">{slide.sub}</p>}
       </div>
       <div className="flex gap-3">
@@ -231,7 +186,7 @@ function MeetingMode({ draft, questions, onClose }: { draft: KitDraft; questions
           type="button"
           disabled={i >= slides.length - 1}
           onClick={() => setI(i + 1)}
-          className="press min-h-12 flex-1 cursor-pointer rounded-lg bg-brand px-6 text-[1.125rem] font-bold disabled:opacity-40 md:flex-none"
+          className="press min-h-12 flex-1 cursor-pointer rounded-lg bg-brand px-6 font-semibold disabled:opacity-40 md:flex-none"
         >
           Next →
         </button>
@@ -358,7 +313,7 @@ function ReadyCheck({ title, text, aside, on, toggle }: { title: string; text: s
         {on && <CheckIcon size={14} />}
       </button>
       <div className="min-w-0 flex-1">
-        <p className="text-[1.0625rem] font-semibold">{title}</p>
+        <p className="t-panel">{title}</p>
         <p className="text-muted">{text}</p>
       </div>
       {aside}
@@ -376,7 +331,7 @@ export default function KitPage() {
   const readOnly = flow.readOnly && !editingKit;
   const draft = kit?.draft ?? null;
   const [presenting, setPresenting] = useState(false);
-  const [choosing, setChoosing] = useState(false); // the question list picker, opened from the glance
+  const [choosing, setChoosing] = useState(false); // the meeting's question list picker, in "Questions to ask"
   const scores = useData(api.scores);
   const history = useData(api.history);
   const { run, feedback, pending } = useAction();
@@ -472,6 +427,19 @@ export default function KitPage() {
       hint: draft ? `${draft.questions_to_explore.length} questions` : "From the kit",
       body: (
         <>
+          {draft && (state?.cycle.stage ?? 0) <= 3 && (
+            <div className="mb-4">
+              <Button variant="outline" onClick={() => setChoosing(!choosing)}>
+                Choose and order the questions for the meeting ({(kit?.question_list ?? []).filter((q) => q.ask).length} ticked)
+              </Button>
+              {choosing && (
+                <div className="mt-3 rounded-lg border border-line p-4">
+                  <p className="t-small mb-3 text-muted">The team’s questions and last time’s follow-ups start ticked, with the kit’s first three.</p>
+                  <QuestionPicker rows={kit?.question_list ?? []} onSave={(b) => run("save_question_list", b)} />
+                </div>
+              )}
+            </div>
+          )}
           {draft?.questions_to_explore.length ? (
             <Questions draft={draft} list={draft.questions_to_explore} pick={pick} />
           ) : (
@@ -487,7 +455,7 @@ export default function KitPage() {
               {draft.questions_from_team.map((q) => (
                 <li key={q} className="rounded-lg border border-line p-3">
                   <Tag tone="fall">From the team</Tag>
-                  <p className="voice mt-1.5 text-[1.0625rem]">{q}</p>
+                  <p className="voice mt-1.5">{q}</p>
                 </li>
               ))}
             </ul>
@@ -533,7 +501,7 @@ export default function KitPage() {
                 <p className="flex items-center gap-2 font-semibold">
                   <QPill id={c.item_id} size="sm" /> <span className="t-small font-normal text-muted">Still open from last cycle · {c.progress.replace("_", " ")}</span>
                 </p>
-                <p className="voice mt-1 text-[1.0625rem]">{c.text}</p>
+                <p className="mt-1">{c.text}</p>
               </li>
             ))}
             {lastTimeRows.map((row, i) => (
@@ -550,7 +518,7 @@ export default function KitPage() {
               <p className="flex items-center gap-2 font-semibold">
                 <QPill id={d.issue_focus} size="sm" /> {d.decision_date}
               </p>
-              <p className="voice mt-1 text-[1.0625rem]">{d.intervention}</p>
+              <p className="mt-1">{d.intervention}</p>
               <p className="t-small mt-1 text-muted">{d.notes}</p>
             </li>
           ))}
@@ -577,7 +545,7 @@ export default function KitPage() {
                 <PickBox pick={pick} i={i} label={g.text} />
                 <div className="min-w-0 flex-1">
                   <Tag tone="green">{sourceLabel(draft, g.citation_ids, true)}</Tag>
-                  <p className={`mt-1.5 ${g.kind === "quote" ? "voice text-[1.0625rem]" : ""}`}>{g.kind === "quote" ? `“${g.text}”` : g.text}</p>
+                  <p className={`mt-1.5 ${g.kind === "quote" ? "voice" : ""}`}>{g.kind === "quote" ? `“${g.text}”` : g.text}</p>
                   {g.kind === "summary" && <p className="t-caption mt-1 text-muted">Summary of the source</p>}
                 </div>
               </li>
@@ -611,7 +579,7 @@ export default function KitPage() {
       </ActionBar>
     ),
     2: (
-      <ActionBar label="Step 2 of 3" next="Check the questions for the meeting, then continue">
+      <ActionBar label="Step 2 of 3" next="Check each part, then continue">
         <Button variant="dark" onClick={() => setPart(1)}>
           Back
         </Button>
@@ -635,6 +603,7 @@ export default function KitPage() {
   if (!flow.open) return <LockedStep screen={2} title="Plan the meeting" />;
   return (
     <Page wide bar={bars[part]}>
+      {draft && presenting && <MeetingMode draft={draft} questions={kit?.question_list ?? []} onClose={() => setPresenting(false)} />}
       {draft && <PrintKit draft={draft} team={state?.team.team_name ?? ""} goal={state?.goal?.label ?? null} date={meetingDate} />}
       <div className="no-print space-y-6">
         <PageHeader step={2} title="Plan the meeting">
@@ -654,7 +623,6 @@ export default function KitPage() {
         ) : (
           <StepBanner screen={2} onEdit={() => setEditingKit(true)} />
         )}
-        <GoalPath goal={state?.goal?.label} items={cards} />
         <Stepper part={part} setPart={setPart} />
 
         {part === 1 && (
@@ -689,11 +657,7 @@ export default function KitPage() {
                           <QPill id={c.item_id} decline={c.decline} rise={c.role === "strength"} />
                           <span className="t-small text-muted">{isStrength ? "Strength · opens the meeting" : "Opportunity"}</span>
                         </span>
-                        {/* the Q12 statement people rated (survey item), shown apart from the questions to ask the team */}
-                        <span className="mt-2 block rounded-md bg-soft px-2.5 py-1.5">
-                          <span className="t-caption block font-semibold uppercase tracking-wide text-muted">Q12 survey item · what people rated</span>
-                          <span className="voice block text-[1.0625rem] leading-snug">{c.text}</span>
-                        </span>
+                        <span className="voice mt-2 block leading-snug">{c.text}</span>
                         <span className="t-small mt-1 block text-muted">{topicHint(c, prevYear)}</span>
                       </span>
                     </label>
@@ -721,15 +685,13 @@ export default function KitPage() {
               <div className="min-w-0 flex-1">
                 <h2 className="t-section">Check the kit</h2>
                 <p className="mt-1 text-muted">
-                  {readOnly
-                    ? "The kit as it was used in the meeting."
-                    : "This is what you take into the meeting. Open the whole kit to change or regenerate a part."}
+                  {readOnly ? "The kit as it was used in the meeting." : "Go through the parts on the left. Regenerate a part or the items you tick."}
                 </p>
               </div>
               <span className="t-small flex items-center gap-2 self-center text-muted">
                 {(draft?.kit_source ?? draft?.source) === "model" ? (
                   <>
-                    <span>Written by AI · edit anything</span>
+                    <span>AI draft for {draft?.ticked_items.join(", ")}</span>
                     <Feedback kind="kit" onBad={readOnly ? undefined : createKit} badLabel="Write the kit again" onUndo={() => run("restore_draft", { kind: "kit" })} />
                   </>
                 ) : draft ? (
@@ -743,25 +705,7 @@ export default function KitPage() {
                 </Button>
               )}
             </div>
-            {draft && (
-              <KitGlance
-                draft={draft}
-                questions={kit?.question_list ?? []}
-                onPresent={() => setPresenting(true)}
-                onChoose={(state?.cycle.stage ?? 0) <= 3 ? () => setChoosing(!choosing) : undefined}
-              />
-            )}
-            {draft && choosing && (state?.cycle.stage ?? 0) <= 3 && (
-              <div className="mt-3 rounded-lg border border-line bg-surface p-4">
-                <p className="font-semibold">Tick what to ask, in the order you will ask it</p>
-                <p className="t-small mb-3 text-muted">The team’s questions and last time’s follow-ups start ticked, with the kit’s first three.</p>
-                <QuestionPicker rows={kit?.question_list ?? []} onSave={(b) => run("save_question_list", b)} />
-              </div>
-            )}
-            {draft && presenting && <MeetingMode draft={draft} questions={kit?.question_list ?? []} onClose={() => setPresenting(false)} />}
-            <details className="mt-5" open={editingKit || undefined}>
-              <summary className="font-semibold text-action">See or change the whole kit (agenda, questions, guidance)</summary>
-            <div className="mt-4 grid gap-5 md:grid-cols-[220px_1fr]">
+            <div className="mt-5 grid gap-5 md:grid-cols-[220px_1fr]">
               <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-2">
                 {tabs.map((t, i) => (
                   <button
@@ -804,7 +748,6 @@ export default function KitPage() {
                 {tabs[tabIndex].body}
               </div>
             </div>
-            </details>
             {feedback}
           </Card>
         )}
@@ -839,12 +782,23 @@ export default function KitPage() {
                 on={Boolean(ready.print)}
                 toggle={() => setReady((r) => ({ ...r, print: !r.print }))}
                 title="Print the kit or open it on screen (optional)"
-                text={draft ? "Prints the kit only: agenda, questions, guidance and sources" : "Create the kit first"}
+                text={draft ? "Print the agenda and questions, or show them one at a time on a shared screen" : "Create the kit first"}
                 aside={
                   // buttons are never disabled (SPEC 5.3.2): without a kit, this one goes back to create it
-                  <Button variant="outline" onClick={() => (draft ? window.print() : setPart(1))}>
-                    {draft ? "Print kit" : "Create the kit first"}
-                  </Button>
+                  draft ? (
+                    <span className="flex gap-2">
+                      <Button variant="outline" onClick={() => window.print()}>
+                        Print kit
+                      </Button>
+                      <Button variant="outline" onClick={() => setPresenting(true)}>
+                        Show on screen
+                      </Button>
+                    </span>
+                  ) : (
+                    <Button variant="outline" onClick={() => setPart(1)}>
+                      Create the kit first
+                    </Button>
+                  )
                 }
               />
               <ReadyCheck

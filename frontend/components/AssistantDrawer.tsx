@@ -95,10 +95,10 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
         </button>
       </div>
 
-      <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4 text-[0.875rem]" aria-live="polite">
+      <div className="t-small flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
         {turns.length === 0 && (
           <div className="space-y-2">
-            <p className="t-caption font-semibold uppercase tracking-wide text-muted">Try asking</p>
+            <p className="t-caption font-semibold text-muted">Try asking</p>
             {(SUGGESTIONS[path] ?? SUGGESTIONS["/"]).map((q) => (
               <button key={q} type="button" onClick={() => send(q)} className="t-small block w-full cursor-pointer rounded-lg border border-line px-3 py-2.5 text-left hover:bg-page">
                 {q}

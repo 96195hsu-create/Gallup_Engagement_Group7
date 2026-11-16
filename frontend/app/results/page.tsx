@@ -1,6 +1,5 @@
 "use client";
 
-import { GoalPath } from "@/components/GoalPath";
 import { Feedback } from "@/components/Feedback";
 import { useState } from "react";
 import { CycleClosedNote } from "@/components/ManageCycle";
@@ -19,7 +18,7 @@ function RolePill({ card }: { card: CardRow }) {
   return (
     <span
       className={`t-small inline-flex shrink-0 rounded-full px-2.5 py-0.5 font-semibold ${
-        card.role === "strength" ? "bg-brand text-white" : "bg-fall-bar text-ink"
+        card.role === "strength" ? "bg-brand text-white" : "bg-flag-bar text-white"
       }`}
     >
       {roleName(card)}
@@ -27,21 +26,21 @@ function RolePill({ card }: { card: CardRow }) {
   );
 }
 
-/** One picked item: the strength in green, each opportunity in amber ("room to grow", not "bad": UX review item 14;
- *  red is kept for warnings and drops). A drop shows on its change chip. */
+/** One picked item: the strength in green, each opportunity in red, as in the design (ui_reference 3).
+ *  A drop shows on its change chip. */
 function PickCard({ card }: { card: CardRow }) {
   const [pct, band] = splitPercentile(card.percentile_text);
   const strength = card.role === "strength";
-  const frame = strength ? "border-2 border-brand bg-rise-bg/40" : "border-2 border-fall-bar bg-fall-bg/40";
+  const frame = strength ? "border-2 border-brand bg-rise-bg/40" : "border-2 border-flag-bar bg-flag-row";
   return (
     <article className={`flex flex-col overflow-hidden rounded-[10px] ${frame}`}>
-      <span className={`h-1.5 ${strength ? "bg-brand" : "bg-fall-bar"}`} aria-hidden />
+      <span className={`h-1.5 ${strength ? "bg-brand" : "bg-flag-bar"}`} aria-hidden />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-2">
           <RolePill card={card} />
-          <span className="ml-auto font-bold">{card.item_id}</span>
+          <span className="ml-auto font-semibold">{card.item_id}</span>
         </div>
-        <p className="voice mb-5 mt-3 text-[1.125rem] leading-snug">{card.text}</p>
+        <p className="t-section voice mb-5 mt-3 leading-snug">{card.text}</p>
         <div className="mt-auto flex items-end gap-3 border-t border-line pt-3">
           <span className="t-figure">{card.mean}</span>
           <span className="t-small leading-tight">
@@ -83,16 +82,16 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
         <div className="flex h-3 overflow-hidden rounded-full">
           <span className="w-[18%] bg-rise-bar/70" />
           <span className="flex-1 bg-chip" />
-          <span className="w-[24%] bg-fall-bar/70" />
+          <span className="w-[24%] bg-flag-bar/70" />
         </div>
         {cards.map((c, i) => {
           const strength = c.role === "strength";
           const below = i === 2; // the two opportunities sit close together: one label above the ruler, one below
           return (
             <span key={c.item_id} className="absolute top-1/2 -translate-x-1/2" style={{ left: `${at(c.combined)}%` }}>
-              <span className={`absolute left-1/2 block h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${strength ? "bg-brand" : "bg-fall-bar"}`} />
+              <span className={`absolute left-1/2 block h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ${strength ? "bg-brand" : "bg-flag-bar"}`} />
               <span
-                className={`t-caption absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 font-bold ${strength ? "bg-brand text-white" : "bg-fall-bar text-ink"} ${below ? "top-3" : "-top-9"}`}
+                className={`t-caption absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 font-bold ${strength ? "bg-brand text-white" : "bg-flag-bar text-white"} ${below ? "top-3" : "-top-9"}`}
               >
                 {c.item_id}
               </span>
@@ -100,7 +99,7 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
           );
         })}
         <span className="t-caption absolute -bottom-9 left-0 font-semibold text-rise">1 · Best</span>
-        <span className="t-caption absolute -bottom-9 right-0 font-semibold text-fall">12 · Lowest</span>
+        <span className="t-caption absolute -bottom-9 right-0 font-semibold text-flag">12 · Lowest</span>
       </div>
 
       <ul className="grid gap-2 md:grid-cols-3">
@@ -108,12 +107,12 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
           const strength = c.role === "strength";
           const tie = tieLine(c);
           return (
-            <li key={c.item_id} className={`flex items-center gap-3 rounded-lg border-l-4 bg-soft px-3 py-2 ${strength ? "border-brand" : "border-fall-bar"}`}>
+            <li key={c.item_id} className={`flex items-center gap-3 rounded-lg border-l-4 bg-soft px-3 py-2 ${strength ? "border-brand" : "border-flag-bar"}`}>
               <div className="min-w-0 flex-1">
                 <p className="truncate">
-                  <span className="font-bold">{c.item_id}</span> {c.label}
+                  <span className="font-semibold">{c.item_id}</span> {c.label}
                 </p>
-                <p className={`t-caption font-semibold ${strength ? "text-rise" : "text-fall"}`}>{PLACE[i]}</p>
+                <p className={`t-caption font-semibold ${strength ? "text-rise" : "text-flag"}`}>{PLACE[i]}</p>
                 <p className="t-caption text-muted tabular-nums">
                   score rank {c.rank_mean} · rank vs other teams {c.rank_pct}
                 </p>
@@ -121,7 +120,7 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
                 {c.why && <p className="t-caption mt-1 text-muted">{c.why}</p>}
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-[1.375rem] font-bold leading-none tabular-nums">{c.combined}</p>
+                <p className="t-figure tabular-nums">{c.combined}</p>
                 <p className="t-caption text-muted">overall rank</p>
               </div>
             </li>
@@ -178,7 +177,7 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
   return (
     <Card className="p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[1.125rem] font-semibold">Overall {overall.mean}</span>
+        <span className="t-section">Overall {overall.mean}</span>
         <QuietChange change={overall.change} />
         <span className="t-small text-muted">{splitPercentile(overall.percentile_text)[0]} percentile among teams in this company · Synthetic Benchmark</span>
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto flex min-h-8 cursor-pointer items-center gap-1.5 rounded px-1 font-semibold text-action hover:bg-tint">
@@ -314,7 +313,6 @@ export default function ResultsPage() {
       <PageHeader step={1} title="Read your results">
         Two things to do here, then move on.
       </PageHeader>
-      <GoalPath goal={state?.goal?.label} items={cards} />
       <CycleClosedNote />
 
       {state?.new_survey_notice && (
@@ -333,9 +331,9 @@ export default function ResultsPage() {
         {state?.goal && !editing ? (
           // Set: show the goal plainly, with one obvious way to change it.
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <p className="text-[1.25rem] font-semibold">{state.goal.label}</p>
-            <p className="text-[1.0625rem]">
-              Starting value <span className="font-bold">{state.goal.baseline ?? "—"}</span>
+            <p className="t-section">{state.goal.label}</p>
+            <p className="">
+              Starting value <span className="font-semibold">{state.goal.baseline ?? "—"}</span>
             </p>
             <Button variant="outline" onClick={() => setEditing(true)}>
               Change goal
@@ -349,7 +347,7 @@ export default function ResultsPage() {
                 autoFocus={editing}
                 value={chosen}
                 onChange={(e) => setMetric(e.target.value)}
-                className="min-h-12 w-full border-2 border-brand px-4 text-[1.0625rem] font-semibold sm:w-auto sm:min-w-[280px]"
+                className="min-h-12 w-full border-2 border-brand px-4 font-semibold sm:w-auto sm:min-w-[280px]"
               >
                 <option value="">Choose a metric…</option>
                 {/* SPEC v1.7 2.2: all eight metrics; ones without data are grey and can't be chosen (AGENTS rule 5 exception) */}

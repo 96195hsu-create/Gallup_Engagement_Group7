@@ -1,13 +1,12 @@
 "use client";
 
-import { Brand } from "@/components/Brand";
 import { CycleClosedNote, ManageCycle } from "@/components/ManageCycle";
 import { CyclesPanel } from "@/components/CycleSwitcher";
 import { TrendChart } from "@/components/charts";
 import Link from "next/link";
-import { ButtonLink, Card, CheckIcon, Empty, Note, QPill, TextLink } from "@/components/ui";
+import { ButtonLink, Card, CheckIcon, Empty, QPill, TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
-import { changeKind, splitPercentile, year } from "@/lib/format";
+import { changeKind, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 import { KIND_BAR } from "@/components/ui";
@@ -38,7 +37,7 @@ function Arrow() {
   );
 }
 
-const VALUE = "text-[1.125rem] font-semibold leading-snug";
+const VALUE = "t-section";
 
 // Which tile the cycle is on, per stage: goal, focus items (read, plan), commitments (record), review.
 const CURRENT_TILE = [0, 1, 1, 2, 3, 3, 4];
@@ -98,18 +97,12 @@ export default function Home() {
 
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-12">
-      <Brand size="lg" tagline />
-      {/* UX review item 1: the value in one sentence */}
-      <p className="-mt-2 text-[1.0625rem]">
-        In about 30 minutes you will have an agenda and the questions to take into your team meeting, then a short plan the
-        whole team agrees on.
-      </p>
       <CycleClosedNote />
       <section className="relative flex flex-wrap items-center gap-6 overflow-hidden rounded-[10px] bg-bar px-8 py-8 text-white">
         <span className="absolute inset-y-0 left-0 w-2 bg-brand" aria-hidden />
         <div className="min-w-[min(100%,300px)] flex-1">
           <span className="t-small inline-flex rounded-full bg-[#7fd1a5] px-3 py-0.5 font-semibold text-ink">Your next step</span>
-          <h1 className="mt-3 text-[1.75rem] font-bold leading-tight">{next.title}</h1>
+          <h1 className="t-title mt-3">{next.title}</h1>
           <p className="mt-2 text-white/80">
             {next.text}
             {state?.cycle.next_review_date && ` Review with the team on ${state.cycle.next_review_date}.`}
@@ -120,67 +113,15 @@ export default function Home() {
         </ButtonLink>
       </section>
 
-      {/* judges: make the Q12 results visible on the home page (every number formatted by the back end) */}
-      {results && !results.hidden && results.overall && (
-        <Card className="p-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="t-section">Your Q12 results · {year(results.survey_id)}</h2>
-            <TextLink href="/results">Read the results</TextLink>
-          </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-4">
-            <div className="rounded-lg bg-soft px-4 py-3">
-              <p className="t-caption font-semibold uppercase tracking-wide text-muted">Overall engagement</p>
-              <p className="t-figure mt-1">{results.overall.mean}</p>
-              <p className="t-small text-muted">
-                {results.overall.change} since last survey · {splitPercentile(results.overall.percentile_text)[0]} percentile among teams in this company (Synthetic Benchmark)
-              </p>
-            </div>
-            {cards.map((c) => (
-              <div key={c.item_id} className={`rounded-lg border-2 px-4 py-3 ${c.role === "strength" ? "border-brand" : "border-fall-bar"}`}>
-                <p className="flex items-center gap-2">
-                  <QPill id={c.item_id} size="sm" decline={c.decline} rise={c.role === "strength"} />
-                  <span className="t-caption font-semibold uppercase tracking-wide text-muted">{c.role === "strength" ? "Strength" : "Room to grow"}</span>
-                </p>
-                <p className="mt-1 font-semibold">{c.label}</p>
-                <p className="t-small text-muted">
-                  {c.mean} · {c.change} since last survey
-                </p>
-              </div>
-            ))}
-          </div>
-          {/* UX review item 15: all 12 items at a glance, coloured by how they compare with the company's other teams */}
-          {!!results.items?.length && (
-            <div className="mt-4" role="img" aria-label="All 12 items by comparison with the other teams in this company">
-              <div className="grid grid-cols-6 gap-1 sm:grid-cols-12">
-                {results.items
-                  .filter((i) => i.item_id !== "Q00")
-                  .map((i) => (
-                    <span
-                      key={i.item_id}
-                      title={`${i.item_id} ${i.label}: ${i.mean}, ${i.percentile_text}`}
-                      className={`t-caption rounded px-1 py-1.5 text-center font-semibold ${
-                        i.band === "High" ? "bg-tint text-action" : i.band === "Low" ? "bg-fall-bg text-fall" : "bg-soft text-muted"
-                      }`}
-                    >
-                      {i.item_id}
-                    </span>
-                  ))}
-              </div>
-              <p className="t-caption mt-1 text-muted">Green: ahead of most teams in this company · amber: behind most · grey: in the middle</p>
-            </div>
-          )}
-          <p className="t-small mt-3 text-muted">
-            {results.n} of {results.eligible} responded{results.response_rate ? ` (${results.response_rate})` : ""} · {results.synthetic_benchmark_note}
-          </p>
-        </Card>
-      )}
-
-      <CyclesPanel />
+      {(state?.cycles.length ?? 0) > 1 && <CyclesPanel />}
 
       <Card className="p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="t-section">This cycle at a glance</h2>
-          <ManageCycle />
+          <span className="flex flex-wrap items-center gap-3">
+            {(state?.cycles.length ?? 0) < 2 && <CyclesPanel />}
+            <ManageCycle />
+          </span>
         </div>
         <div className="flex flex-col gap-3 md:flex-row">
           <GlanceTile label="Goal" state={tile(0)} action={action}>
@@ -246,11 +187,9 @@ export default function Home() {
         </Card>
       )}
 
-      {/* UX review item 27: who can see what */}
-      <Note>
-        Only you see this team&apos;s page. Team members see only the form and the team check, never other people&apos;s answers.
-        Nothing goes to HR or your own manager unless you share the cycle summary. <TextLink href="/about">About this app</TextLink>
-      </Note>
+      <p className="t-small text-muted">
+        One team only. No comparisons with other teams and no splits by people. <TextLink href="/about">About this app</TextLink>
+      </p>
     </div>
   );
 }

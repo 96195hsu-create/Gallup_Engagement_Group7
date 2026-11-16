@@ -3,7 +3,7 @@
 This file lists every TBD default, every Demo Profile override and every open question (AGENTS.md "Source of truth").
 Which code covers each SPEC section, and its status, is in `docs/log/SPEC_CONFORMANCE.md`. Code paths are relative to `backend/` (spec paths start with `spec/`).
 
-## Spec changes the team must confirm
+## Spec changes
 
 | # | item | current choice | source |
 | --- | --- | --- | --- |

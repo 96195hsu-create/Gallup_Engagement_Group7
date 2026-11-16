@@ -7,9 +7,9 @@ flowchart TB
         direction LR
         d["4 · Tests first"] --> e["5 · Code"] --> f["6 · All checks green"]
     end
-    subgraph TEAM["Team"]
+    subgraph TEAM["main"]
         direction LR
-        g["7 · Pull request"] --> h["8 · Review"] --> i["9 · Merge = new version"]
+        i["7 · Merge = new version"]
     end
     YOU -->|"Read AGENTS.md, then do spec/tasks/your file"| AGENT
     AGENT --> TEAM
@@ -19,7 +19,7 @@ flowchart TB
     classDef team fill:#FFF7E6,stroke:#C98A12,stroke-width:1.5px,color:#4A3305
     class a,b,c you
     class d,e,f agent
-    class g,h,i team
+    class i team
     style YOU fill:#F6FBF8,stroke:#B9DCC6
     style AGENT fill:#F7F8FF,stroke:#C3C8F0
     style TEAM fill:#FFFCF5,stroke:#EBD3A0

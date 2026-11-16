@@ -73,7 +73,7 @@ Where a metric does not apply to a team, the value is **blank (NULL), never 0**.
 | DEMO_TODAY | unset | Unset: the computer's date. Set in `.env` (for example 2026-10-14) to fix the date; the tests do. |
 | DEMO_TEAM | "Support Center - Evening" | Team selected at start-up. |
 | DEMO_MANAGER | "Demo Manager" | The signed-in manager (the dataset has manager ids only). In demo mode the team switcher lists all teams. |
-| MIN_N | 4 | Hide all results of a team-survey when the **team size** for that survey (`team_survey.n_eligible`) is below 4. This is a project decision; the Gallup source is [TBC]. The dataset's own rule is 5; the team keeps 4. One constant, read by the front end through the API, never a literal. |
+| MIN_N | 4 | Hide all results of a team-survey when the **number of respondents** to that survey (`team_survey.n_respondents`) is below 4 (decided 2026-11-16, OPEN_ITEMS #88: with 3 answers one person's answers can be worked out). This is a project decision; the Gallup source is [TBC]. The dataset's own rule is 5; the team keeps 4. One constant, read by the front end through the API, never a literal. |
 | FORM_MIN_N | 4 | Demo 1. Show nothing from the pre-meeting form below this many **responses**. |
 | MAX_ACTIVE_CYCLES | 1 | Demo 0 value. Demo 1 sets it to 3. |
 | MAX_FOCUS_ITEMS | 3 | Focus items per cycle (recommended: 1). |

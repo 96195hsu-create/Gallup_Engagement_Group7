@@ -214,7 +214,7 @@ class ChatTools:
             fn("get_item", "One item of this team: mean, change, Decline Indicator, percentile, answers, mean rank, "
                "percentile rank, combined rank and card_role for a survey year, or for every year (all_years).",
                {"item_id": item, "year": year, "all_years": {"type": "boolean"}, "show_table": show}, ["item_id"]),
-            fn("list_items", "Items of this team for a year, optionally one level, sorted.",
+            fn("list_items", "Items of this team for a year, sorted. Omit level to get all 12 items in one call.",
                {"year": year, "level": level, "sort_by": {"type": "string", "enum": ["change", "percentile", "mean"]},
                 "order": {"type": "string", "enum": ["asc", "desc"]}, "limit": {"type": "integer", "minimum": 1,
                                                                                  "maximum": 12}, "show_table": show}),
@@ -311,6 +311,12 @@ class ChatTools:
     def _t_list_items(self, year: int | None = None, level: str | None = None, sort_by: str = "mean",
                       order: str = "asc", limit: int = 12) -> dict:
         y = self._year(year)
+        note = None
+        if level and self.manager_message and not any(
+                w in self.manager_message.lower() for w in (level.lower(), LEVEL_IDS.get(level, "").lower()) if w):
+            # chat eval Q5: "Which items dropped the most?" was asked level by level, four calls; the question names
+            # no level, so the first call answers for all 12 items
+            level, note = None, "All 12 items are here; no need to call again for other levels."
         rows = [r for r in self.data.rows("items", '"{}" = ?'.format(self.data.cols["items"]["year"]), (y,))
                 if r.get("item_id") in ITEMS and (level is None or LEVEL_OF.get(r["item_id"]) == level)]
         key = sort_by if sort_by in ("change", "percentile", "mean") else "mean"
@@ -319,7 +325,8 @@ class ChatTools:
         result = [self._item_row(r) for r in present[: max(1, min(int(limit), 12))]]
         if result:
             self._source("Score record", y)
-        return {"year": y, "items": result, "without_value": [r["item_id"] for r in rows if r.get(key) is None]}
+        out = {"year": y, "items": result, "without_value": [r["item_id"] for r in rows if r.get(key) is None]}
+        return {**out, "note": note} if note else out
 
     def _t_compare(self, item_id: str, other_item_id: str | None = None, year: int | None = None,
                    other_year: int | None = None, against_level: bool = False) -> dict:
@@ -342,9 +349,18 @@ class ChatTools:
         if not levels and not overall:
             return {"available": False, "year": y, "reason": "No reportable result for this year."}
         self._source("Survey overview", y)
-        return {"year": y, "levels": levels,
-                "overall": self._record(overall[0], ("mean", "change", "percentile", "respondents", "response_rate"))
-                if overall else None}
+        out = self._record(overall[0], ("mean", "change", "percentile", "respondents", "response_rate")) if overall else None
+        if out is not None and out.get("change") is None:  # chat eval Q6: the change vs the previous survey, by code
+            ycol = self.data.cols["overall"]["year"]
+            prev = self.data.rows("overall", f'"{ycol}" < ? ORDER BY "{ycol}" DESC LIMIT 1', (y,))
+            now, before = dec(overall[0].get("mean")), dec(prev[0].get("mean")) if prev else None
+            if now is not None and before is not None:  # SPEC 4.2: None when the previous survey is not reportable
+                diff = now - before
+                self.values.append(Recorded("change", diff))
+                shown = round_display(diff, 2)
+                out["change"] = ("+" if shown > 0 else "") + format(shown, "f")
+                out["change_from_year"] = prev[0].get("year")
+        return {"year": y, "levels": levels, "overall": out}
 
     def _t_get_kpis(self, metric: str | None = None) -> dict:
         rows = self.data.rows("kpis")

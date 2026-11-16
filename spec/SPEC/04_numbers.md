@@ -13,7 +13,7 @@ These are pure functions over typed inputs in `tools/`. Input type: `ItemStat {i
 3. **Display rounding**: `quantize(Decimal("0.01"), ROUND_HALF_UP)`. The Decline threshold is compared with the **displayed** change.
 4. **Overall mean** = unrounded mean of the 12 item means Q01 to Q12. `None` if any is `None`.
 5. **Synthetic Benchmark** (computed by the build script and stored in `benchmarks`).
-   - For a survey S and an item X (Q00 to Q12, or `OVERALL`), let M = the list of unrounded means of X in S over all teams with team size ≥ MIN_N and a mean.
+   - For a survey S and an item X (Q00 to Q12, or `OVERALL`), let M = the list of unrounded means of X in S over all teams with at least MIN_N respondents and a mean.
    - A team's percentile = (number of values in M that are ≤ its mean) ÷ |M| × 100, rounded ROUND_HALF_UP to an integer, clamped to 1 to 99.
    - Teams below MIN_N get no percentile and are not in M.
 6. **Band** from PERCENTILE_BANDS.
@@ -21,7 +21,7 @@ These are pure functions over typed inputs in `tools/`. Input type: `ItemStat {i
 8. **Level score** = unrounded mean of the level's item means. `None` ("Insufficient data") if any is `None`. Level change is computed the same way.
    - There is no level percentile. Each level shows its lowest-percentile item (tie: lower mean, then lower item number).
 9. **Results survey** = the survey of the cycle's ranking if it has one, otherwise the current survey. Step 1, Survey overview's default comparison and `fill_placeholders` use it.
-   - **MIN_N**: if a team-survey has team size (`n_eligible`) < MIN_N, every screen shows `RESULTS_HIDDEN` instead of that survey's numbers. This covers scores, levels, percentiles, ranking, the Decline Indicator and distributions.
+   - **MIN_N**: if a team-survey has fewer respondents (`n_respondents`) than MIN_N, every screen shows `RESULTS_HIDDEN` instead of that survey's numbers. This covers scores, levels, percentiles, ranking, the Decline Indicator and distributions.
    - No agent and no sandbox receives those numbers.
    - The chat still runs and answers from the data that remains.
 10. **Ranking** `rank_items(items) -> RankingResult` on Q01 to Q12 of one survey. **The Business Goal and the Decline Indicator MUST NOT affect ranking or tie-breaks.**

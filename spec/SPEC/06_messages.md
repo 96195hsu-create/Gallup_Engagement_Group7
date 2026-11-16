@@ -19,7 +19,7 @@
 | key | text |
 | --- | --- |
 | ASK_HEADER | About this team only. It won't guess why scores changed. |
-| RESULTS_HIDDEN | Results are hidden because this team has fewer than 4 members. |
+| RESULTS_HIDDEN | Results are hidden because fewer than 4 people answered this survey. |
 | INSUFFICIENT_DATA | Insufficient data |
 | KPI_NOT_AVAILABLE | This team has no data for this metric. |
 | NEW_SURVEY_NOTICE | A newer survey is available. Choose Finish this cycle after your next review to use it. |
@@ -34,6 +34,7 @@
 | FEEDBACK_INVALID | This feedback couldn't be saved. Try again after the page reloads. |
 | IDEAS_NONE | The Gallup handouts have no action ideas for these focus items. |
 | IDEAS_NOTE | Ideas from the Gallup handouts are in each Action field's list. Add only what the team agreed. |
+| KIT_SELF_REFLECTION_TEMPLATE | Before the meeting, think about how you support {item} on this team today and what you could do differently. |
 | NOTES_LINES_LEFT_OUT | Some lines in the notes looked like instructions to the assistant, so the AI draft left them out. They stay in your notes. |
 | UPLOAD_UNSUPPORTED | This file type can't be read. Upload a .txt or .pdf file under 2 MB, or paste the notes. |
 | UPLOAD_DOCX_PENDING | Word files can't be read yet. Please paste the notes instead. |
@@ -92,10 +93,10 @@ Notes on the table:
 | an available metric selected | choose a metric this team has data for | Step 1 |
 | it differs from the current goal | choose a different metric from the current goal | Step 1 |
 | goal set / ranking exists (no goal) | set a Business Goal | Step 1 |
-| ranking exists (MIN_N failed) | results are hidden because this team has fewer than 4 members | Step 1 |
+| ranking exists (MIN_N failed) | results are hidden because fewer than 4 people answered this survey | Step 1 |
 | a choice; a reason | give a reason for closing this commitment | Step 1 |
 | the cycle has no ranking or its ranking survey is older than the current survey | results are already loaded for this cycle | Step 1 |
-| the current survey passes MIN_N | wait for a survey where this team has at least 4 members | Step 1 |
+| the current survey passes MIN_N | wait for a survey that at least 4 people of this team answered | Step 1 |
 | 1 or 2 opportunities ticked | tick one or two opportunities to talk about | Step 2 |
 | a meeting length | choose a meeting length | Step 2 |
 | a kit draft exists | create the conversation kit | Step 2 |

@@ -83,7 +83,7 @@ Choosing items, charts or the Compare pair on Survey overview and Score record a
 3. Nothing is deleted. Drafts are versioned; records are replaced only through a new version.
 4. **No model output changes a step, writes a draft or record by itself, or changes a preference.** Agents return JSON or tool calls; code validates them and performs the action. Chat never moves a step or writes a record.
 5. "Ranking exists" means `cycles.ranking_id` is set.
-   - If MIN_N fails, Set goal still writes the goal but no ranking. Every "ranking exists" requirement then uses "results are hidden because this team has fewer than 4 members".
+   - If MIN_N fails, Set goal still writes the goal but no ranking. Every "ranking exists" requirement then uses "results are hidden because fewer than 4 people answered this survey".
    - When a newer survey that passes MIN_N becomes current, step 1 offers Use new survey.
 6. Cards always render from the ranking. Their text is the current cards draft (labelled "AI draft") or `CARD_FALLBACK`.
 7. **Carry-overs.** A carried-over commitment moves to the new cycle at Confirm meeting record and keeps its id. (Reconciliation after Adjust the plan: section 15.)

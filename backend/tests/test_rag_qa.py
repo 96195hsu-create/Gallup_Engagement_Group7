@@ -2,6 +2,7 @@
 """Offline tests for chat evidence retrieval (rag.qa_service.retrieve_evidence)."""
 
 import json
+import re
 
 import pytest
 
@@ -127,11 +128,17 @@ def test_retrieve_evidence_passes_filters(monkeypatch):
 
 
 def test_no_model_call_in_rag():
-    """Gallup answers come from the Orchestrator chat; rag/ never imports a model client."""
+    """Gallup answers come from the Orchestrator chat: rag/ never asks a model to write text. The one API it uses is
+    embeddings (SPEC 11 hybrid scoring), and only in rag/embeddings.py."""
     from pathlib import Path
 
     rag_dir = Path(__file__).resolve().parents[1] / "rag"
     for path in rag_dir.glob("*.py"):
         text = path.read_text(encoding="utf-8")
-        assert "llm.client" not in text and "openai" not in text.lower(), path.name
+        assert "llm.client" not in text, path.name
+        assert "responses.create" not in text and "chat.completions" not in text and "completions.create" not in text
+        if path.name != "embeddings.py":
+            assert "openai" not in text.lower(), path.name
+    calls = re.findall(r"self\._client\.([\w.]+)\(", (rag_dir / "embeddings.py").read_text(encoding="utf-8"))
+    assert calls == ["embeddings.create"]
 

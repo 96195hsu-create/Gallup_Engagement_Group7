@@ -14,6 +14,15 @@ Rules implemented here, in one place, for every caller (cards, kit, chat):
   Callers pass the item text as the query (SPEC 7.2, 7.3), so the fallback query is "item text + level name".
 - The hierarchy overview (`kind: "overview"`, the page that lists all 12 items by level) only lists item names, so it
   is returned only when the caller asks for it (`include_overview`, chat questions about the levels).
+- Hybrid scoring (SPEC 11): 0.5 BM25 + 0.5 embedding similarity (`rag/embeddings.py`), so a passage that says the
+  same thing in other words is found ("show I care" / "Someone Cares About Me", "lacks the tools" / "materials and
+  equipment"). Both are on an absolute 0..1 scale, so a question the handouts do not cover scores low everywhere
+  instead of having its least bad passage ranked as if it were an answer: BM25 as a share of the best score the
+  query's words could reach (each word's idf x (k1 + 1)); similarity from SIMILARITY_FLOOR (unrelated) to
+  SIMILARITY_CEIL (as close as an item's own section gets). A passage under MIN_HYBRID, or under HYBRID_RELATIVE of
+  the best passage for the same search, is left out. Without vectors (no key, tests): BM25 alone, with
+  MIN_RELATIVE_SCORE. A caller may ask for BM25 alone (`semantic=False`) where every passage searched has the same
+  topic, so similarity cannot tell them apart.
 - An empty or missing index returns [] and nothing else fails.
 - The index and the BM25 model are cached in memory and rebuilt when `CHUNKS_FILE`, its size or its
   modification time changes (tests swap `CHUNKS_FILE`).
@@ -47,6 +56,12 @@ MIN_ITEM_PASSAGES = 2
 # A passage scoring under this share of the best passage for the same search is a weak match: it is left out rather
 # than shown as Gallup guidance (SPEC 11: when nothing relevant is found, say the documents don't cover it).
 MIN_RELATIVE_SCORE = 0.25
+BM25_WEIGHT = 0.5        # SPEC 11: 0.5 BM25 + 0.5 text-embedding-3-small
+# Measured 2026-11-16 on the four handouts with text-embedding-3-small: unrelated questions stay under 0.15, other
+# passages of the same handouts sit at 0.25-0.45, an item's own sections at 0.5-0.73.
+SIMILARITY_FLOOR, SIMILARITY_CEIL = 0.30, 0.65
+MIN_HYBRID = 0.25        # a question about pay scores 0.12 at best; the weakest right answer measured, 0.33
+HYBRID_RELATIVE = 0.55
 
 _cache: dict = {"key": None, "chunks": [], "bm25": None}
 
@@ -172,15 +187,33 @@ def for_model(passages: list[dict]) -> list[dict]:
     return [{f: p.get(f) for f in MODEL_FIELDS} for p in passages]
 
 
+def _scores(chunks: list[dict], bm25: BM25Okapi, query: str, semantic: bool = True) -> tuple[list[float], bool]:
+    """(scores, hybrid): the hybrid score on 0..1 when vectors are available and `semantic`, else BM25 alone."""
+    from rag import embeddings
+
+    tokens = query_tokens(query)
+    raw = list(bm25.get_scores(tokens)) if tokens else [0.0] * len(chunks)
+    vectors = embeddings.chunk_vectors({c["chunk_id"]: _indexed_text(c) for c in chunks}) if semantic else None
+    q = embeddings.query_vector(query) if vectors else None
+    if not q:
+        return raw, False
+    ideal = sum(bm25.idf.get(t, 0.0) * (bm25.k1 + 1) for t in tokens)
+    lexical = [min(1.0, r / ideal) if ideal > 0 else 0.0 for r in raw]
+    span = SIMILARITY_CEIL - SIMILARITY_FLOOR
+    semantic = [min(1.0, max(0.0, (embeddings.cosine(q, vectors[c["chunk_id"]]) - SIMILARITY_FLOOR) / span))
+                for c in chunks]
+    return [BM25_WEIGHT * b + (1 - BM25_WEIGHT) * v for b, v in zip(lexical, semantic)], True
+
+
 def _ranked(query: str, item_id: str | None, level: str | None, doc: str | None, k: int,
-            include_overview: bool = False) -> list[dict]:
+            include_overview: bool = False, semantic: bool = True) -> list[dict]:
     chunks, bm25 = _index()
     if bm25 is None:
         return []
-    tokens = query_tokens(query)
-    if not tokens:
-        return []
-    scores = bm25.get_scores(tokens)
+    scores, hybrid = _scores(chunks, bm25, query, semantic)
+    floor, relative = (MIN_HYBRID, HYBRID_RELATIVE) if hybrid else (0.0, MIN_RELATIVE_SCORE)
+    if item_id:  # an item's own sections are about it by construction: none is left out for scoring lower
+        floor, relative = 0.0, 0.0
     results = []
     for chunk, score in sorted(zip(chunks, scores), key=lambda pair: pair[1], reverse=True):
         if item_id and item_id not in chunk.get("item_ids", []):
@@ -191,9 +224,9 @@ def _ranked(query: str, item_id: str | None, level: str | None, doc: str | None,
             continue
         if chunk.get("kind") == "overview" and not include_overview:
             continue
-        if score <= 0:  # no positive retrieval evidence
+        if score <= floor:  # no (or too little) retrieval evidence
             continue
-        if results and score < MIN_RELATIVE_SCORE * results[0]["score"]:
+        if results and score < relative * results[0]["score"]:
             break  # sorted by score: every later passage is weaker still
         results.append({**chunk, "score": round(float(score), 4)})
         if len(results) >= k:
@@ -202,11 +235,11 @@ def _ranked(query: str, item_id: str | None, level: str | None, doc: str | None,
 
 
 def search(query: str, item_id: str | None = None, level: str | None = None, doc: str | None = None,
-           k: int = 5, include_overview: bool = False) -> list[dict]:
+           k: int = 5, include_overview: bool = False, semantic: bool = True) -> list[dict]:
     """Rank Gallup passages with full-corpus BM25, apply the filters, and apply the SPEC 11 fallback."""
     if not query or not query.strip() or k <= 0:
         return []
-    results = _ranked(query, item_id, level, doc, k, include_overview)
+    results = _ranked(query, item_id, level, doc, k, include_overview, semantic)
     if item_id and len(results) < MIN_ITEM_PASSAGES:
         seen = {p["chunk_id"] for p in results}
         fallback_query = f"{query} {level_name(item_id)}".strip()

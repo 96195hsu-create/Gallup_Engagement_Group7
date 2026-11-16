@@ -26,6 +26,11 @@
   a question naming the State of the Team conversation is searched in d03 and d04 without that name.
 - Query words get a few synonyms (`SYNONYM_GROUPS`); the manager's own words count twice.
 - An index built by an older ingest is rebuilt at start-up when the PDFs are there (`ensure_index`).
+- Hybrid scoring (SPEC 11, `rag/embeddings.py`): 0.5 BM25 + 0.5 `text-embedding-3-small` on an absolute 0..1 scale,
+  so a passage that says the same thing in other words is found, and a question the handouts do not cover scores low
+  everywhere. Passage vectors are made on the first search that needs them and kept in `rag/vectors.json`; query
+  vectors are cached under a hash in `rag/query_vectors.json` (both git-ignored). Each API call is logged in
+  `agent_calls` (agent `rag`). Without a key, or in tests, retrieval is BM25 alone.
 
 ## Retrieval quality (Evaluation 3.5 queries, k = 3)
 
@@ -34,14 +39,15 @@
 | M-08 items with at least 2 passages before the fallback | 12/12 | 12/12 |
 | M-09 fallback used | 0/12 | 0/12 |
 | Item passages that are about the item | judge: the hierarchy page in 12 of 12 items; Q05 cut in two; Q12 1 of 3 | 24 of 24 (each item: its explanation and its questions) |
-| Chat questions C1–C5 | judge 9/15 | judge 12/12 |
+| Chat questions C1–C5 | judge 9/15 | judge 14/14 (with embeddings, C5 gets 3 passages instead of 1) |
 | Kit agenda (d03, 2 passages) | outline intro + Q01 questions | the whole 4-step outline |
-| M-10 precision@3 (`evals/rag_judge.py`, gpt-5.4, same rubric) | 0.61 (31/51) | 1.00 (36/36); 0.94 before the second round below |
+| M-10 precision@3 (`evals/rag_judge.py`, gpt-5.4, same rubric) | 0.61 (31/51) | 1.00 (38/38), BM25 + embeddings |
 
 "After" was judged on 2026-11-16 with the evaluation's own judge script; the sheets are in the git-ignored
 `data/eval/` (`rag_relevance_2026-11-16_judged.csv`), and `evals/results/` was left as the evaluation recorded it.
-Not checked by a person yet (10 rows are marked `check_this`). Second round (C3 "How should I open the State of the
-Team conversation?" was 1/3): a small synonym list ("open" ~ "approach", "recognize" ~ "recognition"; the manager's own
+Rounds: 0.94 after the rebuild; 1.00 with synonyms (below); 0.95 with embeddings everywhere (C3 1/3 again); 1.00 with
+BM25 alone inside d03/d04, where every passage has the same topic. The synonym round (C3 "How should I open the State
+of the Team conversation?" was 1/3) added a small synonym list ("open" ~ "approach", "recognize" ~ "recognition"; the manager's own
 words count twice) and, when a question names the State of the Team conversation, a search of d03 and d04 with the
 rest of its words, since that name is in every passage of both handouts.
 Item searches now return 2 passages instead of 3: the third was always another item's text or the hierarchy page.
@@ -64,5 +70,5 @@ uv run pytest -q tests/test_rag.py tests/test_rag_qa.py
 - Gallup website pages as extra sources (SPEC 11 "Later"; document list and permissions are [TBC]). Plan: a page list
   file with ids `w01`…, fetched once at ingest time into the git-ignored `sources/`, chunked like the PDFs with
   `source_url`; never fetched at run time; offline tests with a saved HTML fixture. Needs a SPEC 11 update first.
-- Word matching cannot see meaning: "pay" used as a verb in one passage matches a question about salaries, and
-  "recognize" does not match "recognition". Embeddings (SPEC 11 "Later", Demo 1) would fix both.
+- The four handouts are small and all about engagement, so a question they do not cover (remote work) can still
+  bring passages that share its common words; the chat then says the documents don't cover it (SPEC 11).

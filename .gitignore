@@ -36,3 +36,7 @@ __MACOSX/
 
 # RAG index built locally from the Gallup PDFs (rag/ingest.py)
 /backend/rag/chunks.jsonl
+# embeddings of the passages and of the queries (rag/embeddings.py)
+/backend/rag/vectors.json
+/backend/rag/query_vectors.json
+/backend/rag/*.tmp

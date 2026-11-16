@@ -7,8 +7,9 @@ the question is about, merged with reciprocal rank fusion (RRF, constant 60). A 
 - Running the team conversation (open, start, run, lead, prepare, agenda, steps): the Conversation Outline.
 A question that names exactly one item ("What does Gallup say about Q07?") is searched with that item's filter, like
 the cards and the kit. A question that names the team conversation ("How should I open the State of the Team
-conversation?") is searched within the two handouts about it (d03, d04) with the rest of its words: the name is in
-every passage of those handouts, so it says where to look, not which passage answers. Any other question gets exactly
+conversation?") is searched within the two handouts about it (d03, d04) with the rest of its words, by BM25 alone: the
+name is in every passage of those handouts, so it says where to look, not which passage answers, and every passage
+there has the same topic, so embeddings cannot tell them apart either. Any other question gets exactly
 `search()`.
 
 This module never calls a model: Gallup questions are answered by the Orchestrator chat (SPEC 6.1, 7.1) with the
@@ -60,8 +61,10 @@ def _within_conversation_docs(question: str, k: int) -> list[dict] | None:
     rest = CONVERSATION_NAME.sub(" ", question)
     if rest == question or not query_tokens(rest):
         return None
-    found = sorted((p for d in CONVERSATION_DOCS for p in search(rest, doc=d, k=k)), key=lambda p: p["score"],
-                   reverse=True)
+    # BM25 alone: every passage of these two handouts is about the conversation, so embeddings measure the same topic
+    # for all of them; the question's own words ("open" ~ "approach", "start") tell them apart
+    found = sorted((p for d in CONVERSATION_DOCS for p in search(rest, doc=d, k=k, semantic=False)),
+                   key=lambda p: p["score"], reverse=True)
     return [p for p in found if p["score"] >= MIN_RELATIVE_SCORE * found[0]["score"]][:k] if found else []
 
 

@@ -31,7 +31,7 @@ How one AI answer is put together, and where each part lives:
 | **Guardrails** | Code: `backend/guard/` (step screens: `output.py`; chat: `chat_output.py`). Word lists: `spec/word_lists/` | in use; word lists still to be written by the team |
 | **Log of every AI call** | Table `agent_calls` in `data/app.db` (never holds the key) | in use |
 | **AI without a key** (tests, offline demo) | `backend/llm/fake_responses.py`, turned on by `LLM_MODE=fake` | in use |
-| **Embeddings** | Not used in Demo 0 (optional in `spec/SPEC/10_model_and_rag.md`) | — |
+| **Embeddings** | `text-embedding-3-small` on gw-sb-07: `backend/rag/embeddings.py`; vectors in the git-ignored `backend/rag/vectors.json` and `query_vectors.json` | Hybrid 0.5 BM25 + 0.5 embeddings (SPEC 11); made on the first search that needs them; without a key, BM25 alone |
 | **Screens** | `frontend/app/<screen>/page.tsx`; what each shows: `spec/ui_reference.md`; how a manager uses them: [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | in use |
 
 ## Where things are

@@ -240,3 +240,124 @@ def test_naming_the_conversation_searches_its_handouts_with_the_other_words(tmp_
     ids = [p["chunk_id"] for p in retrieve_evidence("How should I open the State of the Team conversation?", k=3)]
     assert ids[0] == "d04-p1-2"
     assert "d01-p2-9" not in ids  # "open" in another handout is not about the conversation
+
+
+# ---------------------------------------------------------------- embeddings (SPEC 11 hybrid scoring)
+
+class VectorTable:
+    """A test embedder: fixed vectors by keyword, so meaning can be tested without the API. Counts its calls."""
+
+    deployment = "test-embed"
+
+    def __init__(self, table: dict[str, list[float]], fail: bool = False):
+        self.table, self.fail, self.calls, self.texts = table, fail, 0, 0
+
+    def embed(self, texts):
+        self.calls += 1
+        self.texts += len(texts)
+        if self.fail:
+            return None
+        return [next((v for word, v in self.table.items() if word in t.lower()), [0.0, 0.0, 1.0]) for t in texts]
+
+
+@pytest.fixture
+def vector_files(tmp_path, monkeypatch):
+    from rag import embeddings
+
+    monkeypatch.setattr(embeddings, "VECTORS_FILE", tmp_path / "vectors.json")
+    monkeypatch.setattr(embeddings, "QUERY_CACHE_FILE", tmp_path / "query_vectors.json")
+    yield embeddings
+    embeddings.set_embedder(None)
+
+
+@pytest.fixture
+def meaning_index(tmp_path, monkeypatch):
+    _index(tmp_path, monkeypatch, [
+        ("d01-p2-5", "d01", "Q05", "Q05 Someone at work seems to look after me as a person.", ["Q05"], ["individual"],
+         "item"),
+        ("d01-p2-2", "d01", "Q02", "Q02 The tools I need to do my job.", ["Q02"], ["basic"], "item"),
+        ("d03-p1-1", "d03", "Outline", "Collaborate to set the performance goal of the group.", [], [], "section"),
+    ] + [(f"d02-p9-{i}", "d02", "", f"filler{i} subject{i}", [], [], "section") for i in range(8)])
+
+
+def test_meaning_finds_a_passage_that_shares_no_words(meaning_index, vector_files):
+    """"How do I show the staff that I am kind?" shares no content word with Q05's text; the vectors say they mean the
+    same thing, and the hybrid score finds it."""
+    vector_files.set_embedder(VectorTable({"kind": [1.0, 0.0, 0.0], "look after": [0.95, 0.1, 0.0],
+                                           "tools": [0.0, 1.0, 0.0]}))
+    question = "How do I show the staff that I am kind?"
+    retriever_ids = [p["chunk_id"] for p in retriever.search(question, k=3)]
+    assert retriever_ids == ["d01-p2-5"]
+    vector_files.set_embedder(None)
+    assert retriever.search(question, k=3) == []  # BM25 alone has nothing to match
+
+
+def test_a_question_the_handouts_do_not_cover_finds_nothing_with_vectors(meaning_index, vector_files):
+    vector_files.set_embedder(VectorTable({"look after": [1.0, 0.0, 0.0], "tools": [0.0, 1.0, 0.0],
+                                           "france": [0.0, 0.0, -1.0]}))
+    assert retriever.search("What is the capital of France?", k=3) == []
+
+
+def test_an_item_keeps_both_its_sections_whatever_the_vectors_say(tmp_path, monkeypatch, vector_files):
+    _index(tmp_path, monkeypatch, [
+        ("d01-p2-4", "d01", "Q04", "Q04 Praise for good work.", ["Q04"], ["individual"], "item"),
+        ("d03-p2-4", "d03", "Q04. Recognition", "Q04. Who helps you see your value?", ["Q04"], ["individual"], "item"),
+        ("d01-p2-11", "d01", "Q11", "Q11 Someone talked about my progress.", ["Q11"], ["growth"], "item"),
+    ] + [(f"d02-p9-{i}", "d02", "", f"filler{i}", [], [], "section") for i in range(8)])
+    vector_files.set_embedder(VectorTable({"praise for good": [1.0, 0.0, 0.0], "recognition or praise": [1.0, 0.0, 0.0]}))
+    ids = [p["chunk_id"] for p in retriever.search("I received recognition or praise.", item_id="Q04", k=3)]
+    assert sorted(ids) == ["d01-p2-4", "d03-p2-4"]  # the second one scores far lower, and is still kept; no fallback
+
+
+def test_vectors_are_made_once_and_only_for_changed_passages(meaning_index, vector_files, tmp_path, monkeypatch):
+    table = VectorTable({"kind": [1.0, 0.0, 0.0], "look after": [0.95, 0.1, 0.0]})
+    vector_files.set_embedder(table)
+    retriever.search("How am I kind?", k=3)
+    retriever.search("How am I kind?", k=3)
+    assert table.calls == 2  # the passages once, the query once (then from the cache)
+    assert table.texts == 11 + 1
+
+    vector_files.set_embedder(table)  # a new start: vectors and query come from the files
+    retriever.search("How am I kind?", k=3)
+    assert table.calls == 2
+
+    stored = json.loads((tmp_path / "chunks.jsonl").read_text().splitlines()[1])
+    stored["text"] = "Q02 Changed text about tools."
+    lines = (tmp_path / "chunks.jsonl").read_text().splitlines()
+    lines[1] = json.dumps(stored)
+    (tmp_path / "chunks.jsonl").write_text("\n".join(lines))
+    retriever.search("How am I kind?", k=3)
+    assert table.calls == 3 and table.texts == 13  # only the changed passage
+    saved = json.loads((tmp_path / "vectors.json").read_text())
+    assert "How am I kind?" not in (tmp_path / "query_vectors.json").read_text()  # the question is not stored
+    assert saved["deployment"] == "test-embed" and len(saved["items"]) == 11
+
+
+def test_a_failed_embedding_call_falls_back_to_bm25(meaning_index, vector_files):
+    vector_files.set_embedder(VectorTable({}, fail=True))
+    assert [p["chunk_id"] for p in retriever.search("tools for my job", k=3)] == ["d01-p2-2"]
+
+
+def test_embedding_calls_are_logged_without_text(app_db):
+    from core.db import connect
+    from rag import embeddings
+
+    embeddings._log("text-embedding-3-small", 3, 42, 120, None)
+    with connect() as con:
+        row = con.execute("SELECT * FROM agent_calls WHERE agent='rag' ORDER BY call_id DESC LIMIT 1").fetchone()
+    assert (row["mode"], row["tokens_in"], row["input_json"]) == ("embed", 42, '{"texts": 3}')
+
+
+def test_inside_the_conversation_handouts_words_decide_not_vectors(tmp_path, monkeypatch, vector_files):
+    """Round 3 of the judge: with vectors, C3 got "everyone takes part" for "how should I open" (every passage of
+    d03/d04 has the same topic, so similarity cannot tell them apart); the question's own words decide there."""
+    _index(tmp_path, monkeypatch, [
+        ("d04-p1-2", "d04", "1 The manager approaches the conversation with curiosity",
+         "The manager approaches the State of the Team conversation with curiosity.", [], [], "section"),
+        ("d04-p1-3", "d04", "2 Everyone takes part", "Every member of the team takes part in the State of the Team "
+         "conversation.", [], [], "section"),
+    ] + [(f"d02-p9-{i}", "d02", "", f"filler{i} team topic{i}", [], [], "section") for i in range(10)])
+    vector_files.set_embedder(VectorTable({"open": [1.0, 0.0, 0.0], "every member": [1.0, 0.0, 0.0],
+                                           "approaches": [0.0, 1.0, 0.0]}))
+    ids = [p["chunk_id"] for p in retrieve_evidence("How should I open the State of the Team conversation?", k=3)]
+    assert ids[0] == "d04-p1-2"

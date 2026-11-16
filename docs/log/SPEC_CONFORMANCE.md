@@ -160,9 +160,10 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 
 | requirement | status |
 | --- | --- |
-| `rag/ingest.py` (pypdf, 80–200 word chunks, metadata), `rag/chunks.jsonl` | ✅ chunks follow the handouts' sections (one per item, step or sign); item sections are 32–94 words, under 80 (OPEN_ITEMS #91) · `tests/test_rag.py`, `tests/test_rag_layout.py` |
+| `rag/ingest.py` (pypdf, one chunk per section, metadata), `rag/chunks.jsonl` | ✅ chunks follow the handouts' sections (one per item, step or sign); item sections are 32–94 words, one chunk each (SPEC 11 updated 2026-11-16, #91) · `tests/test_rag.py`, `tests/test_rag_layout.py` |
 | `search_gallup_docs` BM25 with filters | ✅ `rag/qa_service.py` (second search by intent, named item filter) · `tests/test_rag_qa.py`, `tests/test_rag_layout.py` |
 | Fallback: fewer than 2 passages for an item → item text + level name | ✅ `rag/retriever.py` `search()` |
+| Hybrid 0.5 BM25 + 0.5 `text-embedding-3-small` | ✅ `rag/embeddings.py`, `rag/retriever.py` `_scores` (absolute 0..1 scale); BM25 alone without a key · `tests/test_rag_layout.py` |
 | Nothing relevant → say the documents don't cover it | ✅ weak matches (under 25% of the best) are left out; a question of only source words ("Gallup says") finds nothing |
 
 ## SPEC 12: layout

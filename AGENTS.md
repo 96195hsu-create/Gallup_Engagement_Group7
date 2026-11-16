@@ -233,7 +233,7 @@ You DO implement the built-in minimum lists in `backend/guard/defaults.py` exact
   - Chat: function calling.
   - The school's deployment is older, so test these settings first with `backend/scripts/smoke_azure.py` [TBC].
 - **Retries.** Empty output → wait, retry once, then fallback. 429 → back off and retry, at most 2 times.
-- **Deployment.** `gpt-5.4` for every mode. Embeddings: `text-embedding-3-small` (Demo 1).
+- **Deployment.** `gpt-5.4` for every mode. Embeddings: `text-embedding-3-small` (RAG hybrid scoring, `backend/rag/embeddings.py`; built 2026-11-16).
 - **Usage limits.** 15 chat messages per manager per hour and 60 per team per day [TBC]. Log tokens for every call.
 - `pytest` and CI never call the model; use `FakeLLM`. The eval sets use the real model only when prompts or versions change.
 - If a live call returns 401/403 or behaves unexpectedly, stop and tell the human.

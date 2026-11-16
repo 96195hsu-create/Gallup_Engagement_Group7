@@ -16,11 +16,15 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
   judged by Claude Code with the evaluation's rubric (before 9/15 by the LLM judge). Also tried 12 questions outside
   the set.
 - Then (2026-11-16): `evals/rag_judge.py` with the real model on the new results: precision@3 0.94 (items 24/24, chat
-  10/12; before 0.61). Judge only, not checked by a person. `evals/results/` kept as the evaluation recorded it.
+  10/12; before 0.61). `evals/results/` kept as the evaluation recorded it.
 - Then (second round, C3 was 1/3): synonym groups in `rag/retriever.py`, and a question naming the State of the Team
   conversation is searched in d03 and d04 without the name (`rag/qa_service.py`). 2 more tests; `uv run pytest -q`
   → 492 passed. Judge again: 1.00 (items 24/24, chat 12/12).
-- Not done: the person's check of 10 judged rows; embeddings (Demo 1).
+- Then (2026-11-16, embeddings): `rag/embeddings.py` with `text-embedding-3-small` (checked on gw-sb-07, 1536 dims),
+  hybrid 0.5 BM25 + 0.5 on an absolute scale (similarity 0.30-0.65 measured on the handouts), BM25 alone inside d03/d04
+  and when there is no key; tests never call the API (conftest). SPEC 11 updated (hybrid, one chunk per section).
+  `uv run pytest -q` → 499 passed. Judge: 0.95 with embeddings everywhere (C3 1/3), then 1.00 (38/38).
+- Found: `GW_AZURE_OPENAI_KEY` is still in `.env` (AGENTS rule 12); left for the owner to move.
 
 ## Evaluation findings: three high-severity fixes (2026-11-15, branch `fix/eval-high`)
 

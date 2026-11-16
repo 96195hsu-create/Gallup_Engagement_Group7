@@ -43,6 +43,39 @@ def contract_failures(draft: MeetingDraft, notes: str, cycle_item_ids: set[str])
     return failures
 
 
+# #75 (evaluation 2026-11-15, 8 of 9 runs): the model made "Team member will collect examples" or "Assign an owner" a
+# second agreed commitment next to the one agreement. An agreed commitment must come from a sentence of the notes that
+# says something was agreed ("The team agreed to A and to B" covers both); otherwise it is an AI suggestion the
+# manager accepts or deletes (SPEC 7.4: an action not clearly agreed is at most a suggestion). "Not agreed" is not.
+AGREEMENT = re.compile(r"\b(?:agree[ds]?|agreement|decided|decide[sd]?|decision|commit(?:ted|s)?|commitment|"
+                       r"settled on|signed up)\b", re.IGNORECASE)
+NOT_AGREED = re.compile(r"\b(?:not|no|never|without|nor)\b[^.;]*\b(?:agree|decid|commit)|n't\s+(?:agree|decid|commit)",
+                        re.IGNORECASE)
+
+
+def _sentences_with(notes: str, quote: str) -> str:
+    """The sentence(s) of the notes that contain the quote (the quote itself when it cannot be placed)."""
+    at = notes.find(quote)
+    if at < 0:
+        return quote
+    start = max(notes.rfind(".", 0, at), notes.rfind("\n", 0, at)) + 1
+    tail = at + max(len(quote) - 1, 0)  # a quote that ends with its own full stop ends its sentence there
+    ends = [i for i in (notes.find(".", tail), notes.find("\n", tail)) if i >= 0]
+    return notes[start:min(ends) + 1 if ends else len(notes)]
+
+
+def agreed_or_suggestion(draft: MeetingDraft, notes: str) -> MeetingDraft:
+    """An agreed commitment whose sentence in the notes states no agreement becomes a suggestion (quote kept)."""
+    def agreed(quote: str) -> bool:
+        sentence = _sentences_with(notes, quote)
+        return bool(AGREEMENT.search(sentence)) and not NOT_AGREED.search(sentence)
+
+    fixed = [c.model_copy(update={"is_suggestion": True})
+             if not c.is_suggestion and c.answers_quote and not agreed(c.answers_quote) else c
+             for c in draft.commitments]
+    return draft.model_copy(update={"commitments": fixed})
+
+
 def extract_notes(call: ModeCall, *, meeting_date: str, notes: str, cycle_items: list[dict],
                   kit: dict | None, carryovers: list[dict], ctx: GuardContext) -> ModeResult:
     """`notes` must already have names replaced (code, before this call). `carryovers` = commitments brought at
@@ -63,7 +96,7 @@ def extract_notes(call: ModeCall, *, meeting_date: str, notes: str, cycle_items:
     failures = check(result.output)
     if failures:
         return ModeResult(None, "fallback", "GUARD_FAILED: " + "; ".join(failures))
-    return result
+    return dataclasses.replace(result, output=agreed_or_suggestion(result.output, notes))
 
 
 def review_summary(call: ModeCall, *, statuses: list[dict], answers: dict, kpi_evidence: dict | None,

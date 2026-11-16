@@ -399,9 +399,11 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
 
 
 def _plan_payload(con, cycle, body: dict) -> dict:
+    """SPEC 4.11 plan check. An AI suggestion not accepted yet is not a commitment (#78), so it is not counted."""
     rows = [CommitmentIn(key=str(i), owner_member_id=(o := _team_owner(con, cycle["team_id"], c.get("owner_member_id")))[0],
                          owner_is_manager=o[1], due_date=c.get("due_date"))
-            for i, c in enumerate(body.get("commitments") or [])]
+            for i, c in enumerate(body.get("commitments") or [])
+            if not (c.get("ai_suggestion") or c.get("is_suggestion"))]
     check = check_plan(rows, date.fromisoformat(body["first_review_date"]) if body.get("first_review_date") else None)
     from core.messages import msg
     values = {"PLAN.manager_count": str(check.manager_count), "PLAN.count": str(check.count)}

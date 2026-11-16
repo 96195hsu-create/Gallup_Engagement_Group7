@@ -95,6 +95,8 @@ def stem(word: str) -> str:
         word = word[:-3]
     elif len(word) > 4 and word.endswith("ed"):
         word = word[:-2]
+    if len(word) > 2 and word[-1] == word[-2] and word[-1] not in "lsz":  # running -> run, planned -> plan
+        word = word[:-1]
     if len(word) > 4 and word.endswith("e"):
         word = word[:-1]
     return word

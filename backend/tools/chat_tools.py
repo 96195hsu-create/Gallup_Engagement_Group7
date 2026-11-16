@@ -23,6 +23,8 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Callable
 
+import config
+
 ITEMS = [f"Q{i:02d}" for i in range(1, 13)]
 LEVEL_IDS = {"basic": "Basic Needs", "individual": "Individual Contribution", "teamwork": "Teamwork", "growth": "Growth"}
 LEVEL_OF = {**{i: "basic" for i in ("Q01", "Q02")}, **{i: "individual" for i in ("Q03", "Q04", "Q05", "Q06")},
@@ -58,6 +60,23 @@ OPTIONAL = {"items": {"is_decline", "change", "short_name", "answers"}, "levels"
 FIELD_KIND = {"mean": "2dp", "change": "2dp", "percentile": "int", "answers": "int", "respondents": "int",
               "mean_rank": "rank", "percentile_rank": "rank", "combined_rank": "rank", "response_rate": "rate",
               "value": "kpi", "result": "calc"}
+
+# #87: the tables the SQL sandbox holds, so the model does not guess names. No team column is named (AGENTS rule 4):
+# each table holds only this team's rows. tests/test_chat_tools_sql.py checks this against build_agent_db.
+SQL_TABLES = {
+    "item_scores": "year, item_id, level, short_name, mean, change_vs_prev, percentile, respondents, mean_rank, "
+                   "percentile_rank, combined_rank, picked_this_cycle",
+    "level_scores": "year, level, mean",
+    "overall": "year, overall_mean, overall_percentile, respondents, response_rate",
+    "kpis": "year, metric, value, direction",
+    "commitments": "cycle, item_id, action_text, status, due_date, assigned",
+    "history": "cycle, item_id, decision_summary, date, follow_up_label",
+}
+SQL_TABLE_TEXT = "; ".join(f"{t}({c})" for t, c in SQL_TABLES.items())
+
+# words that name one handout in a manager's question (a document filter is kept only then; Q10)
+DOC_WORDS = {"d01": r"hierarch|elements of engagement", "d02": r"interpret", "d03": r"outline|agenda|steps?",
+             "d04": r"five signs|signs of an effective|effective (?:team )?conversation"}
 
 HANDOFF = {  # SPEC 8.2 request_handoff targets -> page of the "Go to" button. Demo 0: none is available.
     "coach.adjust_kit": "Plan the meeting",
@@ -174,6 +193,7 @@ class ChatTools:
     last_table: list[dict] | None = None  # set only when the model asks for a table (show_table)
     sql_results: list[Any] = field(default_factory=list)  # raw sandbox results, for check_answer
     button: dict | None = None
+    manager_message: str = ""  # this message, names replaced: search filters must come from it (Q10)
 
     def __post_init__(self) -> None:
         if self.latest_year is None:
@@ -212,7 +232,9 @@ class ChatTools:
             fn("calculate", "Arithmetic on numbers taken from earlier tool results (difference, ratio, average). "
                "Use + - * / and parentheses only.", {"expression": {"type": "string"}}, ["expression"]),
             fn("sql_sandbox", "One read-only SELECT over this team's tables when no other tool can answer. "
-               "At most 100 rows. Never AVG or SUM over means or percentiles.", {"sql": {"type": "string"},
+               "At most 100 rows. Never AVG or SUM over means or percentiles. The only tables: " + SQL_TABLE_TEXT
+               + ". Response rate and respondents by year are in overall (or use get_levels_overall).",
+               {"sql": {"type": "string"},
                                                                                   "show_table": show}, ["sql"]),
             fn("search_gallup_docs", "Passages from the Gallup handouts (at most 3 per message in total).",
                {"query": {"type": "string"}, "item_id": item, "level": level,
@@ -248,6 +270,8 @@ class ChatTools:
             if k in fields and (d := dec(v)) is not None:
                 self.values.append(Recorded(k, d))
             out[k] = plain(v)
+        if (d := dec(row.get("response_rate"))) is not None:  # #89: the model copies what it gets; give it "80.9%"
+            out["response_rate"] = display_rate(d)
         return out
 
     def _source(self, page: str, year: Any = None) -> None:
@@ -324,15 +348,21 @@ class ChatTools:
 
     def _t_get_kpis(self, metric: str | None = None) -> dict:
         rows = self.data.rows("kpis")
-        if metric:
-            rows = [r for r in rows if metric.lower() in str(r.get("kpi", "")).lower()]
+        if metric:  # #79: "customer experience score" matches customer_experience_score and its label
+            rows = [r for r in rows if metric_matches(metric, str(r.get("kpi", "")))]
         rows.sort(key=lambda r: (str(r.get("kpi")), r.get("year") or 0))
         out = []
         for r in rows:
             for k in ("value", "change"):
                 if (d := dec(r.get(k))) is not None:
                     self.values.append(Recorded(f"kpi_{k}", d))
-            out.append(plain_row(r))
+            row = plain_row(r)
+            metric_id = str(r.get("kpi", ""))
+            if metric_id in config.KPIS:  # the label and the value as the app shows them
+                row["kpi"] = config.KPIS[metric_id][0]
+                if (d := dec(r.get("value"))) is not None:
+                    row["value"] = display_kpi(metric_id, d)
+            out.append(row)
         if out:
             self._source("Score record", None)
         return {"kpis": out} if out else {"kpis": [], "reason": "This team has no data for this metric."}
@@ -376,7 +406,7 @@ class ChatTools:
         rows = list(out.get("rows") or [])[: self.max_rows]
         self.sql_log.append({"sql": sql, "rows": len(rows), "error": out.get("error")})
         if out.get("error"):
-            return {"error": str(out["error"]), "hint": "You may fix the SQL once."}
+            return {"error": str(out["error"]), "hint": "You may fix the SQL once. The only tables: " + SQL_TABLE_TEXT}
         recorded = []
         for r in rows:
             for k, v in dict(r).items():
@@ -391,6 +421,7 @@ class ChatTools:
         left = self.rag_k - len(self.chunks)
         if left <= 0 or self.search is None:
             return {"passages": [], "note": "No more passages for this message." if left <= 0 else "Retrieval off."}
+        item_id, level, doc, ignored = self._asked_filters(item_id, level, doc)
         found = self.search(query=query, item_id=item_id, level=LEVEL_IDS.get(level, level) if level else None,
                             doc=doc, k=left) or []
         passages = []
@@ -402,7 +433,31 @@ class ChatTools:
                 self.sources.append({"kind": "gallup", "doc": p["doc"], "title": p["title"],
                                      "page": p["page_or_section"], "chunk_id": p["chunk_id"],
                                      "excerpt": excerpt(p["text"])})
-        return {"passages": passages} if passages else {"passages": [], "note": "The Gallup materials do not cover this."}
+        out = {"passages": passages} if passages else {"passages": [], "note": "The Gallup materials do not cover this."}
+        if ignored:
+            out["ignored_filters"] = ignored  # the manager did not ask about these
+        return out
+
+    def _asked_filters(self, item_id, level, doc):
+        """Q10 (evaluation 2026-11-15, 3 of 4 runs): the model narrowed a general question with an item, a level and
+        a handout nobody asked about ("Q07", "teamwork", "d02") and got the wrong passages. A filter is kept only
+        when the manager's message names it."""
+        text = self.manager_message.lower()
+        if not text:
+            return item_id, level, doc, []
+        ignored = []
+        if item_id and not re.search(rf"\bq0?{int(item_id[1:])}\b", text) and not any(
+                r.get("short_name") and str(r["short_name"]).lower() in text
+                for r in self.data.rows("items") if r.get("item_id") == item_id):
+            ignored.append(f"item {item_id}")
+            item_id = None
+        if level and not any(w in text for w in (level.lower(), LEVEL_IDS.get(level, "").lower()) if w):
+            ignored.append(f"level {level}")
+            level = None
+        if doc and not re.search(DOC_WORDS.get(doc, r"(?!)"), text):
+            ignored.append(f"document {doc}")
+            doc = None
+        return item_id, level, doc, ignored
 
     def _t_request_handoff(self, target: str, instruction: str | None = None) -> dict:
         if target == "go_to":
@@ -415,6 +470,31 @@ class ChatTools:
             return {"error": "unknown target"}
         self.button = {"label": f"Go to {HANDOFF[target]}", "page": HANDOFF[target]}
         return {"available": self.handoff_available, "page": HANDOFF[target]}
+
+
+def _words(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def metric_matches(query: str, metric_id: str) -> bool:
+    """A KPI asked for by id, label or words: "customer experience" -> customer_experience_score."""
+    q = _words(query)
+    names = [_words(metric_id), _words(config.KPIS.get(metric_id, ("",))[0])]
+    return bool(q) and any(q in n or set(q.split()) <= set(n.split()) for n in names)
+
+
+def display_rate(value: Decimal) -> str:
+    """A response rate as shown: a fraction becomes a percentage with 1 decimal."""
+    pct = value * 100 if value <= 1 else value
+    return format(round_display(pct, 1), "f") + "%"
+
+
+def display_kpi(metric_id: str, value: Decimal) -> str:
+    """A KPI value in its display format (config.KPIS): pct1 = x100, 1 decimal, %; dec1; dec2."""
+    kind = config.KPIS[metric_id][2]
+    if kind == "pct1":
+        return format(round_display(value * 100, 1), "f") + "%"
+    return format(round_display(value, 2 if kind == "dec2" else 1), "f")
 
 
 def plain_row(row: dict) -> dict:

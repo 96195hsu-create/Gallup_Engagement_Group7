@@ -4,6 +4,22 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-16 · Evaluation findings: the medium-severity fixes (branch `fix/eval-medium`)
+
+| finding | where | status |
+| --- | --- | --- |
+| #79 chat: no KPI data | `tools/chat_tools.py` `metric_matches`, `display_kpi` | fixed |
+| #89 chat: no response rate | `tools/chat_tools.py` `display_rate` | fixed |
+| #87 chat: guessed tables | `tools/chat_tools.py` `SQL_TABLES`; `spec/prompts/orchestrator/chat.md` v4 | fixed |
+| #81 Gallup from memory; #9 Q10 fixed message | `guard/chat_output.py` (framework content, passage ids, passage numbers), `agents/orchestrator.py` (code search before the rewrite, allowed numbers), chat prompt v4 | fixed |
+| #85 notes line empties the draft | `guard/input.py` `leave_out_instructions`, `core/dispatch.py`; SPEC 6.4 NOTES_LINES_LEFT_OUT | fixed |
+| #75 one agreement, several commitments | `spec/prompts/plan_followup/extract_notes.md` v3, `agents/plan_followup.py` `agreed_or_suggestion` | fixed |
+| #78 part of the plan check | `api/main.py` `/plan-check`, `core/state_machine.py`, `frontend/app/meeting/page.tsx` | fixed |
+| Q10 runs 2-4: unasked search filters | `tools/chat_tools.py` `_asked_filters` | fixed |
+| Advice from memory | `agents/orchestrator.py` `is_advice_question`: code searches first; nothing found -> "don't cover" | added |
+| Step 5 clarity | SPEC 6.4 PLAN_CHECK_TITLE, SUGGESTION_ROW_HINT, CONFIRM_PENDING; `frontend/app/meeting/page.tsx` | changed |
+| Found by the real-model check | `agents/plan_followup.py` (a quote ending with "." ran into the next sentence), `rag/retriever.py` (running -> run), `rag/qa_service.py` (empty d03/d04 search falls back) | fixed |
+
 ## 2026-11-16 · Embeddings built; SPEC 11 chunk rule decided; one version of the app
 
 | document | where | status |

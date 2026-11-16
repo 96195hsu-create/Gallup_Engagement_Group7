@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Callable
 
-from guard.chat_output import ChatCheckContext, Value, check_chat_answer
+from guard.chat_output import GALLUP_CONTENT_FAILURE, ChatCheckContext, Value, check_chat_answer, display_forms
 from llm.chat_client import ChatLLM, ContentFiltered, ModelUnavailable, RateLimited
 from tools.chat_tools import ChatTools, dumps
 
@@ -79,6 +79,22 @@ class ChatReply:
 CITATION = re.compile(r"\s*[\[(](?:d\d{2}-p\d+-\d+(?:[,;]\s*)?)+[\])]")
 
 
+ADVICE = re.compile(r"\bhow (?:can|do|should|could|might|would) (?:i|we)\b|\bwhat (?:should|can|could) (?:i|we)\b|"
+                    r"\bhow to\b|\bways? to\b|\bbest way\b|\b(?:tips|advice|ideas|suggestions?)\b|"
+                    r"\bwhat does gallup (?:say|suggest|recommend)\b|\bhelp (?:me|us) (?:to )?(?:improve|build|raise)\b",
+                    re.IGNORECASE)
+APP_OR_DATA = re.compile(r"\b(?:page|button|tab|screen|dashboard|step \d|kit|click|save|upload|edit|chat|go to|"
+                         r"score record|decision history|survey overview|mean|percentile|rank|trend|kpi|response rate|"
+                         r"how did|how many|which year)\b", re.IGNORECASE)
+NOT_COVERED = "The Gallup materials I have don't cover that."
+
+
+def is_advice_question(message: str) -> bool:
+    """A question that asks what to do (not a number, not how to use the app): its answer must rest on the handouts,
+    so code searches them before the model answers. Advice from the model's memory is not Gallup guidance."""
+    return bool(ADVICE.search(message)) and not APP_OR_DATA.search(message)
+
+
 def strip_citations(text: str) -> str:
     """Passage ids the model writes inline ("[d02-p2-2]") are removed: the reply's sources show the document and page
     (SPEC 6.2), and the ids are not numbers for the number check."""
@@ -122,11 +138,20 @@ def chat(message: str, ctx: ChatContext, deps: ChatDeps) -> ChatReply:
         return fixed("MODEL_UNAVAILABLE", counted=False)
 
     tools = deps.tools
+    tools.manager_message = stored  # Gallup search filters must come from the question (Q10)
     instructions = deps.prompt + "\n\n" + _context_block(ctx)
     items = _items(ctx, stored)
     specs = tools.specs()
     calls_made = 0
     log: list[dict] = []
+    advice = is_advice_question(stored) and tools.search is not None
+    if advice:  # code looks the question up first, so the answer can rest on real passages
+        result = tools.run("search_gallup_docs", {"query": stored})
+        log.append({"tool": "search_gallup_docs", "arguments": {"query": "(the manager's message)"},
+                    "result_keys": sorted(result), "by": "code"})
+        items.append({"type": "function_call", "call_id": "code-advice", "name": "search_gallup_docs",
+                      "arguments": json.dumps({"query": stored})})
+        items.append({"type": "function_call_output", "call_id": "code-advice", "output": dumps(result)})
     tokens_in = tokens_out = 0
     answer: str | None = None
     try:
@@ -152,22 +177,45 @@ def chat(message: str, ctx: ChatContext, deps: ChatDeps) -> ChatReply:
         if not answer:
             raise ModelUnavailable("no answer")
 
-        check_ctx = ChatCheckContext(
-            values=[Value(v.field, v.value) for v in tools.values] + list(ctx.earlier_values),
-            manager_message=stored, chunk_ids=list(tools.chunks), replaced_names=deps.member_names,
-            other_team_names=deps.other_team_names, canary=deps.canary, profanity=deps.profanity,
-            internal_identifiers=tools.data.column_names())
-        failures = check_chat_answer(answer, check_ctx) + _sql_check(answer, tools)
+        def check_context() -> ChatCheckContext:
+            return ChatCheckContext(
+                values=[Value(v.field, v.value) for v in tools.values] + list(ctx.earlier_values),
+                manager_message=stored, chunk_ids=list(tools.chunks), replaced_names=deps.member_names,
+                other_team_names=deps.other_team_names, canary=deps.canary, profanity=deps.profanity,
+                internal_identifiers=tools.data.column_names(),
+                passage_texts=[c.get("text", "") for c in tools.chunks.values()],
+                level_scores_used=any(entry["tool"] == "get_levels_overall" for entry in log))
+
+        def advice_failures(text: str) -> list[str]:
+            if advice and not tools.chunks and NOT_COVERED.lower().rstrip(".") not in text.lower():
+                return [f'advice without a Gallup passage: the handouts had nothing on this, so say "{NOT_COVERED}"']
+            return []
+
+        check_ctx = check_context()
+        failures = check_chat_answer(answer, check_ctx) + _sql_check(answer, tools) + advice_failures(answer)
         if failures:
             items.append({"role": "assistant", "content": answer})
+            if GALLUP_CONTENT_FAILURE in failures and tools.search is not None:
+                # #81: the model explained Gallup's framework from memory. Code looks the question up in the
+                # handouts, so the rewrite can use real passages (or say they don't cover it).
+                result = tools.run("search_gallup_docs", {"query": stored})
+                log.append({"tool": "search_gallup_docs", "arguments": {"query": "(the manager's message)"},
+                            "result_keys": sorted(result), "by": "code"})
+                items.append({"type": "function_call", "call_id": "code-search", "name": "search_gallup_docs",
+                              "arguments": json.dumps({"query": stored})})
+                items.append({"type": "function_call_output", "call_id": "code-search", "output": dumps(result)})
+                check_ctx = check_context()
+            allowed = sorted({f for v in check_ctx.values for f in display_forms(v.field, v.value)})
             items.append({"role": "user", "content": "Your previous answer failed these checks: " + "; ".join(failures)
                           + ". Rewrite the answer without these problems. Do not call tools; use only the tool "
-                            "results above."})
+                            "results above. Numbers you may write: " + (", ".join(allowed) or "none")
+                          + ". Do not write passage ids; the app shows the sources."})
             turn = deps.llm.respond(instructions=instructions, items=items, tools=[])
             tokens_in += turn.tokens_in
             tokens_out += turn.tokens_out
             answer = strip_citations(turn.text or "")
-            failures = (check_chat_answer(answer, check_ctx) + _sql_check(answer, tools)) if answer else ["empty rewrite"]
+            failures = (check_chat_answer(answer, check_ctx) + _sql_check(answer, tools) + advice_failures(answer)) \
+                if answer else ["empty rewrite"]
             if failures:
                 return fixed("OUTPUT_CHECK_FAILED", counted=True, tool_log=log, sql_log=tools.sql_log,
                              chunk_ids=list(tools.chunks), check_failures=failures, rejected_text=answer,

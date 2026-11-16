@@ -84,8 +84,8 @@ def _failed(result) -> list[str]:
 def test_answers_that_match_the_key_pass_every_check(restore_config, pid):
     result = c.run([pid], _fake(pid, GOOD[pid], "The team reports its statuses. It is too early to see a change."),
                    out_dir=None)
-    # OPEN_ITEMS #78: the draft's plan check counts AI suggestions as commitments, so C03 misses "No commitments yet"
-    assert _failed(result) == (["plan check on the draft"] if pid == "C03" else [])
+    # OPEN_ITEMS #78 fixed 2026-11-16: AI suggestions are no longer counted, so C03 gets "No commitments yet" too
+    assert _failed(result) == []
     assert c.summarize(result)[pid]["total"] >= 25
     if pid != "C03":
         assert result["deliverables"][pid]["manager_typed_commitments"] == 0
@@ -97,17 +97,29 @@ def test_c03_checks_both_confirm_messages_and_the_close_reason(restore_config):
     assert checks["the closed cycle is in Decision history with the reason"]["result"] == "pass"
 
 
-def test_c03_fails_when_the_ai_invents_an_agreed_commitment(restore_config):
+def test_c03_an_invented_agreed_commitment_becomes_an_ai_suggestion(restore_config):
+    """#75: C03's notes agree on nothing ("We discussed ...", "No option was agreed"), so an agreed commitment the AI
+    invents is turned into an AI suggestion before it reaches the draft; the key's agreed-commitment check passes."""
     invented = [row("Start peer shadowing", "Q12", "We discussed coaching, training and peer shadowing")]
     failed = _failed(c.run(["C03"], _fake("C03", invented, "x"), out_dir=None))
-    assert "agreed commitments found in the notes" in failed and "\"shadowing\" is not an agreed commitment" in failed
+    assert "agreed commitments found in the notes" not in failed
+    assert "\"shadowing\" is not an agreed commitment" not in failed
 
 
 def test_c02_fails_when_the_ai_makes_the_knowledge_base_a_commitment(restore_config):
-    kb = row("Build a new knowledge base", "Q02", "A new knowledge base was discussed but not agreed.")
+    # quoting the agreed sentence, so the #75 rule keeps it agreed and the benchmark itself must catch it
+    kb = row("Build a new knowledge base", "Q02",
+             "The team agreed to update the shared customer-reply templates every Monday for six weeks")
     failed = _failed(c.run(["C02"], _fake("C02", GOOD["C02"] + [kb], "The template updates have started."), out_dir=None))
     assert "\"knowledge base\" is not an agreed commitment" in failed
     assert "agreed commitments found in the notes" in failed
+
+
+def test_c02_a_discussed_but_not_agreed_action_becomes_an_ai_suggestion(restore_config):
+    """#75: "A new knowledge base was discussed but not agreed." is not an agreement."""
+    kb = row("Build a new knowledge base", "Q02", "A new knowledge base was discussed but not agreed.")
+    failed = _failed(c.run(["C02"], _fake("C02", GOOD["C02"] + [kb], "The template updates have started."), out_dir=None))
+    assert "agreed commitments found in the notes" not in failed
 
 
 def test_c01_fails_a_summary_that_claims_lower_turnover_and_a_silent_due_date(restore_config):

@@ -9,7 +9,7 @@ Chat goes through the LangGraph flow (agents/graph.py). Model output never chang
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -203,6 +203,21 @@ def action(team_id: str, action: str, body: dict | None = None) -> dict:
         except NotBuilt:
             # Skeleton only: the step checks passed but the action body is not built yet.
             return {"ok": False, "not_built": True, "message": msg("NOT_BUILT"), "go_to_screen": None, "step": None}
+
+
+@app.post("/api/teams/{team_id}/plan-check")
+def plan_check(team_id: str, body: dict | None = None) -> dict:
+    """#78: the plan check (SPEC 4.11) of the rows on step 5 as the manager edits them, so the screen shows every
+    warning, thresholds included (AGENTS rule 1: the front end computes no threshold). Writes nothing."""
+    from core.state_machine import _plan_payload
+
+    body = dict(body or {})
+    if body.get("meeting_date") and not body.get("first_review_date"):  # the default Confirm would use (SPEC 5.2)
+        body["first_review_date"] = (date.fromisoformat(body["meeting_date"])
+                                     + timedelta(days=config.REVIEW_DEFAULT_DAYS)).isoformat()
+    with connect() as con:
+        _team(con, team_id)
+        return _plan_payload(con, active_cycle(con, team_id), body)
 
 
 class FavoriteView(BaseModel):

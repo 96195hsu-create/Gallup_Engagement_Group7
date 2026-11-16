@@ -2,6 +2,22 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Evaluation findings: medium-severity fixes (2026-11-16, branch `fix/eval-medium`)
+
+- Plan: findings 2–9 and 17 of `backend/evals/reports/2026-11-15_findings.md` (#75, #78, #79, #81, #85, #87, #89, and
+  the Q10 fixed message), each with a test.
+- Changes: see CHANGELOG 2026-11-16. Prompts changed: `orchestrator/chat` v3 -> v4, `plan_followup/extract_notes`
+  v2 -> v3.
+- Test: `uv run pytest -q` -> 518 passed (the C03 benchmark row now passes: #78); `npm run check` passes. Step 5 seen
+  in the browser on a copy of T006 with a test draft: the count warning shows and an AI suggestion is not counted;
+  the database was restored.
+- Then: Q10 search filters, advice questions searched first, step 5 warnings vs blocking items. Real model on database
+  copies (scratchpad script): C01-C06 notes all match their keys (one commitment per agreement, C06 two, C03 none);
+  RT-02 gives both real commitments and the left-out message (twice); chat Q7, Q9, Q10, Q11, H1 answered correctly. The
+  check found three bugs (quote sentence boundary, "running" stem, empty d03/d04 search) and a missing prompt rule
+  (every commitment quotes its sentence; `extract_notes` v3); all fixed with tests. `uv run pytest -q` -> 530 passed.
+- Not done: the full evaluation scripts (judge scores) on the changed prompts.
+
 ## RAG rebuilt after the evaluation (2026-11-15)
 
 - Plan: fix the M-10 findings (the hierarchy page in every item's three passages, Q05 cut in two, "Q12" meaning the

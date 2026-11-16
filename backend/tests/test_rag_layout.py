@@ -361,3 +361,21 @@ def test_inside_the_conversation_handouts_words_decide_not_vectors(tmp_path, mon
                                            "approaches": [0.0, 1.0, 0.0]}))
     ids = [p["chunk_id"] for p in retrieve_evidence("How should I open the State of the Team conversation?", k=3)]
     assert ids[0] == "d04-p1-2"
+
+
+def test_ing_forms_with_a_doubled_letter_match_their_verb():
+    """Found with the real model, 2026-11-16 (chat Q10): "running" became "runn" and missed the "run / lead" synonyms."""
+    for a, b in [("running", "run"), ("planned", "plan"), ("getting", "get")]:
+        assert retriever.stem(a) == retriever.stem(b)
+
+
+def test_naming_the_conversation_falls_back_to_all_handouts_when_its_handouts_have_nothing(tmp_path, monkeypatch):
+    """Q10: "What does Gallup say about running the team conversation?" found nothing in d03/d04 with its other
+    words and returned no passage at all; it now searches every handout instead."""
+    from rag.qa_service import _within_conversation_docs
+
+    _index(tmp_path, monkeypatch, [
+        ("d04-p1-1", "d04", "Five Signs", "A State of the Team conversation done well.", [], [], "section"),
+        ("d01-p2-9", "d01", "Q09", "Quality work matters.", ["Q09"], ["teamwork"], "item"),
+    ] + [(f"d02-p9-{i}", "d02", "", f"filler{i}", [], [], "section") for i in range(8)])
+    assert _within_conversation_docs("How do I juggle the team conversation?", 3) is None

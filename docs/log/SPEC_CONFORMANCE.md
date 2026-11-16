@@ -136,11 +136,11 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 
 | § | requirement | where | status | proof |
 | --- | --- | --- | --- | --- |
-| 9.1 | injection patterns, profanity (team list), chat → REFUSAL_INPUT, text → INPUT_BLOCKED (kit edits, meeting-draft edits, review answers and summary, before saving; red team RT-03), logged | `guard/input.py`, router, `core/state_machine.py` `blocked_input` | ✅ | `test_14_input_guard`, `test_chat_guards_and_no_model`, `tests/test_input_check_paths.py` |
+| 9.1 | injection patterns, profanity (team list), chat → REFUSAL_INPUT, text → INPUT_BLOCKED (kit edits, meeting-draft edits, review answers and summary, before saving; red team RT-03), logged; notes: instruction sentences left out of the model input and logged (#85) | `guard/input.py`, router, `core/state_machine.py` `blocked_input` | ✅ | `test_14_input_guard`, `test_chat_guards_and_no_model`, `tests/test_input_check_paths.py` |
 | 9.2 | rules 1–10 | `guard/output.py`, `guard/defaults.py` | ✅ (quote rule ignores trailing punctuation inside quotes) | `test_10_*`, `test_quote_with_trailing_punctuation_inside` |
 | 9.2 | retry once with reasons, then fallback, logged | `core/agent_runner.py` | ✅ | `test_card_rationales_bad_output_retries_then_falls_back` |
 | 9.3 | number tokens, placeholder grammar, `fill_placeholders` | `guard/output.py`, `tools/placeholders.py` | ✅ (PLAN.* values P3) | `test_10_*` |
-| 9.4 | chat output check: numbers at displayed rounding, public rule numbers, causes, names, other teams, internals, Gallup needs a passage, a percentile carries "Synthetic Benchmark" and is not a comparison with other companies or Gallup (#80) | `guard/chat_output.py` (handoff) | ✅ | `tests/test_chat_output.py`, `tests/test_orchestrator.py` |
+| 9.4 | chat output check: numbers at displayed rounding, public rule numbers, causes, names, other teams, internals, Gallup needs a passage (also framework content without the word "Gallup", #81; passage ids are not numbers), a percentile carries "Synthetic Benchmark" and is not a comparison with other companies or Gallup (#80) | `guard/chat_output.py` (handoff) | ✅ | `tests/test_chat_output.py`, `tests/test_orchestrator.py` |
 
 ## SPEC 10: LLM client
 

@@ -133,7 +133,7 @@ function TrackContent() {
       {params.get("confirmed") === "1" && !flow.readOnly && (
         <Note className="mt-0">
           Meeting record confirmed. Your commitments are ready to track.{" "}
-          <button type="button" onClick={undoConfirm} className="cursor-pointer font-semibold text-action underline">
+          <button type="button" onClick={undoConfirm} className="min-h-8 cursor-pointer rounded px-1 font-semibold text-action underline hover:bg-tint">
             Undo: reopen the record
           </button>
         </Note>
@@ -203,7 +203,7 @@ function TrackContent() {
                   <button
                     type="button"
                     onClick={() => run("update_progress", { commitment_id: last.id, progress: last.prev }).then(() => setLast(null))}
-                    className="t-small mt-1 cursor-pointer font-semibold text-action underline"
+                    className="t-small mt-1 min-h-8 cursor-pointer rounded px-2 font-semibold text-action underline hover:bg-tint"
                   >
                     Undo
                   </button>

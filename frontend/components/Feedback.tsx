@@ -56,7 +56,7 @@ export function Feedback({
               key={label}
               type="button"
               onClick={() => send(rating)}
-              className="press cursor-pointer rounded-full border border-line px-2 py-0.5 text-muted hover:border-muted hover:text-ink"
+              className="press min-h-8 cursor-pointer rounded-full border border-line px-3 text-muted hover:border-muted hover:text-ink"
             >
               {label}
             </button>
@@ -77,7 +77,7 @@ export function Feedback({
                 await onBad();
                 setRedone(true);
               }}
-              className="press ml-2 cursor-pointer rounded-full border border-brand px-2 py-0.5 font-semibold text-action"
+              className="press ml-2 cursor-pointer rounded-full border border-brand min-h-8 px-3 font-semibold text-action"
             >
               {badLabel}
             </button>
@@ -89,7 +89,7 @@ export function Feedback({
                 await onUndo();
                 setRedone(false);
               }}
-              className="press ml-2 cursor-pointer rounded-full border border-line px-2 py-0.5 font-semibold text-ink hover:border-muted"
+              className="press ml-2 cursor-pointer rounded-full border border-line min-h-8 px-3 font-semibold text-ink hover:border-muted"
             >
               Undo: previous version
             </button>

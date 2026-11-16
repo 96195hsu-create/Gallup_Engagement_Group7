@@ -181,7 +181,7 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
         <span className="text-[1.125rem] font-semibold">Overall {overall.mean}</span>
         <QuietChange change={overall.change} />
         <span className="t-small text-muted">{splitPercentile(overall.percentile_text)[0]} percentile among teams in this company · Synthetic Benchmark</span>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto flex cursor-pointer items-center gap-1.5 font-semibold text-action">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto flex min-h-8 cursor-pointer items-center gap-1.5 rounded px-1 font-semibold text-action hover:bg-tint">
           <ChevronIcon className={open ? "rotate-90" : ""} />
           {open ? "Hide the 12 items" : "Show all 12 items"}
         </button>

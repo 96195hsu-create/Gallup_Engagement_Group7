@@ -19,7 +19,7 @@ from __future__ import annotations
 import dataclasses
 import re
 
-from agents.schemas import Invite, MeetingDraft, ReviewSummary
+from agents.schemas import ActionIdeas, Invite, MeetingDraft, ReviewSummary
 from core.agent_runner import ModeCall, ModeResult
 from guard.output import GuardContext
 
@@ -97,6 +97,43 @@ def extract_notes(call: ModeCall, *, meeting_date: str, notes: str, cycle_items:
     if failures:
         return ModeResult(None, "fallback", "GUARD_FAILED: " + "; ".join(failures))
     return dataclasses.replace(result, output=agreed_or_suggestion(result.output, notes))
+
+
+IDEAS_PER_ITEM = 3
+IDEA_MAX_WORDS = 15
+
+
+def action_ideas(call: ModeCall, *, focus_items: list[dict], chunks: list[dict], ctx: GuardContext) -> ModeResult:
+    """Step 5 (2026-11-16): ideas from the Gallup handouts for the focus items, options in each commitment's Action
+    field. `focus_items` = [{"item_id", "short_name"}]; `chunks` = passages retrieved by code (each with its
+    `item_ids`). An idea must cite a passage about its item; the manager adds only what the team agreed."""
+    by_id = {c["chunk_id"]: c for c in chunks}
+    wanted = {i["item_id"] for i in focus_items}
+
+    def check(output) -> list[str]:
+        if not isinstance(output, ActionIdeas):
+            return []
+        failures, per_item = [], {}
+        for n, idea in enumerate(output.ideas):
+            per_item[idea.item_id] = per_item.get(idea.item_id, 0) + 1
+            if idea.item_id not in wanted:
+                failures.append(f"idea {n}: {idea.item_id} is not a focus item")
+            if not idea.citation_ids or not all(idea.item_id in by_id.get(c, {}).get("item_ids", [idea.item_id])
+                                                for c in idea.citation_ids if c in by_id):
+                failures.append(f"idea {n}: cite a passage about {idea.item_id}")
+            if len(idea.text.split()) > IDEA_MAX_WORDS:
+                failures.append(f"idea {n}: at most {IDEA_MAX_WORDS} words")
+        failures += [f"at most {IDEAS_PER_ITEM} ideas for {i}" for i, k in per_item.items() if k > IDEAS_PER_ITEM]
+        return failures
+
+    guarded = dataclasses.replace(ctx, extra_checks=[*ctx.extra_checks, check]) if hasattr(ctx, "extra_checks") else ctx
+    result = call(AGENT, "action_ideas", ActionIdeas, {
+        "focus_items": focus_items, "max_per_item": IDEAS_PER_ITEM,
+        "chunks": [{k: c.get(k) for k in ("chunk_id", "doc", "title", "page_or_section", "text")} for c in chunks],
+    }, guarded)
+    if result.source == "model" and isinstance(result.output, ActionIdeas) and check(result.output):
+        return ModeResult(None, "fallback", "GUARD_FAILED: " + "; ".join(check(result.output)))
+    return result
 
 
 def review_summary(call: ModeCall, *, statuses: list[dict], answers: dict, kpi_evidence: dict | None,

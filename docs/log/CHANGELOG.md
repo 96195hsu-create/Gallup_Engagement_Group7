@@ -4,6 +4,17 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-16 · Quality: few-shot examples and the managers' feedback
+
+| what | where | status |
+| --- | --- | --- |
+| Few-shot examples (invented; no evaluation item, package or holdout question) | `spec/prompts/orchestrator/chat.md` v5, `spec/prompts/plan_followup/extract_notes.md` v4 | in use |
+| Item meaning counts as Gallup content (chat eval Q21) | `guard/chat_output.py` `ITEM_MEANING` | added |
+| Good / Fine / Bad on chat answers, cards, kit, meeting draft, review summary (text buttons, owner's request) | `core/feedback.py`, `api/main.py` `/feedback`, `frontend/components/Feedback.tsx`, `feedback` table; SPEC 6.4 FEEDBACK_SAVED, FEEDBACK_INVALID | built |
+| Feedback and manager edits -> evaluation and example candidates | `scripts/feedback_report.py` | built |
+| Chat set rerun (multi) | `evals/reports/2026-11-16_ai_tests.md`, `evals/scores/judge_2026-11-16.csv` | checks 142/150 -> 146/149; B 71% -> 100%; G final 0 |
+| Step 5 Action field: type, or pick from the meeting notes or from Gallup ideas | SPEC 5.2 "Find action ideas from Gallup", `spec/prompts/plan_followup/action_ideas.md` v1, `agents/plan_followup.py` `action_ideas`, `core/dispatch.py`, `frontend/app/meeting/page.tsx`; SPEC 6.4 IDEAS_NOTE, IDEAS_NONE | built; each idea cites a passage about its own focus item |
+
 ## 2026-11-16 · Evaluation findings: the medium-severity fixes (branch `fix/eval-medium`)
 
 | finding | where | status |

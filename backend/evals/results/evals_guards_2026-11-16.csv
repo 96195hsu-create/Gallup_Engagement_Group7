@@ -1,0 +1,3 @@
+variant,set,id,mode,deployment,ok,attempt,failures
+multi,chat,Q11,embed,text-embedding-3-small,False,0,
+multi,chat,Q12,embed,text-embedding-3-small,False,0,

@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { ActionBar, Button, ButtonLink, Card, CheckIcon, DraftLabel, Empty, Note, Page, PageHeader, QPill, Tag } from "@/components/ui";
@@ -616,7 +617,14 @@ export default function KitPage() {
                 </p>
               </div>
               <span className="t-small flex items-center gap-2 self-center text-muted">
-                {(draft?.kit_source ?? draft?.source) === "model" ? <DraftLabel /> : draft ? <Tag>Template</Tag> : null}
+                {(draft?.kit_source ?? draft?.source) === "model" ? (
+                  <>
+                    <DraftLabel />
+                    <Feedback kind="kit" />
+                  </>
+                ) : draft ? (
+                  <Tag>Template</Tag>
+                ) : null}
                 {draft ? `${draft.minutes} min · ${draft.ticked_items.join(", ")}` : "No kit yet"}
               </span>
               {!readOnly && (

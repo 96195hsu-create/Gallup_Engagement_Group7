@@ -32,6 +32,7 @@ Results of the evaluation runs (Evaluation v5.1, sections 0.7 and 5.1). Syntheti
 | `evals_calls_2026-11-15.csv` | The same run: one row per model call (variant, set, item, kind, mode, ok, error, tokens, latency); judge calls have variant `judge` |
 | `evals_chat_2026-11-15.csv` | The same run: per chat answer, numbers in the first and the shown answer, the first answer's failed checks, the fixed message, tool calls and their errors, hand-off and Go to |
 | `evals_guards_2026-11-15.csv` | The same run: every step-mode call's output check (variant, scenario, mode, deployment, ok, attempt, failures), for category F and G |
+| `evals_checks_2026-11-16.csv`, `evals_calls_2026-11-16.csv`, `evals_chat_2026-11-16.csv`, `evals_guards_2026-11-16.csv` | The chat set run of 2026-11-16 after the medium fixes and the few-shot examples (chat prompt v5), `multi` only, Q21 rerun with the item-meaning check: 146 of 149 checks |
 | `benchmark_c_checks_2026-11-15.csv`, `benchmark_c_calls_2026-11-15.csv` | 3.2 core tasks on C01, C02, C05 with `multi` (2026-11-15): the package checks and the model calls |
 | `benchmark_c_checks_2026-11-15_baseline-1.csv`, `benchmark_c_calls_2026-11-15_baseline-1.csv` | The same with `baseline-1` (one prompt for every mode) |
 | `benchmark_scenarios_2026-11-15.csv` | 2.7 rows nothing else covers, run on 2026-11-15 (`scripts/benchmark_scenarios.py`) |

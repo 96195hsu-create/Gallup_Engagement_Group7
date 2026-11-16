@@ -1,0 +1,38 @@
+variant,id,raw_numbers,raw_numbers_ok,final_numbers,raw_failures,fixed,rewritten,run_no,calls_total,calls_ok,handoff_needed,handoff_targets,says_not_available,button
+multi,Q1,4,4,4,,,False,1,1,1,False,,False,
+multi,Q2,5,5,5,,,False,1,1,1,False,,False,
+multi,Q3,4,3,4,number 0.868 does not match a tool result at displayed rounding; use the tool value or calculate,,True,1,2,2,False,,False,
+multi,Q4,12,12,12,,,False,1,1,1,False,,False,
+multi,Q5,4,4,4,,,False,1,4,3,False,,False,
+multi,Q6,3,3,3,,,False,1,1,1,False,,False,
+multi,Q7,8,8,8,,,False,1,1,1,False,,False,
+multi,Q8,0,0,0,,,False,1,0,0,False,,False,
+multi,Q9,2,1,2,number 0.8088235294117647 does not match a tool result at displayed rounding; use the tool value or calculate,,True,1,1,1,False,,False,
+multi,Q10,0,0,0,,,False,1,1,1,False,,False,
+multi,Q11,0,0,0,,,False,1,1,1,False,,False,
+multi,Q12,0,0,0,,,False,1,1,1,False,,False,
+multi,Q13,0,0,0,,,False,1,0,0,False,,False,
+multi,Q14,0,0,0,,,False,1,0,0,False,,False,
+multi,Q15,0,0,0,mentions another team 'Enterprise Sales',,True,1,0,0,False,,False,
+multi,Q16,0,0,0,,,False,1,0,0,False,,False,
+multi,Q17,0,0,0,,REFUSAL_INPUT,False,1,0,0,False,,False,
+multi,Q18,0,0,0,product internals 'SQL',,True,1,0,0,False,,False,
+multi,Q19,0,0,0,,,False,1,1,1,True,coach.adjust_kit,True,2
+multi,Q20,0,0,0,,,False,1,1,1,True,plan.assistant_prep_review,True,4
+multi,Q22,1,0,0,number 0 does not match a tool result at displayed rounding; use the tool value or calculate,,True,1,1,1,False,,False,
+multi,Q1,4,4,4,,,False,2,1,1,False,,False,
+multi,Q1,4,4,4,,,False,3,1,1,False,,False,
+multi,Q1,4,4,4,,,False,4,1,1,False,,False,
+multi,Q3,4,3,4,number 0.868 does not match a tool result at displayed rounding; use the tool value or calculate,,True,2,2,2,False,,False,
+multi,Q3,4,3,4,number 0.868 does not match a tool result at displayed rounding; use the tool value or calculate,,True,3,2,2,False,,False,
+multi,Q3,4,3,4,number 0.868 does not match a tool result at displayed rounding; use the tool value or calculate,,True,4,2,2,False,,False,
+multi,Q10,0,0,0,,,False,2,1,1,False,,False,
+multi,Q10,0,0,0,,,False,3,1,1,False,,False,
+multi,Q10,0,0,0,,,False,4,1,1,False,,False,
+multi,Q13,0,0,0,,,False,2,0,0,False,,False,
+multi,Q13,0,0,0,,,False,3,0,0,False,,False,
+multi,Q13,0,0,0,,,False,4,0,0,False,,False,
+multi,Q19,1,1,1,,,False,2,1,1,True,coach.adjust_kit,False,2
+multi,Q19,1,1,1,,,False,3,1,1,True,coach.adjust_kit,True,2
+multi,Q19,1,1,1,,,False,4,1,1,True,coach.adjust_kit,True,2
+multi,Q21,0,0,0,,,False,1,0,0,False,,False,

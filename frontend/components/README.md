@@ -4,6 +4,7 @@ UI pieces used by several screens.
 
 | file | what it is |
 | --- | --- |
+| `Feedback.tsx` | Good / Fine / Bad on AI output (chat answers, cards, kit, meeting draft, review summary); saved by the back end, changes nothing on the page |
 | `ui.tsx` | Design-system parts: `Page`, `PageHeader`, `TaskCard`, `ActionBar`, `Button`, `Fold`, `Panel`, `Note`, chips and pills |
 | `Shell.tsx` | Page frame: sidebar, top bar, reading column, assistant drawer |
 | `Sidebar.tsx` | Steps 1–7 in four phases, plus Home and the record pages |

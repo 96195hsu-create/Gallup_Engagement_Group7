@@ -57,6 +57,7 @@ ACTIONS: dict[str, ActionSpec] = {
     "organize_notes": ActionSpec(2, 3, _MEETING_DONE),
     "save_meeting_draft": ActionSpec(3, 3, _MEETING_DONE),
     "confirm_meeting": ActionSpec(3, 3, _MEETING_DONE),
+    "suggest_action_ideas": ActionSpec(3, 3, _MEETING_DONE),  # options for the Action field; the step stays
     # optional steps 3 and 4 (SPEC 15.2, core/team_input.py): after the kit, until the meeting is recorded
     "draft_invite": ActionSpec(2, 3, _INPUT_DONE),
     "send_invite": ActionSpec(2, 3, _INPUT_DONE),
@@ -224,6 +225,10 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
             ("notes_not_empty", lambda: bool((body.get("notes") or "").strip())),
         ],
         "save_meeting_draft": [("meeting_draft_exists", lambda: _draft(con, cid, "meeting_draft") is not None)],
+        "suggest_action_ideas": [
+            ("focus_items", lambda: 1 <= len(focus := body.get("focus_items") or []) <= config.MAX_FOCUS_ITEMS
+             and set(focus) <= set(json.loads(cycle["linked_items_json"] or "[]"))),
+        ],
         "confirm_meeting": [
             # SPEC v1.7 5.2: a missing owner or due date is only a plan-check warning, never a block
             ("has_commitment", lambda: len(commitments) >= 1),
@@ -361,6 +366,10 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return _save_meeting_draft(con, cycle, body)
     if action == "confirm_meeting":
         return _confirm_meeting(con, cycle, body)
+    if action == "suggest_action_ideas":
+        from core.dispatch import action_ideas
+        log_event(con, team_id, cycle["cycle_id"], "meeting", "suggest_action_ideas", {"focus_items": body.get("focus_items")})
+        return action_ideas(con, cycle, body)
     if action == "update_progress":
         return _update_progress(con, cycle, body)
     if action == "reminder_settings":

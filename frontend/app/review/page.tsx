@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LinkedItems } from "@/components/linked";
@@ -384,6 +385,7 @@ export default function ReviewPage() {
         aside={
           <>
             <DraftLabel />
+            {!confirmed && <Feedback kind="review_draft" />}
             {!confirmed && <Tag>Optional</Tag>}
           </>
         }

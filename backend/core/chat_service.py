@@ -55,6 +55,7 @@ def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str
                                 "screen": active_screen, "counted": 0,
                                 "values_json": json.dumps([{"field": v.field, "value": str(v.value)}
                                                            for v in reply.values]) if reply.text else None})
+    turn_id = con.execute("SELECT last_insert_rowid()").fetchone()[0]  # the answer's id, for the manager's feedback
     if reply.counted:
         _insert(con, "agent_calls", {
             "ts": now, "team_id": team_id, "agent": orchestrator.AGENT, "mode": orchestrator.MODE,
@@ -67,7 +68,7 @@ def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str
             "guard_result_json": json.dumps(reply.check_failures),
             "latency_ms": int((datetime.now(timezone.utc) - started).total_seconds() * 1000),
             "tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out})
-    return {"reply": text, "ai": reply.text is not None,
+    return {"reply": text, "ai": reply.text is not None, "turn_id": turn_id,
             "button": SCREEN_KEY.get((reply.button or {}).get("page", "")),
             "sources": [{"kind": s["kind"], "label": s["label"],
                          **({"screen": SCREEN_KEY[s["page"]]} if s.get("page") in SCREEN_KEY else {}),

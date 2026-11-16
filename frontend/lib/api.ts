@@ -163,7 +163,9 @@ export interface KitData {
   default_minutes: number;
 }
 
-export interface MeetingData { draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_source?: "manager" | "notes" | "default" | null; first_review_date_manual?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null }
+export interface MeetingData { draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_source?: "manager" | "notes" | "default" | null; first_review_date_manual?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null;
+  // step 5, Find action ideas from Gallup: options in each Action field, never commitments by themselves
+  action_ideas?: { focus_items: string[]; ideas: { item_id: string; text: string; source: { title: string; page: number } | null }[]; model_error?: string | null } | null }
 // Optional steps 3 and 4 (SPEC 15.2; simulated: nothing is sent, no calendar is read)
 export interface InviteText { subject: string; body: string }
 export interface InviteData {
@@ -248,6 +250,9 @@ export const api = {
   meeting: (t: string) => call<MeetingData>(`/teams/${t}/meeting`),
   track: (t: string) => call<TrackData>(`/teams/${t}/track`),
   review: (t: string) => call<ReviewData>(`/teams/${t}/review`),
+  // the manager's Good / Fine / Bad on AI output (backend core/feedback.py); changes nothing else
+  feedback: (t: string, body: { kind: string; rating: 1 | 0 | -1; ref_id?: number; note?: string }) =>
+    call<{ ok: boolean; message: string | null }>(`/teams/${t}/feedback`, { method: "POST", body: JSON.stringify(body) }),
   // the plan check of step 5's rows as edited (#78); computed by the back end, nothing is saved
   planCheck: (t: string, body: Record<string, unknown>) =>
     call<{ count: number; manager_count: number; warnings: { code: string; message: string; key: string | null }[] }>(
@@ -285,7 +290,7 @@ export type ChatSource = { kind: "data" | "gallup" | "history"; label: string; s
 // `table`: rows the model asked for with show_table, built by code from tool results (labelled columns, display
 // rounding); null otherwise. The UI only draws it.
 export type ChatTable = Record<string, string | number | null>[];
-export type ChatReply = { reply: string; ai: boolean; button: string | null; sources: ChatSource[]; table?: ChatTable | null };
+export type ChatReply = { reply: string; ai: boolean; turn_id?: number; button: string | null; sources: ChatSource[]; table?: ChatTable | null };
 
 export const SCREENS: Record<string, { href: string; name: string }> = {
   "1": { href: "/results", name: "Read the results" },

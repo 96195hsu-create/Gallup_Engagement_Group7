@@ -303,6 +303,43 @@ def _kpi_change_is_zero(metric_id: str, before, after) -> bool:
     return kpi_change(metric_id, after, before)["verdict"] == "same"
 
 
+def action_ideas(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
+    """Step 5, Find action ideas from Gallup (2026-11-16): ideas for the focus items, each from one passage, saved as
+    an `action_ideas` draft; they are options in each commitment's Action field, never commitments by themselves. The
+    same focus items reuse the saved ideas (AGENTS rule 7: no second model call)."""
+    from core.state_machine import ActionResult
+    from rag.retriever import search
+
+    focus = list(dict.fromkeys(body.get("focus_items") or []))
+    saved = con.execute("SELECT json FROM drafts WHERE cycle_id=? AND kind='action_ideas' AND source='model' "
+                        "ORDER BY draft_id DESC LIMIT 1", (cycle["cycle_id"],)).fetchone()
+    if saved and sorted(json.loads(saved["json"]).get("focus_items", [])) == sorted(focus):
+        return ActionResult(True, step=cycle["step"])
+    items = {r["item_id"]: dict(r) for r in con.execute("SELECT item_id, text, short_name FROM items")}
+    chunks, seen = [], set()
+    for item_id in focus:  # SPEC 7.2's retrieval for an item: its text, its filter, RAG_K_CARD passages
+        for c in search(items[item_id]["text"], item_id=item_id, k=config.RAG_K_CARD):
+            if c["chunk_id"] not in seen:
+                seen.add(c["chunk_id"])
+                chunks.append(c)
+    s = session(con, cycle["team_id"], cycle["cycle_id"])
+    ctx = guard_context(s, "action_ideas", [items[i]["short_name"] for i in focus])
+    ctx.allowed_chunks = {c["chunk_id"]: c["text"] for c in chunks}
+    result = plan_followup.action_ideas(mode_caller(con, cycle["team_id"]),
+                                        focus_items=[{"item_id": i, "short_name": items[i]["short_name"]} for i in focus],
+                                        chunks=chunks, ctx=ctx)
+    by_id = {c["chunk_id"]: c for c in chunks}
+    ideas = [{"item_id": i.item_id, "text": i.text,
+              "source": {"title": by_id[i.citation_ids[0]]["title"], "page": by_id[i.citation_ids[0]]["page_or_section"]}
+              if i.citation_ids and i.citation_ids[0] in by_id else None}
+             for i in (result.output.ideas if result.output else [])]
+    new_draft(con, cycle["cycle_id"], "action_ideas", result.source,
+              json.dumps({"focus_items": focus, "ideas": ideas, "model_error": result.error}), {})
+    if result.error:
+        return ActionResult(True, step=cycle["step"], message=unavailable(result.error))
+    return ActionResult(True, step=cycle["step"], message=None if ideas else msg("IDEAS_NONE"))
+
+
 def draft_review_summary(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     from core.state_machine import ActionResult
     s = session(con, cycle["team_id"], cycle["cycle_id"])

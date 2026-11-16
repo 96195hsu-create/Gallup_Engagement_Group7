@@ -59,6 +59,7 @@ values are stored as text and read back with `Decimal`. `data/agent.db` is built
 | records | confirmed `meeting`, `plan_check`, `review`, `decision`, `cycle_close`; never overwritten (`replaced_by`); `frozen_values_json` holds display values |
 | commitments | written when a meeting record is confirmed; `item_id` is a focus item; `owner_member_id` optional (reminders and plan check only); `due_date` optional; `progress` (step 6) and `status` (team-confirmed) are `not_started` / `in_progress` / `done` |
 | chat_turns | chat history per team, after name replacement; `screen` = where the message was sent |
+| feedback | the manager's Good (1), Fine (0) or Bad (-1) on a chat answer (`ref_id` = `chat_turns.turn_id`) or an AI draft (`ref_id` = `drafts.draft_id`); `note` input-checked, names replaced; changes no draft, record or step (project-defined, 2026-11-16) |
 | team_view_prefs | Favorite view per team: item codes and chart names (JSON); no row = Default view (task 03 A5) |
 | ui_events | clicks, blocked actions, guard hits, preference changes |
 | agent_calls | one row per model call incl. failures: agent, mode, prompt version, deployment, input, tool calls, SQL, chunks, output, guard result, latency, tokens. Never the key or endpoint |

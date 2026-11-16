@@ -1,5 +1,6 @@
 "use client";
 
+import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
@@ -318,6 +319,19 @@ export default function MeetingPage() {
   // Plan check (SPEC 4.11, 5.2; #78): every warning, thresholds included, computed by the back end as the rows change.
   // Warnings only: they never block Confirm. An AI suggestion not accepted yet is not counted.
   const [warnings, setWarnings] = useState<string[]>([]);
+  // Options for a row's Action field: what the notes gave (the AI draft's commitments for that item and its
+  // suggestions), then Gallup ideas for that item. The manager may still type anything.
+  const actionOptions = (item: string) => {
+    const fromNotes = [
+      ...(meeting?.draft?.commitments ?? []).filter((c) => !item || c.item_id === item).map((c) => c.text),
+      ...(meeting?.draft?.extraction?.suggestions ?? []),
+    ].map((text) => ({ text, from: "From the meeting notes" }));
+    const fromGallup = (meeting?.action_ideas?.ideas ?? [])
+      .filter((d) => !item || d.item_id === item)
+      .map((d) => ({ text: d.text, from: d.source ? `Gallup · ${d.source.title}, p. ${d.source.page}` : "Gallup" }));
+    const seen = new Set<string>();
+    return [...fromNotes, ...fromGallup].filter((o) => o.text.trim() && !seen.has(o.text) && seen.add(o.text));
+  };
   // what does stop Confirm: AI suggestions not accepted or removed yet (rows, due dates, the first review date)
   const pendingCount =
     rows.filter((r) => r.text.trim() && (r.ai || (r.dueAi && r.due))).length + (reviewDateAi && reviewDate ? 1 : 0);
@@ -621,6 +635,7 @@ export default function MeetingPage() {
                   </p>
                 ) : null}
                 <Note>AI draft · edit the key points before you confirm · quotes are the team’s exact words: remove one, don’t reword it</Note>
+                {meeting?.draft?.extraction && <Feedback kind="meeting_draft" className="mt-2" />}
               </TaskCard>
             </>
           )}
@@ -697,14 +712,23 @@ export default function MeetingPage() {
                           )}
                         </td>
                         <td className="w-full min-w-[240px] py-3 pr-3">
+                          {/* type freely, or pick an option: what the notes gave for this item, or a Gallup idea */}
                           <input
                             value={r.text}
                             readOnly={r.carriedOver}
                             onChange={(e) => update(i, { text: e.target.value })}
+                            list={r.carriedOver ? undefined : `action-options-${i}`}
                             aria-label="Action"
-                            placeholder="What will be done"
+                            placeholder="What will be done · type or pick an idea"
                             className="w-full px-3 font-semibold"
                           />
+                          {!r.carriedOver && (
+                            <datalist id={`action-options-${i}`}>
+                              {actionOptions(r.item).map((o) => (
+                                <option key={`${o.from}-${o.text}`} value={o.text} label={o.from} />
+                              ))}
+                            </datalist>
+                          )}
                           {r.carriedOver && <p className="t-caption mt-1 text-muted">Carried over · keeps its progress</p>}
                           {r.ai && (
                             <span className="t-caption mt-1.5 flex items-center gap-2">
@@ -803,6 +827,14 @@ export default function MeetingPage() {
                 >
                   + Add a commitment
                 </button>
+                <Button
+                  variant="outline"
+                  busy={pending === "suggest_action_ideas"}
+                  busyLabel="Finding ideas…"
+                  onClick={() => run("suggest_action_ideas", { focus_items: focus })}
+                >
+                  Find action ideas from Gallup
+                </Button>
                 <button type="button" onClick={() => setEditTeam(!editTeam)} className="t-small cursor-pointer font-semibold text-action hover:underline">
                   Edit team list
                 </button>
@@ -867,6 +899,7 @@ export default function MeetingPage() {
                   </ul>
                 </div>
               )}
+              {!!meeting?.action_ideas?.ideas.length && <Note>{m("IDEAS_NOTE")}</Note>}
               <Note>No review date = 30 days after the meeting.</Note>
               {feedback}
             </TaskCard>

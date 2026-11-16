@@ -4,6 +4,7 @@ The app's own logic: what step a cycle is in, who may change it, and how agents 
 
 | file | what it is |
 | --- | --- |
+| `feedback.py` | The manager's thumbs up or down on a chat answer or an AI draft (`feedback` table): the note is input-checked and stored with names replaced; changes no draft, record or step |
 | `state_machine.py` | SPEC 5 workflow: the only place that changes `cycles.step` |
 | `notes_file.py` | Meeting notes from an uploaded .txt, .docx or .pdf (task 03 A4); saves nothing |
 | `view_prefs.py` | Survey overview Favorite view per team (`team_view_prefs`); changes only on the manager's Save / Reset |

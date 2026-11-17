@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
-import { ActionBar, ButtonLink, Button, CheckIcon, DraftLabel, Note, Page, PageHeader, TaskCard } from "@/components/ui";
+import { ActionBar, ButtonLink, Button, DraftLabel, Note, Page, PageHeader, PartTabs, TaskCard } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { api, errorText, type CardRow, type Member } from "@/lib/api";
 import { useTeam } from "@/lib/team";
@@ -82,57 +82,6 @@ function TeamListEditor({ members, onSave, onClose }: { members: Member[]; onSav
           {error}
         </p>
       )}
-    </div>
-  );
-}
-
-/** Design 05a/05b: one page with two side tabs; both parts stay in this page's state until the record is confirmed. */
-function SideTabs({
-  tab,
-  setTab,
-  notesStatus,
-  commitStatus,
-  confirmed,
-}: {
-  confirmed: boolean;
-  tab: 1 | 2;
-  setTab: (t: 1 | 2) => void;
-  notesStatus: string | null;
-  commitStatus: string | null;
-}) {
-  const tabs = [
-    { n: 1 as const, name: "Meeting notes", status: notesStatus, done: Boolean(notesStatus) },
-    { n: 2 as const, name: "Commitments", status: commitStatus, done: confirmed },
-  ];
-  return (
-    <div>
-      <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-2.5">
-        {tabs.map((t) => {
-          const active = tab === t.n;
-          return (
-            <button
-              key={t.n}
-              role="tab"
-              aria-selected={active}
-              type="button"
-              onClick={() => setTab(t.n)}
-              className={`press flex cursor-pointer items-center gap-3 rounded-[10px] px-4 py-3.5 text-left ${active ? "border-2 border-brand bg-surface" : "border border-line bg-soft hover:bg-surface"}`}
-            >
-              <span
-                className={`t-small flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-semibold text-white ${t.done ? "bg-brand" : "bg-ink"}`}
-                aria-hidden
-              >
-                {t.done ? <CheckIcon /> : t.n}
-              </span>
-              <span className="leading-tight">
-                <span className="t-panel block">{t.name}</span>
-                <span className={`t-small font-semibold ${t.done ? "text-action" : t.status ? "text-fall" : "text-muted"}`}>{t.status ?? "Not started"}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <p className="t-small mt-4 px-1 text-muted">Both parts stay on this page. Nothing is saved as a record until you confirm.</p>
     </div>
   );
 }
@@ -468,8 +417,19 @@ export default function MeetingPage() {
         <StepBanner screen={5} />
       </div>
 
-      <div className="grid items-start gap-6 md:grid-cols-[230px_1fr]">
-        <SideTabs tab={tab} setTab={go} notesStatus={notes.trim() ? "Notes added" : null} commitStatus={flow.readOnly ? `${filled} confirmed` : filled ? `${filled} to check` : null} confirmed={flow.readOnly} />
+      <div>
+        <div className="mb-6">
+          <PartTabs
+            label="Parts of recording the meeting"
+            parts={[
+              { name: "Meeting notes", status: notes.trim() ? "Notes added" : "Not started", done: Boolean(notes.trim()) },
+              { name: "Commitments", status: flow.readOnly ? `${filled} confirmed` : filled ? `${filled} to check` : "Not started", done: flow.readOnly },
+            ]}
+            active={tab - 1}
+            onSelect={(i: number) => go((i + 1) as 1 | 2)}
+          />
+          <p className="t-small mt-2 text-muted">Both parts stay on this page. Nothing is saved as a record until you confirm.</p>
+        </div>
         <fieldset disabled={flow.readOnly} className="m-0 min-w-0 space-y-6 border-0 p-0">
           {tab === 1 && (
             <>
@@ -542,17 +502,22 @@ export default function MeetingPage() {
                 {flow.editing ? (
                   <Note>The notes stay with this record. Organize notes is off while you edit, so it cannot replace the commitments.</Note>
                 ) : (
+                  <>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <Button variant="outline" busy={pending === "organize_notes"} busyLabel="Organizing…" onClick={checkThenOrganize}>
                       Organize notes
                     </Button>
-                    <span className="t-small max-w-[60ch] flex-1 text-muted">
-                      {m("NOTES_AI_NOTE")} {m("NOTES_SENT_NOTE")}{" "}
-                      <button type="button" disabled={pending === "fill_meeting_manually"} onClick={fillMyself} className="min-h-8 cursor-pointer font-semibold text-action underline">
-                        Fill in the commitments myself
-                      </button>
-                    </span>
+                    <button type="button" disabled={pending === "fill_meeting_manually"} onClick={fillMyself} className="t-small min-h-8 cursor-pointer font-semibold text-action underline">
+                      or fill in the commitments myself
+                    </button>
                   </div>
+                  <details className="t-small mt-2 text-muted">
+                    <summary className="cursor-pointer">How the AI uses your notes</summary>
+                    <p className="mt-1 max-w-[70ch]">
+                      {m("NOTES_AI_NOTE")} {m("NOTES_SENT_NOTE")}
+                    </p>
+                  </details>
+                  </>
                 )}
                 {pointers && pointers.length > 0 && (
                   <div className="settle mt-3 rounded-lg border border-line bg-soft p-4" role="group" aria-label="Words that may point to one person">

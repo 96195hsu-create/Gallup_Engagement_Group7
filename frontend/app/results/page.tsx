@@ -4,7 +4,7 @@ import { Feedback } from "@/components/Feedback";
 import { useState } from "react";
 import { CycleClosedNote } from "@/components/ManageCycle";
 import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, Empty, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
-import { BarAnchor, RouteMap, type Part } from "@/components/RouteMap";
+import { BarAnchor } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type Carryover, type ItemRow, type Results } from "@/lib/api";
 import { HREF, currentScreen } from "@/lib/flow";
@@ -289,16 +289,6 @@ export default function ResultsPage() {
   const chosen = metric || state?.goal?.metric_id || suggested?.metric_id || "";
   // read the three items while the cycle is at step 1; after that they are done
   const itemsState = (state?.cycle.stage ?? 0) > 1 ? "done" : goalSet ? "now" : "todo";
-  const carry = useData(api.carryovers);
-  const waiting = (carry?.carryovers ?? []).length > 0;
-  const parts: Part[] = [
-    ...(waiting
-      ? [{ id: "part-still-open", icon: "history", title: "Still open", state: carry?.carryovers.some((c) => c.choice === "decide_later") && carry.editable ? "now" : "done" } as Part]
-      : []),
-    { id: "part-goal", icon: "goal", title: "Business goal", state: goalSet && !editing ? "done" : "now" },
-    { id: "part-items", icon: "cards", title: "Three items", state: itemsState },
-    { id: "part-next", icon: "next", title: now > 2 ? `Go to step ${now} ↓` : "Plan the meeting ↓", state: goalSet ? "now" : "todo" },
-  ];
 
   return (
     <Page
@@ -321,7 +311,6 @@ export default function ResultsPage() {
         </p>
       )}
 
-      <RouteMap label="Parts of this step" parts={parts} />
 
       <div id="part-still-open" className="scroll-mt-24">
         <StillOpen />

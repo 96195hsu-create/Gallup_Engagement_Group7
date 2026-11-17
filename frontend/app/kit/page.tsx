@@ -3,7 +3,7 @@
 import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
-import { ActionBar, Button, ButtonLink, Card, CheckIcon, Empty, Note, Page, PageHeader, QPill, Tag } from "@/components/ui";
+import { ActionBar, Button, ButtonLink, Card, CheckIcon, Empty, Note, Page, PageHeader, PartTabs, QPill, Tag } from "@/components/ui";
 import { Brand } from "@/components/Brand";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { useAction } from "@/components/useAction";
@@ -20,41 +20,6 @@ const PARTS: { n: Part; name: string }[] = [
   { n: 2, name: "Check the kit" },
   { n: 3, name: "Get ready" },
 ];
-
-/** Clickable 3-part stepper; only one part shows at a time (ui_reference R). */
-function Stepper({ part, setPart }: { part: Part; setPart: (p: Part) => void }) {
-  return (
-    <div className="grid gap-3 md:grid-cols-3" role="tablist" aria-label="Plan the meeting">
-      {PARTS.map((p) => {
-        const active = p.n === part;
-        const done = p.n < part;
-        return (
-          <button
-            key={p.n}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => setPart(p.n)}
-            className={`press flex cursor-pointer items-center gap-3 rounded-[10px] px-4 py-3 text-left ${active ? "border-2 border-brand bg-surface" : "border border-line bg-soft hover:bg-surface"}`}
-          >
-            <span
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-semibold ${
-                done ? "bg-brand text-white" : active ? "bg-ink text-white" : "border border-muted/60 text-muted"
-              }`}
-              aria-hidden
-            >
-              {done ? <CheckIcon size={14} /> : p.n}
-            </span>
-            <span className="leading-tight">
-              <span className="t-caption block text-muted">Step {p.n} of 3</span>
-              <span className="t-panel">{p.name}</span>
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function topicHint(c: CardRow, prev: string | null) {
   if (c.role === "strength") return "Start with what works.";
@@ -566,20 +531,20 @@ export default function KitPage() {
 
   const bars: Record<Part, React.ReactNode> = {
     1: readOnly ? (
-      <ActionBar label="Step 1 of 3" next="The kit stays as it was used">
+      <ActionBar label="Part 1 of 3" next="The kit stays as it was used">
         <Button variant="primary" icon="arrow" onClick={() => setPart(2)}>
           See the kit
         </Button>
       </ActionBar>
     ) : (
-      <ActionBar label="Step 1 of 3" next="Pick the topics, then create the kit">
+      <ActionBar label="Part 1 of 3" next="Pick the topics, then create the kit">
         <Button variant="primary" icon="arrow" busy={pending === "generate_kit"} busyLabel="Creating the kit…" onClick={createKit}>
           Create the kit
         </Button>
       </ActionBar>
     ),
     2: (
-      <ActionBar label="Step 2 of 3" next="Check each part, then continue">
+      <ActionBar label="Part 2 of 3" next="Check each part, then continue">
         <Button variant="dark" onClick={() => setPart(1)}>
           Back
         </Button>
@@ -589,7 +554,7 @@ export default function KitPage() {
       </ActionBar>
     ),
     3: (
-      <ActionBar label="Step 3 of 3" next="Hold the meeting, then record what was agreed">
+      <ActionBar label="Part 3 of 3" next="Hold the meeting, then record what was agreed">
         <Button variant="dark" onClick={() => setPart(2)}>
           Back to the kit
         </Button>
@@ -623,7 +588,12 @@ export default function KitPage() {
         ) : (
           <StepBanner screen={2} onEdit={() => setEditingKit(true)} />
         )}
-        <Stepper part={part} setPart={setPart} />
+        <PartTabs
+          label="Parts of planning the meeting"
+          parts={PARTS.map((p) => ({ name: p.name, done: p.n < part }))}
+          active={part - 1}
+          onSelect={(i) => setPart((i + 1) as Part)}
+        />
 
         {part === 1 && (
           <Card className="p-6">

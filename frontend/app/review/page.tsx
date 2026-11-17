@@ -6,7 +6,7 @@ import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActionBar, Button, CheckIcon, DraftLabel, Empty, Note, Page, PageHeader, QPill, Ring, STATUS_TONE, Tag, TaskCard, TextLink } from "@/components/ui";
-import { BarAnchor, Icon, RouteMap, type Part } from "@/components/RouteMap";
+import { BarAnchor, Icon } from "@/components/RouteMap";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { useAction } from "@/components/useAction";
 import { api, type TeamCheckView } from "@/lib/api";
@@ -219,13 +219,6 @@ export default function ReviewPage() {
   const choice = useWhatNext(state?.cycle.cycle_number ?? 1, review?.draft?.held_date ?? state?.demo_today ?? "");
   const choosing = confirmed && flow.stage === 6;
   const answered = Boolean(didWeDoIt && didItHelp);
-  const parts: Part[] = [
-    { id: "part-statuses", icon: "list", title: "Statuses", state: confirmed || answered ? "done" : "now" },
-    { id: "part-answers", icon: "answers", title: "Team’s answers", state: confirmed || answered ? "done" : "now" },
-    { id: "part-evidence", icon: "evidence", title: "Evidence", state: confirmed || answered ? "done" : "todo" },
-    { id: "part-summary", icon: "summary", title: "Summary", state: confirmed || summary.trim() ? "done" : "optional" },
-    { id: "part-confirm", icon: "next", title: confirmed ? "What next ↓" : "Confirm ↓", state: confirmed ? "done" : answered ? "now" : "todo" },
-  ];
 
   if (!flow.open) return <LockedStep screen={7} title="Check in with the team" />;
   return (
@@ -268,10 +261,11 @@ export default function ReviewPage() {
         )
       }
     >
-      <PageHeader step={7} title="Check in with the team" />
+      <PageHeader step={7} title="Check in with the team">
+        Agree each status with the team, then write down their two answers.
+      </PageHeader>
       <StepBanner screen={7} />
       {choice.feedback}
-      <RouteMap label="Parts of this check-in" parts={parts} />
 
       {cards.length > 0 && (
         <LinkedItems
@@ -283,7 +277,6 @@ export default function ReviewPage() {
 
       <TaskCard n={1} id="part-statuses" status={confirmed || answered ? "done" : "now"} title="Confirm the statuses with the team" aside={<TextLink href="/track">Open the tracker</TextLink>}>
         <p className="t-small mb-4 text-muted">From step 6 · you record what the team says; the team check lets each person answer too</p>
-        <TeamCheckBar check={review?.team_check ?? null} teamId={teamId} readOnly={confirmed} run={run} pending={pending} m={m} />
         {!review?.commitments.length ? (
           <Empty title={m("EMPTY_STEP_7")} />
         ) : (
@@ -310,9 +303,12 @@ export default function ReviewPage() {
             ))}
           </ul>
         )}
+        <div className="mt-4">
+          <TeamCheckBar check={review?.team_check ?? null} teamId={teamId} readOnly={confirmed} run={run} pending={pending} m={m} />
+        </div>
       </TaskCard>
 
-      <TaskCard n={2} id="part-answers" title="Record the team’s answers" status={confirmed || answered ? "done" : "now"}>
+      <TaskCard n={2} id="part-answers" title="Record the team’s answers" status={confirmed || answered ? "done" : "todo"}>
         <div className="grid gap-6 md:grid-cols-2">
           <Answer
             question="Did we do what we said?"

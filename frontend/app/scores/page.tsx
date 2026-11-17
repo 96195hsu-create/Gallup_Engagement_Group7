@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { MiniBar } from "@/components/charts";
-import { BandPill, BIZ_TEXT, BizChip, BizLegend, Button, Card, ChangeChip, ChangeLegend, ChevronIcon, Empty, Fold, KIND_BAR, QPill, Sparkline, Tag } from "@/components/ui";
+import { BIZ_TEXT, BizChip, BizLegend, Button, Card, ChangeChip, ChangeLegend, ChevronIcon, Empty, Fold, KIND_BAR, QPill, Sparkline, Tag } from "@/components/ui";
 import { api, type Scores } from "@/lib/api";
-import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, year } from "@/lib/format";
+import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
@@ -105,7 +105,6 @@ export default function ScoresPage() {
             <td className="py-3 pr-3">
               <Sparkline values={years.map((y: Year) => (y.hidden ? null : y.items[id]?.mean ?? null))} color={KIND_BAR[kind]} />
             </td>
-            <td className="py-3 pr-4 text-right"><BandPill text={splitPercentile(v?.percentile_text)[0]} band={splitPercentile(v?.percentile_text)[1]} /></td>
           </>
         )}
         {mode === "years" &&
@@ -126,7 +125,7 @@ export default function ScoresPage() {
 
   const cols =
     mode === "summary"
-      ? [year(latest.survey_id), `Change since ${prev ? year(prev.survey_id) : "—"}`, `${year(years[0].survey_id)} to ${year(latest.survey_id)}`, "Percentile"]
+      ? [year(latest.survey_id), `Change since ${prev ? year(prev.survey_id) : "—"}`, `${year(years[0].survey_id)} to ${year(latest.survey_id)}`]
       : years.map((y) => year(y.survey_id));
   const colCount = 2 + cols.length;
 
@@ -189,10 +188,6 @@ export default function ScoresPage() {
             <span className="t-figure">{latest.overall}</span>
             <ChangeChip change={latest.overall_change} large />
           </p>
-          <p className="mt-2 flex items-center gap-2">
-            <BandPill text={splitPercentile(latest.overall_percentile_text)[0]} band={splitPercentile(latest.overall_percentile_text)[1]} />
-            <span className="t-caption text-muted">Synthetic Benchmark</span>
-          </p>
           <p className="t-small text-muted">
             {prev ? `${year(prev.survey_id)} ${prev.overall ?? "—"} → ` : ""}
             {year(latest.survey_id)} {latest.overall}
@@ -223,7 +218,7 @@ export default function ScoresPage() {
               [
                 ["summary", "Summary"],
                 ["years", "Every year"],
-                ["percentiles", "Percentiles"],
+                ["percentiles", "Percentiles (Synthetic Benchmark)"],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -271,7 +266,7 @@ export default function ScoresPage() {
               const flagLevel = c.flag > 0;
               const parts = [
                 c.flag && <span key="f" className="font-semibold text-flag">{c.flag} decline flag{c.flag > 1 ? "s" : ""}</span>,
-                c.fall && <span key="s" className="font-semibold text-fall">{c.fall} small fall{c.fall > 1 ? "s" : ""}</span>,
+                c.fall && <span key="s" className="font-semibold text-flag">{c.fall} small fall{c.fall > 1 ? "s" : ""}</span>,
                 c.rise && <span key="r" className="font-semibold text-rise">{c.rise} rose</span>,
               ].filter(Boolean);
               return (

@@ -4,6 +4,20 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-17 · Clearer results, fewer small notes (user request)
+
+The user found step 1 hard to read: the main points did not stand out, the percentile labels ("94th High") added
+noise, and the long statements on the cards did not invite reading. Colour stays as the warning signal; size,
+weight, contrast and space now show what matters first.
+
+| change | where |
+| --- | --- |
+| percentile pills removed from step 1, Survey overview and Score record's summary; the Score record keeps its "Percentiles (Synthetic Benchmark)" view; `BandPill` and `splitPercentile` deleted | `app/results`, `app/overview`, `app/scores`, `components/ui.tsx`, `lib/format.ts` |
+| item cards (user chose option A of three): white card with a colour bar on the left, green for the strength and amber for an opportunity (new tokens `--opp-fg`, `--opp-bar`), so red stays for a real drop; the Q12 statement is the main text at reading size; the score and its change chip; no bold; the plain "why" line removed (it is in "How were these three picked?") | `app/results`, `app/globals.css`, `components/ui.tsx` (`ChangeChip drop`) |
+| "Show all 12 items": one line per item (id, name, score, change chip like the cards), level names as headings, the three picks on a tinted row, no bold | `app/results` |
+| every change chip in traffic-light colours (shades picked for contrast): green up, amber no change, light red down, solid red for a decline flag; no "drop" word; chips no longer bold. Business results follow the same lights. Q item pills are outlined, never grey; in step 1's list an opportunity of this cycle is amber | `components/ui.tsx`, `components/charts.tsx`, `lib/format.ts`, `app/globals.css` (`--drop-bar`), `app/scores`, `app/results` |
+| small grey notes that repeated the page or explained the obvious removed on steps 1, 2, 3, 4, 5, 6, 7, Home, Survey overview and Decision history; SPEC 6.4 fixed notes stay | step pages, `app/page.tsx`, `app/overview`, `app/history` |
+
 ## 2026-11-16 · One way every page works (user request: a consistent, easy product)
 
 The user wanted the whole app to feel like one product, not a copy of the screen designs. Five rules now hold on every

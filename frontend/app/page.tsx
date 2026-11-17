@@ -166,7 +166,6 @@ export default function Home() {
               )}
             </h2>
             <p className="t-small mt-2 text-muted">
-              {focusId ? "" : "Mean of Q01–Q12 · "}
               {state?.next_value}
             </p>
             <p className="mt-3">
@@ -185,7 +184,7 @@ export default function Home() {
       )}
 
       <p className="t-small text-muted">
-        One team only. No comparisons with other teams and no splits by people. <TextLink href="/about">About this app</TextLink>
+        <TextLink href="/about">About this app</TextLink>
       </p>
     </div>
   );

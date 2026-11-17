@@ -3,7 +3,7 @@
 import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
-import { ActionBar, Button, ButtonLink, Card, CheckIcon, Empty, Note, Page, PageHeader, PartTabs, QPill, Tag } from "@/components/ui";
+import { ActionBar, Button, ButtonLink, Card, CheckIcon, Empty, Page, PageHeader, PartTabs, QPill, Tag } from "@/components/ui";
 import { Brand } from "@/components/Brand";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { useAction } from "@/components/useAction";
@@ -399,7 +399,6 @@ export default function KitPage() {
               </Button>
               {choosing && (
                 <div className="mt-3 rounded-lg border border-line p-4">
-                  <p className="t-small mb-3 text-muted">The team’s questions and last time’s follow-ups start ticked, with the kit’s first three.</p>
                   <QuestionPicker rows={kit?.question_list ?? []} onSave={(b) => run("save_question_list", b)} />
                 </div>
               )}
@@ -598,7 +597,7 @@ export default function KitPage() {
         {part === 1 && (
           <Card className="p-6">
             <h2 className="t-section">What should the meeting cover?</h2>
-            <p className="t-small mt-1 text-muted">Tick one or two opportunities (one is usually enough). The strength opens the meeting unless you untick it.</p>
+            <p className="t-small mt-1 text-muted">Tick one or two opportunities.</p>
             {cards.length === 0 ? (
               <div className="mt-4">
                 <Empty title="Set a business goal in step 1 to see this cycle’s three items." />
@@ -778,7 +777,6 @@ export default function KitPage() {
                 text="Paper or any document · add them in step 5"
               />
             </ul>
-            <Note>An optional checklist for you: you can go on without ticking everything. The ticks are not saved or sent; the meeting counts as done once its record is confirmed in step 5.</Note>
           </Card>
         )}
       </div>

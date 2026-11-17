@@ -260,7 +260,6 @@ function MoveReview({ current, pending, onMove }: { current: string; pending: bo
       <Button variant="secondary" busy={pending} busyLabel="Moving…" onClick={() => onMove(date)}>
         Move the review
       </Button>
-      <span className="t-small text-muted">Reminders move with it.</span>
     </div>
   );
 }

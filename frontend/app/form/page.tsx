@@ -58,7 +58,7 @@ function TeamFormPage() {
     <div className="mx-auto w-full max-w-[640px] px-4 py-10">
       <Brand />
       <p className="t-small mt-6 text-muted">Pre-meeting questions</p>
-      <h1 className="t-title t-section mt-1">{form?.team_name ?? "Team form"}</h1>
+      <h1 className="t-title mt-1">{form?.team_name ?? "Team form"}</h1>
       <p className="mt-2 text-muted">
         Anonymous: your name, the time and the order of answers are not stored. Your manager sees answers only once {form?.min_n ?? 4} or more people have
         answered.

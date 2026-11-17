@@ -94,7 +94,7 @@ export function DivergingBars({ rows }: { rows: { id: string; change: string; de
       </div>
       {data.map((d) => {
         const kind = changeKind(d.change, d.decline);
-        const fg = kind === "flag" ? "text-flag" : kind === "fall" ? "text-fall" : "text-rise";
+        const fg = kind === "flag" ? "text-flag" : kind === "fall" ? "text-flag" : kind === "none" ? "text-fall" : "text-rise";
         const w = Math.max(pct(d.v), 0.4);
         return (
           <div key={d.id} className="grid grid-cols-[44px_1fr] items-center">

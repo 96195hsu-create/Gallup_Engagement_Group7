@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAction } from "@/components/useAction";
 import { StatusDonut } from "@/components/charts";
-import { Button, Card, Empty, Note, QPill, Tag, TextLink } from "@/components/ui";
+import { Button, Card, Empty, QPill, Tag, TextLink } from "@/components/ui";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -476,7 +476,6 @@ function EditRecords({ stage, editing }: { stage: number; editing: boolean }) {
           Edit the review
         </Button>
       )}
-      <span className="t-small w-full text-muted">The current version stays here until you confirm the new one.</span>
       {feedback}
     </div>
   );
@@ -614,10 +613,7 @@ export default function HistoryPage() {
       {/* Action tracking: counts by status, donut + list */}
       <Card className="p-6">
         <h2 className="t-section">Action tracking</h2>
-        <p className="t-small mb-3 text-muted">
-          <span className="font-semibold text-ink">Actions are the steps the team agreed to try after a survey</span> · counted by status, not whether they
-          worked
-        </p>
+        <p className="t-small mb-3 text-muted">Counted by status, not whether they worked.</p>
         <div className="mb-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Which actions to count">
           {[
             ...(appActions.length ? [{ key: "all", name: "All cycles" }] : []),
@@ -675,7 +671,7 @@ export default function HistoryPage() {
       {/* Timeline */}
       <Card className="px-6 py-4">
         <h2 className="t-panel">
-          Timeline <span className="t-small font-normal text-muted">· click a band to jump to it</span>
+          Timeline
         </h2>
         <div className="mt-2 overflow-x-auto">
           <Timeline past={past} cycles={cycles} today={state?.demo_today ?? ""} nextReview={active?.next_review_date ?? null} onJump={jump} />
@@ -818,7 +814,6 @@ export default function HistoryPage() {
           </Card>
         );
       })}
-      <Note>One team only · records are never overwritten · the assistant never judges whether an action worked</Note>
     </div>
   );
 }

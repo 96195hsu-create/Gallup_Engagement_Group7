@@ -276,7 +276,6 @@ export default function ReviewPage() {
       )}
 
       <TaskCard n={1} id="part-statuses" status={confirmed || answered ? "done" : "now"} title="Confirm the statuses with the team" aside={<TextLink href="/track">Open the tracker</TextLink>}>
-        <p className="t-small mb-4 text-muted">From step 6 · you record what the team says; the team check lets each person answer too</p>
         {!review?.commitments.length ? (
           <Empty title={m("EMPTY_STEP_7")} />
         ) : (

@@ -10,7 +10,6 @@ import { useAction } from "@/components/useAction";
 import { api, errorText, type CardRow, type Member } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { QuestionRunner } from "@/components/QuestionList";
-import { splitPercentile } from "@/lib/format";
 import { useData } from "@/lib/useData";
 import { MEETING_DATE_KEY, NOTES_KEY, readLocal, writeLocal } from "@/lib/local";
 
@@ -428,7 +427,6 @@ export default function MeetingPage() {
             active={tab - 1}
             onSelect={(i: number) => go((i + 1) as 1 | 2)}
           />
-          <p className="t-small mt-2 text-muted">Both parts stay on this page. Nothing is saved as a record until you confirm.</p>
         </div>
         <fieldset disabled={flow.readOnly} className="m-0 min-w-0 space-y-6 border-0 p-0">
           {tab === 1 && (
@@ -669,7 +667,7 @@ export default function MeetingPage() {
                     {m("NAMES_TO_CHECK").replace("{names}", meeting.draft.extraction.possible_names.join(", "))}
                   </p>
                 ) : null}
-                <Note>AI draft · edit the key points before you confirm · quotes are the team’s exact words: remove one, don’t reword it</Note>
+                <Note>AI draft · quotes are the team’s exact words</Note>
                 {meeting?.draft?.extraction && <Feedback kind="meeting_draft" className="mt-2" onBad={flow.readOnly ? undefined : () => run("organize_notes", body())} badLabel="Organize again" onUndo={() => run("restore_draft", { kind: "meeting_draft" }).then(() => setDirty(false))} />}
               </TaskCard>
             </>
@@ -680,7 +678,7 @@ export default function MeetingPage() {
               {/* Focus items (SPEC v1.7 0.1): 1 to 3 of this cycle's items the team chose; every commitment links to one */}
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <span className="font-semibold">Items to improve this time</span>
-                <span className="t-small text-muted">Choose 1 to 3 (one is usually enough)</span>
+                <span className="t-small text-muted">Choose 1 to 3</span>
                 {cards.map((c) => {
                   // SPEC 15.1: an item is a focus item of one active cycle at a time
                   const taken = (state?.cycles ?? []).find((o) => !o.selected && o.focus_items.includes(c.item_id));
@@ -1008,7 +1006,6 @@ export default function MeetingPage() {
                 </div>
               )}
               {!!meeting?.action_ideas?.ideas.length && <Note>{m("IDEAS_NOTE")}</Note>}
-              <Note>No review date = 30 days after the meeting.</Note>
               {feedback}
             </TaskCard>
           )}
@@ -1024,7 +1021,7 @@ export default function MeetingPage() {
 // action). The data has no link between a KPI and a Q12 item, so the goal's part is what the team checks at the review.
 function ActionChain({ goal, card, item, idea }: { goal?: { label: string; baseline: string | null } | null; card?: CardRow; item: string; idea?: { why?: string } }) {
   const itemWhy = card
-    ? `${card.role === "strength" ? "A strength" : "Room to grow"}: ${splitPercentile(card.percentile_text)[0]} percentile among teams in this company (Synthetic Benchmark)`
+    ? card.role === "strength" ? "A strength to build on this cycle." : "Room to grow this cycle."
     : null;
   const shown = idea?.why ?? itemWhy;
   const more = [

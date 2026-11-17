@@ -267,38 +267,40 @@ export function TextLink({ href, children }: { href: string; children: React.Rea
 
 /* ------------------------------------------------------------------ change and items */
 
+/* Traffic lights (user request 2026-11-17): green up, amber no change, red down; a decline flag is solid red. The
+   shades are picked for contrast, not to match real traffic lights. */
 const KIND_STYLE: Record<ChangeKind, string> = {
   rise: "bg-rise-bg text-rise",
-  fall: "bg-fall-bg text-fall",
-  flag: "bg-flag-bg text-flag",
-  none: "bg-chip text-muted",
+  fall: "bg-flag-bg text-flag",
+  flag: "bg-flag-bar text-white",
+  none: "bg-fall-bg text-fall",
 };
 export const KIND_BAR: Record<ChangeKind, string> = {
   rise: "var(--rise-bar)",
-  fall: "var(--fall-bar)",
+  fall: "var(--drop-bar)",
   flag: "var(--flag-bar)",
-  none: "var(--muted)",
+  none: "var(--fall-bar)",
 };
 
 /** Arrow + absolute value on a tinted background. Colour is never the only signal. */
 export function ChangeChip({ change, decline = false, large = false }: { change: string | null | undefined; decline?: boolean; large?: boolean }) {
   const kind = changeKind(change, decline);
-  if (kind === "none") return <span className="t-small text-muted">{change === "0.00" ? "no change" : "—"}</span>;
-  const label = `${kind === "rise" ? "rose" : "fell"} ${unsigned(change!)}${kind === "flag" ? ", decline flag" : ""}`;
+  if (kind === "none" && (!change || change === "—")) return <span className="t-small text-muted">—</span>;
+  const label = kind === "none" ? "no change" : `${kind === "rise" ? "rose" : "fell"} ${unsigned(change!)}${kind === "flag" ? ", decline flag" : ""}`;
   return (
     <span
       aria-label={label}
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${large ? "text-[1.0625rem]" : "t-small"} ${KIND_STYLE[kind]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 font-medium ${large ? "text-[1.0625rem]" : "t-small"} ${KIND_STYLE[kind]}`}
     >
-      <span aria-hidden>{kind === "rise" ? "▲" : "▼"}</span>
-      {unsigned(change!)}
+      <span aria-hidden>{kind === "rise" ? "▲" : kind === "none" ? "■" : "▼"}</span>
+      {kind === "none" ? "no change" : unsigned(change!)}
     </span>
   );
 }
 
 /** Business results against the year before (team decision 2026-10-19): green better, yellow no change, red worse.
  *  The verdict comes from the backend; the chip always says it in words too. */
-const BIZ_KIND: Record<string, ChangeKind> = { better: "rise", same: "fall", worse: "flag" };
+const BIZ_KIND: Record<string, ChangeKind> = { better: "rise", same: "none", worse: "fall" };
 export const BIZ_TEXT: Record<string, string> = { better: "text-rise", same: "text-fall", worse: "text-flag" };
 
 /** Legend for business results: three dots and three words, plus the evidence note. */
@@ -308,8 +310,8 @@ export function BizLegend({ note }: { note: string }) {
     <p className="t-caption flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
       <span>vs year before:</span>
       <span className="flex items-center gap-1">{dot(KIND_BAR.rise)} better</span>
-      <span className="flex items-center gap-1">{dot(KIND_BAR.fall)} same</span>
-      <span className="flex items-center gap-1">{dot(KIND_BAR.flag)} worse</span>
+      <span className="flex items-center gap-1">{dot(KIND_BAR.none)} same</span>
+      <span className="flex items-center gap-1">{dot(KIND_BAR.fall)} worse</span>
       <span>· {note}</span>
     </p>
   );
@@ -326,24 +328,13 @@ export function BizChip({ change, verdict }: { change: string | null | undefined
   );
 }
 
-/** Percentile band (task 03 A9, SPEC 2.4): >= 75 High green, 50-74 Middle yellow, < 50 Low red. Always the number
- *  and the word, so colour is never the only signal. Percentiles are a Synthetic Benchmark (say so nearby). */
-const BAND_STYLE: Record<string, string> = { High: "bg-rise-bg text-rise", Middle: "bg-fall-bg text-fall", Low: "bg-flag-bg text-flag" };
-export function BandPill({ text, band }: { text: string; band: string | null | undefined }) {
-  return (
-    <span className={`t-caption inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${band ? BAND_STYLE[band] ?? "bg-chip text-muted" : "bg-chip text-muted"}`}>
-      {text}
-      {band && <span className="font-normal">{band}</span>}
-    </span>
-  );
-}
-
-/** Q item pill: neutral; red for a decline-flag item, green for a strength or a rise (team request 2026-10-19). */
-export function QPill({ id, decline = false, rise = false, size = "md" }: { id: string; decline?: boolean; rise?: boolean; size?: "sm" | "md" }) {
+/** Q item pill: outlined (never grey, user request 2026-11-17); red for a decline-flag item, green for a strength or a
+ *  rise, amber for an opportunity of this cycle. */
+export function QPill({ id, decline = false, rise = false, opp = false, size = "md" }: { id: string; decline?: boolean; rise?: boolean; opp?: boolean; size?: "sm" | "md" }) {
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-full font-bold ${size === "sm" ? "t-caption px-2 py-0.5" : "t-small px-2.5 py-0.5"} ${
-        decline ? "bg-flag-bar text-white" : rise ? "bg-brand text-white" : "bg-chip text-ink"
+        decline ? "border border-flag-bar bg-flag-bar text-white" : rise ? "border border-brand bg-brand text-white" : opp ? "border border-opp-bar bg-opp-bar text-ink" : "border border-ink/50 bg-surface text-ink"
       }`}
     >
       {id}
@@ -356,7 +347,8 @@ export function ChangeLegend({ className = "" }: { className?: string }) {
   return (
     <p className={`t-small flex flex-wrap items-center gap-x-4 gap-y-1 text-muted ${className}`}>
       <span className="flex items-center gap-1.5">{dot(KIND_BAR.rise)} Rose</span>
-      <span className="flex items-center gap-1.5">{dot(KIND_BAR.fall)} Fell less than 0.15, or no change</span>
+      <span className="flex items-center gap-1.5">{dot(KIND_BAR.none)} No change</span>
+      <span className="flex items-center gap-1.5">{dot(KIND_BAR.fall)} Fell less than 0.15</span>
       <span className="flex items-center gap-1.5">{dot(KIND_BAR.flag)} Decline flag: fell 0.15 or more</span>
     </p>
   );

@@ -3,59 +3,32 @@
 import { Feedback } from "@/components/Feedback";
 import { useState } from "react";
 import { CycleClosedNote } from "@/components/ManageCycle";
-import { ActionBar, BandPill, Button, ButtonLink, Card, ChangeChip, ChevronIcon, Empty, Note, Page, PageHeader, Panel, QPill, TaskCard, TextLink } from "@/components/ui";
+import { ActionBar, Button, ButtonLink, Card, ChangeChip, ChevronIcon, Empty, Page, PageHeader, Panel, QPill, TaskCard } from "@/components/ui";
 import { BarAnchor } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type Carryover, type ItemRow, type Results } from "@/lib/api";
 import { HREF, currentScreen } from "@/lib/flow";
-import { LEVEL_NAME, LEVEL_ORDER, changeKind, splitPercentile, unsigned } from "@/lib/format";
+import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
 const roleName = (c: CardRow) => (c.role === "strength" ? "Strength" : "Opportunity");
 
-function RolePill({ card }: { card: CardRow }) {
-  return (
-    <span
-      className={`t-small inline-flex shrink-0 rounded-full px-2.5 py-0.5 font-semibold ${
-        card.role === "strength" ? "bg-brand text-white" : "bg-flag-bar text-white"
-      }`}
-    >
-      {roleName(card)}
-    </span>
-  );
-}
-
-/** One picked item: the strength in green, each opportunity in red, as in the design (ui_reference 3).
- *  A drop shows on its change chip. */
+/** One picked item (user choice 2026-11-17, option A): a white card with a colour bar on the left (green strength,
+ *  amber opportunity), the role and number in that colour, the Q12 statement as the main text, then the score and its
+ *  change chip (green rise, red drop). No bold. */
 function PickCard({ card }: { card: CardRow }) {
-  const [pct, band] = splitPercentile(card.percentile_text);
   const strength = card.role === "strength";
-  const frame = strength ? "border-2 border-brand bg-rise-bg/40" : "border-2 border-flag-bar bg-flag-row";
   return (
-    <article className={`flex flex-col overflow-hidden rounded-[10px] ${frame}`}>
-      <span className={`h-1.5 ${strength ? "bg-brand" : "bg-flag-bar"}`} aria-hidden />
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-center gap-2">
-          <RolePill card={card} />
-          <span className="ml-auto font-semibold">{card.item_id}</span>
-        </div>
-        <p className="t-section voice mb-5 mt-3 leading-snug">{card.text}</p>
-        <div className="mt-auto flex items-end gap-3 border-t border-line pt-3">
-          <span className="t-figure">{card.mean}</span>
-          <span className="t-small leading-tight">
-            <ChangeChip change={card.change} decline={card.decline} />
-            <span className="mt-0.5 block">
-              <BandPill text={pct} band={band} />
-            </span>
-          </span>
-        </div>
-        {/* UX review (step 1 too technical): a plain line here; the detailed reason with its ranks (task 03 A7) is in
-            "How were these three picked?" */}
-        <p className="t-small mt-3 text-muted">
-          {strength ? "Your best item, counting your score and how you compare with other teams." : "One of your two lowest items, on the same two counts."}
-        </p>
-      </div>
+    <article className={`flex flex-col rounded-r-[10px] border border-l-[6px] border-line bg-surface p-5 ${strength ? "border-l-brand" : "border-l-opp-bar"}`}>
+      <p className={strength ? "text-rise" : "text-opp"}>
+        {roleName(card)} · {card.item_id}
+      </p>
+      <p className="mb-5 mt-2 text-[1.1875rem] leading-relaxed text-ink">{card.text}</p>
+      <p className="mt-auto flex items-center gap-3">
+        <span className="text-[2.25rem] leading-none tabular-nums">{card.mean}</span>
+        <ChangeChip change={card.change} decline={card.decline} large />
+      </p>
     </article>
   );
 }
@@ -140,46 +113,39 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
   );
 }
 
-/** A change in plain text: grey, or red with "drop" when the decline flag is on (the only color in the list). */
-function QuietChange({ change, decline = false }: { change: string | null; decline?: boolean }) {
-  if (!change || change === "0.00") return <span className="t-small text-muted">{change === "0.00" ? "no change" : "—"}</span>;
-  const up = changeKind(change, false) === "rise";
-  return (
-    <span className={`t-small whitespace-nowrap tabular-nums ${decline ? "font-semibold text-flag" : "text-muted"}`} aria-label={`${up ? "rose" : "fell"} ${unsigned(change)}${decline ? ", decline flag" : ""}`}>
-      {up ? "▲" : "▼"} {unsigned(change)}
-      {decline && " drop"}
-    </span>
-  );
-}
-
 /** "Overall …" card that expands in place into all 12 items, grouped by level (ui_reference R). */
 function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNullable<Results["overall"]>; cards: CardRow[] }) {
   const [open, setOpen] = useState(false); // all 12: a second layer, folded (UX review item 13)
   const role = (id: string) => cards.find((c) => c.item_id === id);
-  const row = (it: ItemRow) => (
-    <li key={it.item_id} className="grid grid-cols-[52px_1fr_auto_auto_auto] items-center gap-2 border-t border-line py-1.5">
-      <QPill id={it.item_id} rise={role(it.item_id)?.role === "strength"} decline={role(it.item_id)?.role === "opportunity"} size="sm" />
-      <span className="leading-tight">
-        {it.label}
-        {role(it.item_id) && <span className="t-caption block text-muted">{roleName(role(it.item_id)!)}</span>}
-      </span>
-      <span className="font-semibold">{it.mean}</span>
-      <QuietChange change={it.change} decline={it.decline} />
-      <span className="t-small whitespace-nowrap text-right text-muted">{splitPercentile(it.percentile_text).join(" ")}</span>
-    </li>
-  );
+  // One line per item: id, name, score, change. The three picks stand out on a tinted row; nothing else is coloured
+  // except a real drop.
+  const row = (it: ItemRow) => {
+    const pick = role(it.item_id);
+    return (
+      <li
+        key={it.item_id}
+        className={`grid grid-cols-[52px_1fr_3.5rem_6.5rem] items-center gap-3 border-t border-line px-2 py-2.5 ${pick ? "bg-soft" : ""}`}
+      >
+        <QPill id={it.item_id} rise={pick?.role === "strength"} decline={it.decline} opp={pick?.role === "opportunity"} size="sm" />
+        <span className="leading-tight">{it.label}</span>
+        <span className="text-right tabular-nums">{it.mean}</span>
+        <span className="text-right">
+          <ChangeChip change={it.change} decline={it.decline} />
+        </span>
+      </li>
+    );
+  };
   const group = (l: string) => (
     <div key={l}>
-      <p className="t-small mb-1 mt-3 text-muted">{LEVEL_NAME[l]}</p>
+      <p className="t-panel mb-1 mt-5">{LEVEL_NAME[l]}</p>
       <ul>{items.filter((i) => i.level === l).map(row)}</ul>
     </div>
   );
   return (
     <Card className="p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="t-section">Overall {overall.mean}</span>
-        <QuietChange change={overall.change} />
-        <span className="t-small text-muted">{splitPercentile(overall.percentile_text)[0]} percentile among teams in this company · Synthetic Benchmark</span>
+        <span className="t-section font-normal">Overall {overall.mean}</span>
+        <ChangeChip change={overall.change} />
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto flex min-h-8 cursor-pointer items-center gap-1.5 rounded px-1 font-semibold text-action hover:bg-tint">
           <ChevronIcon className={open ? "rotate-90" : ""} />
           {open ? "Hide the 12 items" : "Show all 12 items"}
@@ -191,9 +157,6 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
           <div>{LEVEL_ORDER.slice(2).map(group)}</div>
         </div>
       )}
-      <Note>
-        Change since the last survey · trends in <TextLink href="/scores">Score record</TextLink>
-      </Note>
     </Card>
   );
 }
@@ -223,7 +186,6 @@ function StillOpen() {
       title={`Still open from ${rows[0].from_label}`}
       aside={rows.some((r) => r.choice === "decide_later") && data?.editable ? <span className="t-small rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">Choose for each</span> : undefined}
     >
-      <p className="t-small mb-3 text-muted">Unfinished commitments from the last cycle. Bring the ones the team still wants; nothing comes along until you choose.</p>
       <ul className="space-y-2">
         {rows.map((r) => (
           <li key={r.carryover_id} className="rounded-lg border border-line p-3">
@@ -362,7 +324,6 @@ export default function ResultsPage() {
             )}
           </div>
         )}
-        {editing && !changing && <p className="t-small mt-3 text-muted">Pick a different metric.</p>}
         {changing && (
           <div className="settle mt-4 rounded-lg border border-line bg-soft p-4" role="group" aria-label="Change goal">
             <p>{m("SAME_DISCUSSION_QUESTION")}</p>
@@ -376,20 +337,19 @@ export default function ResultsPage() {
             </div>
           </div>
         )}
-        <Note>The goal doesn’t change the picks.</Note>
         {feedback}
       </TaskCard>
 
       <TaskCard n={2} id="part-items" title="Read the three items to talk about" status={itemsState}>
         {results?.hidden && <Empty title={results.hidden_message ?? ""} />}
         {results && !results.hidden && cards.length === 0 && (
-          <Empty title="The three items appear after you set the goal.">One strength and two opportunities, picked by code from this team’s results.</Empty>
+          <Empty title="The three items appear after you set the goal." />
         )}
         {cards.length > 0 && (
           <>
             {results?.cards_notice && (
               <div role="status" className="t-small mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-fall-bg px-4 py-3 text-ink">
-                <span className="min-w-0 flex-1">{results.cards_notice} The explanations below are the standard text.</span>
+                <span className="min-w-[14rem] flex-1">{results.cards_notice} The explanations below are the standard text.</span>
                 <Button variant="outline" busy={pending === "redo_cards"} busyLabel="Writing…" onClick={() => run("redo_cards")}>
                   Write the explanations again
                 </Button>

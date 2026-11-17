@@ -25,6 +25,10 @@
   --flag-bg: #fbe3e0;
   --flag-bar: #b3261e;
   --flag-row: #fdf3f2;
+  --drop-bar: #e0857e;     /* a fall under 0.15: lighter red than the decline flag */
+  /* Opportunity cards on step 1 (user choice 2026-11-17, option A): amber, so red stays for a real drop */
+  --opp-fg: #8a5508;
+  --opp-bar: #c27a12;
 }
 
 @theme inline {
@@ -50,6 +54,9 @@
   --color-flag-bg: var(--flag-bg);
   --color-flag-bar: var(--flag-bar);
   --color-flag-row: var(--flag-row);
+  --color-drop-bar: var(--drop-bar);
+  --color-opp: var(--opp-fg);
+  --color-opp-bar: var(--opp-bar);
   --font-sans: var(--font-source), system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, serif;
 }

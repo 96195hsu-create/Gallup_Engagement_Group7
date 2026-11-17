@@ -5,7 +5,7 @@ export type ChangeKind = "rise" | "fall" | "flag" | "none";
 /** Colour rule D: green rose; yellow fell less than 0.15 or no change; red when the backend flags a decline. */
 export function changeKind(change: string | null | undefined, decline = false): ChangeKind {
   if (decline) return "flag";
-  if (!change || change === "—") return "none";
+  if (!change || change === "—" || /^[+−-]?0\.00$/.test(change)) return "none";
   return change.startsWith("+") ? "rise" : "fall";
 }
 
@@ -17,12 +17,6 @@ export function unsigned(change: string): string {
 /** "2026-Annual" → "2026" */
 export function year(surveyId: string): string {
   return surveyId.replace("-Annual", "");
-}
-
-/** "71st (Middle)" → ["71st", "Middle"]; bands are plain text (rule N). */
-export function splitPercentile(text: string | null | undefined): [string, string] {
-  const m = /^(\S+) \((\w+)\)$/.exec(text ?? "");
-  return m ? [m[1], m[2]] : [text ?? "—", ""];
 }
 
 export const LEVEL_ORDER = ["basic", "individual", "teamwork", "growth"] as const;

@@ -2,6 +2,12 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Clearer results, fewer small notes (2026-11-17)
+- Plan: remove percentile labels, item cards as option A (green or amber bar, statement, score with change chip), simplify the 12-item list, cut extra small text.
+- Changes: see CHANGELOG 2026-11-17.
+- Test: `npm run check` passes; `cd backend && uv run pytest -q` → 600 passed; step 1 checked in the browser on a copy
+  of the databases (fake AI, ports 8001/3001).
+
 ## One way every page works (2026-11-16)
 
 - Plan: five rules agreed with the user (same layout, one way to show parts, one set of words, main action first, one

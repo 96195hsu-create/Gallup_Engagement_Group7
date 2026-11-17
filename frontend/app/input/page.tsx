@@ -192,7 +192,7 @@ export default function InputPage() {
                 </div>
               ) : null,
             )}
-            <Note>Shown in random order, without names or times. Themes are an AI draft; they never guess who asked.</Note>
+            <Note>No names or times. Themes are an AI draft.</Note>
           </>
         )}
       </TaskCard>

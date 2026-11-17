@@ -166,7 +166,6 @@ export default function InvitePage() {
             />
           </label>
         </div>
-        <p className="t-small mt-3 text-muted">To see who is free, use the scheduling assistant in Outlook or Google Calendar.</p>
       </TaskCard>
 
       <TaskCard

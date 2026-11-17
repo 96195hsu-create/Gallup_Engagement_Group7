@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { DivergingBars, DotPair, TrendChart } from "@/components/charts";
 import { ScoreHeatmap } from "@/components/ScoreHeatmap";
 import { TrendLines } from "@/components/TrendLines";
-import { BandPill, BIZ_TEXT, BizChip, BizLegend, Card, ChangeChip, ChangeLegend, Empty, Note, Sparkline, Tag } from "@/components/ui";
+import { BIZ_TEXT, BizChip, BizLegend, Card, ChangeChip, ChangeLegend, Empty, Note, Sparkline, Tag } from "@/components/ui";
 import { api, type Scores } from "@/lib/api";
-import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, splitPercentile, unsigned, year } from "@/lib/format";
+import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, unsigned, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 
@@ -398,7 +398,6 @@ function Overview() {
               <p className="flex items-center gap-2">
                 <span className="t-section">{v.mean}</span>
                 <ChangeChip change={v.change} decline={v.decline} />
-                <BandPill text={splitPercentile(v.percentile_text)[0]} band={splitPercentile(v.percentile_text)[1]} />
               </p>
             )}
           </div>
@@ -695,7 +694,6 @@ function Overview() {
                       };
                     })}
                   />
-                  <Note>Gallup’s hierarchy: basic needs first, then contribution, teamwork and growth.</Note>
                 </div>
               ) : (
                 <>
@@ -741,7 +739,7 @@ function Overview() {
                     </tbody>
                   </table>
                   <Note>
-                    Scale zoomed to {lo.toFixed(1)}–{hi.toFixed(1)}. Gallup’s hierarchy: basic needs first, then contribution, teamwork and growth.
+                    Scale zoomed to {lo.toFixed(1)}–{hi.toFixed(1)}.
                   </Note>
                 </>
               )}
@@ -800,7 +798,6 @@ function Overview() {
         </div>
       </Card>
 
-      <Note>One team only · no splits by people · percentiles are a Synthetic Benchmark</Note>
     </div>
   );
 }

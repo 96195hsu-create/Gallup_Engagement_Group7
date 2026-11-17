@@ -5,7 +5,7 @@ import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { ShareLink } from "@/components/ShareLink";
 import { ActionBar, Button, ButtonLink, Empty, Note, Page, PageHeader, QPill, Tag, TaskCard } from "@/components/ui";
-import { BarAnchor, RouteMap } from "@/components/RouteMap";
+import { BarAnchor } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api } from "@/lib/api";
 import { MEETING_DATE_KEY, readLocal } from "@/lib/local";
@@ -73,19 +73,10 @@ export default function InputPage() {
         )
       }
     >
-      <PageHeader step={4} title="Gather input" pills={<Tag>Optional · anonymous</Tag>}>
+      <PageHeader step={4} title="Gather input">
         The team picks where to start and sends questions, anonymously. Give it 2–3 days; answers show once 4 people reply.
       </PageHeader>
       <StepBanner screen={4} />
-      <RouteMap
-        label="Parts of this step"
-        finished={flow.readOnly}
-        parts={[
-          { id: "part-form", icon: "form", title: "Open the form", state: form ? "done" : flow.readOnly ? "todo" : "now" },
-          { id: "part-said", icon: "answers", title: "What the team said", state: input?.kit_questions.length ? "done" : input?.shown ? "now" : "todo" },
-          { id: "part-next", icon: "next", title: "Add to the kit ↓", state: input?.kit_questions.length ? "done" : input?.shown ? "now" : "todo" },
-        ]}
-      />
 
       <TaskCard n={1} id="part-form" title="Open the team’s form" status={form ? "done" : flow.readOnly ? "todo" : "now"}>
         {!form ? (

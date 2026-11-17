@@ -51,7 +51,7 @@ export function TaskCard({
     <Card current={status === "now"} id={id} className="scroll-mt-24 p-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <span
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.875rem] font-semibold text-white ${status === "done" ? "bg-brand" : "bg-ink"}`}
+          className={`t-small flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-semibold text-white ${status === "done" ? "bg-brand" : "bg-ink"}`}
           aria-hidden
         >
           {status === "done" ? <CheckIcon /> : n}
@@ -65,6 +65,52 @@ export function TaskCard({
       </div>
       {children}
     </Card>
+  );
+}
+
+/** The parts of one step that are separate screens (steps 2 and 5), the same look on both: "Part n of m", the name and
+ *  an optional status line; a done part shows a check. Only the chosen part shows below. */
+export function PartTabs({
+  parts,
+  active,
+  onSelect,
+  label,
+}: {
+  parts: { name: string; status?: string | null; done?: boolean }[];
+  active: number;
+  onSelect: (i: number) => void;
+  label: string;
+}) {
+  return (
+    <div className={`grid gap-3 ${parts.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`} role="tablist" aria-label={label}>
+      {parts.map((p, i) => {
+        const on = i === active;
+        return (
+          <button
+            key={p.name}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onSelect(i)}
+            className={`press flex cursor-pointer items-center gap-3 rounded-[10px] px-4 py-3 text-left ${on ? "border-2 border-brand bg-surface" : "border border-line bg-soft hover:bg-surface"}`}
+          >
+            <span
+              className={`t-small flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-semibold ${p.done ? "bg-brand text-white" : on ? "bg-ink text-white" : "border border-muted/60 text-muted"}`}
+              aria-hidden
+            >
+              {p.done ? <CheckIcon size={14} /> : i + 1}
+            </span>
+            <span className="leading-tight">
+              <span className="t-caption block text-muted">
+                Part {i + 1} of {parts.length}
+              </span>
+              <span className="t-panel block">{p.name}</span>
+              {p.status && <span className={`t-small font-semibold ${p.done ? "text-action" : "text-muted"}`}>{p.status}</span>}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -85,8 +131,7 @@ export function Fold({ title, hint, children, open = false, id }: { title: React
 /* ------------------------------------------------------------------ page frame */
 
 const PHASE_OF_STEP: Record<number, string> = { 1: "Learn", 2: "Meet", 3: "Meet", 4: "Meet", 5: "Commit", 6: "Fulfill", 7: "Fulfill" };
-// UX review items 2 and 26: four phases rather than seven steps, and about how long each step takes
-const PHASE_NUMBER: Record<string, number> = { Learn: 1, Meet: 2, Commit: 3, Fulfill: 4 };
+// one set of words on every page: phases only in the sidebar, "Step N of 7" on the page, "Part n of m" inside a step
 export const STEP_MINUTES: Record<number, number> = { 1: 5, 2: 10, 3: 3, 4: 3, 5: 15, 6: 2, 7: 15 };
 const OPTIONAL_STEPS = new Set([3, 4]);
 
@@ -95,8 +140,8 @@ export function StepPill({ step }: { step: number }) {
   return (
     <span className="t-small inline-flex flex-wrap items-center gap-x-2 rounded-full bg-tint px-3 py-1 font-semibold text-action">
       <span>
-        Phase {PHASE_NUMBER[phase]} of 4 · {phase}
-        {OPTIONAL_STEPS.has(step) ? " · optional prep" : ""}
+        Step {step} of 7 · {phase}
+        {OPTIONAL_STEPS.has(step) ? " · optional" : ""}
       </span>
       <span className="font-normal text-muted">about {STEP_MINUTES[step]} min</span>
     </span>

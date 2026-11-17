@@ -1,6 +1,6 @@
 "use client";
 
-import { CycleClosedNote, ManageCycle } from "@/components/ManageCycle";
+import { CycleClosedNote } from "@/components/ManageCycle";
 import { CyclesPanel } from "@/components/CycleSwitcher";
 import { TrendChart } from "@/components/charts";
 import Link from "next/link";
@@ -56,7 +56,7 @@ function GlanceTile({ label, state, action, children }: { label: string; state: 
           </span>
         )}
         <span className={state === "now" ? "font-semibold text-action" : "text-muted"}>{label}</span>
-        {state === "now" && <span className="t-caption ml-auto rounded-full bg-brand px-2 py-0.5 font-semibold text-white">Now</span>}
+        {state === "now" && <span className="t-caption ml-auto rounded-full bg-brand px-2 py-0.5 font-semibold text-white">Do this now</span>}
         {state === "done" && <span className="sr-only">done</span>}
       </p>
       <div className={`mt-1 ${state === "later" ? "text-muted" : ""}`}>{children}</div>
@@ -118,10 +118,7 @@ export default function Home() {
       <Card className="p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="t-section">This cycle at a glance</h2>
-          <span className="flex flex-wrap items-center gap-3">
-            {(state?.cycles.length ?? 0) < 2 && <CyclesPanel />}
-            <ManageCycle />
-          </span>
+          {(state?.cycles.length ?? 0) < 2 && <CyclesPanel />}
         </div>
         <div className="flex flex-col gap-3 md:flex-row">
           <GlanceTile label="Goal" state={tile(0)} action={action}>

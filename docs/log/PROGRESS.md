@@ -2,6 +2,15 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## One way every page works (2026-11-16)
+
+- Plan: five rules agreed with the user (same layout, one way to show parts, one set of words, main action first, one
+  visual language); apply them to every page.
+- Changes: see CHANGELOG "One way every page works".
+- Test: a copy of the databases with the fake AI on port 8001 and a test build on 3001 (the user's app on 3000 and
+  `data/app.db` untouched); walked the demo team through steps 1 to 7 and checked each page at 1440 px; no sideways scroll
+  at 375 px on 11 pages. `npm run check`, `npm run build` and `uv run pytest -q` pass.
+
 ## UI brought back to the screen designs (2026-11-16)
 
 - Plan: compare every page with `spec/design/screens/`; keep only the design's text styles, its order and its sections.

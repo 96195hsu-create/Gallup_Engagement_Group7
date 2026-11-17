@@ -4,6 +4,19 @@ Each entry: which team document changed, what it decided, and how the repo follo
 The full SPEC map is `docs/log/SPEC_CONFORMANCE.md`; open questions are in `docs/log/OPEN_ITEMS.md`.
 Paths in older entries are from the layout of their date; `AGENTS.md` ("Repository layout") maps them.
 
+## 2026-11-16 · One way every page works (user request: a consistent, easy product)
+
+The user wanted the whole app to feel like one product, not a copy of the screen designs. Five rules now hold on every
+page.
+
+| rule | change | where |
+| --- | --- | --- |
+| same layout | "Step N of 7 · phase · about N min" label, title, one-line purpose, content, one green button in the bar; step 7 got its purpose line; the extra "Optional" tags on steps 3 and 4 went (the label says optional) | `components/ui.tsx` (StepPill), step pages |
+| one way to show parts | the arrow strips on steps 1, 3, 4, 6 and 7 removed (the numbered cards show the order); steps 2 and 5 share one tab component, `PartTabs` | `components/ui.tsx`, `app/kit`, `app/meeting` |
+| one set of words | phases only in the sidebar; "Step N of 7" on pages; "Part n of m" inside steps 2 and 5, also in their action bars | as above |
+| main action first | step 5's AI note folded under "How the AI uses your notes"; step 7's team check moved below the statuses; only one card says "Do this now" | `app/meeting`, `app/review` |
+| one visual language | Home's glance card says "Do this now" like the step cards; "Close or delete this cycle" only in the sidebar | `app/page.tsx` |
+
 ## 2026-11-16 · UI brought back to the screen designs (user request)
 
 The user found the UI inconsistent: many text sizes and styles, sections added and order changed. The screen designs

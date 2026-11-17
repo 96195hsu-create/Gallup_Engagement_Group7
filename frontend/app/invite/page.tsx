@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { ActionBar, Button, ButtonLink, DraftLabel, Note, Page, PageHeader, Tag, TaskCard } from "@/components/ui";
-import { BarAnchor, RouteMap } from "@/components/RouteMap";
+import { BarAnchor } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api, type InviteData } from "@/lib/api";
 import { MEETING_DATE_KEY, readLocal, writeLocal } from "@/lib/local";
@@ -119,21 +119,10 @@ export default function InvitePage() {
         )
       }
     >
-      <PageHeader step={3} title="Invite the team" pills={<Tag>Optional</Tag>}>
+      <PageHeader step={3} title="Invite the team">
         Pick a time most people are free. The invitation is written for you: check it and send.
       </PageHeader>
       <StepBanner screen={3} />
-      <RouteMap
-        label="Parts of this step"
-        finished={flow.readOnly}
-        parts={[
-          { id: "part-when", icon: "calendar", title: "When and where", state: locked ? "done" : "now" },
-          { id: "part-invitation", icon: "mail", title: "The invitation", state: locked ? "done" : text.trim() ? "now" : "todo" },
-          sent
-            ? { id: "part-replies", icon: "people", title: "Replies", state: "done" }
-            : { id: "part-send", icon: "next", title: "Send ↓", state: text.trim() ? "now" : "todo" },
-        ]}
-      />
 
       <TaskCard n={1} id="part-when" title="When and where" status={locked ? "done" : "now"}>
         <div className="flex flex-wrap items-end gap-4">

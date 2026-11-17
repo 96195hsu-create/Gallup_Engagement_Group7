@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { ActionBar, Button, CheckIcon, Empty, Note, Page, PageHeader, QPill, Ring, STATUS_TONE, TaskCard } from "@/components/ui";
-import { BarAnchor, RouteMap } from "@/components/RouteMap";
+import { BarAnchor } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api, type Commitment } from "@/lib/api";
 import { useTeam } from "@/lib/team";
@@ -119,15 +119,6 @@ function TrackContent() {
         Keep statuses current and nudge owners in time.
       </PageHeader>
       <StepBanner screen={6} />
-      <RouteMap
-        label="Parts of this step"
-        finished={flow.readOnly}
-        parts={[
-          { id: "part-statuses", icon: "list", title: "Keep statuses current", state: flow.readOnly ? "done" : "now" },
-          { id: "part-reminders", icon: "bell", title: "Reminders", state: flow.readOnly ? "done" : "optional" },
-          { id: "part-review", icon: "next", title: review ? `Review ${review} ↓` : "Open the review ↓", state: flow.readOnly ? "done" : days !== null && days <= 0 ? "now" : "todo" },
-        ]}
-      />
       {params.get("confirmed") === "1" && !flow.readOnly && (
         <Note className="mt-0">
           Meeting record confirmed. Your commitments are ready to track.{" "}

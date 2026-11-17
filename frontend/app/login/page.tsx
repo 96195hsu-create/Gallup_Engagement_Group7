@@ -34,7 +34,7 @@ export default function LoginPage() {
   return (
     <div className="mx-auto w-full max-w-[560px] px-4 py-10">
       <Brand />
-      <h1 className="t-title t-section mt-6">Sign in</h1>
+      <h1 className="t-title mt-6">Sign in</h1>
       <p className="mt-2 text-muted">Each manager sees only their own team. This demo uses ready-made accounts, so there is no password.</p>
       <Card className="mt-6 p-6">
         <input

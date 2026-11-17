@@ -158,7 +158,7 @@ export default function InputPage() {
               ))}
             </ul>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <h3 className="mr-auto font-semibold">Questions ({Object.keys(asked).length}) · tick the ones to bring</h3>
+              <h3 className="mr-auto font-semibold">Questions ({Object.keys(asked).length}) · select the ones to bring</h3>
               {!flow.readOnly && (
                 <Button variant="outline" busy={pending === "group_form_questions"} busyLabel="Grouping…" onClick={() => run("group_form_questions")}>
                   {themes.length ? "Group again" : "Group into themes"}

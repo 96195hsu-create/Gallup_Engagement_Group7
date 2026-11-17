@@ -44,6 +44,8 @@ class AgendaItem(BaseModel):
     title: Prose
     minutes: int
     purpose: Prose
+    # what the part is for, shown as a small tag (user request 2026-11-17); the default reads a kit saved before it
+    kind: Literal["open", "discuss", "reflect", "plan"] = "discuss"
 
 
 class KitQuestion(BaseModel):

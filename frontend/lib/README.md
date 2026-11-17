@@ -10,4 +10,5 @@ Non-visual helpers.
 | `team.tsx` | The selected team (kept in this browser) |
 | `local.ts` | Per-browser drafts and conveniences, never records |
 | `format.ts` | Display helpers for already-formatted values |
+| `roles.ts` | This cycle's three items and their role (strength or opportunity), for colouring them the same on every page |
 | `flow.ts` | The rules for moving between the seven steps: when each opens, when it becomes read-only, and its Edit button |

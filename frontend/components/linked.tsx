@@ -12,7 +12,7 @@ export function LinkedItems({ cards, focus = [], note = "The team chooses its fo
       <span className="t-small text-muted">This cycle’s items</span>
       {cards.map((c) => (
         <span key={c.item_id} className="flex items-center gap-2">
-          <QPill id={c.item_id} decline={c.decline} />
+          <QPill id={c.item_id} role={c.role} />
           <span>{c.label}</span>
           {focus.includes(c.item_id) && <span className="t-caption rounded-full bg-tint px-2 py-0.5 font-semibold text-action">Focus</span>}
         </span>

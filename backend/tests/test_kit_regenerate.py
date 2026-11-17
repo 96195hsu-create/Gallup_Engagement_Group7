@@ -90,7 +90,7 @@ def test_several_chosen_items_change_in_one_call_and_agenda_minutes_stay(app_db,
 
 def test_an_agenda_item_gets_new_words_and_keeps_its_minutes(app_db, no_llm):
     renamed = json.loads(_kit(["A?"]))
-    renamed["agenda"][0] = {"title": "Hearing every idea", "minutes": 5, "purpose": "Start with how ideas are heard."}
+    renamed["agenda"][0] = {"title": "Hearing every idea", "minutes": 5, "purpose": "Start with how ideas are heard.", "kind": "reflect"}
     set_llm(FakeLLM(responses={"Kit": [_kit(["A?"]), json.dumps(renamed)]}))
     with connect() as con:
         run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
@@ -99,4 +99,47 @@ def test_an_agenda_item_gets_new_words_and_keeps_its_minutes(app_db, no_llm):
         assert run_action(con, "T006", "regenerate_kit_part", {"part": "agenda", "indexes": [0]}).ok
     after = _draft()["agenda"]
     assert after[0]["title"] == "Hearing every idea" and after[0]["minutes"] == before[0]["minutes"]
+    assert after[0]["kind"] == "reflect"  # the purpose tag comes with the new words
     assert after[1] == before[1]
+
+
+
+def test_the_goal_framing_line_is_regenerated_on_its_own(app_db, no_llm, monkeypatch):
+    import core.dispatch as dispatch
+
+    set_llm(FakeLLM(responses={"Kit": [_kit(["A?"])]}))
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30, "include_strength": False})
+        before = _draft()
+        # the Coach's new kit differs everywhere; only the framing line and its citations may be taken from it
+        new = {**before, "goal_framing": "A new framing.", "goal_framing_citation_ids": ["d03-p1-1"],
+               "questions_to_explore": [{"item_id": "Q07", "text": "B?", "source": "project", "citation_ids": []}]}
+        monkeypatch.setattr(dispatch, "_build_kit", lambda con, cycle, body: ("model", new, {}))
+        assert not run_action(con, "T006", "regenerate_kit_part", {"part": "goal_framing", "indexes": [0]}).ok
+        assert run_action(con, "T006", "regenerate_kit_part", {"part": "goal_framing"}).ok
+    after = _draft()
+    assert (after["goal_framing"], after["goal_framing_citation_ids"]) == ("A new framing.", ["d03-p1-1"])
+    assert after["questions_to_explore"] == before["questions_to_explore"] and after["agenda"] == before["agenda"]
+
+
+def test_the_manager_moves_an_agenda_part_and_nothing_else_changes(app_db, no_llm):
+    """User request 2026-11-17: drag an agenda part to a new place. Code writes a new kit version; no model call."""
+    three = json.loads(_kit(["A?"]))
+    three["agenda"].append({"title": "Close", "minutes": 5, "purpose": "Close the meeting."})
+    set_llm(FakeLLM(responses={"Kit": [json.dumps(three)]}))
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30, "include_strength": False})
+        before = _draft()
+        a, b, c = before["agenda"]
+        versions = con.execute("SELECT COUNT(*) FROM drafts WHERE kind='kit'").fetchone()[0]
+        assert not run_action(con, "T006", "move_agenda_part", {"index": 0, "to": 0}).ok  # nowhere to go
+        assert not run_action(con, "T006", "move_agenda_part", {"index": 9, "to": 1}).ok
+        assert not run_action(con, "T006", "move_agenda_part", {"index": 0, "to": 3}).ok
+        assert run_action(con, "T006", "move_agenda_part", {"index": 2, "to": 0}).ok  # two places up in one move
+        assert con.execute("SELECT COUNT(*) FROM drafts WHERE kind='kit'").fetchone()[0] == versions + 1
+    after = _draft()
+    assert after["agenda"] == [c, a, b]
+    same = lambda d: {k: v for k, v in d.items() if k not in ("agenda", "source", "kit_source")}  # noqa: E731
+    assert same(after) == same(before) and (after["source"], after["kit_source"]) == ("manager_edit", "model")

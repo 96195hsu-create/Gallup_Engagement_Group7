@@ -91,6 +91,19 @@ def test_handoff_is_recorded_for_the_app_and_go_to_sets_a_button(tmp_path):
     assert t.run("request_handoff", {"target": "go_to", "instruction": "decision history"})["page"] == "Decision History"
 
 
+def test_go_to_can_point_at_a_place_on_the_page(tmp_path):
+    # user request 2026-11-17: the button jumps to the part of the page, e.g. the business goal dropdown
+    t = tools(tmp_path)
+    assert t.run("request_handoff", {"target": "go_to", "instruction": "Read the results", "place": "Business goal"}) == {
+        "available": True, "page": "Read the results", "place": "Business goal"}
+    assert t.button == {"label": "Go to Business goal", "page": "Read the results", "anchor": "part-goal"}
+    # the place decides the page; an unknown place is ignored and the page button stays
+    t.run("request_handoff", {"target": "go_to", "instruction": "Dashboard", "place": "Reminders"})
+    assert t.button["page"] == "Track actions" and t.button["anchor"] == "part-reminders"
+    t.run("request_handoff", {"target": "go_to", "instruction": "Score record", "place": "Nowhere"})
+    assert t.button == {"label": "Go to Score record", "page": "Score record"}
+
+
 def test_tool_specs_never_mention_a_team_id():
     import json
     text = json.dumps(ChatTools.specs())

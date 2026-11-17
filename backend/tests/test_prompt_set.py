@@ -17,7 +17,7 @@ def _body(agent, mode):
 def test_default_loads_one_agent_mode(monkeypatch):
     monkeypatch.setattr(config, "PROMPT_SET", "multi")
     version, text = load_prompt("coach", "generate_kit")
-    assert version == "5" and "# coach/generate_kit" in text and "# plan_followup/extract_notes" not in text
+    assert version == "12" and "# coach/generate_kit" in text and "# plan_followup/extract_notes" not in text
 
 
 def test_baseline_1_is_one_prompt_with_every_mode_unchanged(monkeypatch):

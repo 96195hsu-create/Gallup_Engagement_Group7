@@ -97,6 +97,12 @@ def test_chat_end_to_end_through_the_api(app_db, agent_db):
     nav = client.post("/api/teams/T006/chat", json={"message": "Make the kit 20 minutes"}).json()
     assert nav["ai"] and nav["button"] == "2"
 
+    # a button can jump to a place on the page: "<screen>#<anchor>" (user request 2026-11-17)
+    chat_service.set_chat_llm(FakeChatLLM([[("request_handoff", {"target": "go_to", "place": "Business goal"})],
+                                           "You choose the business goal on Read the results."]))
+    place = client.post("/api/teams/T006/chat", json={"message": "Where do I set the goal?"}).json()
+    assert place["button"] == "1#part-goal"
+
 
 def test_navigation_never_changes_step(app_db, no_llm):
     client.post("/api/teams/T006/actions/set_goal", json={"metric_id": "turnover_rate"})

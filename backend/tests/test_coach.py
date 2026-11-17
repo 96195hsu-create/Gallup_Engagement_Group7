@@ -183,3 +183,29 @@ def test_follow_ups_keep_one_question_per_given_row():
 def test_the_template_agenda_has_no_strength_part_when_it_is_left_out():
     titles = [a.title for a in coach._fallback(30, strength=False).agenda]
     assert "What's working (strength)" not in titles and sum(a.minutes for a in coach._fallback(30, strength=False).agenda) == 30
+
+
+def test_every_agenda_part_says_what_it_is_for():
+    """User request 2026-11-17: a small tag per agenda part (open, discuss, reflect, plan) so the agenda scans."""
+    import pydantic
+    from agents.schemas import AgendaItem
+
+    template = coach._fallback(30, strength=True).agenda
+    assert [a.kind for a in template] == ["open", "discuss", "discuss", "plan"]
+    assert AgendaItem(title="t", minutes=5, purpose="p").kind == "discuss"  # a kit saved before the tag still reads
+    with pytest.raises(pydantic.ValidationError):
+        AgendaItem(title="t", minutes=5, purpose="p", kind="lecture")
+
+
+def test_a_question_that_only_repeats_an_item_statement_is_dropped():
+    """User request 2026-11-17: a Q12 statement copied from a passage is not a question to ask."""
+    statement = "In the last seven days, I have received recognition or praise for doing good work."
+    repeats = kit().model_copy(update={"questions_to_explore": [
+        KitQuestion(item_id="Q04", text=f"Q04 {statement}", source="gallup", citation_ids=[]),
+        KitQuestion(item_id="Q04", text=statement, source="gallup", citation_ids=[]),
+        KitQuestion(item_id="Q04", text="What helps?", source="project", citation_ids=[])]})
+    result = coach.generate_kit(_call(repeats), goal_label=None, linked_items=ITEMS, chunks=[], total_minutes=30,
+                                ctx=GuardContext(mode="generate_kit"), ticked_items=["Q04"],
+                                item_texts={"Q04": statement})
+    assert [q.text for q in result.output.questions_to_explore] == ["What helps?"]
+

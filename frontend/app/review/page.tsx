@@ -13,6 +13,7 @@ import { api, type TeamCheckView } from "@/lib/api";
 import { usePresenter } from "@/lib/presenter";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
+import { useItemRoles } from "@/lib/roles";
 
 // The team's two answers are one click each (instructor feedback 2026-10-21); a note in the team's own words is optional.
 // Saved as text, e.g. "Partially" or "Partially. Two of three steps done.", so the Review record is unchanged.
@@ -156,6 +157,7 @@ function useWhatNext(cycleNumber: number, heldDate: string) {
 }
 
 export default function ReviewPage() {
+  const roles = useItemRoles();
   const { state, m, teamId } = useTeam();
   const results = useData(api.results);
   const review = useData(api.review);
@@ -283,7 +285,7 @@ export default function ReviewPage() {
             {review.commitments.map((c) => (
               <li key={c.commitment_id} className="rounded-lg border border-line p-3">
                 <p className="flex flex-wrap items-center gap-2">
-                  <QPill id={c.item_id} size="sm" />
+                  <QPill id={c.item_id} role={roles[c.item_id]} size="sm" />
                   <span className="font-semibold">{c.text}</span>
                 </p>
                 <StatusControl

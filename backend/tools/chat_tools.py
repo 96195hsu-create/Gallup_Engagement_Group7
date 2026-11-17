@@ -84,6 +84,18 @@ HANDOFF = {  # SPEC 8.2 request_handoff targets -> page of the "Go to" button. c
     "plan.assistant_prep_review": "Review and decide",
     "plan.assistant_update": "Track actions",
 }
+# Places on a page the "Go to" button can jump to (user request 2026-11-17): name -> (page, anchor id on that page)
+PLACES = {
+    "Business goal": ("Read the results", "part-goal"),
+    "Three items": ("Read the results", "part-items"),
+    "Still open from last cycle": ("Read the results", "part-still-open"),
+    "Commitment statuses": ("Track actions", "part-statuses"),
+    "Reminders": ("Track actions", "part-reminders"),
+    "Review statuses": ("Review and decide", "part-statuses"),
+    "Team's answers": ("Review and decide", "part-answers"),
+    "Evidence": ("Review and decide", "part-evidence"),
+    "Review summary": ("Review and decide", "part-summary"),
+}
 PAGES = ["Dashboard", "Survey overview", "Score record", "Decision History", "Read the results", "Plan the meeting",
          "Record what was agreed", "Track actions", "Review and decide"]
 
@@ -242,7 +254,9 @@ class ChatTools:
                 "doc": {"type": "string", "enum": ["d01", "d02", "d03", "d04"]}}, ["query"]),
             fn("request_handoff", "Ask the app to hand work to another agent or to show a 'Go to' button for a page.",
                {"target": {"type": "string", "enum": [*HANDOFF, "go_to"]},
-                "instruction": {"type": "string", "description": "For go_to: the page name. Otherwise: what the manager asked for."}}, ["target"]),
+                "instruction": {"type": "string", "description": "For go_to: the page name. Otherwise: what the manager asked for."},
+                "place": {"type": "string", "enum": list(PLACES), "description": "For go_to: the part of the page to jump to, if one fits."}},
+               ["target"]),
         ]
 
     # ---- execution
@@ -476,7 +490,11 @@ class ChatTools:
             doc = None
         return item_id, level, doc, ignored
 
-    def _t_request_handoff(self, target: str, instruction: str | None = None) -> dict:
+    def _t_request_handoff(self, target: str, instruction: str | None = None, place: str | None = None) -> dict:
+        if target == "go_to" and place in PLACES:
+            page, anchor = PLACES[place]
+            self.button = {"label": f"Go to {place}", "page": page, "anchor": anchor}
+            return {"available": True, "page": page, "place": place}
         if target == "go_to":
             page = next((p for p in PAGES if instruction and p.lower() == instruction.strip().lower()), None)
             if not page:

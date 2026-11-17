@@ -55,6 +55,7 @@ ACTIONS: dict[str, ActionSpec] = {
     "generate_kit": ActionSpec(1, 6),
     "save_kit_edits": ActionSpec(2, 6),
     "regenerate_kit_part": ActionSpec(2, 6),  # one part or one question of the kit (OPEN_ITEMS #68)
+    "move_agenda_part": ActionSpec(2, 6),  # the manager reorders the agenda (user request 2026-11-17); no model call
     "organize_notes": ActionSpec(2, 3, _MEETING_DONE),
     "fill_meeting_manually": ActionSpec(2, 3, _MEETING_DONE),  # step 5 without AI (judges, 2026-11-16)
     "save_meeting_draft": ActionSpec(3, 3, _MEETING_DONE),
@@ -269,6 +270,10 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
             ("meeting_length", lambda: body.get("minutes") in config.KIT_MINUTES_OPTIONS),
         ],
         "save_kit_edits": [("kit_exists", lambda: _draft(con, cid, "kit") is not None)],
+        "move_agenda_part": [
+            ("kit_exists", lambda: _draft(con, cid, "kit") is not None),
+            ("kit_part", lambda: _agenda_move_ok(con, cid, body)),
+        ],
         "regenerate_kit_part": [
             ("kit_exists", lambda: _draft(con, cid, "kit") is not None),
             ("kit_part", lambda: _kit_part_ok(con, cid, body)),
@@ -337,11 +342,22 @@ def _kit_part_ok(con: sqlite3.Connection, cid: int, body: dict) -> bool:
     row = _draft(con, cid, "kit")
     if row is None or body.get("part") not in KIT_PARTS:
         return False
+    if body["part"] == "goal_framing":  # a single line: regenerated whole, never by index
+        return body.get("indexes") is None
     items = json.loads(row["json"]).get("last_time" if body["part"] == "follow_ups" else body["part"]) or []
     chosen = body.get("indexes")
     if chosen is None:
         return bool(items) or body["part"] != "follow_ups"
     return isinstance(chosen, list) and bool(chosen) and all(isinstance(i, int) and 0 <= i < len(items) for i in chosen)
+
+
+def _agenda_move_ok(con: sqlite3.Connection, cid: int, body: dict) -> bool:
+    """An agenda part (`index`) and a different place for it (`to`), both in the agenda."""
+    row = _draft(con, cid, "kit")
+    if row is None:
+        return False
+    i, to, n = body.get("index"), body.get("to"), len(json.loads(row["json"]).get("agenda") or [])
+    return isinstance(i, int) and isinstance(to, int) and 0 <= i < n and 0 <= to < n and i != to
 
 
 # SPEC 9.1: free text the manager types and saves is checked with kind "text" (red team RT-03). Meeting notes are kind
@@ -425,6 +441,8 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         unchanged = regenerate_kit_part(con, cycle, body)
         log_event(con, cycle["team_id"], cycle["cycle_id"], "kit", "regenerate_kit_part", {"part": body.get("part"), "indexes": body.get("indexes")})
         return ActionResult(True, message=unchanged, step=cycle["step"])
+    if action == "move_agenda_part":
+        return _move_agenda_part(con, cycle, body)
     if action == "organize_notes":
         return _organize_notes(con, cycle, body)
     if action == "fill_meeting_manually":
@@ -518,6 +536,18 @@ def _plan_payload(con, cycle, body: dict) -> dict:
     by_review = msg("PLAN_DUE_BY_REVIEW", n=str(sum(str(r.due_date) <= str(review) for r in dated)), count=str(len(dated))) \
         if review and dated and any(str(r.due_date) > str(review) for r in dated) else None
     return {"count": check.count, "manager_count": check.manager_count, "warnings": warnings, "by_review": by_review}
+
+
+def _move_agenda_part(con, cycle, body):
+    """Move one agenda part to another place; the rest of the kit stays. A new kit version (AGENTS rule 6)."""
+    from core.records import new_draft
+    row = _draft(con, cycle["cycle_id"], "kit")
+    kit = json.loads(row["json"])
+    kit["agenda"].insert(body["to"], kit["agenda"].pop(body["index"]))
+    # `kit_source` keeps whether the kit itself was the model's or the template (as team_input's "Add to the meeting kit")
+    new_draft(con, cycle["cycle_id"], "kit", "manager_edit", json.dumps({**kit, "kit_source": kit.get("kit_source", row["source"])}), {})
+    log_event(con, cycle["team_id"], cycle["cycle_id"], "kit", "move_agenda_part", {"index": body["index"], "to": body["to"]})
+    return ActionResult(True, step=cycle["step"])
 
 
 def _generate_kit(con, cycle, body):

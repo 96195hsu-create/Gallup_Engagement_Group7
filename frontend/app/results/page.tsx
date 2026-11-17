@@ -122,12 +122,18 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
   const row = (it: ItemRow) => {
     const pick = role(it.item_id);
     return (
+      // a picked item: a colour bar and its role, the same colours as its card; the number pill stays plain
       <li
         key={it.item_id}
-        className={`grid grid-cols-[52px_1fr_3.5rem_6.5rem] items-center gap-3 border-t border-line px-2 py-2.5 ${pick ? "bg-soft" : ""}`}
+        className={`grid grid-cols-[52px_1fr_3.5rem_6.5rem] items-center gap-3 border-t border-line py-2.5 pr-2 first:border-t-0 ${
+          pick ? `border-l-4 pl-2 ${pick.role === "strength" ? "border-l-brand bg-rise-bg/50" : "border-l-opp-bar bg-fall-bg/50"}` : "pl-3"
+        }`}
       >
-        <QPill id={it.item_id} rise={pick?.role === "strength"} decline={it.decline} opp={pick?.role === "opportunity"} size="sm" />
-        <span className="leading-tight">{it.label}</span>
+        <QPill id={it.item_id} size="sm" />
+        <span className="leading-tight">
+          {it.label}
+          {pick && <span className="sr-only"> ({roleName(pick)} this cycle)</span>}
+        </span>
         <span className="text-right tabular-nums">{it.mean}</span>
         <span className="text-right">
           <ChangeChip change={it.change} decline={it.decline} />
@@ -137,7 +143,7 @@ function AllItems({ items, overall, cards }: { items: ItemRow[]; overall: NonNul
   };
   const group = (l: string) => (
     <div key={l}>
-      <p className="t-panel mb-1 mt-5">{LEVEL_NAME[l]}</p>
+      <h3 className="mt-7 border-b-2 border-ink pb-1.5 text-[1.0625rem] font-semibold">{LEVEL_NAME[l]}</h3>
       <ul>{items.filter((i) => i.level === l).map(row)}</ul>
     </div>
   );

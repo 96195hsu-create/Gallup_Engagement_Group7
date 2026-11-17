@@ -692,7 +692,11 @@ export default function MeetingPage() {
                       type="button"
                       aria-pressed={focus.includes(c.item_id)}
                       onClick={() => toggleFocus(c.item_id)}
-                      className={`press t-small cursor-pointer rounded-full border px-3 py-1 font-semibold ${focus.includes(c.item_id) ? "border-ink bg-ink text-white" : "border-line hover:bg-soft"}`}
+                      className={`press t-small cursor-pointer rounded-full border-2 px-3 py-1 font-semibold ${
+                        c.role === "strength"
+                          ? focus.includes(c.item_id) ? "border-brand bg-brand text-white" : "border-brand text-rise hover:bg-rise-bg"
+                          : focus.includes(c.item_id) ? "border-opp-bar bg-opp-bar text-ink" : "border-opp-bar text-opp hover:bg-fall-bg"
+                      }`}
                     >
                       {focus.includes(c.item_id) && <span aria-hidden>✓ </span>}
                       {c.item_id} {c.label}
@@ -704,7 +708,7 @@ export default function MeetingPage() {
               {/* Order on this tab: focus items first, then link each commitment to one of them (SPEC 5.2) */}
               {cards.length > 0 && focus.length === 0 && (
                 <p role="status" className="t-small mb-3 rounded-lg bg-fall-bg px-3 py-2 text-ink">
-                  First tick 1 to 3 items to improve above. Each commitment then links to one of them.
+                  First select 1 to 3 items to improve above. Each commitment then links to one of them.
                 </p>
               )}
               {/* UX review item 17: at phone width each commitment is a card (rows stack, each field labelled) */}
@@ -760,7 +764,7 @@ export default function MeetingPage() {
                               </select>
                               {r.item && !r.cycle && !focus.includes(r.item) && (
                                 <p className="t-caption mt-1 text-fall">
-                                  AI linked it to {r.item}: tick {r.item} above or choose another
+                                  AI linked it to {r.item}: select {r.item} above or choose another
                                 </p>
                               )}
                             </>

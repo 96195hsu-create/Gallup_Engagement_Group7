@@ -2,7 +2,7 @@
 
 Entry points used by `core.dispatch.write_kit`:
     kit_chunks(linked_items, ticked_items, search, item_text, k_item=3, k_agenda=2) -> list[dict]
-    generate_kit(call, *, goal_label, linked_items, chunks, total_minutes, ctx, ticked_items=None, last_time=None) -> ModeResult
+    generate_kit(call, *, goal_label, linked_items, chunks, total_minutes, ctx, ticked_items=None, last_time=None, item_texts=None) -> ModeResult
 
 - `linked_items`: this cycle's three items, each {"item_id", "role", "manager_driven", ...}.
 - `ticked_items`: the topics the manager ticked (the strength by default, but it may be left out). None = every linked item.
@@ -65,10 +65,10 @@ def _fallback(total_minutes: int, strength: bool = True, reflect_on: list[str] |
     from core.messages import msg
 
     agenda = [
-        AgendaItem(title="Goal and purpose", minutes=5, purpose="Set the purpose of the conversation."),
-        *([AgendaItem(title="What's working (strength)", minutes=5, purpose="Discuss what is working.")] if strength else []),
-        AgendaItem(title="Opportunities", minutes=15, purpose="Discuss opportunities together."),
-        AgendaItem(title="Commitments and next review", minutes=5, purpose="Discuss next steps and review."),
+        AgendaItem(title="Goal and purpose", minutes=5, purpose="Set the purpose of the conversation.", kind="open"),
+        *([AgendaItem(title="What's working (strength)", minutes=5, purpose="Discuss what is working.", kind="discuss")] if strength else []),
+        AgendaItem(title="Opportunities", minutes=15, purpose="Discuss opportunities together.", kind="discuss"),
+        AgendaItem(title="Commitments and next review", minutes=5, purpose="Discuss next steps and review.", kind="plan"),
     ]
     reflection = [KitQuestion(item_id=i, text=msg("KIT_SELF_REFLECTION_TEMPLATE").replace("{item}", i),
                               source="project", citation_ids=[]) for i in reflect_on or []]
@@ -121,9 +121,14 @@ def kit_chunks(linked_items: list[dict], ticked_items: list[str] | None, search,
     return list(seen.values())
 
 
+def _bare(text: str) -> str:
+    return re.sub(r"^Q\d{2}\s+", "", text).strip().lower()
+
+
 def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[dict], chunks: list[dict],
                  total_minutes: int, ctx: GuardContext, ticked_items: list[str] | None = None,
-                 last_time: list[dict] | None = None, mode: str = "generate_kit", extra: dict | None = None) -> ModeResult:
+                 last_time: list[dict] | None = None, mode: str = "generate_kit", extra: dict | None = None,
+                 item_texts: dict[str, str] | None = None) -> ModeResult:
     """Generate an editable kit from application-prepared inputs, or return the template fallback. `adjust_kit` runs
     the same contract with the current kit and the manager's instruction added (`mode`, `extra`)."""
     options = minutes_options()
@@ -157,8 +162,11 @@ def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[d
     ):
         return ModeResult(_fallback(total_minutes, has_strength, reflect_on), "fallback", result.error or "GUARD_FAILED")
 
+    # a Q12 statement (with or without its ID) is not a question: drop it even when the model copies it from a passage
+    statements = {_bare(t) for t in (item_texts or {}).values()}
+
     def on_ticked(questions):
-        return [q for q in questions if q.item_id is None or q.item_id in ticked]
+        return [q for q in questions if (q.item_id is None or q.item_id in ticked) and _bare(q.text) not in statements]
 
     questions = on_ticked(kit.questions_to_explore)
     follow_ups: dict[int, FollowUp] = {}

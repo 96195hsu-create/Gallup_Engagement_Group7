@@ -61,6 +61,11 @@
   --font-serif: var(--font-newsreader), Georgia, serif;
 }
 
+/* A part of a page opened from a chat "Go to" button flashes once so the eye finds it (user request 2026-11-17) */
+[id^="part-"]:target { animation: here 1.8s ease-out; border-radius: 10px; }
+@keyframes here { 0%, 40% { box-shadow: 0 0 0 4px var(--brand); } 100% { box-shadow: 0 0 0 4px transparent; } }
+@media (prefers-reduced-motion: reduce) { [id^="part-"]:target { animation: none; box-shadow: 0 0 0 3px var(--brand); } }
+
 body {
   background: var(--page);
   color: var(--ink);

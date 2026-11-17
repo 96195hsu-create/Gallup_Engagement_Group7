@@ -70,7 +70,7 @@ Fallback: `MODEL_UNAVAILABLE`.
   - `FollowUp`: one open question per `last_time` row (what has happened since, what to keep or change). Code keeps the first one per row that exists; a row without one gets `FOLLOW_UP_TEMPLATE`.
   - `KitQuestion {item_id | None, text, source: "gallup"|"project", citation_ids}`:
     - `gallup` → an exact substring of one cited chunk;
-    - `project` → labelled "Project-authored", never mentions Gallup, and is an open question that names no cause.
+    - `project` → labelled "Written by the app", never mentions Gallup, and is an open question that names no cause.
   - `Guidance {text, kind: "quote"|"summary", citation_ids}`.
   - `self_reflection` is non-empty if and only if a ticked item is manager-driven (Q04, Q05, Q06, Q11).
   - The agenda starts with the strength when it is ticked (OPEN_ITEMS #67). No field exists for causes. "Last time on {item}" and carry-overs are added by code.

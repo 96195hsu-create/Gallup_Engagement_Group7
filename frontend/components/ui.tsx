@@ -30,8 +30,19 @@ export function Panel({ title, aside, children, className = "" }: { title?: Reac
   );
 }
 
-/** Numbered task inside a workflow page: dark circle with its number, a green check when done,
- *  and "Do this now" on the task to do now (ui_reference, type and layout details). */
+/** "You are here" shown without words (user request 2026-11-17): a green dot with a soft pulse (still when the user
+ *  asks for reduced motion). Screen readers hear the label. */
+export function NowDot({ label = "Current", light = false }: { label?: string; light?: boolean }) {
+  return (
+    <span className="relative inline-flex h-2.5 w-2.5 shrink-0" role="img" aria-label={label}>
+      <span className={`absolute inset-0 rounded-full opacity-60 motion-safe:animate-ping ${light ? "bg-white" : "bg-brand"}`} />
+      <span className={`relative h-2.5 w-2.5 rounded-full ${light ? "bg-white" : "bg-brand"}`} />
+    </span>
+  );
+}
+
+/** Numbered task inside a workflow page. State is shown without words: the task to do now has a green frame and a
+ *  green number with a halo; a done task has a green check and a quieter title; a later one a grey number. */
 export function TaskCard({
   n,
   title,
@@ -51,17 +62,19 @@ export function TaskCard({
     <Card current={status === "now"} id={id} className="scroll-mt-24 p-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <span
-          className={`t-small flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-semibold text-white ${status === "done" ? "bg-brand" : "bg-ink"}`}
+          className={`t-small flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-semibold text-white ${
+            status === "done" ? "bg-brand" : status === "now" ? "bg-brand ring-4 ring-tint" : "bg-muted"
+          }`}
           aria-hidden
         >
           {status === "done" ? <CheckIcon /> : n}
         </span>
-        <h2 className="t-section">{title}</h2>
-        <div className="ml-auto flex items-center gap-3">
-          {aside}
-          {status === "now" && <span className="t-small rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">Do this now</span>}
-          {status === "done" && <span className="t-small font-semibold text-action">Done</span>}
-        </div>
+        <h2 className={`t-section ${status === "done" ? "text-muted" : ""}`}>
+          {title}
+          <span className="sr-only">{status === "now" ? " (current task)" : status === "done" ? " (done)" : ""}</span>
+        </h2>
+        {status === "now" && <NowDot label="Current task" />}
+        {aside && <div className="ml-auto flex items-center gap-3">{aside}</div>}
       </div>
       {children}
     </Card>
@@ -290,7 +303,7 @@ export function ChangeChip({ change, decline = false, large = false }: { change:
   return (
     <span
       aria-label={label}
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 font-medium ${large ? "text-[1.0625rem]" : "t-small"} ${KIND_STYLE[kind]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${large ? "text-[1.0625rem]" : "t-small"} ${KIND_STYLE[kind]}`}
     >
       <span aria-hidden>{kind === "rise" ? "▲" : kind === "none" ? "■" : "▼"}</span>
       {kind === "none" ? "no change" : unsigned(change!)}
@@ -328,13 +341,17 @@ export function BizChip({ change, verdict }: { change: string | null | undefined
   );
 }
 
-/** Q item pill: outlined (never grey, user request 2026-11-17); red for a decline-flag item, green for a strength or a
- *  rise, amber for an opportunity of this cycle. */
-export function QPill({ id, decline = false, rise = false, opp = false, size = "md" }: { id: string; decline?: boolean; rise?: boolean; opp?: boolean; size?: "sm" | "md" }) {
+/** Q item pill: white with a thin outline, never grey (user request 2026-11-17); red for a decline-flag item, green for a
+ *  strength or a rise (team request 2026-10-19). */
+/** The colour of each of this cycle's three items, as on step 1's cards: green strength, amber opportunity. */
+export const ROLE_BAR = { strength: "border-l-brand", opportunity: "border-l-opp-bar" } as const;
+export const ROLE_TEXT = { strength: "text-rise", opportunity: "text-opp" } as const;
+
+export function QPill({ id, decline = false, rise = false, role, size = "md" }: { id: string; decline?: boolean; rise?: boolean; role?: "strength" | "opportunity"; size?: "sm" | "md" }) {
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-full font-bold ${size === "sm" ? "t-caption px-2 py-0.5" : "t-small px-2.5 py-0.5"} ${
-        decline ? "border border-flag-bar bg-flag-bar text-white" : rise ? "border border-brand bg-brand text-white" : opp ? "border border-opp-bar bg-opp-bar text-ink" : "border border-ink/50 bg-surface text-ink"
+        role === "strength" ? "border-2 border-brand bg-surface text-rise" : role === "opportunity" ? "border-2 border-opp-bar bg-surface text-opp" : decline ? "border border-flag-bar bg-flag-bar text-white" : rise ? "border border-brand bg-brand text-white" : "border border-ink/50 bg-surface text-ink"
       }`}
     >
       {id}

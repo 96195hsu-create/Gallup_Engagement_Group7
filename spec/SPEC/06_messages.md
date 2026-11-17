@@ -110,7 +110,7 @@ Notes on the table:
 | a choice; a reason | give a reason for closing this commitment | Step 1 |
 | the cycle has no ranking or its ranking survey is older than the current survey | results are already loaded for this cycle | Step 1 |
 | the current survey passes MIN_N | wait for a survey that at least 4 people of this team answered | Step 1 |
-| 1 or 2 opportunities ticked | tick one or two opportunities to talk about | Step 2 |
+| 1 or 2 opportunities ticked | select one or two opportunities to talk about | Step 2 |
 | a meeting length | choose a meeting length | Step 2 |
 | a kit draft exists | create the conversation kit | Step 2 |
 | a non-empty name | enter a name | Step 5 |

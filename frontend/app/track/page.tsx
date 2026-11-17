@@ -9,6 +9,7 @@ import { useAction } from "@/components/useAction";
 import { api, type Commitment } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
+import { useItemRoles } from "@/lib/roles";
 
 const STATUS: Record<Commitment["progress"], string> = { not_started: "Not started", in_progress: "In progress", done: "Done" };
 const WHEN: Record<string, string> = { due_7d: "7 days before", due_1d: "1 day before", overdue: "Overdue", monday_summary: "Monday summary" };
@@ -69,6 +70,7 @@ export default function TrackPage() {
 /** Step 6 of 7: the only place with statuses, due countdowns and reminders (ui_reference M).
  *  Statuses here are provisional; only Confirm review writes the official status. Nothing is sent in Demo 0. */
 function TrackContent() {
+  const roles = useItemRoles();
   const { state, m } = useTeam();
   const track = useData(api.track);
   const { run, feedback, pending } = useAction();
@@ -164,7 +166,7 @@ function TrackContent() {
             {commitments.map((c) => (
               <li key={c.commitment_id} className={`rounded-lg border p-3 ${c.overdue && !flow.readOnly ? "border-fall-bar" : "border-line"}`}>
                 <p className="flex flex-wrap items-center gap-2">
-                  <QPill id={c.item_id} size="sm" />
+                  <QPill id={c.item_id} role={roles[c.item_id]} size="sm" />
                   <span className="font-semibold">{c.text}</span>
                 </p>
                 <p className="t-small mt-1 text-muted">

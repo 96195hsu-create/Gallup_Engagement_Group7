@@ -6,6 +6,7 @@ import { Button, Card, Empty, QPill, TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
+import { useItemRoles } from "@/lib/roles";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   done: { label: "Done", cls: "bg-rise-bg text-rise" },
@@ -17,6 +18,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
  *  promised and did → what the team said at the review. Every value comes from the back end; no names, no
  *  individual answers. Print or save as PDF from the browser. */
 export default function SummaryPage() {
+  const roles = useItemRoles();
   const { state } = useTeam();
   const history = useData(api.history);
   const results = useData(api.results);
@@ -68,7 +70,7 @@ export default function SummaryPage() {
             const st = STATUS[x.tracked] ?? STATUS.not_started;
             return (
               <li key={x.commitment_id} className="flex flex-wrap items-center gap-3 py-2.5">
-                <QPill id={x.item_id} size="sm" />
+                <QPill id={x.item_id} role={roles[x.item_id]} size="sm" />
                 <span className="min-w-[12rem] flex-1">{x.text}</span>
                 {x.due_date && <span className="t-small text-muted">by {x.due_date}</span>}
                 <span className={`t-small rounded-full px-3 py-1 font-semibold ${st.cls}`}>{st.label}</span>

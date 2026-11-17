@@ -34,7 +34,7 @@ function Plan() {
             <QPill id="Q12" size="sm" rise /> <span className="t-small text-muted">Strength · opens the meeting</span>
           </p>
           <p className="rounded-lg border border-line p-3">
-            <QPill id="Q07" size="sm" /> <span className="t-small text-muted">Opportunity · tick one or two</span>
+            <QPill id="Q07" size="sm" /> <span className="t-small text-muted">Opportunity · select one or two</span>
           </p>
         </div>
       </TaskCard>

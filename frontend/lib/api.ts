@@ -155,7 +155,7 @@ export interface KitData {
   question_list?: QuestionRow[];
   draft: {
     goal_framing: string | null; goal_framing_citation_ids: string[];
-    agenda: { title: string; minutes: number; purpose: string }[];
+    agenda: { title: string; minutes: number; purpose: string; kind?: "open" | "discuss" | "reflect" | "plan" }[];
     self_reflection: KitQuestion[]; questions_to_explore: KitQuestion[];
     guidance: { text: string; kind: "quote" | "summary"; citation_ids: string[] }[]; citation_ids: string[];
     ticked_items: string[]; minutes: number;

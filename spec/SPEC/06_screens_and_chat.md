@@ -128,7 +128,7 @@ MIN_N applies per survey on both pages.
    - Button "Create the kit".
 2. Check the kit. The kit lists this cycle's three items for reference; questions and guidance cover only the ticked topics. It contains:
    - the agenda (minutes; the strength first);
-   - Questions to ask (each marked "Gallup" with its source, or "Project-authored");
+   - Questions to ask (each marked "Gallup" with its source, or "Written by the app");
    - "For you, before" (only if a ticked item is manager-driven);
    - "Last time on {item}" (code, from Decision History and carry-overs), each row with an "Ask the team" follow-up question (Coach draft, or `FOLLOW_UP_TEMPLATE`);
    - Gallup guidance (quotes with sources);

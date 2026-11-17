@@ -97,7 +97,7 @@ def write_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str:
     return source
 
 
-KIT_PARTS = ("agenda", "questions_to_explore", "self_reflection", "follow_ups", "guidance")
+KIT_PARTS = ("agenda", "questions_to_explore", "self_reflection", "follow_ups", "guidance", "goal_framing")
 
 
 def regenerate_kit_part(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict) -> str | None:
@@ -120,11 +120,13 @@ def regenerate_kit_part(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict)
         rows = current["last_time"]
         fresh = [r["follow_up"] for r in new["last_time"]] if len(new["last_time"]) == len(rows) else []
         merged["last_time"] = [{**r, "follow_up": fresh[i]} if fresh and (chosen is None or i in chosen) else r for i, r in enumerate(rows)]
+    elif part == "goal_framing":  # one line with its own citations, always as a whole
+        merged["goal_framing"], merged["goal_framing_citation_ids"] = new["goal_framing"], new["goal_framing_citation_ids"]
     elif chosen is None:
         merged[part] = new[part]
     elif part == "agenda":
         old = current["agenda"]
-        merged["agenda"] = [{**a, "title": new["agenda"][i]["title"], "purpose": new["agenda"][i]["purpose"]}
+        merged["agenda"] = [{**a, "title": new["agenda"][i]["title"], "purpose": new["agenda"][i]["purpose"], "kind": new["agenda"][i].get("kind", "discuss")}
                             if i in chosen and i < len(new["agenda"]) else a for i, a in enumerate(old)]
     else:
         items = list(current[part])
@@ -260,7 +262,7 @@ def _build_kit(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict, adjust: 
                         + ([adjust["instruction"]] if adjust else []))
     ctx.allowed_chunks = {c["chunk_id"]: c["text"] for c in chunks}
     inputs = dict(goal_label=goal_label, linked_items=linked_items, chunks=chunks, total_minutes=minutes, ctx=ctx,
-                  ticked_items=ticked, last_time=last_time)
+                  ticked_items=ticked, last_time=last_time, item_texts={i: m["text"] for i, m in meta.items()})
     caller = mode_caller(con, cycle["team_id"])
     result = coach.adjust_kit(caller, current_kit=adjust["current"], instruction=adjust["instruction"], **inputs) \
         if adjust else coach.generate_kit(caller, **inputs)

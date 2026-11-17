@@ -55,6 +55,6 @@
 - **Plan `assistant_unstick`, `assistant_prep_review`, `assistant_update`** (chat hand-off; needs ≥ 1 non-retired commitment):
   - input: chat history, commitments (no owner names), next review date;
   - output: `AssistantReply {text, options_for_team, citation_ids}`;
-  - ideas are options to take back to the team, never a new commitment. Project-written ideas are labelled "Project-authored".
+  - ideas are options to take back to the team, never a new commitment. Project-written ideas are labelled "Written by the app".
   - fallback: `MODEL_UNAVAILABLE`.
 - **Metrics page**: shows `compute_product_kpis()`, labelled "Simulated demo data".

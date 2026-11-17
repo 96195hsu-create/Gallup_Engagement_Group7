@@ -23,5 +23,5 @@ UI pieces used by several screens.
 | `RouteMap.tsx` | Line icons for each kind of part, and the anchor the last part of a step scrolls to |
 | `CycleSwitcher.tsx` | Several active cycles (SPEC 15.1): the list on Home with Start another cycle, and the sidebar switcher |
 | `ManageCycle.tsx` | Finish, close or delete the current cycle, and the note after one closes |
-| `QuestionList.tsx` | The meeting's question list: pick and order (step 2), mark asked with a note (step 5) |
+| `QuestionList.tsx` | The meeting's question list in the meeting: mark asked with a note (step 5); step 2 ticks and orders on the kit's own cards |
 | `linked.tsx` | "This cycle's items" strip under a page title (step 7) |

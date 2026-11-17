@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, SCREENS, type ChatSource, type ChatTable } from "@/lib/api";
+import { HREF, NAME, type Screen } from "@/lib/flow";
 import { useTeam } from "@/lib/team";
 
 const SCREEN_OF_PATH: Record<string, string> = {
@@ -23,8 +24,120 @@ const SUGGESTIONS: Record<string, string[]> = {
   "/history": ["What did we work on before?", "Which items came up more than once?", "How has overall engagement changed over the years?"],
   "/scores": ["Which items changed most since the last survey?", "Show the overall engagement trend", "Which items are behind most teams in this company?"],
 };
+// The message box says what fits the page the manager is on (user request 2026-11-17)
+const PLACEHOLDER: Record<string, string> = {
+  "/": "Ask about your team and this cycle…",
+  "/overview": "Ask about the survey results…",
+  "/results": "Ask about your results and the three items…",
+  "/kit": "Ask about planning the team meeting…",
+  "/invite": "Ask about inviting the team…",
+  "/input": "Ask about the team’s questions…",
+  "/meeting": "Ask about the meeting and the commitments…",
+  "/track": "Ask about your commitments and reminders…",
+  "/review": "Ask about the review with the team…",
+  "/history": "Ask about earlier cycles and decisions…",
+  "/scores": "Ask about your scores over the years…",
+};
+
+// Which page the suggested questions belong to, so the manager sees they fit this step (user request 2026-11-17)
+const PAGE_LABEL: Record<string, string> = {
+  "/": "Home", "/history": "Decision history", "/scores": "Score record",
+  ...Object.fromEntries(Object.entries(HREF).map(([n, href]) => [href, `Step ${n} · ${NAME[Number(n) as Screen]}`])),
+};
+
+/** The three questions for this page: a label naming the page, then one full-width button per question. */
+function Suggestions({ path, onAsk }: { path: string; onAsk: (q: string) => void }) {
+  const key = SUGGESTIONS[path] ? path : "/";
+  return (
+    <div>
+      <p className="t-small mb-2 flex items-center gap-2 text-muted">
+        Questions for
+        <span className="rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">{PAGE_LABEL[key]}</span>
+      </p>
+      <div className="space-y-2">
+        {SUGGESTIONS[key].map((q) => (
+          <button
+            key={q}
+            type="button"
+            onClick={() => onAsk(q)}
+            className="press flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line border-l-4 border-l-brand bg-surface px-3 py-2.5 text-left hover:bg-tint/50"
+          >
+            <span className="flex-1">{q}</span>
+            <span aria-hidden className="text-action">→</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // The five fixed chat cases (SPEC 6.4): code text, so never labelled "AI-generated".
 const FIXED = ["REFUSAL_INPUT", "MODEL_UNAVAILABLE", "CONTENT_FILTERED", "OUTPUT_CHECK_FAILED", "USAGE_LIMIT_HOURLY", "USAGE_LIMIT_DAILY"];
+
+// "Go to" buttons that jump to a part of a page ("<screen>#<anchor>" from the back end, user request 2026-11-17)
+const PLACE_NAME: Record<string, string> = {
+  "1#part-goal": "the business goal", "1#part-items": "the three items", "1#part-still-open": "what is still open",
+  "track#part-statuses": "the commitment statuses", "track#part-reminders": "the reminders",
+  "4#part-statuses": "the review statuses", "4#part-answers": "the team's answers", "4#part-evidence": "the evidence",
+  "4#part-summary": "the review summary",
+};
+
+/** An answer made easy to scan: "- " lines become a list, "1. " lines a numbered list, "#" lines a heading, and
+ *  **words** are highlighted (a marker, not bold). Plain text otherwise; nothing is run as HTML. */
+function RichText({ text }: { text: string }) {
+  const inline = (line: string) =>
+    line.split(/\*\*(.+?)\*\*/g).map((part, i) =>
+      i % 2 ? (
+        <mark key={i} className="rounded bg-tint px-1 text-ink">
+          {part}
+        </mark>
+      ) : (
+        part
+      ),
+    );
+  const blocks: React.ReactNode[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  const flush = () => {
+    if (!list) return;
+    const Tag = list.ordered ? "ol" : "ul";
+    blocks.push(
+      <Tag key={blocks.length} className={`my-1.5 space-y-1.5 pl-5 ${list.ordered ? "list-decimal" : "list-disc marker:text-brand"}`}>
+        {list.items.map((it, i) => (
+          <li key={i}>{inline(it)}</li>
+        ))}
+      </Tag>,
+    );
+    list = null;
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const bullet = /^[-•*]\s+(.*)/.exec(line);
+    const num = /^\d+[.)]\s+(.*)/.exec(line);
+    if (bullet || num) {
+      const ordered = Boolean(num);
+      if (list && list.ordered !== ordered) flush();
+      list ??= { ordered, items: [] };
+      list.items.push((bullet ?? num)![1]);
+      continue;
+    }
+    flush();
+    if (!line) continue;
+    const head = /^#{1,4}\s+(.*)/.exec(line);
+    blocks.push(
+      head ? (
+        <p key={blocks.length} className="t-panel mt-2 first:mt-0">
+          {inline(head[1])}
+        </p>
+      ) : (
+        <p key={blocks.length} className="my-1 first:mt-0">
+          {inline(line)}
+        </p>
+      ),
+    );
+  }
+  flush();
+  return <>{blocks}</>;
+}
 
 type Turn = { role: "user" | "assistant"; text: string; ai?: boolean; turnId?: number; button?: string | null; sources?: ChatSource[]; table?: ChatTable | null };
 
@@ -81,13 +194,10 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
     <aside
       role="dialog"
       aria-label="Ask"
-      className="settle fixed inset-y-0 right-0 z-40 flex w-full max-w-[380px] flex-col border-l border-line bg-surface"
+      className="settle fixed inset-y-0 right-0 z-40 flex w-full max-w-[440px] flex-col border-l border-line bg-surface"
     >
       <div className="flex items-start gap-3 border-b border-line px-5 py-4">
-        <div>
-          <h2 className="t-panel">Ask</h2>
-          <p className="t-caption text-muted">{m("ASK_HEADER")}</p>
-        </div>
+        <h2 className="t-panel">Ask</h2>
         <button type="button" onClick={onClose} aria-label="Close the assistant" className="ml-auto cursor-pointer rounded-lg p-2 hover:bg-page">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
             <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -95,32 +205,27 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
         </button>
       </div>
 
-      <div className="t-small flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
-        {turns.length === 0 && (
-          <div className="space-y-2">
-            <p className="t-caption font-semibold text-muted">Try asking</p>
-            {(SUGGESTIONS[path] ?? SUGGESTIONS["/"]).map((q) => (
-              <button key={q} type="button" onClick={() => send(q)} className="t-small block w-full cursor-pointer rounded-lg border border-line px-3 py-2.5 text-left hover:bg-page">
-                {q}
-              </button>
-            ))}
-          </div>
-        )}
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 leading-relaxed" aria-live="polite">
+        {turns.length === 0 && <Suggestions path={path} onAsk={send} />}
         {turns.map((t, i) => (
           <div key={i} className={`flex ${t.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[88%] whitespace-pre-wrap rounded-xl px-3.5 py-2 ${t.role === "user" ? "bg-action text-white" : "bg-page"}`}>
-              {t.ai && <span className="t-caption mb-1 block text-muted">AI-generated</span>}
-              {t.text}
+            <div className={`max-w-[92%] rounded-xl px-4 py-3 ${t.role === "user" ? "whitespace-pre-wrap bg-action text-white" : "bg-page"}`}>
+              {t.ai && <span className="t-small mb-1 block text-muted">AI-generated</span>}
+              {t.role === "assistant" ? <RichText text={t.text} /> : t.text}
               {!!t.table?.length && <ChatTableView rows={t.table} />}
-              {t.button && SCREENS[t.button] && (
-                <Link href={SCREENS[t.button].href} onClick={onClose} className="t-small mt-2 block font-semibold text-action underline">
-                  Go to {SCREENS[t.button].name}
+              {t.button && SCREENS[t.button.split("#")[0]] && (
+                <Link
+                  href={`${SCREENS[t.button.split("#")[0]].href}${t.button.includes("#") ? `#${t.button.split("#")[1]}` : ""}`}
+                  onClick={onClose}
+                  className="press mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border-2 border-action bg-surface px-3 font-semibold text-action hover:bg-tint"
+                >
+                  Go to {PLACE_NAME[t.button] ?? SCREENS[t.button.split("#")[0]].name} <span aria-hidden>→</span>
                 </Link>
               )}
               {!!t.sources?.length && <Sources sources={t.sources} onClose={onClose} />}
               {/* UX review item 19: a fixed "can't answer" message still points somewhere useful */}
               {t.role === "assistant" && !t.ai && !t.button && (
-                <span className="t-small mt-2 flex flex-wrap gap-x-3 font-semibold">
+                <span className="mt-2 flex flex-wrap gap-x-3 font-semibold">
                   <Link href="/results" onClick={onClose} className="text-action underline">
                     Open the results
                   </Link>
@@ -146,17 +251,13 @@ export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () 
       </div>
 
       {turns.length > 0 && !busy && (
-        <div className="flex gap-1.5 overflow-x-auto border-t border-line px-3 pt-2">
-          {(SUGGESTIONS[path] ?? SUGGESTIONS["/"]).map((q) => (
-            <button key={q} type="button" onClick={() => send(q)} className="t-caption shrink-0 cursor-pointer rounded-full border border-line px-2.5 py-1 hover:bg-page">
-              {q}
-            </button>
-          ))}
+        <div className="border-t border-line bg-soft px-4 pb-1 pt-3">
+          <Suggestions path={path} onAsk={send} />
         </div>
       )}
-      <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex gap-2 border-t border-line p-3">
-        <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about your team’s results…" aria-label="Message" className="flex-1 px-3" />
-        <button type="submit" className="press min-h-10 cursor-pointer rounded-lg bg-action px-4 font-semibold text-white hover:bg-action-hover">
+      <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex gap-2 border-t border-line bg-soft px-4 pb-8 pt-4">
+        <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={PLACEHOLDER[path] ?? PLACEHOLDER["/"]} aria-label="Message" className="min-h-12 flex-1 bg-surface px-3 text-[1rem]" />
+        <button type="submit" className="press min-h-12 cursor-pointer rounded-lg bg-action px-5 font-semibold text-white hover:bg-action-hover">
           Send
         </button>
       </form>
@@ -172,7 +273,7 @@ function ChatTableView({ rows }: { rows: ChatTable }) {
   const cols = rows.length > 1 ? all.filter((c) => rows.some((r) => r[c] !== rows[0][c])) : all;
   return (
     <div className="mt-2 overflow-x-auto">
-      <table className="t-caption w-full whitespace-nowrap tabular-nums">
+      <table className="t-small w-full whitespace-nowrap tabular-nums">
         <thead>
           <tr className="border-b border-line text-left text-muted">
             {cols.map((c) => (
@@ -200,7 +301,7 @@ function ChatTableView({ rows }: { rows: ChatTable }) {
 
 function Sources({ sources, onClose }: { sources: ChatSource[]; onClose: () => void }) {
   return (
-    <div className="t-caption mt-2 space-y-1 border-t border-line pt-2 text-muted">
+    <div className="t-small mt-2 space-y-1 border-t border-line pt-2 text-muted">
       {sources.map((s, i) =>
         s.kind === "gallup" ? (
           <details key={i}>

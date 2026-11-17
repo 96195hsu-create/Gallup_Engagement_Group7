@@ -29,6 +29,12 @@ SCREEN_KEY = {"Read the results": "1", "Plan the meeting": "2", "Record what was
 SCREEN_NAME = {v: k for k, v in SCREEN_KEY.items()} | {"dashboard": "Dashboard"}
 
 
+def _button(button: dict | None) -> str | None:
+    """The screen key of the "Go to" button, plus "#<anchor>" when it jumps to a place on that page."""
+    key = SCREEN_KEY.get((button or {}).get("page", ""))
+    return f"{key}#{button['anchor']}" if key and button and button.get("anchor") else key
+
+
 def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str) -> dict:
     ensure_counted_column(con)
     cycle = _host_active_cycle(con, team_id)
@@ -71,7 +77,7 @@ def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str
             "latency_ms": int((datetime.now(timezone.utc) - started).total_seconds() * 1000),
             "tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out})
     return {"reply": text, "ai": reply.text is not None, "turn_id": turn_id,
-            "button": SCREEN_KEY.get((reply.button or {}).get("page", "")),
+            "button": _button(reply.button),
             "sources": [{"kind": s["kind"], "label": s["label"],
                          **({"screen": SCREEN_KEY[s["page"]]} if s.get("page") in SCREEN_KEY else {}),
                          **({"excerpt": s["excerpt"]} if s.get("excerpt") else {})}

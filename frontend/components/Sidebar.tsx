@@ -10,7 +10,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { FLOW, currentScreen, isOpen as stepOpen, type Screen } from "@/lib/flow";
 import { useTeam } from "@/lib/team";
-import { CheckIcon, ChevronIcon } from "./ui";
+import { CheckIcon, ChevronIcon, NowDot } from "./ui";
 
 // Two-level stepper: 4 phases, 7 steps (ui_reference J). Steps 3 and 4 (SPEC 15.2) are optional. A step that is not
 // open yet (lib/flow.ts) shows a lock and opens as a preview; its tooltip says what to finish first.
@@ -187,7 +187,7 @@ export function Sidebar() {
                       {s.n === current && editing ? (
                         <span className="t-caption rounded-full bg-tint px-2 py-0.5 font-semibold text-action">Editing</span>
                       ) : (
-                        st === "current" && !here && <span className="t-caption rounded-full bg-tint px-2 py-0.5 font-semibold text-action">Now</span>
+                        st === "current" && !here && <NowDot label="Current step" />
                       )}
                     </>
                   );

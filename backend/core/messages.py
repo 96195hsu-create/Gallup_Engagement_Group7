@@ -111,7 +111,7 @@ REQUIREMENTS = {
     "ranking_exists_min_n": ("results are hidden because fewer than 4 people answered this survey", 1),
     "no_ranking_in_cycle": ("results are already loaded for this cycle", 1),
     "current_survey_min_n": ("wait for a survey that at least 4 people of this team answered", 1),
-    "opportunities_ticked": ("tick one or two opportunities to talk about", 2),
+    "opportunities_ticked": ("select one or two opportunities to talk about", 2),
     "meeting_length": ("choose a meeting length", 2),
     "kit_exists": ("create the conversation kit", 2),
     "notes_not_empty": ("add the meeting notes", 3),

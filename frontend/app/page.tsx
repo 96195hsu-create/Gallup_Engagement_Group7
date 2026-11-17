@@ -4,7 +4,7 @@ import { CycleClosedNote } from "@/components/ManageCycle";
 import { CyclesPanel } from "@/components/CycleSwitcher";
 import { TrendChart } from "@/components/charts";
 import Link from "next/link";
-import { ButtonLink, Card, CheckIcon, Empty, QPill, TextLink } from "@/components/ui";
+import { ButtonLink, Card, CheckIcon, Empty, NowDot, QPill, TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { changeKind, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
@@ -44,7 +44,7 @@ const CURRENT_TILE = [0, 1, 1, 2, 3, 3, 4];
 
 type TileState = "done" | "now" | "later";
 
-/** One stage of the cycle: done (green check), now (green frame, "Now" and the one thing to do), or later (grey). */
+/** One stage of the cycle: done (green check), now (green frame, a pulsing dot and the one thing to do), or later (grey). */
 function GlanceTile({ label, state, action, children }: { label: string; state: TileState; action?: { href: string; text: string }; children: React.ReactNode }) {
   const frame = { done: "border border-line bg-surface", now: "border-2 border-brand bg-tint/40", later: "border border-dashed border-line bg-soft" }[state];
   return (
@@ -56,7 +56,7 @@ function GlanceTile({ label, state, action, children }: { label: string; state: 
           </span>
         )}
         <span className={state === "now" ? "font-semibold text-action" : "text-muted"}>{label}</span>
-        {state === "now" && <span className="t-caption ml-auto rounded-full bg-brand px-2 py-0.5 font-semibold text-white">Do this now</span>}
+        {state === "now" && <span className="ml-auto"><NowDot label="Current stage" /></span>}
         {state === "done" && <span className="sr-only">done</span>}
       </p>
       <div className={`mt-1 ${state === "later" ? "text-muted" : ""}`}>{children}</div>
@@ -101,8 +101,10 @@ export default function Home() {
       <section className="relative flex flex-wrap items-center gap-6 overflow-hidden rounded-[10px] bg-bar px-8 py-8 text-white">
         <span className="absolute inset-y-0 left-0 w-2 bg-brand" aria-hidden />
         <div className="min-w-[min(100%,300px)] flex-1">
-          <span className="t-small inline-flex rounded-full bg-[#7fd1a5] px-3 py-0.5 font-semibold text-ink">Your next step</span>
-          <h1 className="t-title mt-3">{next.title}</h1>
+          <h1 className="t-title flex items-center gap-3">
+            <NowDot label="Your next step" light />
+            {next.title}
+          </h1>
           <p className="mt-2 text-white/80">
             {next.text}
             {state?.cycle.next_review_date && ` Review with the team on ${state.cycle.next_review_date}.`}
@@ -132,7 +134,7 @@ export default function Home() {
             {cards.length ? (
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {cards.map((c) => (
-                  <QPill key={c.item_id} id={c.item_id} decline={c.decline} rise={c.role === "strength"} />
+                  <QPill key={c.item_id} id={c.item_id} role={c.role} />
                 ))}
               </div>
             ) : (

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAction } from "@/components/useAction";
 import { StatusDonut } from "@/components/charts";
-import { Button, Card, Empty, QPill, Tag, TextLink } from "@/components/ui";
+import { Button, Card, Empty, NowDot, QPill, Tag, TextLink } from "@/components/ui";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -569,7 +569,7 @@ export default function HistoryPage() {
             className={`press inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 font-semibold ${c.status === "active" ? "bg-brand text-white" : "border border-line hover:bg-soft"}`}
           >
             <span className="max-w-[16rem] truncate">{c.label}</span>
-            {c.status === "active" && <span className="t-caption rounded-full bg-white px-1.5 text-action">Now</span>}
+            {c.status === "active" && <NowDot label="Current cycle" light />}
           </button>
         ))}
         {past.slice(0, 4).map((d) => (

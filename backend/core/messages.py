@@ -63,7 +63,7 @@ MESSAGES = {
     "EMPTY_STEP_7": "No commitments yet. Record the meeting first.",
     "CARD_FALLBACK": "Selected by the ranking rule: mean rank and percentile rank, weighted equally.",
     "PLAN_FLAG_manager_heavy": "Most commitments are owned by the manager ({{PLAN.manager_count}} of {{PLAN.count}}). Consider sharing ownership with the team.",
-    "PLAN_FLAG_missing_owner": "Some commitments have no owner. Owners get reminders before the due date.",
+    "PLAN_FLAG_missing_owner": "Some commitments have no owner. A reminder needs an owner.",
     "PLAN_FLAG_missing_due_date": "Some commitments have no due date.",
     "PLAN_FLAG_count_out_of_range": "The plan has {{PLAN.count}} commitments. Three to four is usually easier to follow through.",
     "PLAN_FLAG_no_review_date": "Set a date to review progress with the team.",

@@ -284,9 +284,9 @@ function TrackContent() {
         }
       >
         <div className="flex flex-wrap items-center gap-x-8 gap-y-1">
-          <Toggle label="Remind owners before and after the due date" on={owners} onClick={() => !flow.readOnly && settings({ owner_reminders_on: !owners })} />
+          <Toggle label="Owner reminders before and after the due date" on={owners} onClick={() => !flow.readOnly && settings({ owner_reminders_on: !owners })} />
           <span className="flex items-center gap-2">
-            <Toggle label="Send me a weekly summary on" on={monday} onClick={() => !flow.readOnly && settings({ monday_summary_on: !monday })} />
+            <Toggle label="My weekly summary on" on={monday} onClick={() => !flow.readOnly && settings({ monday_summary_on: !monday })} />
             <select
               aria-label="Summary day"
               value={weekday}
@@ -354,15 +354,15 @@ const dayLabel = (date: string, today: string) => {
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 };
 
-/** Reminders go out on their own day (user 2026-11-23, option 1): the screen shows them as sent automatically, and
- *  "Send again" opens the manager's email app with the message written. Demo 0 has no real sender
- *  (backend/notifications: NoOpSender), so one line says nothing leaves the app yet; a real sender changes no screen. */
+/** Reminders are ready on their own day, and Send opens the manager's email app with the message written. The app has no
+ *  sender (backend/notifications: NoOpSender), so nothing here says it was sent (user 2026-11-30; before, the list read
+ *  "Sent automatically", option 1 of 2026-11-23). */
 function ReminderList({ reminders, commitments, today, canSend }: { reminders: TrackData["reminders"]; commitments: Commitment[]; today: string; canSend: boolean }) {
   const [later, setLater] = useState(false);
   const [earlier, setEarlier] = useState(false);
   if (!reminders.length) return <p className="mt-3 text-muted">No reminders yet: add an owner and a due date.</p>;
-  const sentToday = reminders.filter((r) => r.scheduled_on === today);
-  const sentBefore = reminders.filter((r) => r.scheduled_on < today).reverse();
+  const dueToday = reminders.filter((r) => r.scheduled_on === today);
+  const earlierOnes = reminders.filter((r) => r.scheduled_on < today).reverse();
   const next = reminders.filter((r) => r.scheduled_on > today);
   const describe = (r: TrackData["reminders"][number]) => {
     const c = r.kind === "monday_summary" ? null : commitments.find((c) => r.text.includes(c.text));
@@ -372,45 +372,44 @@ function ReminderList({ reminders, commitments, today, canSend }: { reminders: T
       late: r.kind === "overdue",
     };
   };
-  const again = (r: TrackData["reminders"][number]) =>
+  const send = (r: TrackData["reminders"][number]) =>
     canSend && (
       <a
         href={`mailto:?subject=${encodeURIComponent(`Reminder · ${WHEN[r.kind] ?? "team plan"}`)}&body=${encodeURIComponent(r.text)}`}
         className="press inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line px-3 font-semibold hover:bg-soft"
       >
-        Send again
+        Send
       </a>
     );
   const row = (r: TrackData["reminders"][number], i: number, when?: string) => {
     const d = describe(r);
     return (
       <li key={`${r.kind}-${r.scheduled_on}-${i}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-        <span className="w-28 shrink-0 font-semibold text-action">✓ Sent{when ? ` ${when}` : ""}</span>
+        <span className="w-28 shrink-0 font-semibold text-action">{when ?? "Today"}</span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">To {d.to}</span>
           <span className={d.late ? "text-flag" : ""}>{d.what}</span>
         </span>
-        {again(r)}
+        {send(r)}
       </li>
     );
   };
   return (
     <div className="mt-5">
       <p className="flex flex-wrap items-center gap-2 text-[1.0625rem] font-semibold">
-        {sentToday.length ? `Sent automatically today · ${sentToday.length}` : "Nothing sent today"}
-        <span className="t-small rounded-full bg-soft px-2.5 py-0.5 font-normal text-muted">Demo: nothing leaves the app yet</span>
+        {dueToday.length ? `Ready to send today · ${dueToday.length}` : "Nothing to send today"}
       </p>
-      <p className="mb-2 text-muted">Each reminder goes out on its day. Use Send again only if you want to remind someone yourself.</p>
-      {sentToday.length > 0 && <ul className="divide-y divide-line rounded-lg border border-line">{sentToday.map((r, i) => row(r, i))}</ul>}
+      <p className="mb-2">The app sends nothing by itself. Send opens your email, with the message written.</p>
+      {dueToday.length > 0 && <ul className="divide-y divide-line rounded-lg border border-line">{dueToday.map((r, i) => row(r, i))}</ul>}
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
         {next.length > 0 && (
           <button type="button" onClick={() => setLater(!later)} className="cursor-pointer font-semibold text-action hover:underline" aria-expanded={later}>
             {later ? "Hide scheduled" : `Scheduled · next one ${dayLabel(next[0].scheduled_on, today) === "Tomorrow" ? "tomorrow" : `on ${dayLabel(next[0].scheduled_on, today)}`} · ${next.length} in all`}
           </button>
         )}
-        {sentBefore.length > 0 && (
+        {earlierOnes.length > 0 && (
           <button type="button" onClick={() => setEarlier(!earlier)} className="cursor-pointer font-semibold text-action hover:underline" aria-expanded={earlier}>
-            {earlier ? "Hide sent earlier" : `Sent earlier · ${sentBefore.length}`}
+            {earlier ? "Hide earlier" : `Earlier · ${earlierOnes.length}`}
           </button>
         )}
       </div>
@@ -429,7 +428,7 @@ function ReminderList({ reminders, commitments, today, canSend }: { reminders: T
           })}
         </ul>
       )}
-      {earlier && <ul className="mt-2 divide-y divide-line rounded-lg border border-line">{sentBefore.map((r, i) => row(r, i, shortDate(r.scheduled_on)))}</ul>}
+      {earlier && <ul className="mt-2 divide-y divide-line rounded-lg border border-line">{earlierOnes.map((r, i) => row(r, i, shortDate(r.scheduled_on)))}</ul>}
     </div>
   );
 }

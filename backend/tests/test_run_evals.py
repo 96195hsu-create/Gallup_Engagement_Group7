@@ -92,3 +92,21 @@ def test_not_available_in_the_usual_wordings():
                  "I can’t change the kit from chat yet.", "Updating commitments is coming soon."):
         assert ev.not_available(text), text
     assert not ev.not_available("Here is your 20-minute kit.")
+
+
+def test_a_run_the_model_never_answered_writes_nothing(tmp_path, monkeypatch, capsys):
+    # 2026-11-30: a refused key overwrote the results of a good run of the same day
+    monkeypatch.setattr(config, "api_key", lambda: "x")
+    monkeypatch.setattr(config, "endpoint_is_ours", lambda: True)
+    monkeypatch.setattr("llm.client.AzureLLM", lambda: None)
+    monkeypatch.setattr("llm.chat_client.AzureChatLLM", lambda: None)
+    monkeypatch.setattr(ev, "run", lambda *a, **k: ([], [], [], []))
+    monkeypatch.setattr(ev, "_write", lambda *a: pytest.fail("wrote a file"))
+    monkeypatch.setattr("sys.argv", ["run_evals.py", "--set", "chat", "--llm", "real"])
+    assert ev.main() == 1 and "nothing was written" in capsys.readouterr().out
+
+
+def test_a_signed_number_may_be_written_in_words():
+    assert ev.number_shown("-0.18", "Q02 is 3.84, **down 0.18** from 2025.") and ev.number_shown("-0.18", "by \u22120.18")
+    assert ev.number_shown("+0.11", "up **0.11**") and not ev.number_shown("-0.18", "up 0.18")
+    assert not ev.number_shown("-0.18", None)

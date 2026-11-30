@@ -1,0 +1,7 @@
+variant,set,id,mode,deployment,ok,attempt,failures
+multi,chat,Q11,embed,text-embedding-3-small,False,0,
+multi,chat,Q19,adjust_kit,gpt-5.4,True,0,
+multi,chat,Q21,embed,text-embedding-3-small,False,0,
+multi,chat,Q22,adjust_kit,gpt-5.4,True,0,
+multi,chat,Q22,adjust_kit,gpt-5.4,True,0,
+multi,chat,Q22,adjust_kit,gpt-5.4,True,0,

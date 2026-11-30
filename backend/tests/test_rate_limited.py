@@ -51,6 +51,36 @@ def test_chat_names_a_used_up_quota():
     assert issubclass(RateLimited, ModelUnavailable)  # every place that handled "unavailable" still does
 
 
+def test_chat_tries_once_more_after_a_timeout():
+    import httpx
+    import openai
+
+    from llm.chat_client import AzureChatLLM, ModelUnavailable
+
+    llm = AzureChatLLM.__new__(AzureChatLLM)
+    llm._deployment, llm._effort = "test", "low"
+    calls = []
+
+    class Responses:
+        def create(self, **_):
+            calls.append(1)
+            raise openai.APITimeoutError(request=httpx.Request("POST", "https://example.test"))
+
+    llm._client = type("C", (), {"responses": Responses()})()
+    with pytest.raises(ModelUnavailable):
+        llm.respond(instructions="", items=[], tools=[])
+    assert len(calls) == 2
+
+
+def test_chat_waits_as_long_as_the_service_asks_but_never_long():
+    from llm.chat_client import MAX_WAIT_S, _wait
+
+    def err(value):
+        return type("E", (), {"response": type("R", (), {"headers": {"retry-after": value} if value else {}})()})()
+
+    assert _wait(err("7"), 2) == 7 and _wait(err("60"), 2) == MAX_WAIT_S and _wait(err(None), 2) == 2 and _wait(err("x"), 4) == 4
+
+
 def test_the_runner_passes_the_reason_on_and_logs_it(app_db):
     from agents.schemas import Kit
     from core.agent_runner import run_mode

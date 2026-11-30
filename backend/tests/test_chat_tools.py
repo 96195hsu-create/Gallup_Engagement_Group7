@@ -151,3 +151,41 @@ def test_table_only_when_asked_and_at_display_rounding(tmp_path):
 
 def test_latest_year_respects_the_demo_date(tmp_path):
     assert tools(tmp_path, max_year=2025).latest_year == 2025
+
+
+# ---- found by the real-model run of 2026-11-30 (OPEN_ITEMS #104): the model copies what a tool gives it
+def test_calculate_gives_the_number_as_it_is_shown(tmp_path):
+    t = tools(tmp_path)
+    t.run("compare", {"item_id": "Q07", "against_level": True})
+    out = t.run("calculate", {"expression": "3.6431 - 2.7731"})
+    assert out["result"] == "0.87"
+    t.run("get_item", {"item_id": "Q02"})
+    long = t.run("calculate", {"expression": "3.8412 - 2.7731"})
+    assert long["result"] == "1.07" and long["exact"] == "1.0681"
+
+
+def test_sql_response_rates_are_percentages(tmp_path):
+    t = tools(tmp_path, sql=lambda sql: {"rows": [{"year": 2026, "response_rate": 0.8088}]})
+    assert t.run("sql_sandbox", {"sql": "SELECT year, response_rate FROM overall"})["rows"] == [
+        {"year": 2026, "response_rate": "80.9%"}]
+
+
+def test_get_kpis_gives_the_change_from_the_year_before(tmp_path):
+    import sqlite3
+    path = make_agent_db(tmp_path / "k.db", schema="legacy")
+    con = sqlite3.connect(path)
+    con.executemany("INSERT INTO kpis VALUES ('T006', ?, 'customer_experience_score', ?, 'higher')", [(2025, 74.2), (2026, 71.8)])
+    con.commit(); con.close()
+    t = ChatTools(data=AgentData(path, "T006"), latest_year=2026)
+    rows = t.run("get_kpis", {"metric": "customer experience"})["kpis"]
+    assert [r.get("change") for r in rows] == [None, "−2.4"]
+    from guard.chat_output import ChatCheckContext, Value, check_chat_answer
+    ctx = ChatCheckContext(values=[Value(v.field, v.value) for v in t.values])
+    assert check_chat_answer("Customer experience is 71.8, down 2.4 from 2025.", ctx) == []
+    assert check_chat_answer("Customer experience is 71.8, up 2.4 from 2025.", ctx)
+
+
+def test_asking_for_a_table_with_no_rows_says_there_is_none(tmp_path):
+    t = tools(tmp_path, sql=lambda sql: {"rows": []})
+    out = t.run("sql_sandbox", {"sql": "SELECT status FROM commitments", "show_table": True})
+    assert t.last_table is None and "no table" in out["table"]

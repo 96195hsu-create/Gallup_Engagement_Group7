@@ -9,4 +9,5 @@ The evaluation reports (Evaluation v5.1, sections 5.1 and 5.2), one file per dat
 | `2026-11-15.md` | **The evaluation report** (5.2 outline): conclusion, scope, unit and feature tests, A–I, multi vs single prompt, benchmark, ranking, metrics, red team and user tests, cost, findings, limitations, what is left |
 | `2026-11-15_findings.md` | Every problem found, most serious first: what the manager sees, how it was found, what the team has to decide (OPEN_ITEMS numbers) |
 | `2026-11-16_ai_tests.md` | AI tests of 2026-11-16, chat set after the medium fixes and the few-shot examples (chat prompt v5), `multi` only, Q21 rerun with the item-meaning check: A–I; B 3/3, G final 0 |
+| `2026-11-30_ai_tests.md` | AI tests of 2026-11-30: the chat set on `multi` with the prompts and checks of that day (#101–#103), run by Claude Code on the owner's instruction |
 | `2026-11-15-holdout_ai_tests.md` | The 8 holdout chat items (5.1) on both variants, same format as `2026-11-15_ai_tests.md`; the items are now used, so the next round writes new ones |

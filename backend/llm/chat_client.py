@@ -81,7 +81,10 @@ class AzureChatLLM:
         if not config.endpoint_is_ours(endpoint):  # full hostname checked; never another group's resource (SPEC 10)
             raise ModelUnavailable("endpoint is not Group 7's resource")
         self._client = AzureOpenAI(azure_endpoint=endpoint, api_key=key,
-                                   api_version=_setting("AZURE_OPENAI_API_VERSION", API_VERSION))
+                                   api_version=_setting("AZURE_OPENAI_API_VERSION", API_VERSION),
+                                   # SPEC 10: 30 s, and only the retries below. The SDK's own retries came on top and
+                                   # one answer took 74 s (2026-11-30)
+                                   timeout=30, max_retries=0)
         self._deployment = _setting("AZURE_OPENAI_DEPLOYMENT_CHAT", DEPLOYMENT)
         # SPEC 10 says "minimal", but gpt-5.4 on gw-sb-07 rejected it in the 2026-10-14 live test; the app keeps the
         # configured effort until the team decides (spec/OPEN_ITEMS.md #4).
@@ -98,11 +101,11 @@ class AzureChatLLM:
         while True:
             try:
                 response = self._client.responses.create(**kwargs)
-            except openai.RateLimitError:
+            except openai.RateLimitError as e:
                 if rate_retries == 0:
                     raise RateLimited("rate limit")
                 rate_retries -= 1
-                time.sleep(2 ** (2 - rate_retries))
+                time.sleep(_wait(e, 2 ** (2 - rate_retries)))
                 continue
             except openai.BadRequestError as e:
                 if "content_filter" in str(getattr(e, "code", "")) or "content_filter" in str(e):
@@ -113,7 +116,10 @@ class AzureChatLLM:
                     server_retries -= 1
                     continue
                 raise ModelUnavailable("api error") from None
-            except openai.APIConnectionError:
+            except openai.APIConnectionError:  # a timeout too: one more try, as for a server error
+                if server_retries:
+                    server_retries -= 1
+                    continue
                 raise ModelUnavailable("connection") from None
             details = getattr(response, "incomplete_details", None)
             if getattr(details, "reason", None) == "content_filter":
@@ -125,6 +131,18 @@ class AzureChatLLM:
                 raise ModelUnavailable("empty output")
             empty_retries -= 1
             time.sleep(1)
+
+
+MAX_WAIT_S = 15  # the longest pause before one retry
+
+
+def _wait(error: Any, default: float) -> float:
+    """The pause the service asks for (Retry-After), at most MAX_WAIT_S; otherwise the back-off."""
+    headers = getattr(getattr(error, "response", None), "headers", None) or {}
+    try:
+        return min(float(headers.get("retry-after")), MAX_WAIT_S)
+    except (TypeError, ValueError):
+        return default
 
 
 def _parse(response: Any) -> LLMTurn:

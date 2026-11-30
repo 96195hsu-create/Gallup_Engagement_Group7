@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import config
+from tools.stats import kpi_change
 
 ITEMS = [f"Q{i:02d}" for i in range(1, 13)]
 LEVEL_IDS = {"basic": "Basic Needs", "individual": "Individual Contribution", "teamwork": "Teamwork", "growth": "Growth"}
@@ -279,6 +280,8 @@ class ChatTools:
             rows = result.get("items") or result.get("kpis") or result.get("rows") or result.get("years")
             if rows:
                 self.last_table = display_table(rows)
+            else:  # Q22, 2026-11-30: "the table below" with no table
+                result["table"] = "There are no rows, so no table is shown. Do not mention a table."
         return result
 
     def _record(self, row: dict, fields: tuple[str, ...]) -> dict:
@@ -385,7 +388,7 @@ class ChatTools:
             rows = [r for r in rows if metric_matches(metric, str(r.get("kpi", "")))]
         rows.sort(key=lambda r: (str(r.get("kpi")), r.get("year") or 0))
         out = []
-        for r in rows:
+        for i, r in enumerate(rows):
             for k in ("value", "change"):
                 if (d := dec(r.get(k))) is not None:
                     self.values.append(Recorded(f"kpi_{k}", d))
@@ -395,6 +398,12 @@ class ChatTools:
                 row["kpi"] = config.KPIS[metric_id][0]
                 if (d := dec(r.get("value"))) is not None:
                     row["value"] = display_kpi(metric_id, d)
+                    before = rows[i - 1] if i else {}
+                    p = dec(before.get("value"))
+                    if r.get("change") is None and p is not None and before.get("kpi") == r.get("kpi") \
+                            and before.get("year") == (r.get("year") or 0) - 1:  # by code, so the model never subtracts
+                        self.values.append(Recorded("kpi_change", d - p))
+                        row["change"] = kpi_change(metric_id, d, p)["change"]
             out.append(row)
         if out:
             self._source("Score record", None)
@@ -428,7 +437,9 @@ class ChatTools:
         except ArithmeticError:
             return {"error": "the result is out of range"}
         self.values.append(Recorded("result", result))
-        return {"expression": expression, "result": plain(result)}
+        shown = round_display(result, 2)  # the model copies this: 0.868 is written 0.87 (SPEC 9.4)
+        return {"expression": expression, "result": plain(result)} if result == shown else \
+            {"expression": expression, "result": format(shown, "f"), "exact": plain(result)}
 
     def _t_sql_sandbox(self, sql: str) -> dict:
         if self.sql is None:
@@ -446,7 +457,10 @@ class ChatTools:
                 if (d := dec(v)) is not None and not isinstance(v, str):
                     item = dict(r).get("item_id")
                     self.values.append(Recorded(k if k in FIELD_KIND else "sql", d, item if item in ITEMS else None))
-            recorded.append(plain_row(dict(r)))
+            row = plain_row(dict(r))
+            if (d := dec(row.get("response_rate"))) is not None:  # "80.9%", as in get_levels_overall
+                row["response_rate"] = display_rate(d)
+            recorded.append(row)
         self._source("Score record", None)
         return {"rows": recorded, "row_count": len(recorded)}
 

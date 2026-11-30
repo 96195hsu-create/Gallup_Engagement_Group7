@@ -71,6 +71,10 @@ WRONG_COMPARISON = re.compile(
     r"\bGallup(?:'s)?\s+(?:official\s+|overall\s+)?(?:comparison\s+groups?|databases?|percentiles?|benchmarks?|norms?)\b|"
     r"\b(?:across|in)\s+(?:the|your)\s+industry\b", re.IGNORECASE)
 NEGATION = re.compile(r"(?:\b(?:not|no|never|rather than|instead of|without)\b|n't\b)[^.!?]*$", re.IGNORECASE)
+# the Q12 survey holds ratings only: no comments, nothing in people's own words (2026-11-30, OPEN_ITEMS #104)
+SURVEY_WORDS = re.compile(r"\bsurvey(?:'s)?\s+(?:comments?|remarks|write-ins?)\b|\b(?:comments|written answers|open answers)\s+"
+                          r"(?:from|in|on)\s+the\s+survey\b|\banswers?\s+(?:from|in|to)\s+the\s+survey\b[^.!?]*"
+                          r"\b(?:own words|people (?:said|wrote)|comments?)\b", re.IGNORECASE)
 SQL_WORDS = re.compile(r"\bSELECT\b[^.]*\bFROM\b|\bSQL\b")  # case-sensitive: "select Q02 from the list" is fine
 
 
@@ -123,7 +127,9 @@ def display_forms(field_name: str, value: Decimal) -> set[str]:
     if kind == "kpi_change":  # points of a percentage KPI (fraction x 100) or units of the KPI
         return {_q(v, 1), _q(v, 2), _q(v * 100, 1)}
     if kind == "calc":
-        return {_q(v, 2)} | ({_q(v, 0)} if v == v.to_integral() else set())
+        # a short result may also be written as it is: 5.4, not only 5.40
+        exact = format(v.normalize(), "f")
+        return {_q(v, 2)} | ({exact} if len(exact.partition(".")[2]) <= 2 else set())
     return {_q(v, 2), rank}  # unknown field (e.g. an SQL column): 2 decimals or the exact value
 
 
@@ -238,4 +244,8 @@ def check_chat_answer(text: str, ctx: ChatCheckContext) -> list[str]:
     if not list(ctx.chunk_ids) and gallup_content(text, ctx.level_scores_used):
         failures.append(GALLUP_CONTENT_FAILURE)
     failures += percentile_failures(text)
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        m = SURVEY_WORDS.search(sentence)
+        if m and not re.search(r"\b(?:no|not|never|without|don't|doesn't)\b", sentence, re.IGNORECASE):
+            failures.append("says the survey has written answers; it has only ratings")
     return failures

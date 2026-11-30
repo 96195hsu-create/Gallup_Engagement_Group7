@@ -18,15 +18,16 @@ class Pong(BaseModel):
     reply: str
 
 
-def main() -> None:
+def main() -> int:
     if not config.api_key():
         print("failed: GW_AZURE_OPENAI_KEY is not set (.env or shell)")
-        return
+        return 1
     from llm.client import AzureLLM
 
     result = AzureLLM().structured(instructions="Reply with OK.", input="ping", schema=Pong)
     print("ok" if result.ok else f"failed: {result.error}")
+    return 0 if result.ok else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

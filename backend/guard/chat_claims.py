@@ -106,7 +106,9 @@ def claim_failures(text: str, values: Iterable[Value], skip: set[str]) -> list[s
                 up = m.group(0)[0] == "+"
             else:
                 continue
-            if signs and up not in signs:
+            if word and all(v.field == "change" and round(v.value, 2) == 0 for v in own):
+                failures.append(f"a change of {n} is no change, not a rise or a fall")
+            elif signs and up not in signs:
                 failures.append(f"wrong direction: the tool's change of {n} is a {'fall' if up else 'rise'}, "
                                 f"not a {'rise' if up else 'fall'}")
         for m in FROM_TO.finditer(plain):

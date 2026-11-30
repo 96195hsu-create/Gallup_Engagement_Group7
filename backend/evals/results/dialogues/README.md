@@ -7,4 +7,5 @@ Chat transcripts, one file per session (Evaluation v5.1, 5.1: "dialogues/<run_id
 | `2026-11-15-Jessie-C-multi.txt` | Chat eval set, C-multi, 2026-11-15: each question, its tools, the first answer when it failed the check, the shown answer |
 | `2026-11-15-Jessie-C-single.txt` | The same for C-single (`baseline-1`) |
 | `2026-11-16-Jessie-C-multi.txt` | Chat eval set, C-multi, 2026-11-16 (after the medium fixes and the few-shot examples (chat prompt v5), `multi` only, Q21 rerun with the item-meaning check) |
+| `2026-11-30-Jessie-C-multi.txt` | The chat run of 2026-11-30 (the script names the file; run by Claude Code) |
 | `2026-11-15-holdout-Jessie-C-multi.txt`, `2026-11-15-holdout-Jessie-C-single.txt` | The holdout run's chat transcripts, both variants (Gallup quotes of 6 words or more cut) |

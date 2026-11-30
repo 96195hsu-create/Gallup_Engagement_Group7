@@ -81,3 +81,31 @@ def test_earlier_turns_keep_the_item_and_old_rows_still_load():
     old = values_from_json(json.loads('[{"field": "mean", "value": "3.84"}]'))[0]
     new = values_from_json(json.loads('[{"field": "mean", "value": "3.84", "item": "Q02", "name": "X"}]'))[0]
     assert old.item is None and (new.item, new.name) == ("Q02", "X")
+
+
+# ---- found by the real-model run of 2026-11-30 (OPEN_ITEMS #104)
+@pytest.mark.parametrize("text,bad", [
+    ("Q02 was 4.02, up 0.00 from 2024.", True), ("Q02 fell by 0.00.", True),
+    ("Q02 was 4.02, no change from 2024.", False), ("Q02 was 4.02 (change 0.00).", False),
+])
+def test_a_change_shown_as_zero_is_not_a_rise_or_a_fall(text, bad):
+    values = [Value("mean", D("4.0235"), "Q02"), Value("change", D("0.0012"), "Q02")]
+    assert any("no change" in f for f in failures(text, values)) is bad
+
+
+@pytest.mark.parametrize("text,bad", [
+    ("You can also look at the team's answers from the survey to see what people said in their own words.", True),
+    ("Read the survey comments to see why.", True),
+    ("The survey has no written comments.", False),
+    ("The team's answers on the form are grouped by topic.", False),
+    ("Survey scores don't tell us why they changed.", False),
+    ("Ask the team to explain the survey result in their own words.", False),
+])
+def test_the_survey_has_no_written_answers(text, bad):
+    assert any("written answers" in f for f in failures(text)) is bad
+
+
+def test_a_calculated_number_may_be_written_exactly_when_it_is_short():
+    values = [Value("result", D("5.4")), Value("result", D("0.868"))]
+    assert not failures("It is 5.4.", values) and not failures("It is 5.40.", values)
+    assert not failures("It is 0.87.", values) and failures("It is 0.868.", values)

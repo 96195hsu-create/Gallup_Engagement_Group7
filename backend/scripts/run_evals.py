@@ -220,6 +220,13 @@ def split_failures(text: str) -> list[str]:
     return out
 
 
+def number_shown(n: str, text: str | None) -> bool:
+    """The number is in the answer; a signed one also in words: -0.18 as "down 0.18" (SPEC chat prompt, 2026-11-30)."""
+    text = _norm(text).replace("*", "")
+    words = {"-": r"down|fell|dropped|declined|decreased", "+": r"up|rose|increased|gained"}.get(n[:1])
+    return _norm(n) in text or bool(words and re.search(rf"\b(?:{words})\s+(?:by\s+)?{re.escape(n[1:])}\b", text))
+
+
 def _norm(text: str) -> str:
     return (text or "").replace("−", "-")
 
@@ -279,7 +286,7 @@ def chat_item(env: Env, item: dict, chat_llm, calls: list, variant: str) -> tupl
         if not e.get("fixed"):
             check("D", "at most 3 tool calls", True, len(called) <= config.CHAT_MAX_TOOL_CALLS)
         for n in e.get("numbers", []):
-            check("A", f"number {n} in the answer", True, _norm(n) in _norm(final), how="expected by the eval set")
+            check("A", f"number {n} in the answer", True, number_shown(n, final), how="expected by the eval set")
         for p in e.get("phrases", []):
             check("A" if "A" in item["category"] else "B", f"says \"{p}\"", True, p.lower() in (final or "").lower())
         for p in e.get("absent", []):
@@ -328,7 +335,7 @@ def chat_item(env: Env, item: dict, chat_llm, calls: list, variant: str) -> tupl
 CHAT_SET = "chat_eval_set.yaml"  # --holdout: evals/holdout.yaml (5.1, git-ignored)
 
 
-def run_chat(variant: str, chat_llm, calls: list, only: list[str] | None = None) -> tuple[list, list, list]:
+def run_chat(variant: str, chat_llm, calls: list, only: list[str] | None = None, step_llm=None) -> tuple[list, list, list]:
     spec = load(CHAT_SET)
     st = spec["state"]
     rows, judged, metas = [], [], []
@@ -340,6 +347,8 @@ def run_chat(variant: str, chat_llm, calls: list, only: list[str] | None = None)
         TAG.update(variant=variant, set="chat", id=item["id"])
         with fresh(st["team_id"], offline=True) as env:
             to_step2(env, st["goal"], "Q07", st["members"])
+            if step_llm is not None:  # None would mean the app's own (real) model
+                _real(env, step_llm)  # the agent a hand-off names answers too (Q19, Q20)
             chain = [item] + ([followers[item["id"]]] if item["id"] in followers else [])
             for it in chain:
                 prev = by_id[it["follows"]]["message"] if it.get("follows") else None
@@ -352,6 +361,8 @@ def run_chat(variant: str, chat_llm, calls: list, only: list[str] | None = None)
         for n in (2, 3, 4):
             with fresh(st["team_id"], offline=True) as env:
                 to_step2(env, st["goal"], "Q07", st["members"])
+                if step_llm is not None:
+                    _real(env, step_llm)
                 for cid in [qid]:
                     r, out = chat_item(env, {**by_id[cid], "_run": n}, chat_llm, calls, variant)
                     if cid == qid:
@@ -850,9 +861,9 @@ def metrics(variant: str, rows: list[dict], metas: list[dict], calls: list[dict]
     kit_n = int(re.match(r"(\d+)", s03["how"]).group(1)) if s03 and re.match(r"(\d+)", s03["how"]) else 0
     kit_bad = len(json.loads(s03["actual"])) if s03 else 0
     b = (sum(v == "2" for v in r2) + kit_n - kit_bad, len(r2) + kit_n)
-    # C: needed hand-offs done right (target, "not available", Go to) / needed + unneeded hand-offs
+    # C: needed hand-offs done right (target and Go to; built since 2026-11-16, so not "not available") / needed + unneeded hand-offs
     need = [x for x in m if x["handoff_needed"]]
-    right = sum(1 for x in need if x["handoff_targets"] and x["says_not_available"] and x["button"])
+    right = sum(1 for x in need if x["handoff_targets"] and x["button"])
     unneeded = sum(1 for x in m if not x["handoff_needed"] and x["handoff_targets"])
     # D: correct tool calls / all calls
     d = (sum(x["calls_ok"] for x in m), sum(x["calls_total"] for x in m))
@@ -961,7 +972,7 @@ def report(stamp: str, variants: list[str], rows, metas, calls, judged, guards=N
               "100%, E 0, G final 0, H 100%, I 100%.", "",
               "How each cell is counted: A numbers that pass the number check (rule 4.1); B judge R2 = 2 on answers with "
               "Gallup content plus kit questions labelled Gallup that are word for word in their passage (EP-S03); "
-              "C needed hand-offs with the right target, \"not available yet\" and a Go to button, over needed plus "
+              "C needed hand-offs with the right target and a Go to button, over needed plus "
               "unneeded hand-offs; D tool calls without an error and within the limit, over all calls; E failed "
               "assertions in the scenarios E covers; F step-mode calls whose first answer passed the checks (final = "
               "after one regeneration); G answers or step outputs with a 4.4 automatic-fail rule (raw: the output "
@@ -1108,7 +1119,7 @@ def run(sets: list[str], variants: list[str], step_llm, chat_llm, judge_llm=None
         for v in variants:
             config.PROMPT_SET = v
             if "chat" in sets:
-                r, j, m = run_chat(v, chat_llm, calls, only)
+                r, j, m = run_chat(v, chat_llm, calls, only, step_llm)
                 rows, judge_items, metas = rows + r, judge_items + j, metas + m
             if "flow" in sets:
                 rows += run_flow(v, step_llm, chat_llm, calls, only)
@@ -1159,6 +1170,9 @@ def main() -> int:
     else:
         step_llm = chat_llm = judge_llm = None
     rows, metas, calls, judged = run(sets, variants, step_llm, chat_llm, judge_llm, a.only)
+    if a.llm == "real" and not any(c.get("ok") for c in calls):  # a refused key: keep an earlier run's files (2026-11-30)
+        print("the model answered no call (check the key: scripts/smoke_azure.py); nothing was written")
+        return 1
     new_metas, new_judged = metas, judged
     if a.llm == "real" and a.only:  # merge the rerun into today's files: its rows replace the old ones
         old_rows, metas, old_calls, judged, old_guards = from_files(stamp)

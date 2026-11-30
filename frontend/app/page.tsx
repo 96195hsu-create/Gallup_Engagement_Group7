@@ -2,6 +2,7 @@
 
 import { CycleName } from "@/components/CycleName";
 import Link from "next/link";
+import { AttentionChips, RemindMe, waiting } from "@/components/ComeBack";
 import { CyclesPanel } from "@/components/CycleSwitcher";
 import { TrendChart } from "@/components/charts";
 import { ArrowIcon, Card, ChangeChip, CheckIcon, Empty, QPill, ROLE_TEXT, TextLink } from "@/components/ui";
@@ -99,6 +100,7 @@ export default function Home() {
   const { state } = useTeam();
   const results = useData(api.results);
   const scores = useData(api.scores);
+  const history = useData(api.history);
   const stage = state?.cycle.stage ?? 0;
   const screen = currentScreen(stage);
   const step = { ...NEXT[screen]!, text: "", href: HREF[screen] };
@@ -112,6 +114,16 @@ export default function Home() {
           : stage === 6
             ? { ...step, title: "This cycle is ready to finish", cta: "Finish or keep going" }
             : step;
+  // back after a while: the band says what is past its date first (the same step, so the sidebar agrees)
+  const waits = state?.attention ?? [];
+  const first = waits[0];
+  const overdue = waiting(waits) > 0;
+  const title =
+    state?.cycle.reopened_from == null && first?.kind === "review" && overdue
+      ? "Check in with the team"
+      : state?.cycle.reopened_from == null && first?.kind === "commitments"
+        ? "Update the late commitments"
+        : next.title;
   const now = stage === 6 ? 4 : PHASE_OF[screen];
   const phase = (i: number): PhaseState => (i < now ? "done" : i === now ? "now" : "later");
   const cards = stage >= 1 ? results?.cards ?? [] : [];
@@ -130,13 +142,26 @@ export default function Home() {
 // the score's number and line share one colour: better green, worse red (rule D)
   const shownKind = changeKind(focusId ? latestYear?.items[focusId]?.change : latestYear?.overall_change, Boolean(focusChange?.decline));
   const better = state?.metrics.find((m) => m.metric_id === state.goal?.metric_id)?.better;
+  // the cycle before: its result one click away, and an item worked on again says so (user 2026-11-30)
+  const last = history?.cycles.find((c) => c.status === "closed");
+  const lastPromised = last?.commitments?.length ?? 0;
+  const lastDone = (last?.commitments ?? []).filter((x) => x.tracked === "done").length;
+  const before = last?.meeting?.focus_items ?? [];
   const focus = state?.cycles.find((c) => c.selected)?.focus_items ?? [];
 
   return (
     <div className="mx-auto w-full max-w-[1120px] space-y-3 pb-4">
       {/* which cycle this is, with Rename, like every step page (the closed-cycle note said it in a sentence) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <CycleName />
+        <div className="flex flex-wrap items-center gap-2">
+          <CycleName />
+          {last && lastPromised > 0 && (
+            <Link href={`/done?cycle=${last.cycle_id}`} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-surface px-3 font-semibold hover:bg-tint">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white"><CheckIcon size={11} /></span>
+              Cycle {last.cycle_number}: {lastDone} of {lastPromised} done
+            </Link>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <TextLink href="/about">About this app</TextLink>
           <CyclesPanel />
@@ -154,16 +179,20 @@ export default function Home() {
             <Phase key={a.name} i={i} state={phase(i)} />
           ))}
         </ol>
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line bg-tint px-8 py-3.5">
+        <div className={`flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line px-8 py-3.5 ${overdue ? "bg-fall-bg" : "bg-tint"}`}>
           <div className="min-w-[min(100%,300px)] flex-1">
-            <p className="text-[1rem] font-bold leading-snug text-action">Next step</p>
-            <p className="text-[1.5rem] font-bold leading-tight">{next.title}</p>
+            <p className={`text-[1rem] font-bold leading-snug ${overdue ? "text-fall" : "text-action"}`}>Next step</p>
+            <p className="text-[1.5rem] font-bold leading-tight">{title}</p>
             {next.text && <p className="mt-1">{next.text}</p>}
+            <AttentionChips list={waits} />
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+          <RemindMe />
           <Link href={next.href} className="press inline-flex min-h-12 items-center gap-3 rounded-lg bg-brand px-7 text-[1.25rem] font-bold text-white hover:bg-rise">
             {next.cta}
             <ArrowIcon />
           </Link>
+          </div>
         </div>
       </section>
 
@@ -214,7 +243,7 @@ export default function Home() {
                   <li key={c.item_id} className={`flex items-center gap-2.5 rounded-r-md border-l-4 px-2.5 py-0.5 text-[1.0625rem] ${ROW[c.role]} ${chosen ? "outline-2 outline-opp-bar" : ""}`}>
                     <QPill id={c.item_id} role={c.role} />
                     <span className="min-w-0 flex-1 truncate font-semibold">{scores?.items.find((x) => x.item_id === c.item_id)?.label}</span>
-                    <span className={`t-small font-bold ${ROLE_TEXT[c.role]}`}>{chosen ? "Working on" : c.role === "strength" ? "Strength" : "To improve"}</span>
+                    <span className={`t-small font-bold ${ROLE_TEXT[c.role]}`}>{chosen ? "Working on" : c.role === "strength" ? "Strength" : before.includes(c.item_id) ? "To improve again" : "To improve"}</span>
                   </li>
                 );
               })}

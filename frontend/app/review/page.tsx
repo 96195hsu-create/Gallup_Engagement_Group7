@@ -113,7 +113,7 @@ type Choice = "keep_going" | "adjust_plan" | "new_focus";
 
 /** The ways on after a confirmed review, chosen in the sticky bar so they are always in reach. Each says what will
  *  happen and asks once before it runs. */
-function useWhatNext(cycleNumber: number, heldDate: string) {
+function useWhatNext(cycleId: number | undefined, cycleNumber: number, heldDate: string) {
   const router = useRouter();
   const { run, feedback, pending } = useAction();
   const [picked, setPicked] = useState<Choice | null>(null);
@@ -144,7 +144,7 @@ function useWhatNext(cycleNumber: number, heldDate: string) {
       title: "Finish this cycle",
       text: `Cycle ${cycleNumber} is saved in Decision history. Cycle ${cycleNumber + 1} starts at Read the results with the same goal; unfinished commitments wait there and you choose which to bring.`,
       yes: `Yes, finish cycle ${cycleNumber}`,
-      go: "/results",
+      go: `/done?cycle=${cycleId ?? ""}`,
     },
   ];
   async function confirm(o: (typeof options)[number]) {
@@ -218,7 +218,7 @@ export default function ReviewPage() {
   };
   const kpi = review?.evidence.kpi;
   const counts = Object.values(statuses);
-  const choice = useWhatNext(state?.cycle.cycle_number ?? 1, review?.draft?.held_date ?? state?.demo_today ?? "");
+  const choice = useWhatNext(state?.cycle.cycle_id, state?.cycle.cycle_number ?? 1, review?.draft?.held_date ?? state?.demo_today ?? "");
   const choosing = confirmed && flow.stage === 6;
   const answered = Boolean(didWeDoIt && didItHelp);
   const mixedItems = new Set((review?.commitments ?? []).map((c) => c.item_id)).size > 1;

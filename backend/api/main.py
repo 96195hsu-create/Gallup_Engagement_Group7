@@ -117,7 +117,8 @@ def login(body: Login, response: Response) -> dict:
     with connect() as con:
         if body.account_id not in {a["account_id"] for a in access.accounts(con)}:
             raise HTTPException(404, "Unknown account")
-    response.set_cookie(access.COOKIE, access.token(body.account_id), httponly=True, samesite="lax")
+    response.set_cookie(access.COOKIE, access.token(body.account_id), max_age=config.SESSION_DAYS * 86400, httponly=True,
+                        samesite="lax")
     return {"ok": True}
 
 
@@ -269,6 +270,21 @@ def team_calendar(team_id: str) -> Response:
         body = calendar_export.ics(con, active_cycle(con, team_id), team)
     return Response(body, media_type="text/calendar",
                     headers={"Content-Disposition": f'attachment; filename="envolai-{team_id}.ics"'})
+
+
+@app.get("/api/teams/{team_id}/remind.ics")
+def team_reminder(team_id: str, on: date) -> Response:
+    """"Remind me" on Home: one calendar event on the chosen day, with a link back to the step the cycle waits on."""
+    from core import calendar_export
+
+    if on <= clock.today():
+        raise HTTPException(422, "Choose a day after today.")
+    with connect() as con:
+        _team(con, team_id)
+        team = con.execute("SELECT team_name FROM teams WHERE team_id=?", (team_id,)).fetchone()["team_name"]
+        body = calendar_export.remind_ics(active_cycle(con, team_id), team, on)
+    return Response(body, media_type="text/calendar",
+                    headers={"Content-Disposition": f'attachment; filename="envolai-reminder-{on}.ics"'})
 
 
 @app.get("/api/metrics")

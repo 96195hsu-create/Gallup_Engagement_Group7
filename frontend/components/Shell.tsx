@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AssistantDrawer } from "./AssistantDrawer";
 import { CycleSelect } from "./CycleSwitcher";
 import { MobileNav, Sidebar } from "./Sidebar";
+import { TabTitle } from "./ComeBack";
 import { TopBar } from "./TopBar";
 
 /** One reading column; the assistant opens as a drawer only when asked (ui_reference rules 4 and 5). */
@@ -28,6 +29,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="md:hidden">
           <CycleSelect />
         </div>
+        <TabTitle />
         <TopBar onAsk={() => setAskOpen(true)} />
         {/* side margins grow with the screen: tight on laptops, roomy from 1536 px */}
         <main id="main" className="flex flex-1 flex-col px-4 pt-6 md:px-6 2xl:px-10 2xl:pt-8">

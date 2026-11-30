@@ -1,5 +1,7 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { Brand } from "@/components/Brand";
 import { GoalPath } from "@/components/GoalPath";
 import { Button, Card, Empty, QPill, TextLink } from "@/components/ui";
@@ -18,12 +20,21 @@ const STATUS: Record<string, { label: string; cls: string }> = {
  *  promised and did → what the team said at the review. Every value comes from the back end; no names, no
  *  individual answers. Print or save as PDF from the browser. */
 export default function SummaryPage() {
+  return (
+    <Suspense fallback={null}>
+      <Summary />
+    </Suspense>
+  );
+}
+
+function Summary() {
+  const asked = Number(useSearchParams().get("cycle")); // a finished cycle, from its result page
   const roles = useItemRoles();
   const { state } = useTeam();
   const history = useData(api.history);
   const results = useData(api.results);
   if (!history) return null;
-  const cycle = history.cycles.find((c) => c.cycle_id === state?.cycle.cycle_id) ?? history.cycles.find((c) => c.status === "active") ?? history.cycles[0];
+  const cycle = history.cycles.find((c) => c.cycle_id === asked) ?? history.cycles.find((c) => c.cycle_id === state?.cycle.cycle_id) ?? history.cycles.find((c) => c.status === "active") ?? history.cycles[0];
   const list = cycle?.commitments ?? [];
   if (!cycle || !list.length)
     return (

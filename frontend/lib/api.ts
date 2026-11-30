@@ -10,6 +10,8 @@ export interface Team {
   department_type: string;
 }
 
+export interface Attention { kind: string; tone: "late" | "today" | "soon" | "idle"; text: string; screen: number; count: number }
+
 export interface TeamState {
   team: Team & { headcount: number; manager_name: string };
   demo_today: string;
@@ -17,6 +19,8 @@ export interface TeamState {
   // stage: the flow rules' one scale (lib/flow.ts); reopened_from: the stage Cancel returns to while a record is edited
   // label: the cycle's name (the manager's, or built from its month and focus items or goal; core/cycle_names.py)
   cycle: { cycle_id: number; cycle_number: number; label: string; name: string | null; step: number; stage: number; reopened_from: number | null; next_review_date: string | null; invite_sent_on?: string | null; form_opened_on?: string | null };
+  // what waits for the manager now, most urgent first (backend core/attention.py)
+  attention: Attention[];
   stale: { screen: number; text: string }[]; // work an earlier change has overtaken (SPEC 3.2 needs_review)
   // SPEC 15.1: every active cycle (the selected one is `cycle`), at most max_active_cycles
   cycles: { cycle_id: number; cycle_number: number; label: string; stage: number; selected: boolean; focus_items: string[]; next_review_date: string | null }[];

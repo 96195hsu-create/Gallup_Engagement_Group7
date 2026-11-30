@@ -11,6 +11,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, datetime, timedelta
 
+import config
 from core import clock
 
 
@@ -38,18 +39,44 @@ def _escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
+def _link(page: str, team_id: str) -> list[str]:
+    """The page to come back to, as the event's link and in its text (some calendars show only one of them)."""
+    url = f"{config.APP_URL}{page}?team={team_id}"  # opens the right team for an account with several
+    return [f"URL:{url}", f"DESCRIPTION:{_escape('Open EnvolAI: ' + url)}"]
+
+
+# the page and the words for "come back to this", by the cycle's stage (core/state_machine.stage)
+BACK_TO = {0: ("/results", "Read the results"), 1: ("/results", "Read the results"), 2: ("/kit", "Prepare the team conversation"),
+           3: ("/meeting", "Record what the team decided"), 4: ("/track", "Update the commitments"),
+           5: ("/review", "Check in with the team"), 6: ("/review", "Finish the cycle or keep going")}
+
+
+def remind_ics(cycle: sqlite3.Row, team_name: str, on: date) -> str:
+    """One reminder at 9:00 on the chosen day, to pick the cycle up where it was left (user 2026-11-30). The manager's
+    own calendar reminds them; the app sends nothing. No survey numbers, no names."""
+    from core.state_machine import stage
+
+    page, what = BACK_TO[stage(cycle)]
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EnvolAI//Reminder//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+             f"UID:back-{cycle['cycle_id']}-{on:%Y%m%d}@envolai", f"DTSTAMP:{datetime.now():%Y%m%dT%H%M%SZ}",
+             f"DTSTART:{on:%Y%m%d}T090000", f"DTEND:{on:%Y%m%d}T091500", f"SUMMARY:{_escape(f'{what} · {team_name}')}",
+             *_link(page, cycle["team_id"]), *_alarm("PT0M", what), "END:VEVENT", "END:VCALENDAR"]
+    return "\r\n".join(lines) + "\r\n"
+
+
 def ics(con: sqlite3.Connection, cycle: sqlite3.Row, team_name: str) -> str:
     plan = _plan(con, cycle)
     stamp = datetime.now().strftime("%Y%m%dT%H%M%SZ")
     events = []
 
-    def all_day(uid: str, day: str, summary: str) -> None:
+    def all_day(uid: str, day: str, summary: str, week_before: bool = False) -> None:
         start = date.fromisoformat(day)
         # reminder the working day before (all-day events start at midnight, so -P1D is 00:00 the day before; -PT15H
         # is 09:00 the day before)
         events.append(["BEGIN:VEVENT", f"UID:{uid}@envolai", f"DTSTAMP:{stamp}",
                        f"DTSTART;VALUE=DATE:{start:%Y%m%d}", f"DTEND;VALUE=DATE:{start + timedelta(days=1):%Y%m%d}",
-                       f"SUMMARY:{_escape(summary)}", *_alarm("-PT15H", summary), "END:VEVENT"])
+                       f"SUMMARY:{_escape(summary)}", *_link("/track", cycle["team_id"]), *_alarm("-PT15H", summary),
+                       *(_alarm("-P6DT15H", summary) if week_before else []), "END:VEVENT"])
 
     if plan["meeting"]:
         m = plan["meeting"]
@@ -57,10 +84,20 @@ def ics(con: sqlite3.Connection, cycle: sqlite3.Row, team_name: str) -> str:
         events.append(["BEGIN:VEVENT", f"UID:meeting-{cycle['cycle_id']}@envolai", f"DTSTAMP:{stamp}",
                        f"DTSTART:{start:%Y%m%dT%H%M%S}", f"DTEND:{start + timedelta(minutes=m['minutes']):%Y%m%dT%H%M%S}",
                        f"SUMMARY:{_escape(f'Team conversation · {team_name}')}", f"LOCATION:{_escape(m['place'])}",
-                       *_alarm("-P1D", "Team conversation tomorrow: open the kit in EnvolAI"), "END:VEVENT"])
+                       *_link("/kit", cycle["team_id"]), *_alarm("-P1D", "Team conversation tomorrow: open the kit in EnvolAI"),
+                       "END:VEVENT"])
     if plan["review"]:
         all_day(f"review-{cycle['cycle_id']}-{cycle['review_round']}", plan["review"],
-                f"Review the team's commitments · {team_name}")
+                f"Review the team's commitments · {team_name}", week_before=True)
+        # a five-minute look every week until the review, on the day chosen for the weekly summary (user 2026-11-30)
+        first, until = clock.today() + timedelta(days=1), date.fromisoformat(plan["review"])
+        first += timedelta(days=((cycle["summary_weekday"] or 0) - first.weekday()) % 7)
+        if cycle["monday_summary_on"] and plan["commitments"] and first < until:
+            events.append(["BEGIN:VEVENT", f"UID:weekly-{cycle['cycle_id']}-{cycle['review_round']}@envolai",
+                           f"DTSTAMP:{stamp}", f"DTSTART:{first:%Y%m%d}T090000", f"DTEND:{first:%Y%m%d}T091500",
+                           f"RRULE:FREQ=WEEKLY;UNTIL={until:%Y%m%d}T000000",
+                           f"SUMMARY:{_escape(f'Update the commitments · {team_name}')}", *_link("/track", cycle["team_id"]),
+                           *_alarm("PT0M", "Five minutes: update the commitments"), "END:VEVENT"])
     for c in plan["commitments"]:
         if c["due_date"]:
             all_day(f"due-{c['commitment_id']}", c["due_date"], f"Due: {c['text']}")

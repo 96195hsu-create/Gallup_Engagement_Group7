@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, ApiError, type Messages, type Team, type TeamState } from "./api";
 
 const DEFAULT_TEAM = "T006"; // showcase team candidate (spec/OPEN_ITEMS.md)
@@ -77,9 +77,10 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       .catch((e) => {
         // sign-in (judges' feedback): a manager signs in first; team members' pages need no sign-in
         // a full load (not router.push): the provider must start again without the old session
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        if (e instanceof ApiError && e.status === 401 && !PUBLIC_PAGES.includes(window.location.pathname)) window.location.assign("/login");
-        else setError(OFFLINE);
+        if (e instanceof ApiError && e.status === 401 && !PUBLIC_PAGES.includes(window.location.pathname)) {
+          const here = window.location.pathname + window.location.search + window.location.hash;
+          window.location.assign(here === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`);
+        } else setError(OFFLINE);
       });
     api
       .messages()
@@ -93,15 +94,21 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const m = useCallback((key: string) => messages[key] ?? "", [messages]);
 
+  // the newest request wins: a slower answer for the team shown before must not replace this one's (2026-11-30)
+  const asked = useRef(0);
   const load = useCallback((id: string) => {
+    const mine = ++asked.current;
     return api
       .state(id)
       .then((s) => {
+        if (mine !== asked.current) return;
         setState(s);
         setVersion((v) => v + 1);
         setError(null);
       })
-      .catch(() => setError(OFFLINE));
+      .catch(() => {
+        if (mine === asked.current) setError(OFFLINE);
+      });
   }, []);
 
   useEffect(() => {
@@ -120,6 +127,22 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
       window.dispatchEvent(new Event(CHANGE_EVENT));
     }
   }, [teams, teamId]);
+
+  // a link from the manager's calendar names its team (?team=T006): open that one, once, if the account may see it
+  useEffect(() => {
+    if (!teams.length || PUBLIC_PAGES.includes(window.location.pathname)) return;
+    const url = new URL(window.location.href);
+    const asked = url.searchParams.get("team");
+    if (!asked) return;
+    url.searchParams.delete("team");
+    window.history.replaceState(window.history.state, "", url);
+    if (!teams.some((t) => t.team_id === asked)) return;
+    memoryTeam = asked;
+    try {
+      localStorage.setItem(STORAGE_KEY, asked);
+    } catch {}
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  }, [teams]);
 
   const setTeamId = (id: string) => {
     setUnsaved(false);

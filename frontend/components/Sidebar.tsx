@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Brand } from "./Brand";
+import { waiting } from "./ComeBack";
 import { ManageCycle } from "./ManageCycle";
 import { CycleSelect } from "./CycleSwitcher";
 import { usePathname } from "next/navigation";
@@ -250,6 +251,12 @@ export function Sidebar({ compact = false }: { compact?: boolean }) {
                           <rect x="2" y="5.5" width="8" height="5.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.3" />
                           <path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
                         </svg>
+                      )}
+                      {waiting(state?.attention, s.n) > 0 && (
+                        <span title="Waiting for you" className="t-caption flex h-5 min-w-5 items-center justify-center rounded-full bg-flag-bar px-1.5 font-bold text-white">
+                          {waiting(state?.attention, s.n)}
+                          <span className="sr-only"> waiting for you</span>
+                        </span>
                       )}
                       {stale(s.n) && <span title="Something earlier changed" className="h-2 w-2 rounded-full bg-fall-bar" />}
                       {s.n === current && editing ? (

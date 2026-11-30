@@ -53,6 +53,7 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_identifying.py` | Anonymity beyond names: words that point to one person found and made general for the model, the notes stored as typed, step 5 filled in without AI |
 | `test_access.py` | Sign-in: nothing without signing in, a manager sees only their team (403 for others), the demo presenter sees all, team links stay open, forged cookies refused |
 | `test_calendar_export.py` | The plan as an .ics file (meeting, review, due dates) and a Teams/Slack message; no owner names |
+| `test_attention.py` | What waits for the manager, by date; a done commitment is never late; no names, no scores |
 | `test_kit_regenerate.py` | Regenerate one question or one part of the kit: the rest stays; nothing changes without the model or a different answer; bad parts refused |
 | `test_rate_limited.py` | A 429 after the retries is `RATE_LIMITED` in both model clients, in `agent_calls` and in the message (OPEN_ITEMS #69); never calls Azure |
 | `test_adjust_plan.py` | SPEC 15.3 Adjust the plan (back to step 2, commitments carried and reconciled, new review round) and Reschedule review |

@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import sqlite3
+import time
 
 import config
 
@@ -24,20 +25,26 @@ def accounts(con: sqlite3.Connection) -> list[dict]:
         for t in teams]
 
 
-def _signature(account_id: str) -> str:
-    return hmac.new(config.SESSION_SECRET.encode(), account_id.encode(), hashlib.sha256).hexdigest()
+def _signature(value: str) -> str:
+    return hmac.new(config.SESSION_SECRET.encode(), value.encode(), hashlib.sha256).hexdigest()
 
 
-def token(account_id: str) -> str:
-    return f"{account_id}.{_signature(account_id)}"
+def token(account_id: str, now: float | None = None) -> str:
+    """account.end.signature: the end is signed too, so a kept cookie stops working by itself (user 2026-11-30: stay
+    signed in for SESSION_DAYS; before, the browser dropped the cookie on closing but the value never ended)."""
+    value = f"{account_id}.{int((time.time() if now is None else now) + config.SESSION_DAYS * 86400)}"
+    return f"{value}.{_signature(value)}"
 
 
 def account_of(cookie: str | None) -> str | None:
-    """The account a session cookie belongs to, or None (missing, edited or from another secret)."""
-    if not cookie or "." not in cookie:
+    """The account a session cookie belongs to, or None (missing, edited, ended or from another secret)."""
+    if not cookie or cookie.count(".") != 2:
         return None
-    account_id, signature = cookie.rsplit(".", 1)
-    return account_id if hmac.compare_digest(signature, _signature(account_id)) else None
+    value, signature = cookie.rsplit(".", 1)
+    if not hmac.compare_digest(signature.encode(), _signature(value).encode()):
+        return None
+    account_id, end = value.split(".")
+    return account_id if end.isdigit() and time.time() < int(end) else None  # real time: not the demo date
 
 
 def allowed_teams(con: sqlite3.Connection, account_id: str | None) -> set[str] | None:

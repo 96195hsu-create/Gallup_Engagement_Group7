@@ -57,6 +57,7 @@ NOTES_UPLOAD_MAX_BYTES = 2 * 1024 * 1024  # SPEC v1.7 2.4
 MAX_GUARD_RETRIES = 1
 CHAT_HISTORY_TURNS = 4  # SPEC v1.7 2.4
 CHAT_MAX_TOOL_CALLS = 3  # SPEC v1.7 2.4 (task 04)
+ATTENTION_SOON_DAYS, ATTENTION_IDLE_DAYS = 7, 7  # TBD: what Home calls soon, and when a cycle counts as left (OPEN_ITEMS #106)
 CHAT_MAX_CHARS = 1000  # TBD: the longest chat message (OPEN_ITEMS #103)
 SQL_MAX_ROWS, SQL_TIMEOUT_S = 100, 1  # SPEC v1.7 8.3 (task 04)
 CHAT_LIMIT_PER_MANAGER_HOUR = 15  # [TBC] SPEC v1.7 2.4
@@ -100,6 +101,7 @@ def _env(name: str, default: str) -> str:
     return os.getenv(name) or default
 
 
+APP_URL = _env("APP_URL", "http://localhost:3000").rstrip("/")  # where the calendar files' links open the app
 AZURE_OPENAI_RESOURCE = _env("AZURE_OPENAI_RESOURCE", "gw-sb-07")  # Group 7 only
 AZURE_OPENAI_ENDPOINT = _env("AZURE_OPENAI_ENDPOINT", f"https://{AZURE_OPENAI_RESOURCE}.openai.azure.com/")
 AZURE_OPENAI_API_VERSION = _env("AZURE_OPENAI_API_VERSION", "2025-03-01-preview")
@@ -139,6 +141,7 @@ def _session_secret() -> str:
 
 
 SESSION_SECRET = _session_secret()
+SESSION_DAYS = 14  # TBD: how long a sign-in lasts on one browser; Sign out ends it at once (OPEN_ITEMS #106)
 # "azure" = call GW Azure OpenAI; "fake" = canned FakeLLM (no network, used by tests)
 LLM_MODE = _env("LLM_MODE", "azure")
 # SPEC 2.4: a random string generated at each back-end start-up (or set in .env); never logged or stored. One value

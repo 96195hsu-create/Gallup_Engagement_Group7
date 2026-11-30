@@ -18,6 +18,7 @@ Screens. Each folder is one URL and holds a single `page.tsx`. Screen designs: `
 | `form/` | `/form?team=…` The team's anonymous pre-meeting form (what team members see; no sidebar) |
 | `meeting/` | `/meeting` Step 5: record what was agreed |
 | `summary/` | `/summary` The current cycle on one printable page: goal, items, commitments and status, review answers |
+| `done/` | `/done?cycle=…` A finished cycle: what was promised and done, what the team said, every cycle so far, the next step |
 | `track/` | `/track` Step 6: track actions |
 | `review/` | `/review` Step 7: review and decide |
 | `overview/` | `/overview` Survey overview |

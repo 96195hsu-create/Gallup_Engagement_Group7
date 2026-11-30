@@ -43,7 +43,7 @@ def test_every_event_carries_its_own_reminder(app_db, no_llm):
         _plan(con)
     body = client.get("/api/teams/T006/calendar.ics").text
     events = body.count("BEGIN:VEVENT")
-    assert events == 3 and body.count("BEGIN:VALARM") == events
+    assert events == 4 and body.count("BEGIN:VALARM") == events + 1  # the review also a week before
     assert "TRIGGER:-P1D" in body and body.count("TRIGGER:-PT15H") == 2
     assert "Priya" not in body
 
@@ -53,3 +53,46 @@ def test_the_message_lists_the_plan_without_owners(app_db, no_llm):
         _plan(con)
     text = client.get("/api/teams/T006/plan-message").json()["text"]
     assert "• Hold a weekly check-in (by 2026-10-27)" in text and "2026-11-19" in text and "Priya" not in text
+
+
+# ---- coming back (user 2026-11-30, OPEN_ITEMS #106)
+def test_every_event_links_back_to_the_app(app_db, no_llm, monkeypatch):
+    import config
+    monkeypatch.setattr(config, "APP_URL", "https://envolai.test")
+    with connect() as con:
+        _plan(con)
+    body = client.get("/api/teams/T006/calendar.ics").text
+    assert body.count("URL:https://envolai.test/") == body.count("BEGIN:VEVENT") == 4
+    assert "TRIGGER:-P6DT15H" in body
+
+
+def test_a_weekly_check_runs_until_the_review_on_the_chosen_day(app_db, no_llm):
+    with connect() as con:
+        _plan(con)
+        con.execute("UPDATE cycles SET summary_weekday=2")
+        con.commit()
+    body = client.get("/api/teams/T006/calendar.ics").text
+    weekly = next(e for e in body.split("BEGIN:VEVENT") if "RRULE" in e)
+    assert "RRULE:FREQ=WEEKLY;UNTIL=20261119T000000" in weekly
+    from datetime import datetime
+    assert datetime.strptime(weekly.split("DTSTART:")[1][:8], "%Y%m%d").weekday() == 2
+    with connect() as con:
+        con.execute("UPDATE cycles SET monday_summary_on=0")
+        con.commit()
+    assert "RRULE" not in client.get("/api/teams/T006/calendar.ics").text
+
+
+def test_remind_me_makes_one_event_for_the_step_the_cycle_waits_on(app_db, no_llm):
+    from datetime import timedelta
+
+    from core import clock
+    day = clock.today() + timedelta(days=3)
+    body = client.get(f"/api/teams/T006/remind.ics?on={day}").text
+    assert body.count("BEGIN:VEVENT") == 1 and f"DTSTART:{day:%Y%m%d}T090000" in body
+    assert "SUMMARY:Read the results" in body and "/results?team=T006" in body and body.count("BEGIN:VALARM") == 1
+    with connect() as con:
+        _plan(con)
+    body = client.get(f"/api/teams/T006/remind.ics?on={day}").text
+    assert "SUMMARY:Update the commitments" in body and "/track" in body and "Priya" not in body
+    assert client.get(f"/api/teams/T006/remind.ics?on={clock.today()}").status_code == 422
+    assert client.get("/api/teams/T006/remind.ics?on=soon").status_code == 422

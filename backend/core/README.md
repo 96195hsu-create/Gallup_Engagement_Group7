@@ -6,6 +6,7 @@ The app's own logic: what step a cycle is in, who may change it, and how agents 
 | --- | --- |
 | `access.py` | Sign-in: demo accounts (one manager per team, a demo presenter for all), the signed session cookie, which teams an account may see |
 | `calendar_export.py` | This cycle's plan as an .ics calendar file and a short Teams/Slack message: the meeting, the review date, the commitments' due dates; no owners, no survey numbers |
+| `attention.py` | What waits for the manager now (late commitments, the review, the team conversation, a cycle left for a week), by dates only; Home, the sidebar and the tab title show it |
 | `feedback.py` | The manager's thumbs up or down on a chat answer or an AI draft (`feedback` table): the note is input-checked and stored with names replaced; changes no draft, record or step |
 | `identifying.py` | Words in notes that point to one person beyond names ("the new hire", a shift, a title, he/she): listed before the notes go to the model, and made general in what the model receives |
 | `team_check.py` | The team check at the review: an anonymous link where each member marks every commitment; counts only, shown from 4 answers on; step 7 shows the team's majority beside the manager's status |

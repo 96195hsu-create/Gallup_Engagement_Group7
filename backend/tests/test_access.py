@@ -86,3 +86,23 @@ def test_only_the_presenter_adds_sample_answers(signed):
     assert signed.post("/api/teams/T006/actions/add_sample_check_answers", json={}).status_code == 403
     signed.post("/api/login", json={"account_id": "demo"})
     assert signed.post("/api/teams/T006/actions/add_sample_responses", json={}).status_code == 200
+
+
+def test_a_sign_in_lasts_on_this_browser_and_then_ends(signed, monkeypatch):
+    """User 2026-11-30: a manager who comes back from a reminder is still signed in; the end is signed, not only a
+    cookie date the browser could ignore."""
+    import time
+
+    from core import access
+
+    r = signed.post("/api/login", json={"account_id": "m-T006"})
+    cookie = r.headers["set-cookie"]
+    assert f"Max-Age={config.SESSION_DAYS * 86400}" in cookie and "HttpOnly" in cookie and "SameSite=lax" in cookie
+    now = time.time()
+    good = access.token("m-T006", now)
+    assert access.account_of(good) == "m-T006"
+    assert access.account_of(access.token("m-T006", now - (config.SESSION_DAYS + 1) * 86400)) is None  # ended
+    account, end, signature = good.split(".")
+    for edited in (f"{account}.{int(end) + 999}.{signature}", f"demo.{end}.{signature}", f"{account}.{signature}", "a.b.c", "..", "m-T006.é.x"):
+        assert access.account_of(edited) is None
+    assert "Max-Age=0" in signed.post("/api/logout").headers["set-cookie"]

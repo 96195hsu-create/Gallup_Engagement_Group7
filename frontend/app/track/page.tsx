@@ -131,6 +131,9 @@ function TrackContent() {
       {params.get("confirmed") === "1" && !flow.readOnly && (
         <Note className="mt-0">
           Meeting record confirmed. Your commitments are ready to track.{" "}
+          <a href={`/api/teams/${teamId}/calendar.ics`} download className="mr-2 inline-flex min-h-8 items-center rounded-lg border border-action bg-surface px-3 font-semibold text-action hover:bg-tint">
+            Add to calendar
+          </a>
           <button type="button" onClick={undoConfirm} className="min-h-8 cursor-pointer rounded px-1 font-semibold text-action underline hover:bg-tint">
             Undo: reopen the record
           </button>
@@ -447,7 +450,7 @@ function ShareThePlan() {
   };
   return (
     <span className="flex items-center gap-1.5">
-      <a href={`/api/teams/${teamId}/calendar.ics`} download className="press inline-flex min-h-8 items-center rounded-md border border-line px-2.5 font-semibold hover:bg-soft" title="Due dates with reminders, for Outlook or Google Calendar">
+      <a href={`/api/teams/${teamId}/calendar.ics`} download className="press inline-flex min-h-8 items-center rounded-md border border-line px-2.5 font-semibold hover:bg-soft" title="A weekly check, the due dates and the review, each with its reminder, for Outlook or Google Calendar">
         Add to calendar
       </a>
       <button type="button" onClick={copy} className="press inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-line px-3 font-semibold hover:bg-soft" title="No names, no scores">

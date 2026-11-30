@@ -5,6 +5,12 @@ import { Brand } from "@/components/Brand";
 import { Card } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 
+/** The page a calendar link asked for before signing in; only a page of this app. */
+function backTo(): string {
+  const next = new URLSearchParams(window.location.search).get("next") ?? "";
+  return /^\/[a-z]*(\?[\w=&-]*)?(#[\w-]+)?$/.test(next) && !next.startsWith("/login") ? next : "/";
+}
+
 /** Sign-in (judges' feedback, 2026-11-16): each manager sees only their own team. Demo accounts, no passwords: one
  *  manager account per team, and a demo presenter who can switch between all teams. */
 export default function LoginPage() {
@@ -23,8 +29,7 @@ export default function LoginPage() {
     try {
       await api.login(id);
       // a full load (not router.push), so the team provider reads the new session
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/");
+      window.location.assign(backTo());
     } catch (e) {
       setMessage(errorText(e));
     }

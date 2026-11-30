@@ -9,6 +9,7 @@ import sqlite3
 from decimal import ROUND_HALF_UP, Decimal
 
 import config
+from core.attention import attention
 from core import clock
 from core.messages import msg, unavailable
 from core.results import current_survey_id, surveys, team_results
@@ -97,6 +98,8 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
                    for c in active_cycles(con, team_id)],
         "max_active_cycles": config.MAX_ACTIVE_CYCLES,
         "stale": _stale(con, cycle),
+        # what waits for the manager now (core/attention.py): Home, the sidebar and the tab title
+        "attention": attention(con, cycle),
         "last_closed": (c := con.execute("SELECT * FROM cycles WHERE team_id=? AND status='closed' "
                                          "AND deleted_on IS NULL ORDER BY cycle_id DESC LIMIT 1", (team_id,)).fetchone())
                        and {"cycle_number": c["cycle_number"], "closed_on": c["closed_on"], "label": cycle_label(con, c)},

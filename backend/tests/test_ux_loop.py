@@ -126,6 +126,20 @@ def test_a_late_commitment_gets_two_more_weeks_in_one_click(app_db):
     assert step == 4
 
 
+def test_two_more_weeks_can_be_undone(app_db):
+    from api.views import track
+
+    with connect() as con:
+        cid = _tracking(con, due="2026-10-01")
+        run_action(con, "T006", "postpone_due", {"commitment_id": cid})
+        new_id = track(con, "T006")["commitments"][0]["commitment_id"]
+        r = run_action(con, "T006", "postpone_due", {"commitment_id": new_id, "due_date": "2026-10-01"})
+        bad = run_action(con, "T006", "postpone_due", {"commitment_id": new_id, "due_date": "soon"})
+        after = track(con, "T006")
+    assert r.ok and not bad.ok
+    assert [(c["due_date"], c["overdue"]) for c in after["commitments"]] == [("2026-10-01", True)]
+
+
 def test_the_previous_kit_comes_back_as_a_new_version(app_db):
     import json
 

@@ -73,6 +73,16 @@ class ActionIdeas(BaseModel):
     citation_ids: list[str]
 
 
+class ActionName(BaseModel):  # step 5: short names for one commitment, best first (user request 2026-11-22)
+    index: int
+    options: list[Prose]
+
+
+class ActionNames(BaseModel):
+    names: list[ActionName]
+    citation_ids: list[str]
+
+
 class FollowUp(BaseModel):  # a question on one "Last time" row; `ref` is that row's index in the input
     ref: int
     text: Prose
@@ -91,6 +101,8 @@ class Kit(BaseModel):
 
 class FormTheme(BaseModel):  # SPEC 15.2 step 4
     title: Prose
+    # the meeting topic the questions are about (one the team voted on), or None for a group of their own
+    item_id: ItemId | None = None
     question_indexes: list[int]
 
 
@@ -112,6 +124,10 @@ class CommitmentDraft(BaseModel):
     answers_quote: str | None
     is_suggestion: bool
     is_assigned_action: bool
+    # an action plan (user request 2026-11-22): a short name, and "done when" only if the notes say it; the defaults
+    # read a draft saved before them
+    name: str | None = None
+    done_when: str | None = None
 
 
 class MeetingDraft(BaseModel):

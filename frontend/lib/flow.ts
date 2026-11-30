@@ -22,7 +22,7 @@ export const FLOW: Record<Screen, Rule> = {
   1: { opensAt: 0, locked: "", lockedGoTo: 1, does: "", readOnlyFrom: null, readOnly: "" },
   2: {
     opensAt: 1,
-    locked: "Set a business goal in step 1 first. The kit is built from this cycle's three items.",
+    locked: "Set a business goal in Read the results first. The kit is built from this cycle's three items.",
     lockedGoTo: 1,
     does: "Pick the topics and the meeting length, then get an agenda and questions for the team conversation.",
     readOnlyFrom: 3,
@@ -31,7 +31,7 @@ export const FLOW: Record<Screen, Rule> = {
   },
   3: {
     opensAt: 2,
-    locked: "Create the conversation kit in step 2 first. The invitation uses its meeting length.",
+    locked: "Create the conversation kit in Plan the meeting first. The invitation uses its meeting length.",
     lockedGoTo: 2,
     does: "Optional. Pick a time and send a short invitation from your own email app, with the meeting for your calendar.",
     readOnlyFrom: 4,
@@ -39,7 +39,7 @@ export const FLOW: Record<Screen, Rule> = {
   },
   4: {
     opensAt: 2,
-    locked: "Create the conversation kit in step 2 first. The team's questions are added to it.",
+    locked: "Create the conversation kit in Plan the meeting first. The team's questions are added to it.",
     lockedGoTo: 2,
     does: "Optional. Ask the team anonymously which topic to start with and what they want to raise.",
     readOnlyFrom: 4,
@@ -47,16 +47,16 @@ export const FLOW: Record<Screen, Rule> = {
   },
   5: {
     opensAt: 2,
-    locked: "Create the conversation kit in step 2 first, then hold the meeting.",
+    locked: "Create the conversation kit in Plan the meeting first, then hold the meeting.",
     lockedGoTo: 2,
     does: "After the meeting, add your notes and check who does what by when. Confirming makes it the meeting record.",
     readOnlyFrom: 4,
-    readOnly: "This meeting record is confirmed. Track the commitments in step 6.",
+    readOnly: "This meeting record is confirmed. Track the commitments in Track actions.",
     edit: { label: "Edit the meeting record", action: "edit_meeting", confirm: "EDIT_MEETING_CONFIRM" },
   },
   6: {
     opensAt: 4,
-    locked: "Confirm the meeting record in step 5 first. Tracking starts with the confirmed commitments.",
+    locked: "Confirm the meeting record in Record what was agreed first. Tracking starts with the confirmed commitments.",
     lockedGoTo: 5,
     does: "Keep each commitment's status current and see the reminders owners would get.",
     readOnlyFrom: 5,
@@ -65,7 +65,7 @@ export const FLOW: Record<Screen, Rule> = {
   },
   7: {
     opensAt: 5,
-    locked: "Open the review from step 6 first. It starts from the statuses tracked there.",
+    locked: "Open the review from Track actions first. It starts from the statuses tracked there.",
     lockedGoTo: 6,
     does: "With the team, confirm each status and record two answers. Then choose how the cycle continues.",
     readOnlyFrom: 6,

@@ -183,11 +183,14 @@ def generate_kit(call: ModeCall, *, goal_label: str | None, linked_items: list[d
     return ModeResult(fixed, result.source, result.error)
 
 
-def form_theme_failures(themes: FormThemes, n_questions: int) -> list[str]:
-    """Each theme lists valid question indexes; a question is in at most one theme; no empty theme."""
+def form_theme_failures(themes: FormThemes, n_questions: int, topic_ids: set[str] | None = None) -> list[str]:
+    """Each theme lists valid question indexes; a question is in at most one theme; no empty theme; a theme's topic
+    is one of the meeting's topics."""
     seen: set[int] = set()
     failures = []
     for t in themes.themes:
+        if t.item_id is not None and topic_ids is not None and t.item_id not in topic_ids:
+            failures.append(f"{t.item_id} is not a topic of this meeting")
         if not t.question_indexes:
             failures.append(f"theme {t.title!r} has no questions")
         for i in t.question_indexes:
@@ -199,15 +202,20 @@ def form_theme_failures(themes: FormThemes, n_questions: int) -> list[str]:
     return failures
 
 
-def form_themes(call: ModeCall, *, questions: list[str], ctx: GuardContext) -> ModeResult:
-    """Step 4 `form_themes` (SPEC 15.2): group the team's anonymous questions into `FormThemes`. It never guesses who
-    asked or why. Fallback: none here; the page lists the questions as they are."""
+def form_themes(call: ModeCall, *, questions: list[str], topics: list[dict] | None = None, ctx: GuardContext) -> ModeResult:
+    """Step 4 `form_themes` (SPEC 15.2): group the team's anonymous questions into `FormThemes`, under the meeting's
+    topics (`{item_id, short_name}`, the ones the team voted on) where a question is about one (user request
+    2026-11-17). It never guesses who asked or why. Fallback: none here; the page lists the questions as they are."""
+    topics = topics or []
+    ids = {t["item_id"] for t in topics}
+
     def check(output) -> list[str]:
-        return form_theme_failures(output, len(questions)) if isinstance(output, FormThemes) else []
+        return form_theme_failures(output, len(questions), ids) if isinstance(output, FormThemes) else []
 
     guarded = dataclasses.replace(ctx, extra_checks=[*ctx.extra_checks, check])
     result = call(AGENT, "form_themes", FormThemes,
-                  {"questions": [{"index": i, "text": q} for i, q in enumerate(questions)]}, guarded)
+                  {"topics": [{"item_id": t["item_id"], "short_name": t["short_name"]} for t in topics],
+                   "questions": [{"index": i, "text": q} for i, q in enumerate(questions)]}, guarded)
     if result.source == "model" and isinstance(result.output, FormThemes) and check(result.output):
         return ModeResult(None, "fallback", "GUARD_FAILED")
     return result

@@ -147,6 +147,8 @@ def requirements(con, action: str, cycle: sqlite3.Row, body: dict) -> list:
         "add_sample_responses": kit + [("form_open", lambda: _form_is_open(form_row(con, cid), cycle))],
         "group_form_questions": kit + [("form_min_n", lambda: (f := form_row(con, cid)) is not None
                                   and int(f["response_count"] or 0) >= config.FORM_MIN_N)],
+        "set_start_topic": [("kit_exists", lambda: _kit(con, cid) is not None),
+                            ("start_topic", lambda: body.get("item_id") in ((_kit(con, cid) or {}).get("ticked_items") or []))],
         "add_form_questions": [("kit_exists", lambda: _kit(con, cid) is not None),
                                ("form_min_n", lambda: (f := form_row(con, cid)) is not None
                                 and int(f["response_count"] or 0) >= config.FORM_MIN_N),
@@ -294,10 +296,15 @@ def group_form_questions(con, cycle: sqlite3.Row, body: dict):
     questions = json.loads(form_row(con, cycle["cycle_id"])["questions_json"] or "[]")
     s = session(con, cycle["team_id"], cycle["cycle_id"])
     ctx = guard_context(s, "form_themes", questions)
-    result = coach.form_themes(mode_caller(con, cycle["team_id"]), questions=questions, ctx=ctx)
-    themes = result.output.model_dump() if result.output else None
+    topics = _form_options(con, cycle)
+    result = coach.form_themes(mode_caller(con, cycle["team_id"]), questions=questions, topics=topics, ctx=ctx)
+    themes = (result.output.model_dump() if result.output else {}).get("themes", [])
+    # only the meeting's topics are groups, each named by the item's own short name (code, never the model's words);
+    # anything else is left for "Other questions" on the page (user request 2026-11-17)
+    names = {t["item_id"]: t["short_name"] for t in topics}
+    themes = [{**t, "title": names[t["item_id"]]} for t in themes if t.get("item_id") in names]
     new_draft(con, cycle["cycle_id"], "form_themes", result.source,
-              json.dumps({"themes": (themes or {}).get("themes", []), "question_count": len(questions)}), {})
+              json.dumps({"themes": themes, "question_count": len(questions)}), {})
     return ActionResult(True, step=cycle["step"], message=None if result.error is None else unavailable(result.error))
 
 
@@ -317,6 +324,36 @@ def add_form_questions(con, cycle: sqlite3.Row, body: dict):
     return ActionResult(True, step=cycle["step"])
 
 
+def _mentions(part: dict, item_id: str) -> bool:
+    return item_id in f"{part.get('title', '')} {part.get('purpose', '')}"
+
+
+def _topic_part(kit: dict | None, item_id) -> int | None:
+    """The agenda part about a meeting topic (it names the item), or None when the item is not a topic or has no part."""
+    if not kit or item_id not in (kit.get("ticked_items") or []):
+        return None
+    return next((i for i, a in enumerate(kit.get("agenda") or []) if _mentions(a, item_id)), None)
+
+
+def set_start_topic(con, cycle: sqlite3.Row, body: dict):
+    """The topic to start with (user request 2026-11-17; the team's vote is the page's default): its agenda part takes
+    the place of the first topic part, so the opening stays first. A new kit version; nothing when already there."""
+    from core.state_machine import ActionResult
+
+    kit = _kit(con, cycle["cycle_id"])
+    origin = kit.pop("source", None)
+    agenda = kit["agenda"]
+    j = _topic_part(kit, body["item_id"])
+    if j is None:  # an agenda without a part naming it: nothing to move, and the confirm still goes through
+        return ActionResult(True, step=cycle["step"])
+    first = min(i for i, a in enumerate(agenda) if any(_mentions(a, t) for t in kit["ticked_items"]))
+    if j != first:
+        agenda.insert(first, agenda.pop(j))
+        new_draft(con, cycle["cycle_id"], "kit", "manager_edit",
+                  json.dumps({**kit, "kit_source": kit.get("kit_source", origin)}), {"start_topic": body["item_id"]})
+    return ActionResult(True, step=cycle["step"])
+
+
 ACTIONS = {
     "draft_invite": draft_invite,
     "send_invite": send_invite,
@@ -326,4 +363,5 @@ ACTIONS = {
     "add_sample_responses": add_sample_responses,
     "group_form_questions": group_form_questions,
     "add_form_questions": add_form_questions,
+    "set_start_topic": set_start_topic,
 }

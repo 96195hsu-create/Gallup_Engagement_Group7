@@ -34,7 +34,7 @@ export function LockedStep({ screen, title }: { screen: Screen; title: string })
       bar={
         <ActionBar label="Preview" next={rule.locked}>
           <ButtonLink href={HREF[to]} variant="primary" icon="arrow">
-            Go to step {to}: {NAME[to]}
+            Go to {NAME[to]}
           </ButtonLink>
         </ActionBar>
       }

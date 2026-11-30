@@ -29,6 +29,7 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_chat_sandbox.py` | Task 04: Text-to-SQL sandbox rules (SELECT only, known tables, 100 rows, 1 s, small years removed, no owners) |
 | `test_chat_tools.py` | Orchestrator handoff: both agent.db column sets, team id dropped, other teams never read, `calculate` on tool values only, 100 rows, hand-offs, tables at display rounding |
 | `test_chat_output.py` | Orchestrator handoff: the chat output check passes and blocks the right answers |
+| `test_chat_claims.py` | The chat check compares the item and the direction of a number (OPEN_ITEMS #101); correct answers still pass |
 | `test_orchestrator.py` | Orchestrator handoff: injection refused without a model call, rewrite once then `OUTPUT_CHECK_FAILED`, 4th tool call refused, names replaced, fixed messages, Gallup needs a passage |
 | `test_results_analysis.py` | Results Analysis handoff: card order and placeholders, history allow-list, fallbacks, ranks of the picks only |
 | `test_usage.py` | Chat usage limits count only messages sent to the model |
@@ -46,6 +47,7 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_step5_eval.py` | Evaluation medium findings on step 5: an instruction line in the notes is left out of the model input, logged and announced (#85); one agreement stays one commitment (#75); the whole plan check from the back end, suggestions not counted (#78) |
 | `test_feedback.py` | The manager's Good / Fine / Bad: on a chat answer by its turn id, on the latest AI draft of a kind; nothing else changes; unplaceable or instruction-like feedback refused; names replaced in the note; a first-version table rebuilt for Fine; the report |
 | `test_action_ideas.py` | Step 5, Find action ideas from Gallup: ideas saved as options, nothing else changes, reused for the same focus items; an idea without a retrieved passage about its own focus item is refused; focus items first; "no ideas" said |
+| `test_action_names.py` | Step 5, Suggest names: 2 short names per commitment saved as a draft; a name over 6 words fails the check and code names it; without the model code names each from its words; no commitments is refused |
 | `test_eval_low.py` | The evaluation's remaining findings: overall change in chat (Q6), AI due dates far from the meeting dropped (#76), a name not on the list offered for checking (#86), notes before commitments (F-25), template "For you, before" (#83), strength first (F-07), the hidden-results reason (#84/#88) |
 | `test_team_check.py` | The team check at the review: counts shown from 4 answers, no identity kept, partial or invalid answers refused, closed once the review is confirmed, demo sample answers |
 | `test_identifying.py` | Anonymity beyond names: words that point to one person found and made general for the model, the notes stored as typed, step 5 filled in without AI |
@@ -71,3 +73,4 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `chat_fixtures.py` | Helpers for the handoff tests: a temporary agent.db and scripted models (not a test file) |
 | `fixtures/` | Small hand-made inputs for tests |
 | `test_question_list.py` | The meeting's question list: defaults, saving only known questions, names replaced, kept in the meeting record |
+| `test_demo_db.py` | `DB_DIR` points the app at another database folder; building the presentation copy never changes `data/app.db` |

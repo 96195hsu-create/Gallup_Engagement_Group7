@@ -32,6 +32,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 os.environ["DEMO_TODAY"] = "2026-10-14"  # 2.5: demo date at start
+os.environ["REQUIRE_LOGIN"] = "0"  # the script drives the API directly, with no cookie (sign-in: 2026-11-16)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import config  # noqa: E402
@@ -312,8 +313,12 @@ def run_package(http: TestClient, pid: str, rec: Recorder) -> tuple[list[dict], 
         check("4", f"{len(p['form'])} answers are shown (at least {config.FORM_MIN_N})", True, view["shown"])
         check("4", "vote counts", votes, view["votes"])
         act("group_form_questions")
-        themes = (get("input")["themes"] or {}).get("themes") or []
-        check("4", "form questions grouped into themes", True, bool(themes))
+        grouping = get("input")["themes"] or {}
+        themes = grouping.get("themes") or []
+        # since 2026-11-17 the groups are only the meeting's topics (the rest is "Other questions"), so none can be right
+        topic_ids = {o["item_id"] for o in get("input")["options"]}
+        check("4", "form questions grouped by the meeting's topics", True,
+              grouping.get("source") == "model" and all(t.get("item_id") in topic_ids for t in themes))
         out["form_themes"] = themes
         form_qs = get("input")["questions"] or []
         act("add_form_questions", {"questions": form_qs})

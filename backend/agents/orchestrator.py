@@ -72,8 +72,25 @@ class ChatReply:
     values: list[Value] = field(default_factory=list)  # keep for the next turns' number check
     check_failures: list[str] = field(default_factory=list)
     rejected_text: str | None = None  # the rewrite that still failed the check: logged in agent_calls, never shown
+    follow_ups: list[str] = field(default_factory=list)  # questions to ask next, from the end of the answer
     tokens_in: int = 0
     tokens_out: int = 0
+
+
+NEXT_BLOCK = re.compile(r"\n*\s*Next questions:\s*\n((?:\s*\?.*(?:\n|$))+)\s*$", re.IGNORECASE)
+MAX_FOLLOW_UPS, MAX_FOLLOW_UP_CHARS = 3, 120
+
+
+def split_follow_ups(text: str) -> tuple[str, list[str]]:
+    """The answer without its closing "Next questions:" block, and the block's short questions (user request
+    2026-11-17). The whole text has passed the chat output check before this; only lines that are a short question
+    are kept."""
+    m = NEXT_BLOCK.search(text)
+    if not m:
+        return text, []
+    lines = [ln.strip()[1:].strip() for ln in m.group(1).splitlines() if ln.strip().startswith("?")]
+    keep = [q for q in lines if q.endswith("?") and len(q) <= MAX_FOLLOW_UP_CHARS]
+    return text[:m.start()].rstrip(), keep[:MAX_FOLLOW_UPS]
 
 
 CITATION = re.compile(r"\s*[\[(](?:d\d{2}-p\d+-\d+(?:[,;]\s*)?)+[\])]")
@@ -179,7 +196,7 @@ def chat(message: str, ctx: ChatContext, deps: ChatDeps) -> ChatReply:
 
         def check_context() -> ChatCheckContext:
             return ChatCheckContext(
-                values=[Value(v.field, v.value) for v in tools.values] + list(ctx.earlier_values),
+                values=[Value(v.field, v.value, v.item, v.name) for v in tools.values] + list(ctx.earlier_values),
                 manager_message=stored, chunk_ids=list(tools.chunks), replaced_names=deps.member_names,
                 other_team_names=deps.other_team_names, canary=deps.canary, profanity=deps.profanity,
                 internal_identifiers=tools.data.column_names(),
@@ -236,9 +253,11 @@ def chat(message: str, ctx: ChatContext, deps: ChatDeps) -> ChatReply:
                      tokens_out=tokens_out,
                      check_failures=["unexpected error"])
 
+    answer, follow_ups = split_follow_ups(answer)
     return ChatReply(text=answer, fixed_key=None, stored_message=stored, counted=True, sources=_sources(tools),
+                     follow_ups=follow_ups,
                      button=tools.button, table=tools.last_table, tool_log=log, sql_log=tools.sql_log,
-                     chunk_ids=list(tools.chunks), values=[Value(v.field, v.value) for v in tools.values],
+                     chunk_ids=list(tools.chunks), values=[Value(v.field, v.value, v.item, v.name) for v in tools.values],
                      tokens_in=tokens_in, tokens_out=tokens_out)
 
 
@@ -281,4 +300,4 @@ def _sources(tools: ChatTools) -> list[dict]:
 
 def values_from_json(rows: list[dict]) -> list[Value]:
     """Restore earlier turns' checked values (stored by the caller as [{"field", "value"}])."""
-    return [Value(r["field"], Decimal(str(r["value"]))) for r in rows]
+    return [Value(r["field"], Decimal(str(r["value"])), r.get("item"), r.get("name")) for r in rows]

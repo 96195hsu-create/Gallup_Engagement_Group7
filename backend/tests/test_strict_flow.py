@@ -237,3 +237,17 @@ def test_track_gives_the_confirmed_focus_items(app_db, no_llm):
     with connect() as con:
         _meeting(con)
     assert client.get("/api/teams/T006/track").json()["focus_items"] == ["Q07"]
+
+
+def test_a_commitment_keeps_its_name_and_done_when(app_db, no_llm):
+    """User request 2026-11-22: the action name and "done when" are kept with the commitment, names replaced."""
+    with connect() as con:
+        con.execute("INSERT INTO team_members (team_id, display_name, is_manager, active) VALUES ('T006', 'Jordan Lee', 0, 1)")
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30})
+        run_action(con, "T006", "organize_notes", {"notes": "notes", "meeting_date": "2026-10-14"})
+        assert run_action(con, "T006", "confirm_meeting", {**MEETING, "commitments": [
+            {"item_id": "Q07", "name": "Huddle idea log", "text": "Keep a shared idea log",
+             "done_when": "Jordan Lee posts every idea's status", "due_date": "2026-10-21"}]}).ok
+        row = con.execute("SELECT name, done_when FROM commitments WHERE retired=0").fetchone()
+    assert (row["name"], row["done_when"]) == ("Huddle idea log", "Team member posts every idea's status")

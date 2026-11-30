@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAction } from "@/components/useAction";
 import { StatusDonut } from "@/components/charts";
-import { Button, Card, Empty, NowDot, QPill, Tag, TextLink } from "@/components/ui";
+import { Button, Card, Empty, InfoTip, NowDot, QPill, Tag, TextLink } from "@/components/ui";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -13,17 +13,31 @@ type Past = History["past_decisions"][number];
 type Cycle = History["cycles"][number];
 
 const ANSWER_TONE: Record<string, string> = { Yes: "bg-rise-bg text-rise", Partially: "bg-fall-bg text-fall", No: "bg-flag-bg text-flag" };
-const DOT: Record<string, string> = { done: "bg-brand", in_progress: "bg-fall-bar", not_started: "bg-chip" };
 const firstWord = (text?: string) => (text ?? "").split(".")[0];
 
-function Stage({ title, date, children }: { title: string; date?: string | null; children: React.ReactNode }) {
+function Stage({ title, date, hint, children }: { title: string; date?: string | null; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 flex-1 rounded-lg border border-line p-4">
-      <p className="t-small flex items-center justify-between gap-2 font-semibold text-muted">
+    <div className="min-w-0 flex-1 rounded-lg border border-line p-4" title={hint}>
+      <p className="t-small flex items-center justify-between gap-2 font-semibold text-ink">
         {title}
         {date && <span className="font-normal">{date}</span>}
       </p>
       <div className="mt-2">{children}</div>
+    </div>
+  );
+}
+
+/** Each part of the page gets its own coloured mark, a short title and its one key figure on the right, so the
+ *  parts look different and the eye knows where to land in each (user 2026-11-24). */
+function SectionHead({ mark, tone, title, figure, aside }: { mark: string; tone: string; title: string; figure?: React.ReactNode; aside?: React.ReactNode }) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-3">
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-lg font-bold ${tone}`} aria-hidden>
+        {mark}
+      </span>
+      <h2 className="t-section">{title}</h2>
+      {aside}
+      {figure && <span className="ml-auto">{figure}</span>}
     </div>
   );
 }
@@ -96,29 +110,31 @@ function CycleFlow({ c }: { c: Cycle }) {
   return (
     <div className="border-t border-line px-6 py-4">
       <div className="flex flex-col gap-2 md:flex-row">
-        <Stage title="Meeting" date={c.meeting.meeting_date}>
+        <Stage title="Meeting" date={c.meeting.meeting_date} hint={`${c.meeting.key_points?.length ?? 0} key points · ${c.meeting.quotes?.length ?? 0} quotes${c.meeting.questions?.length ? ` · ${c.meeting.questions.filter((q) => q.asked).length} of ${c.meeting.questions.length} questions asked` : ""}`}>
           <div className="flex flex-wrap gap-1.5">
             {(c.meeting.focus_items ?? []).map((id) => (
               <QPill key={id} id={id} size="sm" />
             ))}
           </div>
-          <p className="t-caption mt-2 text-muted">
-            {c.meeting.key_points?.length ?? 0} key points · {c.meeting.quotes?.length ?? 0} quotes
-            {c.meeting.questions?.length ? ` · ${c.meeting.questions.filter((q) => q.asked).length} of ${c.meeting.questions.length} questions asked` : ""}
-          </p>
+
         </Stage>
         <FlowArrow />
         <Stage title="Commitments">
-          <div>
-            <ul className="t-caption min-w-0 space-y-1">
-              {items.map((x) => (
-                <li key={x.commitment_id} className="flex items-center gap-1.5" title={x.text}>
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[x.status]}`} aria-hidden />
-                  <span className="font-semibold">{x.item_id}</span>
-                  <span className="truncate text-muted">{x.text}</span>
-                </li>
+          {/* how many in each status, in words (user 2026-11-24: dots alone were unclear); each commitment's words on hover */}
+          <div className="flex flex-col items-start gap-1.5" title={items.map((x) => `${x.item_id} · ${x.text}`).join("\n")}>
+            {(
+              [
+                ["done", "done", "bg-brand text-white"],
+                ["in_progress", "in progress", "bg-fall-bg text-fall"],
+                ["not_started", "not started", "bg-chip text-ink"],
+              ] as const
+            )
+              .filter(([k]) => items.some((x) => x.status === k))
+              .map(([k, word, cls]) => (
+                <span key={k} className={`t-small rounded-full px-2.5 py-0.5 font-semibold ${cls}`}>
+                  {items.filter((x) => x.status === k).length} {word}
+                </span>
               ))}
-            </ul>
           </div>
         </Stage>
         <FlowArrow />
@@ -143,7 +159,12 @@ function CycleFlow({ c }: { c: Cycle }) {
           <>
             <FlowArrow />
             <Stage title="Decision">
-              <p className="font-semibold capitalize">{c.decision.choice === "new_focus" ? "Finished" : c.decision.choice.replace("_", " ")}</p>
+              {/* the end of the story, as a coloured chip: finished green, keep going / change the plan amber */}
+              <span
+                className={`inline-flex rounded-full px-3 py-1 text-[1.0625rem] font-semibold ${c.decision.choice === "new_focus" ? "bg-brand text-white" : "bg-fall-bg text-fall"}`}
+              >
+                {{ new_focus: "✓ Finished", keep_going: "↻ Keep going", adjust_plan: "✎ Change the plan" }[c.decision.choice] ?? c.decision.choice.replace("_", " ")}
+              </span>
             </Stage>
           </>
         )}
@@ -214,29 +235,9 @@ function StatusPill({ status, asOf }: { status: string; asOf?: string }) {
 // combined into a score and never set by the AI.
 const VIEWS = [
   { key: "negative", label: "Negative", icon: "▼", on: "bg-flag-bg text-flag" },
-  { key: "neutral", label: "Neutral", icon: "●", on: "bg-chip text-ink" },
+  { key: "neutral", label: "Neutral", icon: "●", on: "bg-fall-bg text-fall" },
   { key: "positive", label: "Positive", icon: "▲", on: "bg-rise-bg text-rise" },
 ];
-
-function TeamView({ view }: { view: string }) {
-  return (
-    <span className="flex items-center gap-2" aria-label={`Assessment at the time: ${view}`}>
-      <span className="t-caption text-muted">Assessment at the time</span>
-      <span className="flex rounded-full border border-line p-0.5">
-        {VIEWS.map((v) => (
-          <span
-            key={v.key}
-            className={`t-caption flex items-center gap-1 rounded-full px-2 py-0.5 ${v.key === view ? `${v.on} font-semibold` : "text-muted/50"}`}
-            aria-hidden
-          >
-            <span className="t-caption">{v.icon}</span>
-            {v.key === view && v.label}
-          </span>
-        ))}
-      </span>
-    </span>
-  );
-}
 
 // Each follow-up's result: coloured dot on the timeline and a matching tag.
 const OUTCOME: Record<string, { label: string; dot: string; tag: string }> = {
@@ -284,180 +285,6 @@ function Reason({ d }: { d: Past }) {
   );
 }
 
-/** Timeline, one lane per decision and per cycle of this app (newest at the bottom). Names sit in a label column, each
- *  lane draws its own markers (● decision meeting or cycle start, ◆ follow-up review, ◇ review due), and the window is
- *  the last WINDOW_MONTHS months up to the next review, so the current cycle is never a sliver. Older lanes are cut at
- *  the left edge (◀) and keep their real date in the label. */
-const WINDOW_MONTHS = 30;
-
-function Timeline({
-  past,
-  cycles,
-  today,
-  nextReview,
-  onJump,
-}: {
-  past: Past[];
-  cycles: History["cycles"];
-  today: string;
-  nextReview: string | null;
-  onJump: (id: string) => void;
-}) {
-  if (!today) return null;
-  const t = (d: string) => Date.parse(d);
-  type Lane = {
-    key: string;
-    label: string;
-    sub: string;
-    from: string;
-    to: string;
-    current: boolean;
-    dots: string[];
-    diamonds: string[];
-    due: string | null;
-    jump: string;
-  };
-  const lanes: Lane[] = [
-    ...[...past]
-      .sort((a, b) => t(a.decision_date) - t(b.decision_date))
-      .map((d) => {
-        const follow = d.followups?.map((f) => f.followup_date) ?? [];
-        return {
-          key: `p${d.decision_id}`,
-          label: d.issue_focus,
-          sub: d.decision_date.slice(0, 7),
-          from: d.decision_date,
-          to: follow.length ? follow[follow.length - 1] : d.decision_date,
-          current: false,
-          dots: [d.decision_date],
-          diamonds: follow,
-          due: null,
-          jump: `past-${d.decision_id}`,
-        };
-      }),
-    ...[...cycles]
-      .sort((a, b) => a.cycle_number - b.cycle_number)
-      .map((c) => {
-        const active = c.status === "active";
-        const due = active ? (c.next_review_date ?? nextReview) : null;
-        const review = c.review?.held_date;
-        return {
-          key: `c${c.cycle_id}`,
-          label: c.label,
-          sub: active ? "now" : `closed ${c.closed_on?.slice(0, 7) ?? ""}`,
-          from: c.started_on,
-          to: c.closed_on ?? due ?? today,
-          current: active,
-          dots: [c.started_on],
-          diamonds: review ? [review] : [],
-          due,
-          jump: `cycle-${c.cycle_number}`,
-        };
-      }),
-  ];
-  if (!lanes.length) return null;
-
-  const last = Math.max(t(today), ...lanes.map((l) => t(l.to)), ...lanes.map((l) => (l.due ? t(l.due) : 0)));
-  const end = new Date(last);
-  end.setMonth(end.getMonth() + 1, 1);
-  const earliest = new Date(Math.min(...lanes.map((l) => t(l.from))));
-  const floor = new Date(end);
-  floor.setMonth(floor.getMonth() - WINDOW_MONTHS - 1, 1);
-  const start = new Date(Math.max(earliest.getTime(), floor.getTime()));
-  start.setDate(1);
-
-  const W = 960,
-    LABEL = 150,
-    L = LABEL + 12,
-    R = 24,
-    TOP = 22,
-    ROW = 28,
-    BAR = 16;
-  const span = end.getTime() - start.getTime();
-  const x = (d: string | number) =>
-    L + ((Math.min(Math.max(typeof d === "string" ? t(d) : d, start.getTime()), end.getTime()) - start.getTime()) / span) * (W - L - R);
-  const inWindow = (d: string) => t(d) >= start.getTime() && t(d) <= end.getTime();
-  const H = TOP + lanes.length * ROW + 34;
-  const axisY = TOP + lanes.length * ROW + 6;
-  const months: Date[] = [];
-  for (const m = new Date(start); m <= end; m.setMonth(m.getMonth() + 1)) months.push(new Date(m));
-  const step = Math.max(1, Math.ceil(months.length / 7));
-  const todayX = x(today);
-
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[680px]" role="img" aria-label="Timeline of earlier decisions and this app's cycles">
-      {/* month grid and axis */}
-      {months.map((m, i) =>
-        i % step === 0 ? (
-          <g key={m.toISOString()}>
-            <line x1={x(m.getTime())} x2={x(m.getTime())} y1={TOP - 4} y2={axisY} stroke="var(--line)" strokeOpacity="0.6" />
-            <text x={x(m.getTime())} y={axisY + 18} textAnchor="middle" className="t-caption fill-[var(--muted)]">
-              {m.toLocaleString("en", { month: "short" })} {m.getFullYear()}
-            </text>
-          </g>
-        ) : null,
-      )}
-      <line x1={L} x2={W - R} y1={axisY} y2={axisY} stroke="var(--line)" />
-
-      {lanes.map((l, i) => {
-        const y = TOP + i * ROW + (ROW - BAR) / 2;
-        const mid = y + BAR / 2;
-        const x0 = x(l.from);
-        const x1 = Math.max(x(l.to), x0 + (l.current ? 40 : 10));
-        const clipped = !inWindow(l.from);
-        return (
-          <g key={l.key} className="cursor-pointer" onClick={() => onJump(l.jump)}>
-            <title>{`${l.label} · ${l.sub} · click to jump`}</title>
-            {i % 2 === 1 && <rect x={0} y={TOP + i * ROW} width={W} height={ROW} fill="var(--soft)" opacity="0.5" />}
-            <text x={8} y={mid + 4} className={`text-[12px] font-semibold ${l.current ? "fill-[var(--action)]" : "fill-[var(--ink)]"}`}>
-              {l.label}
-            </text>
-            <text x={LABEL} y={mid + 4} textAnchor="end" className="t-caption fill-[var(--muted)]">
-              {l.sub}
-            </text>
-            <rect
-              x={x0}
-              y={y}
-              width={x1 - x0}
-              height={BAR}
-              rx="4"
-              fill={l.current ? "var(--tint)" : "var(--surface)"}
-              stroke={l.current ? "var(--brand)" : "var(--line)"}
-            />
-            {clipped && (
-              <text x={x0 + 3} y={mid + 4} className="t-caption fill-[var(--muted)]">
-                ◀
-              </text>
-            )}
-            {l.dots.filter(inWindow).map((d) => (
-              <circle key={`d${d}`} cx={x(d)} cy={mid} r="4" fill={l.current ? "var(--action)" : "var(--ink)"} />
-            ))}
-            {l.diamonds.filter(inWindow).map((d) => (
-              <path key={`f${d}`} d={`M${x(d)},${mid - 5} l5,5 l-5,5 l-5,-5z`} fill={l.current ? "var(--action)" : "var(--ink)"} />
-            ))}
-            {/* a short current cycle at the right edge: say its dates in words beside it */}
-            {l.current && (
-              <text x={x0 - 8} y={mid + 4} textAnchor="end" className="t-caption fill-[var(--action)]">
-                started {l.from}
-                {l.due ? ` · review due ${l.due}` : ""}
-              </text>
-            )}
-            {l.due && <path d={`M${x(l.due)},${mid - 6} l6,6 l-6,6 l-6,-6z`} fill="var(--surface)" stroke="var(--action)" strokeWidth="2" />}
-          </g>
-        );
-      })}
-
-      <line x1={todayX} x2={todayX} y1={TOP - 6} y2={axisY} stroke="var(--ink)" strokeDasharray="2 3" />
-      <text x={todayX} y={TOP - 9} textAnchor={todayX > W - R - 30 ? "end" : "middle"} className="t-caption fill-[var(--ink)] font-semibold">
-        Today
-      </text>
-    </svg>
-  );
-}
-
-/** Decision history: this app's cycles, then the team's earlier decisions as they were written. Read-only in Demo 0. */
-/** SPEC 15.3 Edit confirmed record: the current meeting or review version opens on its step as a draft. Confirming
- *  it there writes a new version; the old one stays in this history (replaced_by). */
 function EditRecords({ stage, editing }: { stage: number; editing: boolean }) {
   const router = useRouter();
   const { run, pending, feedback } = useAction();
@@ -485,6 +312,10 @@ export default function HistoryPage() {
   const { state, m } = useTeam();
   const history = useData(api.history);
   const results = useData(api.results);
+  const scores = useData(api.scores);
+  // the item's mean in the newest survey up to a date (the decision's), from the score record
+  const scoreAt = (id: string, date: string) =>
+    [...(scores?.years ?? [])].reverse().find((y) => !y.hidden && Number(y.survey_id.slice(0, 4)) <= Number(date.slice(0, 4)) && y.items[id]?.mean)?.items[id]?.mean;
   const labels = Object.fromEntries((results?.items ?? []).map((i) => [i.item_id, i.label]));
   const [item, setItem] = useState("all");
   const [scope, setScope] = useState<string | null>(null); // Action tracking: "all", "c<cycle_id>" or "earlier"
@@ -495,9 +326,6 @@ export default function HistoryPage() {
   const items = [...new Set(history.past_decisions.map((d) => d.issue_focus))].sort();
   // A cycle shows here once it has a confirmed record; a new, empty cycle has nothing to look back on yet
   const cycles = history.cycles.filter((c) => c.records.length > 0);
-  // the cycle being worked on (SPEC 15.1: one of several active cycles), else the oldest active one
-  const active = cycles.find((c) => c.cycle_id === state?.cycle.cycle_id) ?? cycles.find((c) => c.status === "active");
-  const closedCount = history.cycles.filter((c) => c.status !== "active").length;
   // A confirmed current review is authoritative for its cycle. Before confirmation,
   // retain the seeded historical records and label them as historical.
   // Action tracking scope (ENV-01): every cycle of this app (default), one cycle, or the team's earlier records. Each
@@ -517,7 +345,7 @@ export default function HistoryPage() {
     scopeKey === "earlier"
       ? "Earlier records"
       : scoped
-        ? `${scoped.label} · ${scoped.status === "active" ? "live status from step 6" : scoped.tracked_as === "at_review" ? "as confirmed at its review" : "status when it closed"}`
+        ? `${scoped.label} · ${scoped.status === "active" ? "live status from Track actions" : scoped.tracked_as === "at_review" ? "as confirmed at its review" : "status when it closed"}`
         : "All cycles in this app · the current cycle live, closed cycles as confirmed at their review";
   const done = tracking.filter((a) => a.status === "done").length;
   const inProgress = tracking.filter((a) => a.status === "in_progress").length;
@@ -532,18 +360,32 @@ export default function HistoryPage() {
       })
       .join(", ");
   };
-  const note = (meaning: string, items: string) => (items ? `${meaning} · ${items}` : meaning);
-  const reviews = history.past_decisions.reduce((n, d) => n + (d.followups?.length ?? 0), 0);
-  const repeated = items.filter((i) => history.past_decisions.filter((d) => d.issue_focus === i).length > 1);
 
   return (
     <div className="mx-auto w-full max-w-[1040px] space-y-6 pb-12">
       <header className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="t-title">Decision history</h1>
-          <p className="mt-2 text-muted">
-            What each cycle chose, did and heard from the team. Newest first. <TextLink href="/summary">Cycle summary to share</TextLink>
-          </p>
+          {/* how to read the page, as a path (user 2026-11-24): each cycle card follows the same order */}
+          <ol className="mt-3 flex flex-wrap items-center gap-2" aria-label="How to read this page">
+            {[
+              ["Chose", "the items"],
+              ["Did", "the commitments"],
+              ["Heard", "the review"],
+              ["Decided", "what next"],
+            ].map(([head, sub], i) => (
+              <li key={head} className="flex items-center gap-2">
+                {i > 0 && <span aria-hidden className="text-muted">→</span>}
+                <span className="inline-flex items-baseline gap-1.5 rounded-full bg-tint px-3 py-1">
+                  <span className="font-semibold text-action">{head}</span>
+                  <span className="t-small">{sub}</span>
+                </span>
+              </li>
+            ))}
+            <li className="ml-1">
+              <TextLink href="/summary">Summary to share</TextLink>
+            </li>
+          </ol>
         </div>
         <label className="flex items-center gap-3 text-muted">
           Q12 item
@@ -558,13 +400,15 @@ export default function HistoryPage() {
 
       {/* UX review item 11: lead with what the team promised and whether it got done */}
 
-      {/* Jump to */}
+
+      {/* Jump to: stays at the top while scrolling (restored at the owner's request, 2026-11-24) */}
       <Card className="sticky top-2 z-10 flex flex-wrap items-center gap-2 px-5 py-3">
         <span className="t-small mr-1 font-semibold">Jump to</span>
         {cycles.map((c) => (
           <button
             key={c.cycle_id}
             type="button"
+            title={c.label}
             onClick={() => jump(`cycle-${c.cycle_number}`)}
             className={`press inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 font-semibold ${c.status === "active" ? "bg-brand text-white" : "border border-line hover:bg-soft"}`}
           >
@@ -580,44 +424,63 @@ export default function HistoryPage() {
             className="press inline-flex cursor-pointer items-center gap-2 rounded-full border border-line px-4 py-1.5 hover:bg-soft"
           >
             <span className="font-semibold">{d.issue_focus}</span>
-            <span className="t-small text-muted">{d.decision_date.slice(0, 7)}</span>
+            <span className="t-small">{d.decision_date.slice(0, 7)}</span>
           </button>
         ))}
       </Card>
 
-      {/* Summary tiles */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="p-5">
-          <p className="t-small text-muted">Cycles in this app</p>
-          {/* F-41: the current cycle counts even before it has a record (the list below shows only recorded ones) */}
-          <p className="t-figure mt-1">{closedCount + (state?.cycle ? 1 : 0)}</p>
-          <p className="t-small mt-1 text-muted">
-            {closedCount} closed, {state?.cycle ? 1 : 0} current
-          </p>
-        </Card>
-        <Card className="p-5">
-          <p className="t-small text-muted">Q12 items worked on before</p>
-          <p className="mt-2 flex flex-wrap gap-1.5">
-            {items.length ? items.map((i) => <QPill key={i} id={i} />) : <span className="text-muted">None recorded</span>}
-          </p>
-          {repeated.length > 0 && <p className="t-small mt-2 text-muted">{repeated.join(", ")} more than once</p>}
-        </Card>
-        <Card className="p-5">
-          <p className="t-small text-muted">Follow-up reviews</p>
-          <p className="t-figure mt-1">{reviews}</p>
-          <p className="t-small mt-1 text-muted">
-            {active?.next_review_date ? `Next one due ${active.next_review_date}` : "Next one is set with the meeting record"}
-          </p>
-        </Card>
-      </div>
-      {/* Action tracking: counts by status, donut + list */}
+      {/* what the record says, grouped by the team's view at the time (the original records; never judged by the AI) */}
+      {(() => {
+        const groups = [
+          { key: "positive", head: "▲ Helped", cls: "border-rise-bar bg-rise-bg/60", text: "text-rise" },
+          { key: "neutral", head: "● No clear change", cls: "border-fall-bar bg-fall-bg/60", text: "text-fall" },
+          { key: "negative", head: "▼ Didn't help", cls: "border-flag-bar bg-flag-bg/60", text: "text-flag" },
+        ]
+          .map((g) => ({ ...g, list: history.past_decisions.filter((d) => d.outcome_assessment === g.key) }))
+          .filter((g) => g.list.length);
+        if (!groups.length) return null;
+        return (
+          <section aria-label="What we learned before" className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5">
+            <span className="mr-1 flex items-center gap-2 font-semibold">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ink text-sm text-white" aria-hidden>
+                ★
+              </span>
+              Learned before
+            </span>
+            {/* one coloured chip per outcome with its items; the action itself on hover, a click jumps to its card */}
+            {groups.map((g) => (
+              <span key={g.key} className={`inline-flex items-center gap-1.5 rounded-full border-l-4 py-1 pl-2.5 pr-1.5 ${g.cls}`}>
+                <span className={`font-semibold ${g.text}`}>{g.head}</span>
+                {g.list.map((d) => (
+                  <button key={d.decision_id} type="button" title={d.intervention} onClick={() => jump(`past-${d.decision_id}`)} className="cursor-pointer">
+                    <QPill id={d.issue_focus} size="sm" />
+                  </button>
+                ))}
+              </span>
+            ))}
+          </section>
+        );
+      })()}
+
+
+      {/* Action tracking: the headline number, one bar, three chips (user 2026-11-24: the donut and list said it twice) */}
       <Card className="p-6">
-        <h2 className="t-section">Action tracking</h2>
-        <p className="t-small mb-3 text-muted">Counted by status, not whether they worked.</p>
-        <div className="mb-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Which actions to count">
+        <SectionHead
+          mark="✓"
+          tone="bg-brand text-white"
+          title="Promises kept"
+          aside={<InfoTip text={`Counted by status, not whether it worked. ${scopeLabel}.`} />}
+          figure={
+            <span className="flex items-baseline gap-1.5">
+              <span className={`text-[2.5rem] font-bold leading-none ${tracking.length && done === tracking.length ? "text-rise" : done * 2 < tracking.length ? "text-flag" : "text-fall"}`}>{done}</span>
+              <span className="text-[1.25rem] font-semibold">/ {tracking.length} done</span>
+            </span>
+          }
+        />
+        <div className="mb-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Which actions to count">
           {[
             ...(appActions.length ? [{ key: "all", name: "All cycles" }] : []),
-            ...cycles.filter((c) => c.commitments?.length).map((c) => ({ key: `c${c.cycle_id}`, name: c.label })),
+            ...cycles.filter((c) => c.commitments?.length).map((c) => ({ key: `c${c.cycle_id}`, name: `Cycle ${c.cycle_number}` })),
             ...(earlier.length ? [{ key: "earlier", name: "Earlier records" }] : []),
           ].map((o) => (
             <button
@@ -626,65 +489,26 @@ export default function HistoryPage() {
               role="radio"
               aria-checked={scopeKey === o.key}
               onClick={() => setScope(o.key)}
-              className={`press t-small max-w-[18rem] cursor-pointer truncate rounded-full px-3 py-1 font-semibold ${scopeKey === o.key ? "bg-ink text-white" : "border border-line hover:bg-soft"}`}
+              className={`press t-small cursor-pointer rounded-full px-3 py-1 font-semibold ${scopeKey === o.key ? "bg-ink text-white" : "border border-line hover:bg-soft"}`}
             >
               {o.name}
             </button>
           ))}
         </div>
+        {/* the donut the owner prefers (2026-11-24), with what each status covers */}
         <StatusDonut
           label={scopeLabel}
           segments={[
-            {
-              label: "Done",
-              count: done,
-              color: "var(--brand)",
-              note: note(
-                "finished",
-                itemsWith((s) => s === "done"),
-              ),
-            },
-            {
-              label: "In progress",
-              count: inProgress,
-              color: "var(--fall-bar)",
-              dark: true,
-              note: note(
-                "started, not finished",
-                itemsWith((s) => s === "in_progress"),
-              ),
-            },
-            {
-              label: "Not started",
-              count: notStarted,
-              color: "#a3a5a3",
-              dark: true,
-              note: note(
-                "planned, not begun",
-                itemsWith((s) => s === "not_started"),
-              ),
-            },
+            { label: "Done", count: done, color: "var(--brand)", note: itemsWith((st) => st === "done") || "finished" },
+            { label: "In progress", count: inProgress, color: "var(--fall-bar)", dark: true, note: itemsWith((st) => st === "in_progress") || "started" },
+            { label: "Not started", count: notStarted, color: "#a3a5a3", dark: true, note: itemsWith((st) => st === "not_started") || "planned" },
           ]}
         />
       </Card>
 
-      {/* Timeline */}
-      <Card className="px-6 py-4">
-        <h2 className="t-panel">
-          Timeline
-        </h2>
-        <div className="mt-2 overflow-x-auto">
-          <Timeline past={past} cycles={cycles} today={state?.demo_today ?? ""} nextReview={active?.next_review_date ?? null} onJump={jump} />
-        </div>
-        <p className="t-caption mt-1 flex flex-wrap gap-x-5 text-muted">
-          <span>● decision meeting</span>
-          <span>◆ follow-up review</span>
-          <span>◇ review due</span>
-          <span>◀ started before the window (last 30 months)</span>
-        </p>
-      </Card>
 
       {/* This app's cycles */}
+      {cycles.length > 0 && <SectionHead mark="↻" tone="bg-tint text-action" title="Cycles in this app" />}
       {cycles.map((c) => {
         const current = c.status === "active";
         return (
@@ -696,47 +520,21 @@ export default function HistoryPage() {
               ) : (
                 <Tag>Closed</Tag>
               )}
-              <span className="t-small text-muted">
-                Started {c.started_on}
-                {c.closed_on && ` · Closed ${c.closed_on}`}
-                {c.close_reason && ` · ${c.close_reason === "new focus" ? "finished" : c.close_reason}`}
+              <span className="t-small">
+                {c.started_on}
+                {c.closed_on && ` → ${c.closed_on}`}
               </span>
-            </div>
-            <div className="grid border-t border-line md:grid-cols-3">
-              <div className="border-line p-5 md:border-r">
-                <p className="t-small text-muted">Business goal</p>
-                <p className="font-semibold">{c.goals.find((g) => !g.replaced_on)?.label ?? "Not set yet"}</p>
-                {c.goals.some((g) => g.replaced_on) && (
-                  <p className="t-small text-muted">
-                    Earlier:{" "}
-                    {c.goals
-                      .filter((g) => g.replaced_on)
-                      .map((g) => g.label)
-                      .join(", ")}
-                  </p>
-                )}
-              </div>
-              <div className="border-line p-5 md:border-r">
-                <p className="t-small text-muted">Team meeting</p>
-                <p className="font-semibold">{c.records.find((r) => r.kind.includes("meeting"))?.confirmed_on ?? "Not recorded yet"}</p>
-              </div>
-              <div className="p-5">
-                <p className="t-small text-muted">Record</p>
-                <p className="font-semibold">
-                  {/* the plan-check snapshot is stored with the meeting record; the manager confirms meetings, reviews and decisions */}
-                  {(() => {
-                    const shown = c.records.filter((r) => r.kind !== "plan_check");
-                    return shown.length
-                      ? shown
-                          .map(
-                            (r) =>
-                              `${{ meeting: "Meeting", review: "Review", decision: "Decision", cycle_close: "Closed" }[r.kind] ?? r.kind} v${r.version}`,
-                          )
-                          .join(" · ")
-                      : "Nothing confirmed yet";
-                  })()}
-                </p>
-              </div>
+              <span className="t-small rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">Goal: {c.goals.find((g) => !g.replaced_on)?.label ?? "not set"}</span>
+              {(() => {
+                const all = c.commitments ?? [];
+                const fin = all.filter((x) => x.status === "done").length;
+                return all.length ? (
+                  <span className="ml-auto flex items-baseline gap-1">
+                    <span className={`text-[1.75rem] font-bold leading-none ${fin === all.length ? "text-rise" : fin * 2 < all.length ? "text-flag" : "text-fall"}`}>{fin}</span>
+                    <span className="font-semibold">/ {all.length} done</span>
+                  </span>
+                ) : null;
+              })()}
             </div>
             <CycleFlow c={c} />
             {c.cycle_id === state?.cycle.cycle_id && <EditRecords stage={state.cycle.stage} editing={state.cycle.reopened_from != null} />}
@@ -745,30 +543,45 @@ export default function HistoryPage() {
       })}
 
       {/* Earlier decisions from the team's records */}
-      <h2 className="t-section !mt-10">Earlier decisions</h2>
-      <p className="t-small !mt-1 text-muted">{m("ORG_AVERAGE_NOTE")}</p>
+      <div className="!mt-10">
+        <SectionHead mark="▤" tone="bg-chip text-ink" title="Earlier decisions" aside={<InfoTip text={m("ORG_AVERAGE_NOTE")} />} figure={<span className="t-small font-semibold">{past.length} records</span>} />
+      </div>
       {past.length === 0 && <Empty title="No earlier decisions for this item." />}
       {past.map((d) => {
         const reviews = d.followups ?? [];
         return (
-          <Card key={d.decision_id} id={`past-${d.decision_id}`} className="scroll-mt-24 overflow-hidden">
-            {/* Header: which item, when, and where the action stands */}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-soft px-5 py-3">
+          <Card
+            key={d.decision_id}
+            id={`past-${d.decision_id}`}
+            className="scroll-mt-24 overflow-hidden"
+          >
+            {/* Header: the team's view first (coloured edge and chip), then which item, when, and the action's status */}
+            <div
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-soft px-5 py-3"
+              style={{ boxShadow: `inset 6px 0 0 ${{ positive: "var(--rise-bar)", neutral: "var(--fall-bar)", negative: "var(--flag-bar)" }[d.outcome_assessment ?? ""] ?? "var(--line)"}` }}
+            >
               <QPill id={d.issue_focus} />
               <span className="font-semibold">{labels[d.issue_focus] ?? ""}</span>
-              <span className="t-small text-muted">Decided {d.decision_date}</span>
-              {d.action && (
-                <span className="ml-auto">
-                  <StatusPill status={d.action.status} asOf={reviews[reviews.length - 1]?.followup_date} />
-                </span>
-              )}
+              <span className="t-small">{d.decision_date.slice(0, 7)}</span>
+              <span className="ml-auto flex flex-wrap items-center gap-2">
+                {d.outcome_assessment && (() => {
+                  const v = VIEWS.find((x) => x.key === d.outcome_assessment);
+                  const word = { positive: "Helped", neutral: "No clear change", negative: "Didn't help" }[d.outcome_assessment] ?? d.outcome_assessment;
+                  return (
+                    <span title="The team's view at the time (the original record)" className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${v?.on ?? "bg-chip"}`}>
+                      <span aria-hidden>{v?.icon}</span>
+                      {word}
+                    </span>
+                  );
+                })()}
+                {d.action && <StatusPill status={d.action.status} />}
+              </span>
             </div>
 
             <div className="grid md:grid-cols-[1.2fr_1fr]">
               {/* Left: the action itself, the one thing to read first */}
               <div className="border-line p-5 md:border-r">
-                <p className="t-caption font-semibold text-muted">What they tried</p>
-                <p className="t-section mt-1.5 max-w-[46ch] leading-snug">{d.intervention}</p>
+                <p className="t-section max-w-[46ch] leading-snug">{d.intervention}</p>
                 {d.action && (
                   <p className="t-small mt-2 text-muted">
                     {d.action.owner} · due {d.action.due_date}
@@ -778,17 +591,9 @@ export default function HistoryPage() {
 
               {/* Right: what the team said at each follow-up, newest last, as a short timeline */}
               <div className="p-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="t-caption font-semibold text-muted">Follow-ups</p>
-                  {d.outcome_assessment && (
-                    <span className="ml-auto">
-                      <TeamView view={d.outcome_assessment} />
-                    </span>
-                  )}
-                </div>
                 {reviews.length ? (
-                  <ol className="relative mt-3 space-y-3 border-l border-line pl-4">
-                    {reviews.map((f, i) => {
+                  <ol className="relative space-y-3 border-l border-line pl-4">
+                    {reviews.slice(-1).map((f, i) => {
                       const o = OUTCOME[f.outcome_status] ?? { label: f.outcome_status, dot: "bg-muted", tag: "bg-chip text-ink" };
                       return (
                         <li key={f.followup_date} className="relative">
@@ -797,7 +602,7 @@ export default function HistoryPage() {
                             {f.followup_date}
                             <span className={`rounded-full px-2 py-px font-semibold ${o.tag}`}>{o.label}</span>
                           </p>
-                          <p className={`t-small mt-0.5 max-w-[52ch] ${i === reviews.length - 1 ? "text-ink" : "text-muted"}`}>{f.qualitative_feedback}</p>
+                          <p className={`t-small mt-0.5 max-w-[52ch] ${i === 0 ? "text-ink" : "text-muted"}`}>{f.qualitative_feedback}</p>
                         </li>
                       );
                     })}
@@ -808,9 +613,55 @@ export default function HistoryPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto border-t border-line px-5 py-2.5">
-              <Reason d={d} />
-            </div>
+            {/* what to take from it now (user 2026-11-24): the item's score then and now, a fixed lesson for the outcome
+                (code text, not AI), and whether this cycle works on the same item */}
+            {(() => {
+              const now = results?.items?.find((i) => i.item_id === d.issue_focus);
+              const then = d.reason?.team ?? scoreAt(d.issue_focus, d.decision_date);
+              const delta = now && then ? Number(now.mean) - Number(then) : null;
+              const lesson = {
+                positive: `Worth reusing if ${d.issue_focus} comes up again.`,
+                neutral: "Change the approach before trying it again.",
+                negative: "Don't repeat it as is; ask the team what went wrong.",
+              }[d.outcome_assessment ?? ""];
+              const again = (results?.cards ?? []).some((c) => c.item_id === d.issue_focus);
+              if (!lesson && delta === null && !again) return null;
+              return (
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-tint/40 px-5 py-3">
+                  {delta !== null && (
+                    <span className="flex items-center gap-2">
+                      <span className="t-small font-semibold">{d.issue_focus} score</span>
+                      <span>{then}</span>
+                      <span aria-hidden>→</span>
+                      <span className="font-bold">{now!.mean}</span>
+                      <span className={`t-small rounded-full px-2 py-0.5 font-semibold ${delta > 0 ? "bg-rise-bg text-rise" : delta < 0 ? "bg-flag-bg text-flag" : "bg-fall-bg text-fall"}`}>
+                        {delta > 0 ? "▲" : delta < 0 ? "▼" : "■"} {Math.abs(delta).toFixed(2)} since then
+                      </span>
+                    </span>
+                  )}
+                  {lesson && <span className="font-semibold">→ {lesson}</span>}
+                  {again && <span className="t-small rounded-full bg-ink px-2.5 py-0.5 font-semibold text-white">{d.issue_focus} is in this cycle too</span>}
+                </div>
+              );
+            })()}
+            {/* earlier follow-ups and why it was chosen, folded: the card leads with what happened */}
+            <details className="border-t border-line px-5 py-2.5">
+              <summary className="t-small cursor-pointer font-semibold text-action">
+                Why it was chosen{reviews.length > 1 ? ` · ${reviews.length - 1} earlier follow-up${reviews.length > 2 ? "s" : ""}` : ""}
+              </summary>
+              <div className="mt-2 overflow-x-auto">
+                <Reason d={d} />
+              </div>
+              {reviews.length > 1 && (
+                <ol className="mt-3 space-y-1.5">
+                  {reviews.slice(0, -1).map((f) => (
+                    <li key={f.followup_date} className="t-small">
+                      <span className="font-semibold">{f.followup_date}</span> · {f.qualitative_feedback}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </details>
           </Card>
         );
       })}

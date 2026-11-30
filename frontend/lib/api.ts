@@ -145,7 +145,7 @@ export interface ActionResult {
   step: number | null;
   not_built?: boolean;
 }
-export interface Commitment { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: "not_started" | "in_progress" | "done"; status: "not_started" | "in_progress" | "done"; owner?: string | null; overdue?: boolean }
+export interface Commitment { commitment_id: number; item_id: string; text: string; name?: string | null; done_when?: string | null; due_date: string | null; progress: "not_started" | "in_progress" | "done"; status: "not_started" | "in_progress" | "done"; owner?: string | null; overdue?: boolean }
 // Step 2 kit draft (task 06): the Kit fields plus code-added parts. `sources` labels "Gallup" questions and guidance.
 export interface KitQuestion { item_id: string | null; text: string; source: "gallup" | "project"; citation_ids: string[] }
 export type LastTimeRow = Record<string, string | number | null> & { follow_up?: { text: string; source: "model" | "template" } };
@@ -171,10 +171,11 @@ export interface KitData {
   default_minutes: number;
 }
 
-export interface MeetingData { question_list?: QuestionRow[]; draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_source?: "manager" | "notes" | "default" | null; first_review_date_manual?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean; cycle_id?: number }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null;
+export interface MeetingData { question_list?: QuestionRow[]; draft: { meeting_date?: string; notes?: string; first_review_date?: string | null; first_review_date_is_suggestion?: boolean; first_review_date_source?: "manager" | "notes" | "default" | null; first_review_date_manual?: boolean; first_review_date_ai_suggestion?: boolean; focus_items?: string[]; commitments?: { item_id: string | null; text: string; name?: string | null; done_when?: string | null; owner_member_id?: number | null; due_date?: string | null; is_suggestion?: boolean; ai_suggestion?: boolean; due_date_is_suggestion?: boolean; due_date_ai_suggestion?: boolean; commitment_id?: number; carried_over?: boolean; cycle_id?: number }[]; extraction?: { key_points: string[]; quotes: { text: string }[]; suggestions: string[]; possible_names?: string[] } } | null; cycle_items: { item_id: string; short_name: string }[]; members: Member[]; next_review_date: string | null;
   // step 5, Find action ideas from Gallup: options in each Action field, never commitments by themselves
   plan_check_text?: { message: string; suggestions: string[] } | null;
-  action_ideas?: { focus_items: string[]; ideas: { item_id: string; text: string; why?: string; source: { title: string; page: number } | null }[]; model_error?: string | null } | null }
+  action_ideas?: { focus_items: string[]; ideas: { item_id: string; text: string; why?: string; source: { title: string; page: number } | null }[]; model_error?: string | null } | null;
+  action_names?: { names: Record<string, string[]>; model_error?: string | null } | null }
 // Optional steps 3 and 4 (SPEC 15.2). Step 3 goes out from the manager's own email app; no calendar is read
 export interface InviteText { subject: string; body: string }
 export interface InviteData {
@@ -193,18 +194,18 @@ export interface InputData {
   hidden_message: string | null;
   votes: Record<string, number> | null;
   questions: string[] | null;
-  themes: { themes: { title: string; question_indexes: number[] }[]; source: string } | null;
+  themes: { themes: { title: string; item_id?: string | null; question_indexes: number[] }[]; source: string } | null;
   kit_questions: string[];
   kit_exists: boolean;
 }
 export interface TeamCheck { team_name: string; open: boolean; commitments: { commitment_id: number; item_id: string | null; text: string }[] }
-export interface TeamCheckView { opened_on: string; open: boolean; response_count: number; min_n: number; shown: boolean; votes: Record<string, Partial<Record<"not_started" | "in_progress" | "done", number>>>; majority: Record<string, "not_started" | "in_progress" | "done"> }
+export interface TeamCheckView { opened_on: string; open: boolean; response_count: number; min_n: number; shown: boolean; votes: Record<string, Partial<Record<"not_started" | "in_progress" | "done", number>>>; majority: Record<string, "not_started" | "in_progress" | "done">; answers?: Record<string, Record<string, number>>; answer_majority?: Record<string, string> }
 export interface TeamForm { team_name: string; open: boolean; closes_at: string | null; options: FormOption[]; max_questions: number; min_n: number }
 
 export interface Carryover { carryover_id: number; choice: "bring" | "close_with_reason" | "decide_later"; reason: string | null; commitment_id: number; item_id: string; text: string; progress: string; status: string; due_date: string | null; from_cycle: number; from_label: string }
 
-export interface TrackData { commitments: Commitment[]; reminders: { kind: string; recipient: string; scheduled_on: string; text: string }[]; next_review_date: string | null; focus_items: string[]; owner_reminders_on: boolean; monday_summary_on: boolean; status?: { overdue: number; message: string } }
-export interface ReviewData { suggested_next?: { choice: "keep_going" | "adjust_plan" | "new_focus"; message: string } | null; draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; summary_text?: string } | null; confirmed: boolean; team_check?: TeamCheckView | null; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string } | null; items: string[]; note: string } }
+export interface TrackData { commitments: Commitment[]; reminders: { kind: string; recipient: string; scheduled_on: string; text: string }[]; next_review_date: string | null; focus_items: string[]; owner_reminders_on: boolean; monday_summary_on: boolean; summary_weekday?: number; status?: { overdue: number; message: string } }
+export interface ReviewData { suggested_next?: { choice: "keep_going" | "adjust_plan" | "new_focus"; message: string } | null; draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; summary_text?: string } | null; confirmed: boolean; team_check?: TeamCheckView | null; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string; better?: "lower" | "higher"; year?: number | null; history?: { year: number; value: string; raw: string }[] } | null; items: string[]; note: string } }
 
 /** status 0 = the server could not be reached; otherwise the HTTP status. */
 export class ApiError extends Error {
@@ -290,8 +291,8 @@ export const api = {
   // words in the notes that may point to one person, before they go to the model (nothing is saved)
   notesPointers: (t: string, notes: string) =>
     call<{ pointers: string[] }>(`/teams/${t}/notes/pointers`, { method: "POST", body: JSON.stringify({ notes }) }),
-  answerCheck: (t: string, statuses: Record<string, string>, cycle?: string | null) =>
-    call<{ ok: boolean; message: string | null }>(`/teams/${t}/check${cycle ? `?cycle=${cycle}` : ""}`, { method: "POST", body: JSON.stringify({ statuses }) }),
+  answerCheck: (t: string, statuses: Record<string, string>, cycle?: string | null, answers?: Record<string, string>) =>
+    call<{ ok: boolean; message: string | null }>(`/teams/${t}/check${cycle ? `?cycle=${cycle}` : ""}`, { method: "POST", body: JSON.stringify({ statuses, answers }) }),
   answerForm: (t: string, vote: string | null, questions: string[], cycle?: string | null) =>
     call<{ ok: boolean; message: string | null }>(`/teams/${t}/form${cycle ? `?cycle=${cycle}` : ""}`, { method: "POST", body: JSON.stringify({ vote, questions }) }),
   meeting: (t: string) => call<MeetingData>(`/teams/${t}/meeting`),
@@ -308,10 +309,11 @@ export const api = {
     ),
   action: (t: string, action: string, body: Record<string, unknown> = {}) =>
     call<ActionResult>(`/teams/${t}/actions/${action}`, { method: "POST", body: JSON.stringify(body) }),
-  chat: (t: string, message: string, active_screen: string) =>
+  // page + thread: the conversation the message belongs to (one per cycle, page and thread; user 2026-11-24)
+  chat: (t: string, message: string, active_screen: string, page?: string, thread?: number) =>
     call<ChatReply>(`/teams/${t}/chat`, {
       method: "POST",
-      body: JSON.stringify({ message, active_screen }),
+      body: JSON.stringify({ message, active_screen, page, thread }),
     }),
   // Favorite view per team (SPEC 6.4, task 03 A5); save and reset only after the manager confirms
   view: (t: string) => call<{ favorite: FavoriteView | null }>(`/teams/${t}/view`),
@@ -329,7 +331,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ filename, data_base64 }),
     }),
-  chatHistory: (t: string) => call<{ role: "user" | "assistant"; text: string }[]>(`/teams/${t}/chat`),
+  chatHistory: (t: string) =>
+    call<{ turn_id: number; role: "user" | "assistant"; text: string; ts: string; cycle_id: number | null; page: string | null; thread: number | null }[]>(`/teams/${t}/chat`),
 };
 
 /** One chat answer (task 04). `ai` = model text that passed the output check ("AI-generated"); fixed messages are not.
@@ -338,7 +341,7 @@ export type ChatSource = { kind: "data" | "gallup" | "history"; label: string; s
 // `table`: rows the model asked for with show_table, built by code from tool results (labelled columns, display
 // rounding); null otherwise. The UI only draws it.
 export type ChatTable = Record<string, string | number | null>[];
-export type ChatReply = { reply: string; ai: boolean; turn_id?: number; button: string | null; sources: ChatSource[]; table?: ChatTable | null };
+export type ChatReply = { reply: string; ai: boolean; turn_id?: number; button: string | null; sources: ChatSource[]; table?: ChatTable | null; follow_ups?: string[] };
 
 export const SCREENS: Record<string, { href: string; name: string }> = {
   "1": { href: "/results", name: "Read the results" },

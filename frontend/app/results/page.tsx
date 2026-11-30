@@ -2,12 +2,11 @@
 
 import { Feedback } from "@/components/Feedback";
 import { useState } from "react";
-import { CycleClosedNote } from "@/components/ManageCycle";
-import { ActionBar, Button, ButtonLink, Card, ChangeChip, ChevronIcon, Empty, Page, PageHeader, Panel, QPill, TaskCard } from "@/components/ui";
+import { ActionBar, Button, ButtonLink, Card, ChangeChip, CheckIcon, ChevronIcon, Empty, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
 import { BarAnchor } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api, type CardRow, type Carryover, type ItemRow, type Results } from "@/lib/api";
-import { HREF, currentScreen } from "@/lib/flow";
+import { HREF, NAME, currentScreen } from "@/lib/flow";
 import { LEVEL_NAME, LEVEL_ORDER } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -94,14 +93,23 @@ function WhyThese({ cards, explanation }: { cards: CardRow[]; explanation?: stri
               </div>
               <div className="shrink-0 text-right">
                 <p className="t-figure tabular-nums">{c.combined}</p>
-                <p className="t-caption text-muted">overall rank</p>
+                {/* how the rank works: on hover of the "i", not a grey sentence under the list (user) */}
+                <p
+                  className="t-caption inline-flex cursor-help items-center gap-1 text-muted"
+                  title={`Rank 1 = best of 12. Overall rank = the average of the score rank and the rank vs other teams. The goal${flagged ? " and the drops" : ""} never change the picks.`}
+                >
+                  overall rank
+                  <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-muted/60 text-[0.6rem] font-semibold" aria-hidden>
+                    i
+                  </span>
+                </p>
               </div>
             </li>
           );
         })}
       </ul>
-      <p className="t-caption mt-2 text-muted">
-        Rank 1 = best of 12 · overall rank = the average of the score rank and the rank vs other teams · the goal{flagged ? " and the drops" : ""} never change the picks.
+      <p className="sr-only">
+        Rank 1 = best of 12. Overall rank = the average of the score rank and the rank vs other teams. The goal{flagged ? " and the drops" : ""} never change the picks.
       </p>
       {explanation && (
         <p className="t-small mt-3 flex flex-wrap items-baseline gap-2">
@@ -178,6 +186,7 @@ function StillOpen() {
   const { run, feedback, pending } = useAction();
   const [closing, setClosing] = useState<number | null>(null);
   const [reason, setReason] = useState("");
+  const [open, setOpen] = useState(false);
   const rows = data?.carryovers ?? [];
   if (!rows.length) return null;
   const choose = async (row: Carryover, choice: Carryover["choice"], why?: string) => {
@@ -187,49 +196,77 @@ function StillOpen() {
       setReason("");
     }
   };
+  const counts = (["bring", "close_with_reason", "decide_later"] as const)
+    .map((k) => [k, rows.filter((r) => r.choice === k).length] as const)
+    .filter(([, n]) => n);
+  const LABEL = { bring: "brought in", close_with_reason: "closed", decide_later: "not decided" } as const;
+  const TONE = { bring: "bg-tint text-action", close_with_reason: "bg-chip text-ink", decide_later: "bg-fall-bg text-fall" } as const;
+  // one line until opened, so the step's own work (the goal and the results) stays in view (user 2026-11-24)
   return (
-    <Panel
-      title={`Still open from ${rows[0].from_label}`}
-      aside={rows.some((r) => r.choice === "decide_later") && data?.editable ? <span className="t-small rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">Choose for each</span> : undefined}
-    >
-      <ul className="space-y-2">
-        {rows.map((r) => (
-          <li key={r.carryover_id} className="rounded-lg border border-line p-3">
-            <p className="flex flex-wrap items-center gap-2">
-              <QPill id={r.item_id} size="sm" />
-              <span className="font-semibold">{r.text}</span>
-              <span className="t-small text-muted">· {STATUS_TEXT[r.status] ?? r.status}</span>
-            </p>
-            <p className="t-small mt-1">
-              Now: <span className="font-semibold">{CHOICE_TEXT[r.choice]}</span>
-              {r.reason ? ` · ${r.reason}` : ""}
-            </p>
-            {data?.editable && (
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Button variant={r.choice === "bring" ? "primary" : "outline"} busy={pending === "carryover_choice"} onClick={() => choose(r, "bring")}>
-                  Bring it
-                </Button>
-                <Button variant="outline" onClick={() => setClosing(closing === r.carryover_id ? null : r.carryover_id)}>
-                  Close it
-                </Button>
-                <Button variant="outline" onClick={() => choose(r, "decide_later")}>
-                  Decide later
-                </Button>
-                {closing === r.carryover_id && (
-                  <span className="flex flex-wrap items-center gap-2">
-                    <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why close it?" aria-label="Reason for closing" className="min-h-10 w-56 px-3" />
-                    <Button variant="dark" onClick={() => choose(r, "close_with_reason", reason)}>
-                      Close with this reason
-                    </Button>
-                  </span>
-                )}
-              </div>
-            )}
-          </li>
+    <section className="rounded-xl border border-line bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="min-w-0 flex-1 font-semibold" title={`Last cycle: ${rows[0].from_label}`}>
+          {rows.length === 1 ? "1 commitment" : `${rows.length} commitments`} from last cycle {rows.length === 1 ? "is" : "are"} still open
+        </span>
+        {counts.map(([k, n]) => (
+          <span key={k} className={`t-small rounded-full px-2.5 py-0.5 font-semibold ${TONE[k]}`}>
+            {n} {LABEL[k]}
+          </span>
         ))}
-      </ul>
+        <Button variant="outline" onClick={() => setOpen(!open)}>
+          {open ? "Close" : data?.editable ? "Keep or close them" : "Show them"}
+        </Button>
+      </div>
+      {open && (
+        <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
+          {rows.map((r) => (
+            <li key={r.carryover_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+              <QPill id={r.item_id} size="sm" />
+              <span className="min-w-0 flex-1 truncate font-semibold" title={`${r.text} · ${STATUS_TEXT[r.status] ?? r.status}${r.reason ? ` · ${r.reason}` : ""}`}>
+                {r.text}
+              </span>
+              {data?.editable ? (
+                <span className="inline-flex overflow-hidden rounded-full border border-line" role="radiogroup" aria-label={`What to do with: ${r.text}`}>
+                  {(
+                    [
+                      ["bring", "Bring it"],
+                      ["close_with_reason", "Close it"],
+                      ["decide_later", "Later"],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      role="radio"
+                      aria-checked={r.choice === k}
+                      onClick={() => (k === "close_with_reason" ? setClosing(r.carryover_id) : choose(r, k))}
+                      className={`cursor-pointer px-3 py-1 font-semibold ${r.choice === k ? TONE[k] : "text-muted hover:bg-soft hover:text-ink"}`}
+                    >
+                      {r.choice === k ? "✓ " : ""}
+                      {label}
+                    </button>
+                  ))}
+                </span>
+              ) : (
+                <span className={`t-small rounded-full px-2.5 py-0.5 font-semibold ${TONE[r.choice]}`}>{CHOICE_TEXT[r.choice]}</span>
+              )}
+              {closing === r.carryover_id && (
+                <span className="flex w-full flex-wrap items-center gap-2">
+                  <input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why close it?" aria-label="Reason for closing" className="min-h-10 w-64 px-3" />
+                  <Button variant="outline" busy={pending === "carryover_choice"} onClick={() => choose(r, "close_with_reason", reason)}>
+                    Close it
+                  </Button>
+                  <button type="button" onClick={() => setClosing(null)} className="cursor-pointer px-2 text-muted hover:text-ink hover:underline">
+                    Cancel
+                  </button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {feedback}
-    </Panel>
+    </section>
   );
 }
 
@@ -263,15 +300,12 @@ export default function ResultsPage() {
       bar={
         <ActionBar next={now > 2 ? "This step is done. Carry on where the cycle is." : "Pick the topics and get an agenda and questions"}>
           <ButtonLink href={now > 2 ? HREF[now] : "/kit"} variant="primary" icon="arrow">
-            {now > 2 ? `Go to step ${now}` : "Plan the meeting"}
+            {now > 2 ? `Go to ${NAME[now]}` : "Plan the meeting"}
           </ButtonLink>
         </ActionBar>
       }
     >
-      <PageHeader step={1} title="Read your results">
-        Two things to do here, then move on.
-      </PageHeader>
-      <CycleClosedNote />
+      <PageHeader step={1} title="Read your results" />
 
       {state?.new_survey_notice && (
         <p className="t-small rounded-lg bg-fall-bg px-4 py-3 text-fall" role="status">
@@ -284,19 +318,26 @@ export default function ResultsPage() {
         <StillOpen />
       </div>
 
-      <TaskCard n={1} id="part-goal" title="Choose this cycle’s business goal" status={goalSet && !editing ? "done" : "now"}>
-        {state?.goal && !editing ? (
-          // Set: show the goal plainly, with one obvious way to change it.
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <p className="t-section">{state.goal.label}</p>
-            <p className="">
-              Starting value <span className="font-semibold">{state.goal.baseline ?? "—"}</span>
-            </p>
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              Change goal
-            </Button>
-          </div>
-        ) : (
+      {state?.goal && !editing && !changing ? (
+        // Set: one line, like the line above it, so the three items are what the eye lands on (user 2026-11-24)
+        <section id="part-goal" className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-white" aria-hidden>
+            <CheckIcon />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+            <span className="t-small font-semibold text-action">Business goal</span>
+            <span className="t-section">{state.goal.label}</span>
+            <span className="t-section">{state.goal.baseline ?? "—"}</span>
+            <span className="t-small">starting value</span>
+          </span>
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            Change goal
+          </Button>
+          {feedback}
+        </section>
+      ) : (
+      <TaskCard n={1} id="part-goal" title="Choose this cycle’s business goal" status="now">
+        {(
           <div className="flex flex-wrap items-center gap-4">
             <label className="flex w-full flex-col gap-1 sm:w-auto">
               <span className="sr-only">Business goal</span>
@@ -345,6 +386,7 @@ export default function ResultsPage() {
         )}
         {feedback}
       </TaskCard>
+      )}
 
       <TaskCard n={2} id="part-items" title="Read the three items to talk about" status={itemsState}>
         {results?.hidden && <Empty title={results.hidden_message ?? ""} />}

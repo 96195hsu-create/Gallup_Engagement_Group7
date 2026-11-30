@@ -105,10 +105,10 @@ def test_every_spec_action_is_registered():
                             "save_review_draft", "draft_review_summary", "confirm_review", "keep_going",
                             "adjust_plan", "new_focus", "update_progress", "reminder_settings", "open_review",
                             "carryover_choice", "edit_meeting", "edit_tracking", "edit_review", "cancel_edit",
-                            "close_cycle", "delete_cycle", "start_cycle", "regenerate_kit_part", "move_agenda_part", "redo_cards", "suggest_action_ideas", "postpone_due", "save_question_list", "restore_draft", "explain_plan_check", "open_team_check", "add_sample_check_answers", "fill_meeting_manually",
+                            "close_cycle", "delete_cycle", "start_cycle", "regenerate_kit_part", "move_agenda_part", "redo_cards", "suggest_action_ideas", "suggest_action_names", "postpone_due", "save_question_list", "restore_draft", "explain_plan_check", "open_team_check", "add_sample_check_answers", "fill_meeting_manually",
                             # optional steps 3 and 4 (SPEC 15.2, core/team_input.py)
                             "draft_invite", "send_invite", "remind_invite", "record_replies", "open_form", "add_sample_responses",
-                            "group_form_questions", "add_form_questions"}
+                            "group_form_questions", "add_form_questions", "set_start_topic"}
     assert gate("set_goal", 0, None) is None
 
 

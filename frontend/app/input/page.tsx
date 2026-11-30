@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { ShareLink } from "@/components/ShareLink";
-import { ActionBar, Button, ButtonLink, Empty, Note, Page, PageHeader, QPill, Tag, TaskCard } from "@/components/ui";
+import { ActionBar, Button, ButtonLink, Empty, Page, PageHeader, Tag, TaskCard } from "@/components/ui";
 import { BarAnchor } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
 import { api } from "@/lib/api";
@@ -25,6 +26,9 @@ export default function InputPage() {
   const { run, feedback, pending } = useAction();
   const [closes, setCloses] = useState("");
   const [chosen, setChosen] = useState<string[] | null>(null);
+  const [sharing, setSharing] = useState(false); // "Share again" in the one-line form card
+  const [startTopic, setStartTopic] = useState<string | null>(null); // the topic to start with; the team's pick by default
+  const router = useRouter();
 
   // the form closes at the meeting: the invitation's date, else the date chosen in step 2
   useEffect(() => {
@@ -35,47 +39,72 @@ export default function InputPage() {
   if (!flow.open) return <LockedStep screen={4} title="Gather input" />;
   const form = input?.form ?? null;
   const questions = input?.questions ?? [];
-  const picked = chosen ?? input?.kit_questions ?? [];
+  const saved = input?.kit_questions ?? [];
+  // the same question asked by several people shows once, with how many asked it (still no names or order)
+  const asked = questions.reduce<Record<string, number>>((n, q) => ({ ...n, [q]: (n[q] ?? 0) + 1 }), {});
+  // smart default (user request 2026-11-17): nothing in the meeting yet, so the two questions most people asked start
+  // selected; the manager keeps them or changes them, then confirms once in the bar
+  const top2 = Object.keys(asked).sort((a, b) => asked[b] - asked[a]).slice(0, 2);
+  const picked = chosen ?? (saved.length ? saved : top2);
   const toggle = (q: string) => setChosen(picked.includes(q) ? picked.filter((x) => x !== q) : [...picked, q]);
   const votes = input?.votes ?? {};
   const maxVote = Math.max(1, ...Object.values(votes));
-  const themes = input?.themes?.themes ?? [];
+  // the vote's result in words, only when one topic clearly leads (a tie names nobody)
+  const leaders = (input?.options ?? []).filter((o) => (votes[o.item_id] ?? 0) === maxVote && maxVote > 0 && (votes[o.item_id] ?? 0) > 0);
+  const topVote = leaders.length === 1 ? leaders[0] : null;
+  const start = startTopic ?? topVote?.item_id ?? input?.options?.[0]?.item_id ?? null;
+  // one confirm for the whole part: the selected questions into the meeting, the chosen topic first, back to Plan the meeting
+  const confirm = async () => {
+    const added = await run("add_form_questions", { questions: picked });
+    if (!added?.ok) return;
+    if (start && !(await run("set_start_topic", { item_id: start }))?.ok) return;
+    router.push("/kit?part=3");
+  };
+  // only groups that are one of the meeting's topics count; an older grouping without topics shows as one plain list
+  const topicIds = new Set((input?.options ?? []).map((o) => o.item_id));
+  const themes = (input?.themes?.themes ?? []).filter((t) => t.item_id && topicIds.has(t.item_id));
   const inTheme = new Set(themes.flatMap((t) => t.question_indexes));
-  // the same question asked by several people shows once, with how many asked it (still no names or order)
-  const asked = questions.reduce<Record<string, number>>((n, q) => ({ ...n, [q]: (n[q] ?? 0) + 1 }), {});
   const shownOnce = new Set<string>();
   const once = (items: string[]) => items.filter((q) => q && !shownOnce.has(q) && shownOnce.add(q));
   const groups = themes.length
     ? [
-        ...themes.map((t) => ({ title: t.title, items: once(t.question_indexes.map((i) => questions[i])) })),
-        { title: "Other questions", items: once(questions.filter((_, i) => !inTheme.has(i))) },
+        // the voted topics, most votes first; everything else under "Other questions" (user request 2026-11-17)
+        ...[...themes]
+          .sort((a, b) => (votes[b.item_id!] ?? 0) - (votes[a.item_id!] ?? 0))
+          .map((t) => ({ title: t.title, item_id: t.item_id ?? null, items: once(t.question_indexes.map((i) => questions[i])) })),
+        { title: "Other questions", item_id: null, items: once(questions.filter((_, i) => !inTheme.has(i))) },
       ]
-    : [{ title: "", items: once(questions) }];
+    : [{ title: "", item_id: null, items: once(questions) }];
   const formUrl = `/form?team=${teamId}&cycle=${state?.cycle.cycle_id ?? ""}`;
 
   return (
     <Page
       bar={
-        flow.readOnly ? undefined : (
-          <ActionBar
-            next={input?.kit_questions.length ? `${input.kit_questions.length} team questions are in the meeting's question list (order it in step 2)` : "After the meeting, record what was agreed"}
-          >
-            {input?.shown && (
-              <Button busy={pending === "add_form_questions"} busyLabel="Adding…" onClick={() => run("add_form_questions", { questions: picked })}>
-                Add chosen questions to the meeting
-              </Button>
-            )}
-            {/* one filled button per screen: until the form is open, "Open the form" is the thing to do */}
-            <ButtonLink href="/meeting" variant={form ? "primary" : "dark"} icon="arrow">
-              Go to step 5
+        // always a way back to "Get ready" in step 2, where steps 3 and 4 start (user request 2026-11-17)
+        flow.readOnly ? (
+          <ActionBar next="Invite and Gather input start from Get ready in Plan the meeting">
+            <ButtonLink href="/kit?part=3" variant="dark">
+              Back to Plan the meeting
             </ButtonLink>
+          </ActionBar>
+        ) : (
+          <ActionBar next={input?.shown ? "You can come back and change this later" : "Back to Get ready when you are done"}>
+            {/* steps 3 and 4 branch off "Get ready" in step 2, so finishing goes back there, never on to step 5 (user
+                request 2026-11-17). Once the answers show, one confirm adds the questions and the start topic */}
+            {input?.shown ? (
+              <Button variant="primary" icon="arrow" busy={pending === "add_form_questions" || pending === "set_start_topic"} busyLabel="Adding…" onClick={confirm}>
+                {picked.length ? `Add to the meeting (${picked.length})` : "Done, back to Plan the meeting"}
+              </Button>
+            ) : (
+              <ButtonLink href="/kit?part=3" variant={form ? "primary" : "dark"} icon="arrow">
+                {form ? "Done, back to Plan the meeting" : "Back to Plan the meeting"}
+              </ButtonLink>
+            )}
           </ActionBar>
         )
       }
     >
-      <PageHeader step={4} title="Gather input">
-        The team picks where to start and sends questions, anonymously. Give it 2–3 days; answers show once 4 people reply.
-      </PageHeader>
+      <PageHeader step={4} title="Gather input" />
       <StepBanner screen={4} />
 
       <TaskCard n={1} id="part-form" title="Open the team’s form" status={form ? "done" : flow.readOnly ? "todo" : "now"}>
@@ -95,35 +124,89 @@ export default function InputPage() {
           )
         ) : (
           <>
-            <p>
-              <span className="font-semibold">{form.open ? "Open" : "Closed"}</span> · closes {form.closes_at} ·{" "}
-              <span className="font-semibold">{form.response_count}</span> answers
+            {input?.shown ? (
+              <>
+            {/* once the answers show below, this card is one line; sharing again opens on a click (user request) */}
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-semibold tabular-nums">{form.response_count}</span>
+              <span>{form.response_count === 1 ? "answer" : "answers"}</span>
+              <span className="t-small text-muted">
+                {form.open ? "Open" : "Closed"} · closes {form.closes_at}
+              </span>
+              {form.open && !flow.readOnly && (
+                <button type="button" onClick={() => setSharing(!sharing)} aria-expanded={sharing} className="t-small ml-auto cursor-pointer font-semibold text-action hover:underline">
+                  {sharing ? "Hide" : "Share again"}
+                </button>
+              )}
             </p>
-            <p className="t-small mt-1 text-muted">Reminder to the team on {form.reminder_on}.</p>
+                {sharing && (
+                  <>
             {form.open && !flow.readOnly && (
               <ShareLink
                 path={formUrl}
+                subject="Before our team conversation: 2 minutes, anonymous"
                 message={(url) =>
                   `Before our team conversation, please take 2 minutes: pick the topic we should start with and add any question you want to raise. It is anonymous: no names are kept. ${url}`
                 }
               />
             )}
             {form.open && !flow.readOnly && (
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <a
-                  href={formUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="press inline-flex min-h-10 items-center rounded-lg border border-brand px-4 font-semibold text-action hover:bg-tint"
-                >
-                  Open the team’s form ↗
+              <p className="t-small mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <a href={formUrl} target="_blank" rel="noreferrer" className="font-semibold text-action hover:underline">
+                  See the form as the team sees it ↗
                 </a>
                 {presenter && (
-<Button variant="outline" busy={pending === "add_sample_responses"} busyLabel="Adding…" onClick={() => run("add_sample_responses")}>
-                  Add 5 sample answers (demo)
-                </Button>
-)}
-              </div>
+                  <button
+                    type="button"
+                    disabled={pending === "add_sample_responses"}
+                    onClick={() => run("add_sample_responses")}
+                    className="cursor-pointer text-muted underline decoration-dotted hover:text-ink disabled:cursor-wait"
+                  >
+                    {pending === "add_sample_responses" ? "Adding…" : "Demo: add 5 sample answers"}
+                  </button>
+                )}
+              </p>
+            )}
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+            {/* the number that matters first, large; when and how long, small after it */}
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-[1.75rem] font-semibold leading-none tabular-nums">{form.response_count}</span>
+              <span className="text-[1.0625rem]">{form.response_count === 1 ? "answer" : "answers"} so far</span>
+              <span className="t-small text-muted">
+                {form.open ? "Open" : "Closed"} · closes {form.closes_at} · reminder on {form.reminder_on}
+              </span>
+            </p>
+            {form.open && !flow.readOnly && (
+              <ShareLink
+                path={formUrl}
+                subject="Before our team conversation: 2 minutes, anonymous"
+                message={(url) =>
+                  `Before our team conversation, please take 2 minutes: pick the topic we should start with and add any question you want to raise. It is anonymous: no names are kept. ${url}`
+                }
+              />
+            )}
+            {form.open && !flow.readOnly && (
+              <p className="t-small mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <a href={formUrl} target="_blank" rel="noreferrer" className="font-semibold text-action hover:underline">
+                  See the form as the team sees it ↗
+                </a>
+                {presenter && (
+                  <button
+                    type="button"
+                    disabled={pending === "add_sample_responses"}
+                    onClick={() => run("add_sample_responses")}
+                    className="cursor-pointer text-muted underline decoration-dotted hover:text-ink disabled:cursor-wait"
+                  >
+                    {pending === "add_sample_responses" ? "Adding…" : "Demo: add 5 sample answers"}
+                  </button>
+                )}
+              </p>
+            )}
+              </>
             )}
           </>
         )}
@@ -145,46 +228,90 @@ export default function InputPage() {
           </Empty>
         ) : (
           <>
-            <h3 className="font-semibold">Where to start</h3>
-            <ul className="mt-2 space-y-1.5">
-              {input.options.map((o) => (
-                <li key={o.item_id} className="flex items-center gap-3">
-                  <span className="w-44 shrink-0">
-                    <QPill id={o.item_id} size="sm" /> {o.short_name}
-                  </span>
-                  <span className="h-2.5 rounded-full bg-brand" style={{ width: `${((votes[o.item_id] ?? 0) / maxVote) * 50}%` }} aria-hidden />
-                  <span className="t-small font-semibold">{votes[o.item_id] ?? 0}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <h3 className="mr-auto font-semibold">Questions ({Object.keys(asked).length}) · select the ones to bring</h3>
+            {/* two parts, each under a heavy-ruled heading (as the questions under their item in step 2) */}
+            {/* the form asks two separate things: a vote on which topic to start with, and open questions. Each part says
+                which one it shows, and the vote says its result in words */}
+            <h3 className="border-b-2 border-ink pb-1.5 text-[1.0625rem] font-semibold">Which topic to start with</h3>
+            {/* radio cards: the vote stays visible (bar and count), and a click changes where the meeting starts */}
+            <div role="radiogroup" aria-label="Which topic to start with" className="mt-3 space-y-2">
+              {input.options.map((o) => {
+                const on = start === o.item_id;
+                const n = votes[o.item_id] ?? 0;
+                return (
+                  <label
+                    key={o.item_id}
+                    className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand ${on ? "border-brand bg-tint" : "border-line bg-surface hover:bg-soft"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="start-topic"
+                      checked={on}
+                      disabled={flow.readOnly}
+                      onChange={() => setStartTopic(o.item_id)}
+                      className="size-4 shrink-0 accent-[var(--brand)] outline-none"
+                    />
+                    <span className={`w-44 shrink-0 ${on ? "font-semibold" : ""}`}>{o.short_name}</span>
+                    <span className={`h-2.5 rounded-full ${on ? "bg-brand" : "bg-ink/25"}`} style={{ width: `${(n / maxVote) * 40}%` }} aria-hidden />
+                    <span className={`t-small tabular-nums ${on ? "font-semibold" : "text-muted"}`}>
+                      {n} {n === 1 ? "vote" : "votes"}
+                    </span>
+                    {topVote?.item_id === o.item_id && (
+                      <span className="t-caption ml-auto shrink-0 rounded-full border border-brand bg-surface px-2 py-0.5 font-semibold text-action">★ Team’s pick</span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+            <div className="mt-10 flex flex-wrap items-end gap-3 border-b-2 border-ink pb-1.5">
+              <h3 className="mr-auto text-[1.0625rem] font-semibold">
+                Questions the team wants to raise ({Object.keys(asked).length})
+              </h3>
+              {/* a reading aid, not an action on the meeting: a quiet link */}
               {!flow.readOnly && (
-                <Button variant="outline" busy={pending === "group_form_questions"} busyLabel="Grouping…" onClick={() => run("group_form_questions")}>
-                  {themes.length ? "Group again" : "Group into themes"}
-                </Button>
+                <button
+                  type="button"
+                  disabled={pending === "group_form_questions"}
+                  onClick={() => run("group_form_questions")}
+                  className="t-small cursor-pointer font-semibold text-action hover:underline disabled:cursor-wait"
+                >
+                  {pending === "group_form_questions" ? "Grouping…" : (input?.themes?.themes ?? []).length ? "Group again (AI)" : "Group by topic (AI)"}
+                </button>
               )}
             </div>
             {groups.map((g) =>
               g.items.length ? (
-                <div key={g.title || "all"} className="mt-3">
-                  {g.title && <p className="t-small font-semibold text-muted">{g.title}</p>}
-                  <ul className="mt-1 space-y-1.5">
-                    {g.items.map((q) => (
+                <div key={g.title || "all"} className="mt-6">
+                  {/* a voted topic shows its name and votes, as in the vote above, so the two read together */}
+                  {g.item_id ? (
+                    <p className="flex items-center gap-2 border-b border-line pb-2">
+                      <span className="text-[1.0625rem] font-semibold">{g.title}</span>
+                      <span className="t-small text-muted">· {votes[g.item_id] ?? 0} {(votes[g.item_id] ?? 0) === 1 ? "vote" : "votes"}</span>
+                    </p>
+                  ) : (
+                    g.title && <p className="border-b border-line pb-2 text-[1.0625rem] font-semibold text-muted">{g.title}</p>
+                  )}
+                  <ul className="mt-2 space-y-2">
+                    {/* asked by more than one person first, with a pill saying how many */}
+                    {[...g.items].sort((a, b) => (asked[b] ?? 1) - (asked[a] ?? 1)).map((q) => (
                       <li key={q}>
-                        <label className="flex cursor-pointer items-start gap-2.5">
+                        <label className={`flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand ${picked.includes(q) ? "border-brand bg-tint" : "border-line bg-surface hover:bg-soft"}`}>
                           <input
                             type="checkbox"
                             checked={picked.includes(q)}
                             disabled={flow.readOnly}
                             onChange={() => toggle(q)}
-                            className="mt-1 h-4 min-h-0 w-4 accent-[var(--brand)]"
+                            className="size-5 shrink-0 accent-[var(--brand)] outline-none"
                           />
-                          <span>
-                            {q}
-                            {asked[q] > 1 && <span className="t-small text-muted"> · asked by {asked[q]} people</span>}
-                          </span>
-                          {input.kit_questions.includes(q) && <Tag tone="green">In the kit</Tag>}
+                          <span className="flex-1 text-[1.0625rem]">{q}</span>
+                          {asked[q] > 1 && (
+                            <span className="t-small inline-flex shrink-0 items-center gap-1.5 rounded-full border border-ink/50 bg-surface px-2.5 py-0.5 font-semibold">
+                              <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+                                <circle cx="7" cy="7" r="2.6" /><circle cx="14" cy="7.5" r="2.2" /><path d="M2.5 16c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4M12 12.2c2.3-.4 4.4.9 5 3.8" />
+                              </svg>
+                              {asked[q]} people asked
+                            </span>
+                          )}
+                          {input.kit_questions.includes(q) && <Tag tone="green">In the meeting</Tag>}
                         </label>
                       </li>
                     ))}
@@ -192,7 +319,6 @@ export default function InputPage() {
                 </div>
               ) : null,
             )}
-            <Note>No names or times. Themes are an AI draft.</Note>
           </>
         )}
       </TaskCard>

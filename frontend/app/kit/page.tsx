@@ -2,13 +2,15 @@
 
 import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { DateField } from "@/components/DateField";
 import { ActionBar, Button, ButtonLink, Card, CheckIcon, ChevronIcon, Empty, Page, PageHeader, PartTabs, QPill, ROLE_TEXT, Tag } from "@/components/ui";
 import { Brand } from "@/components/Brand";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
 import { useAction } from "@/components/useAction";
+import { BusyScreen } from "@/components/BusyScreen";
 import { api, type CardRow, type KitData, type KitQuestion, type LastTimeRow, type QuestionRow } from "@/lib/api";
-import { MEETING_DATE_KEY, readLocal, writeLocal } from "@/lib/local";
+import { MEETING_DATE_KEY, READY_KEY, readLocal, writeLocal } from "@/lib/local";
 import { tomorrow, unsigned, year } from "@/lib/format";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -42,8 +44,11 @@ function RedoIcon() {
 function sourceLabel(draft: KitDraft, ids: string[], gallup: boolean) {
   if (!gallup) return "Written by the app";
   const s = draft.sources.find((x) => ids.includes(x.chunk_id));
-  return s ? `Gallup · ${s.title}, p. ${s.page_or_section}` : "Gallup";
+  // shorter: no file number and no second "Gallup" ("01 Gallup Employee Engagement Hierarchy" -> "Employee Engagement
+  // Hierarchy"); the passage it cites is unchanged
+  return s ? `Gallup · ${shortTitle(s.title)}, p. ${s.page_or_section}` : "Gallup";
 }
+const shortTitle = (t: string) => t.replace(/^\d+\s+/, "").replace(/^Gallup\s+/, "");
 
 /** Choose an item to regenerate (OPEN_ITEMS #68). Nothing shows while the kit cannot be changed. */
 type Pick = { on: (i: number) => boolean; toggle: (i: number) => void } | null;
@@ -288,7 +293,7 @@ function AgendaList({ draft, pick, goal, edit }: { draft: KitDraft; pick: Pick; 
 function GuidanceList({ draft, goal, pick }: { draft: KitDraft; goal?: string | null; pick: Pick }) {
   const where = (ids: string[]) => {
     const s = draft.sources.find((x) => ids.includes(x.chunk_id));
-    return s ? { title: s.title, page: `p. ${s.page_or_section}` } : { title: "Gallup", page: "" };
+    return s ? { title: shortTitle(s.title), page: `p. ${s.page_or_section}` } : { title: "Gallup", page: "" };
   };
   const lines = [
     ...(draft.goal_framing ? [{ key: "goal", text: draft.goal_framing, at: where(draft.goal_framing_citation_ids), i: -1 }] : []),
@@ -344,16 +349,18 @@ function LastTimeItem({ row, pick, i, ask = null }: { row: LastTimeRow; pick: Pi
 
 /** What "Print kit" prints (and only that): the kit as one document for the meeting (SPEC 6.6 step 2, part 3).
  *  The app frame and the step 2 controls are hidden when printing (globals.css). */
-/** Meeting mode (UX review item 25): large type, one slide at a time, for a shared screen or projector. Arrow keys
- *  or the buttons move; Esc closes. Shows the saved kit's own text only: the agenda, then each question to ask. */
+/** "Present" (meeting mode, UX review item 25; redesigned 2026-11-17): one slide at a time for a shared screen. Each
+ *  agenda part, then the ticked questions asked in it (questionHome), with a progress bar, the part's purpose tag and
+ *  what comes next. Arrow keys or the buttons move; Esc closes. Shows the saved kit's own text only. */
 function MeetingMode({ draft, questions, onClose }: { draft: KitDraft; questions: QuestionRow[]; onClose: () => void }) {
-  // each agenda part, then the ticked questions asked in it (the manager's order), as on Part 3's run-sheet
   const ticked = questions.filter((q) => q.ask);
-  const slides = draft.agenda.flatMap((a, n) => [
-    { kicker: `${a.minutes} min · agenda`, text: a.title, sub: a.purpose },
+  const SOURCE = { team: "From the team", follow_up: "Last time", ai: "" } as const;
+  type Slide = { kind: "part"; n: number; minutes: number; tag?: string; text: string; sub: string } | { kind: "question"; part: string; source: string; text: string };
+  const slides: Slide[] = draft.agenda.flatMap((a, n) => [
+    { kind: "part" as const, n, minutes: a.minutes, tag: a.kind ? AGENDA_KIND[a.kind] : undefined, text: a.title, sub: a.purpose },
     ...ticked
       .filter((q) => questionHome(draft.agenda, q) === n)
-      .map((q) => ({ kicker: `${q.source === "team" ? "From the team" : q.source === "follow_up" ? "Last time" : "Ask the team"}${q.item_id ? ` · ${q.item_id}` : ""}`, text: q.text, sub: "" })),
+      .map((q) => ({ kind: "question" as const, part: a.title, source: SOURCE[q.source], text: q.text })),
   ]);
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -366,139 +373,193 @@ function MeetingMode({ draft, questions, onClose }: { draft: KitDraft; questions
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, slides.length]);
   const slide = slides[i];
-  return (
-    <div role="dialog" aria-label="Meeting mode" className="fixed inset-0 z-50 flex flex-col bg-bar px-6 py-6 text-white md:px-16 md:py-10">
-      <div className="flex items-center gap-4">
-        <span className="t-small text-white/70">
+  const next = slides[i + 1];
+  if (!slide) return null;
+  return createPortal(
+    <div role="dialog" aria-label="Present the kit" className="fixed inset-0 z-50 flex flex-col bg-bar text-white">
+      {/* progress: one segment per slide, the parts a little taller */}
+      <div className="flex gap-1 px-6 pt-5 md:px-16" aria-hidden>
+        {slides.map((x, n) => (
+          <span key={n} className={`flex-1 rounded-full ${x.kind === "part" ? "h-1.5" : "h-1"} ${n <= i ? "bg-[#7fd1a5]" : "bg-white/20"}`} />
+        ))}
+      </div>
+      <div className="flex items-center gap-4 px-6 pt-4 md:px-16">
+        <span className="t-small text-white/60 tabular-nums">
           {i + 1} / {slides.length}
         </span>
         <button type="button" onClick={onClose} className="press ml-auto cursor-pointer rounded-lg border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">
           Close (Esc)
         </button>
       </div>
-      <div className="flex flex-1 flex-col justify-center">
-        <p className="t-section text-[#7fd1a5]">{slide?.kicker}</p>
-        <p className="mt-4 max-w-[30ch] text-[2rem] font-semibold leading-tight md:text-[3.25rem]">{slide?.text}</p>
-        {slide?.sub && <p className="mt-4 max-w-[50ch] text-[1.25rem] text-white/80 md:text-[1.5rem]">{slide.sub}</p>}
+      <div className="flex flex-1 flex-col justify-center px-6 md:px-16">
+        {slide.kind === "part" ? (
+          <>
+            <p className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full bg-[#7fd1a5] px-3 py-1 font-semibold tabular-nums text-bar">{slide.minutes} min</span>
+              {slide.tag && <span className="rounded-full border border-white/40 px-3 py-1 text-white/80">{slide.tag}</span>}
+              <span className="t-small text-white/50">
+                Part {slide.n + 1} of {draft.agenda.length}
+              </span>
+            </p>
+            <p className="mt-6 max-w-[24ch] text-[2.25rem] font-semibold leading-tight md:text-[3.5rem]">{slide.text}</p>
+            <p className="mt-5 max-w-[48ch] text-[1.25rem] text-white/75 md:text-[1.5rem]">{slide.sub}</p>
+          </>
+        ) : (
+          <>
+            <p className="t-section text-[#7fd1a5]">
+              Ask the team · {slide.part}
+              {slide.source && <span className="ml-2 font-normal text-white/60">({slide.source})</span>}
+            </p>
+            <p className="voice mt-6 max-w-[30ch] text-[2.25rem] leading-snug md:text-[3.25rem]">“{slide.text}”</p>
+          </>
+        )}
       </div>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap items-center gap-3 px-6 pb-8 md:px-16">
         <button type="button" disabled={i === 0} onClick={() => setI(i - 1)} className="press min-h-12 cursor-pointer rounded-lg border border-white/30 px-6 font-semibold disabled:opacity-40">
           ← Back
         </button>
+        <span className="t-small mx-auto hidden text-white/50 md:block">{next ? `Next: ${next.kind === "part" ? next.text : "a question"}` : "Last slide"}</span>
         <button
           type="button"
           disabled={i >= slides.length - 1}
           onClick={() => setI(i + 1)}
-          className="press min-h-12 flex-1 cursor-pointer rounded-lg bg-brand px-6 font-semibold disabled:opacity-40 md:flex-none"
+          className="press min-h-12 cursor-pointer rounded-lg bg-brand px-6 font-semibold disabled:opacity-40"
         >
           Next →
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
-function PrintKit({ draft, team, goal, date }: { draft: KitDraft; team: string; goal: string | null; date: string }) {
-  const section = "mt-5 break-inside-avoid";
-  const groups = (list: KitQuestion[]) =>
-    [...new Set(list.map((q) => q.item_id ?? "General"))].map((id) => ({ id, qs: list.filter((q) => (q.item_id ?? "General") === id) }));
+/** The meeting handout (user request 2026-11-17): previewed first, then saved as a PDF or printed from the browser's
+ *  own dialog (no new dependency). Laid out like "Your meeting": a header strip, what to think about first, the agenda
+ *  on a rail with each part's ticked questions under it, then Gallup's words with short sources. On paper, only this
+ *  prints (globals.css #print-kit). */
+function PrintKit({ draft, questions, team, goal, date }: { draft: KitDraft; questions: QuestionRow[]; team: string; goal: string | null; date: string }) {
+  const asked = questions.filter((q) => q.ask);
+  const total = draft.agenda.reduce((t, a) => t + a.minutes, 0);
+  const SOURCE = { team: "From the team", follow_up: "Last time", ai: "" } as const;
+  const fact = (label: string, value: React.ReactNode) => (
+    <div>
+      <p className="text-[8.5pt] uppercase tracking-wide text-gray-500">{label}</p>
+      <p className="mt-0.5 text-[11pt] font-semibold">{value}</p>
+    </div>
+  );
   return (
-    <article className="hidden text-[11pt] print:block leading-snug text-black">
-      <Brand tagline />
-      <h1 className="mt-3 text-[18pt] font-bold">Team conversation kit</h1>
-      <p className="mt-1">
-        {team}
-        {goal ? ` · Goal: ${goal}` : ""} · {draft.minutes} minutes · Topics: {draft.ticked_items.join(", ")}
-        {date ? ` · Meeting ${date}` : ""}
-      </p>
-      <section className={section}>
-        <h2 className="text-[13pt] font-semibold">Agenda</h2>
-        <table className="mt-1 w-full border-collapse">
-          <tbody>
-            {draft.agenda.map((a, i) => (
-              <tr key={i} className="border-b border-gray-300 align-top">
-                <td className="w-20 py-1 font-semibold">{a.minutes} min</td>
-                <td className="py-1">
-                  <b>{a.title}</b> · {a.purpose}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      {draft.questions_to_explore.length > 0 && (
-        <section className={section}>
-          <h2 className="text-[13pt] font-semibold">Questions to ask</h2>
-          {groups(draft.questions_to_explore).map((g) => (
-            <div key={g.id} className="mt-1">
-              <p className="font-semibold">{g.id}</p>
-              <ul className="list-disc pl-5">
-                {g.qs.map((q, i) => (
-                  <li key={i}>
-                    {q.text} <span className="text-gray-600">({sourceLabel(draft, q.citation_ids, q.source === "gallup")})</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-      )}
-      {draft.questions_from_team.length > 0 && (
-        <section className={section}>
-          <h2 className="text-[13pt] font-semibold">Questions from the team</h2>
-          <ul className="list-disc pl-5">
-            {draft.questions_from_team.map((q) => (
-              <li key={q}>{q}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+    <article id="print-kit" className="mx-auto max-w-[760px] bg-white text-[10.5pt] leading-relaxed text-[#1f2321]">
+      <header className="flex items-center justify-between border-b-[3px] border-[#1f6f43] pb-3">
+        <Brand />
+        <p className="text-[9pt] text-gray-500">Team conversation kit</p>
+      </header>
+      <h1 className="mt-5 text-[22pt] font-bold leading-tight">{team || "Your team"}</h1>
+      <div className="mt-3 grid grid-cols-4 gap-4 rounded-lg bg-[#f2f6f3] px-4 py-3">
+        {fact("Meeting", date || "Date to set")}
+        {fact("Length", `${total} min`)}
+        {fact("Goal", goal ?? "Not set")}
+        {fact("Topics", draft.ticked_items.join(", "))}
+      </div>
+
       {draft.self_reflection.length > 0 && (
-        <section className={section}>
-          <h2 className="text-[13pt] font-semibold">For you, before the meeting</h2>
-          <ul className="list-disc pl-5">
+        <section className="mt-6 break-inside-avoid rounded-lg border border-dashed border-gray-400 px-4 py-3">
+          <h2 className="text-[11pt] font-semibold">Before the meeting, for you alone</h2>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5">
             {draft.self_reflection.map((q, i) => (
               <li key={i}>{q.text}</li>
             ))}
           </ul>
         </section>
       )}
-      {(draft.last_time.length > 0 || draft.carryovers.length > 0) && (
-        <section className={section}>
-          <h2 className="text-[13pt] font-semibold">Last time on these topics</h2>
-          <ul className="list-disc pl-5">
-            {draft.carryovers.map((c) => (
-              <li key={`c${c.commitment_id}`}>
-                {c.item_id} · still open from last cycle · {c.text}
+
+      <section className="mt-7">
+        <h2 className="border-b border-gray-300 pb-1 text-[13pt] font-semibold">The meeting</h2>
+        <ol className="mt-3">
+          {draft.agenda.map((a, i) => {
+            const mine = asked.filter((q) => questionHome(draft.agenda, q) === i);
+            const last = i === draft.agenda.length - 1;
+            return (
+              <li key={i} className="grid break-inside-avoid grid-cols-[3.2rem_14px_1fr] gap-x-3">
+                <span className="pt-0.5 text-right text-[9.5pt] tabular-nums text-gray-500">{a.minutes} min</span>
+                <span className="relative flex justify-center" aria-hidden>
+                  <span className="relative z-10 mt-[0.45rem] h-2.5 w-2.5 rounded-full border-2 border-[#1f6f43] bg-white" />
+                  {!last && <span className="absolute bottom-0 top-[1rem] w-0.5 bg-gray-300" />}
+                </span>
+                <div className={last ? "" : "pb-5"}>
+                  <p className="flex items-baseline gap-2">
+                    <span className="text-[11.5pt] font-semibold">{a.title}</span>
+                    {a.kind && <span className="rounded bg-gray-100 px-1.5 text-[8.5pt] text-gray-600">{AGENDA_KIND[a.kind]}</span>}
+                  </p>
+                  <p className="text-[9.5pt] text-gray-600">{a.purpose}</p>
+                  {mine.length > 0 && (
+                    <ul className="mt-2 space-y-1.5">
+                      {mine.map((q) => (
+                        <li key={q.text} className="rounded-md border-l-[3px] border-[#1f6f43] bg-[#f7f9f8] px-3 py-1.5">
+                          {q.text}
+                          {SOURCE[q.source] && <span className="text-[9pt] text-gray-500"> · {SOURCE[q.source]}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </li>
-            ))}
-            {draft.last_time.map((r, i) => (
-              <li key={i}>
-                {r.item_id} · {r.date ?? r.decided_on ?? (r.cycle ? `cycle ${r.cycle}` : "")} · {r.decision_summary ?? r.action_text ?? r.what_was_done}
-                {r.follow_up && <div className="italic">→ Ask the team: {r.follow_up.text}</div>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+            );
+          })}
+        </ol>
+      </section>
+
       {(draft.goal_framing || draft.guidance.length > 0) && (
-        <section className={section}>
-          <h2 className="text-[13pt] font-semibold">Gallup guidance</h2>
-          <ul className="list-disc pl-5">
-            {draft.goal_framing && <li>{draft.goal_framing}</li>}
+        <section className="mt-7 break-inside-avoid">
+          <h2 className="border-b border-gray-300 pb-1 text-[13pt] font-semibold">Gallup guidance</h2>
+          <ul className="mt-2 space-y-2.5">
+            {draft.goal_framing && (
+              <li>
+                {draft.goal_framing}
+                <span className="block text-[8.5pt] text-gray-500">{sourceLabel(draft, draft.goal_framing_citation_ids, true)}</span>
+              </li>
+            )}
             {draft.guidance.map((g, i) => (
               <li key={i}>
-                {g.kind === "quote" ? `“${g.text}”` : g.text} <span className="text-gray-600">({sourceLabel(draft, g.citation_ids, true)})</span>
+                {g.kind === "quote" ? `“${g.text}”` : g.text}
+                <span className="block text-[8.5pt] text-gray-500">{sourceLabel(draft, g.citation_ids, true)}</span>
               </li>
             ))}
           </ul>
         </section>
       )}
-      <p className="mt-6 border-t border-gray-300 pt-2 text-[9pt] text-gray-600">
+
+      <p className="mt-8 border-t border-gray-300 pt-2 text-[8pt] text-gray-500">
         {(draft.kit_source ?? draft.source) === "model" ? "AI draft, checked by the manager." : "Template kit."} EnvolAI · synthetic demo data. Do not share individual
         survey answers.
       </p>
     </article>
+  );
+}
+
+/** "Preview & save PDF": the handout on screen first, so the manager decides before anything is saved or printed. */
+function KitPreview({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  // straight under <body>, so no layer of the page (its bar included) can sit over it
+  return createPortal(
+    <div role="dialog" aria-label="Kit preview" className="fixed inset-0 z-50 flex flex-col bg-ink/50 print:static print:bg-white">
+      <div className="no-print flex items-center gap-3 bg-surface px-5 py-3 shadow">
+        <p className="mr-auto font-semibold">Preview of the meeting kit</p>
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+        <Button variant="primary" onClick={() => window.print()}>
+          Save as PDF or print
+        </Button>
+      </div>
+      <div className="flex-1 overflow-y-auto p-6 print:overflow-visible print:p-0">
+        <div className="mx-auto max-w-[820px] rounded-lg bg-white p-10 shadow-lg print:max-w-none print:p-0 print:shadow-none">{children}</div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -511,20 +572,21 @@ function questionHome(agenda: KitDraft["agenda"], q: QuestionRow) {
   return discuss >= 0 ? discuss : agenda.reduce((b, a, i) => (a.minutes > agenda[b].minutes ? i : b), 0);
 }
 
-/** Part 3's run-sheet (user request 2026-11-17): the whole meeting in one place to check at the end. What to think
- *  about first (just for you), then each agenda part on the rail with the questions ticked to ask placed under it: a
- *  question goes to the part that names its survey item, else to the first "Discuss" part, else the longest one. */
+/** Part 3's run-sheet (user request 2026-11-17), under "Get ready": the whole meeting at a glance. What to think
+ *  about first (folded), then one line per agenda part with how many questions are asked in it (see questionHome). */
 function RunSheet({ draft, questions, date, onChange }: { draft: KitDraft; questions: QuestionRow[]; date: string; onChange: (tab: number) => void }) {
+  // compact under "Get ready" (user request 2026-11-17): one line per part with its question count; a click opens it
+  const [open, setOpen] = useState<number[]>([]);
+  const toggle = (i: number) => setOpen((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i]));
   const agenda = draft.agenda;
   const total = agenda.reduce((t, a) => t + a.minutes, 0);
-  const home = (q: QuestionRow) => questionHome(agenda, q);
   const asked = questions.filter((q) => q.ask);
   const SOURCE = { team: "From the team", follow_up: "Last time", ai: "" } as const;
   return (
     <Card className="p-6">
-      <div className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-[1.5rem] font-semibold leading-tight">Your meeting</h2>
-        <span className="text-muted">
+      <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="t-section">Your meeting</h2>
+        <span className="t-small text-muted">
           {date || "No date yet"} · {total} min
         </span>
         <button type="button" onClick={() => onChange(0)} className="t-small ml-auto cursor-pointer text-action hover:underline">
@@ -532,46 +594,54 @@ function RunSheet({ draft, questions, date, onChange }: { draft: KitDraft; quest
         </button>
       </div>
       {draft.self_reflection.length > 0 && (
-        <div className="mb-7 rounded-lg border border-dashed border-ink/40 bg-soft px-4 py-3">
-          <p className="font-semibold">Before, for you alone</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
+        <details className="mb-4 rounded-lg border border-dashed border-ink/40 bg-soft px-4 py-2.5">
+          <summary className="cursor-pointer">
+            Before, for you alone <span className="t-small text-muted">· {draft.self_reflection.length} questions</span>
+          </summary>
+          <ul className="t-small mt-2 list-disc space-y-1 pl-5">
             {draft.self_reflection.map((q) => (
               <li key={q.text}>{q.text}</li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
-      <ol>
+      <ol className="divide-y divide-line border-y border-line">
         {agenda.map((a, i) => {
-          const last = i === agenda.length - 1;
-          const mine = asked.filter((q) => home(q) === i);
+          const mine = asked.filter((q) => questionHome(agenda, q) === i);
+          const isOpen = open.includes(i);
+          const head = (
+            <>
+              <span className="t-small w-14 shrink-0 tabular-nums text-muted">{a.minutes} min</span>
+              <span className="flex-1 font-semibold">{a.title}</span>
+              {mine.length > 0 && <span className="t-small text-muted">{mine.length} questions</span>}
+              {mine.length > 0 && <ChevronIcon className={isOpen ? "rotate-90" : ""} />}
+            </>
+          );
           return (
-            <li key={`${a.title}-${i}`} className="grid grid-cols-[3.5rem_14px_1fr] gap-x-3">
-              <span className="t-small pt-[0.3rem] text-right tabular-nums text-muted">{a.minutes} min</span>
-              <span className="relative flex justify-center" aria-hidden>
-                <span className="relative z-10 mt-[0.55rem] h-2.5 w-2.5 rounded-full border-2 border-ink/60 bg-surface" />
-                {!last && <span className="absolute bottom-0 top-[1.1rem] w-0.5 bg-ink/20" />}
-              </span>
-              <div className={`min-w-0 ${last ? "pb-2" : "pb-9"}`}>
-                <p className="text-[1.125rem] font-semibold leading-snug text-ink">{a.title}</p>
-                {a.kind && <span className="t-caption mt-1.5 inline-block rounded bg-soft px-2 py-0.5 text-muted">{AGENDA_KIND[a.kind]}</span>}
-                {mine.length > 0 && (
-                  <ul className="mt-3 space-y-2">
-                    {mine.map((q) => (
-                      <li key={q.text} className="rounded-lg border border-line bg-surface px-4 py-2.5">
-                        <p className="text-[1.0625rem] leading-relaxed">{q.text}</p>
-                        {SOURCE[q.source] && <p className="t-caption mt-1 text-muted">{SOURCE[q.source]}</p>}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+            <li key={`${a.title}-${i}`} className="py-2.5">
+              {mine.length ? (
+                <button type="button" onClick={() => toggle(i)} aria-expanded={isOpen} className="flex w-full cursor-pointer items-center gap-3 text-left">
+                  {head}
+                </button>
+              ) : (
+                <p className="flex items-center gap-3">{head}</p>
+              )}
+              {isOpen && (
+                <ul className="mb-1 ml-[4.25rem] mt-2 space-y-1.5">
+                  {mine.map((q) => (
+                    <li key={q.text} className="t-small">
+                      {q.text}
+                      {SOURCE[q.source] && <span className="text-muted"> · {SOURCE[q.source]}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           );
         })}
       </ol>
       {asked.length === 0 && (
-        <p className="mt-2 text-muted">
+        <p className="t-small mt-2 text-muted">
           No questions in the meeting yet.{" "}
           <button type="button" onClick={() => onChange(1)} className="cursor-pointer text-action hover:underline">
             See the questions
@@ -618,6 +688,7 @@ export default function KitPage() {
   const readOnly = flow.readOnly && !editingKit;
   const draft = kit?.draft ?? null;
   const [presenting, setPresenting] = useState(false);
+  const [previewing, setPreviewing] = useState(false); // the handout preview, before saving or printing
   const scores = useData(api.scores);
   const history = useData(api.history);
   const { run, feedback, pending } = useAction();
@@ -630,7 +701,15 @@ export default function KitPage() {
   const [chosenMinutes, setMinutes] = useState<number | null>(null);
   const minutes = chosenMinutes ?? draft?.minutes ?? kit?.default_minutes ?? 30;
   const [tab, setTab] = useState(0);
-  const [ready, setReady] = useState<Record<string, boolean>>({});
+  const [seen, setSeen] = useState<string[]>([]); // kit tabs opened since the page loaded: each gets a check
+  // "Get ready" ticks kept in this browser per team, so going to steps 3 and 4 and back keeps them (user request)
+  const [ready, setReadyState] = useState<Record<string, boolean>>({});
+  const setReady = (f: (r: Record<string, boolean>) => Record<string, boolean>) =>
+    setReadyState((r) => {
+      const next = f(r);
+      writeLocal(READY_KEY(teamId), JSON.stringify(next));
+      return next;
+    });
   const [meetingDate, setMeetingDate] = useState("");
   const strength = cards.find((c) => c.role === "strength");
   const opps = cards.filter((c) => c.role !== "strength");
@@ -650,13 +729,22 @@ export default function KitPage() {
   const hasDraft = Boolean(draft);
   useEffect(() => {
     if (!hasDraft) return;
-    const id = requestAnimationFrame(() => setPart((p) => (p === 1 ? 2 : p)));
+    // "Back to the kit" from steps 3 and 4 comes back to "Get ready" (?part=3)
+    const back = new URLSearchParams(window.location.search).get("part") === "3";
+    const id = requestAnimationFrame(() => setPart((p) => (back ? 3 : p === 1 ? 2 : p)));
     return () => cancelAnimationFrame(id);
   }, [hasDraft, teamId]);
 
-  // The meeting date chosen here becomes the default date in step 5 (kept in this browser).
+  // The meeting date chosen here becomes the default date in step 5 (kept in this browser), and the "Get ready" ticks
   useEffect(() => {
-    const id = requestAnimationFrame(() => setMeetingDate(readLocal(MEETING_DATE_KEY(teamId))));
+    const id = requestAnimationFrame(() => {
+      setMeetingDate(readLocal(MEETING_DATE_KEY(teamId)));
+      try {
+        setReadyState(JSON.parse(readLocal(READY_KEY(teamId)) || "{}"));
+      } catch {
+        setReadyState({});
+      }
+    });
     return () => cancelAnimationFrame(id);
   }, [teamId]);
   const pickDate = (d: string) => {
@@ -774,6 +862,20 @@ export default function KitPage() {
               <>
                 <Audience who="you" />
                 <Questions draft={draft} list={draft.self_reflection} pick={pick} />
+                {/* a chosen topic with nothing here says why, so it never looks like missing data */}
+                {kitTopics
+                  .filter((id) => !draft.self_reflection.some((q) => q.item_id === id))
+                  .map((id) => (
+                    <section key={id} className="mt-7">
+                      <h4 className="mb-3 flex items-start gap-3 border-b-2 border-ink pb-2">
+                        <QPill id={id} size="sm" />
+                        <span className="text-muted">{cardText(id)}</span>
+                      </h4>
+                      <p className="rounded-lg border border-dashed border-line bg-soft px-4 py-3 text-muted">
+                        No prep needed: the whole team talks this one through.
+                      </p>
+                    </section>
+                  ))}
               </>
             ) : (
               <p>{managerDriven.map((c) => c.item_id).join(" and ")} depend most on you. The kit adds a few questions to think about first.</p>
@@ -784,7 +886,7 @@ export default function KitPage() {
     {
       name: `Last time on ${kitTopics.join(", ") || "these topics"}`,
       part: lastTimeRows.length ? "follow_ups" : undefined,
-      hint: String(draft ? lastTimeRows.length + draft.carryovers.length : lastTime.length),
+      hint: String((draft ? lastTimeRows.length + draft.carryovers.length : lastTime.length) || ""),
       body: draft ? (
         lastTimeRows.length || draft.carryovers.length ? (
           <>
@@ -804,7 +906,9 @@ export default function KitPage() {
           <Removed ask={ask} texts={lastTimeRows.flatMap((r) => (r.follow_up ? [r.follow_up.text] : []))} />
           </>
         ) : (
-          <p className="text-muted">The team has no earlier decision on these topics.</p>
+          <Empty title={`First time on ${kitTopics.join(", ")}`}>
+            The team has no earlier decision or commitment on these topics, so there is nothing to follow up yet.
+          </Empty>
         )
       ) : lastTime.length ? (
         <ul className="space-y-4">
@@ -819,7 +923,9 @@ export default function KitPage() {
           ))}
         </ul>
       ) : (
-        <p className="text-muted">The team has no earlier decision on these topics.</p>
+        <Empty title={`First time on ${kitTopics.join(", ")}`}>
+            The team has no earlier decision or commitment on these topics, so there is nothing to follow up yet.
+          </Empty>
       ),
     },
     {
@@ -849,20 +955,20 @@ export default function KitPage() {
 
   const bars: Record<Part, React.ReactNode> = {
     1: readOnly ? (
-      <ActionBar label="Part 1 of 3" next="The kit stays as it was used">
+      <ActionBar label="Choose topics" next="The kit stays as it was used">
         <Button variant="primary" icon="arrow" onClick={() => setPart(2)}>
           See the kit
         </Button>
       </ActionBar>
     ) : (
-      <ActionBar label="Part 1 of 3" next="Pick the topics, then create the kit">
+      <ActionBar label="Choose topics" next="Pick the topics, then create the kit">
         <Button variant="primary" icon="arrow" busy={pending === "generate_kit"} busyLabel="Creating the kit…" onClick={createKit}>
           Create the kit
         </Button>
       </ActionBar>
     ),
     2: (
-      <ActionBar label="Part 2 of 3" next="Check each part, then continue">
+      <ActionBar label="Check the kit" next="Check each part, then continue">
         <Button variant="dark" onClick={() => setPart(1)}>
           Back
         </Button>
@@ -872,12 +978,13 @@ export default function KitPage() {
       </ActionBar>
     ),
     3: (
-      <ActionBar label="Part 3 of 3" next="Hold the meeting, then record what was agreed">
+      // say plainly that the meeting comes next and the button is for after it (a review found "record it" read as now)
+      <ActionBar label="Get ready" next="Next, hold the meeting with your team">
         <Button variant="dark" onClick={() => setPart(2)}>
           Back to the kit
         </Button>
         <ButtonLink href="/meeting" variant="primary" icon="arrow">
-          After the meeting: record it
+          Meeting held? Record it
         </ButtonLink>
       </ActionBar>
     ),
@@ -886,12 +993,16 @@ export default function KitPage() {
   if (!flow.open) return <LockedStep screen={2} title="Plan the meeting" />;
   return (
     <Page wide bar={bars[part]}>
+      {pending === "generate_kit" && <BusyScreen text="Creating the kit…" />}
+      {pending === "regenerate_kit_part" && <BusyScreen text="Regenerating…" />}
       {draft && presenting && <MeetingMode draft={draft} questions={kit?.question_list ?? []} onClose={() => setPresenting(false)} />}
-      {draft && <PrintKit draft={draft} team={state?.team.team_name ?? ""} goal={state?.goal?.label ?? null} date={meetingDate} />}
+      {draft && previewing && (
+        <KitPreview onClose={() => setPreviewing(false)}>
+          <PrintKit draft={draft} questions={kit?.question_list ?? []} team={state?.team.team_name ?? ""} goal={state?.goal?.label ?? null} date={meetingDate} />
+        </KitPreview>
+      )}
       <div className="no-print space-y-6">
-        <PageHeader step={2} title="Plan the meeting">
-          Pick the topics, check the kit, get ready.
-        </PageHeader>
+        <PageHeader step={2} title="Plan the meeting" />
 
         {editingKit ? (
           <div role="status" className="t-small flex flex-wrap items-center gap-3 rounded-lg border-2 border-brand bg-tint/40 px-4 py-3">
@@ -925,7 +1036,7 @@ export default function KitPage() {
             </div>
             {cards.length === 0 ? (
               <div className="mt-4">
-                <Empty title="Set a business goal in step 1 to see this cycle’s three items." />
+                <Empty title="Set a business goal in Read the results to see this cycle’s three items." />
               </div>
             ) : (
               <div className="mt-4 grid gap-4 md:grid-cols-3">
@@ -1030,6 +1141,7 @@ export default function KitPage() {
                     aria-selected={tabIndex === i}
                     onClick={() => {
                       setTab(i);
+                      setSeen((v) => (v.includes(tabs[tabIndex].name) ? v : [...v, tabs[tabIndex].name]));
                       stopPicking();
                     }}
                     className={`press cursor-pointer rounded-lg px-4 py-2.5 text-left ${i === 0 ? "relative mb-5 py-3.5 after:absolute after:-bottom-[0.7rem] after:left-0 after:right-0 after:h-px after:bg-ink/25" : ""} ${tabIndex === i ? "border-l-4 border-brand bg-tint" : i === 0 ? "border border-ink/40 bg-surface hover:bg-soft" : "bg-soft hover:bg-chip"}`}
@@ -1037,6 +1149,12 @@ export default function KitPage() {
                     <span className="flex items-center gap-2">
                       <span className="flex-1 font-semibold">{t.name}</span>
                       {t.hint && <span className="t-small rounded-full bg-surface px-2 tabular-nums text-muted">{t.hint}</span>}
+                      {/* checked once opened (the one on screen counts), so it is clear what is left to look at */}
+                      {(seen.includes(t.name) || tabIndex === i) && (
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-white" aria-label="Checked">
+                          <CheckIcon size={11} />
+                        </span>
+                      )}
                     </span>
                   </button>
                 ))}
@@ -1077,24 +1195,14 @@ export default function KitPage() {
           </Card>
         )}
 
-        {part === 3 && draft && (
-          <RunSheet
-            draft={draft}
-            questions={qList}
-            date={meetingDate}
-            onChange={(t) => {
-              setTab(t);
-              setPart(2);
-            }}
-          />
-        )}
         {part === 3 && (
           <Card className="p-6">
             <h2 className="mb-2 text-[1.5rem] font-semibold leading-tight">Get ready for the meeting</h2>
             <ul>
+              {/* done once a date is picked: no separate tick to remember */}
               <ReadyCheck
-                on={Boolean(ready.date)}
-                toggle={() => setReady((r) => ({ ...r, date: !r.date }))}
+                on={Boolean(meetingDate)}
+                toggle={() => undefined}
                 title="Pick the meeting date"
                 aside={<DateField label="Meeting date" value={meetingDate} min={tomorrow(state?.demo_today)} onChange={pickDate} className="min-h-11" />}
               />
@@ -1118,17 +1226,29 @@ export default function KitPage() {
               <ReadyCheck
                 on={Boolean(ready.print)}
                 toggle={() => setReady((r) => ({ ...r, print: !r.print }))}
-                title="Print or show the kit"
+                title="Share the kit: a PDF, or on screen"
                 optional
                 aside={
                   // buttons are never disabled (SPEC 5.3.2): without a kit, this one goes back to create it
                   draft ? (
                     <span className="flex gap-2">
-                      <Button variant="outline" onClick={() => window.print()}>
-                        Print kit
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setReady((r) => ({ ...r, print: true }));
+                          setPreviewing(true);
+                        }}
+                      >
+                        Preview &amp; save PDF
                       </Button>
-                      <Button variant="outline" onClick={() => setPresenting(true)}>
-                        Show on screen
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setReady((r) => ({ ...r, print: true }));
+                          setPresenting(true);
+                        }}
+                      >
+                        Present
                       </Button>
                     </span>
                   ) : (
@@ -1138,13 +1258,19 @@ export default function KitPage() {
                   )
                 }
               />
-              <ReadyCheck
-                on={Boolean(ready.notes)}
-                toggle={() => setReady((r) => ({ ...r, notes: !r.notes }))}
-                title="Take notes in the meeting"
-              />
             </ul>
           </Card>
+        )}
+        {part === 3 && draft && (
+          <RunSheet
+            draft={draft}
+            questions={qList}
+            date={meetingDate}
+            onChange={(t) => {
+              setTab(t);
+              setPart(2);
+            }}
+          />
         )}
       </div>
     </Page>

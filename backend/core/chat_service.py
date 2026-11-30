@@ -35,14 +35,26 @@ def _button(button: dict | None) -> str | None:
     return f"{key}#{button['anchor']}" if key and button and button.get("anchor") else key
 
 
-def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str) -> dict:
+def ensure_thread_columns(con: sqlite3.Connection) -> None:
+    """One conversation per cycle, page and thread (user 2026-11-24): `cycle_id`, `page` (the app path the chat
+    belongs to) and `thread` (1, 2, … after New chat). Older rows have none and show as earlier chats."""
+    cols = {r[1] for r in con.execute("PRAGMA table_info(chat_turns)")}
+    for column, kind in (("cycle_id", "INTEGER"), ("page", "TEXT"), ("thread", "INTEGER")):
+        if column not in cols:
+            con.execute(f"ALTER TABLE chat_turns ADD COLUMN {column} {kind}")
+
+
+def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str, page: str | None = None,
+         thread: int = 1) -> dict:
     ensure_counted_column(con)
+    ensure_thread_columns(con)
     cycle = _host_active_cycle(con, team_id)
+    where = {"cycle_id": cycle.get("cycle_id"), "page": page, "thread": thread} if page else None
     names = _host_member_names(con, team_id)
     data = _agent_data(team_id)
     tools = ChatTools(data=data, search=_host_search(), sql=_host_sql(team_id), rag_k=_setting("RAG_K_CHAT", 3),
                       max_rows=_setting("SQL_MAX_ROWS", 100), max_year=_host_today().year)
-    history, earlier = _recent_turns(con, team_id)
+    history, earlier = _recent_turns(con, team_id, where)
     ctx = ChatContext(step=cycle.get("step"), page=SCREEN_NAME.get(active_screen, active_screen),
                       cycle_items=_cycle_items(con, cycle), focus_items=_focus_items(cycle),
                       latest_survey_year=tools.latest_year, history=history, earlier_values=earlier)
@@ -57,11 +69,13 @@ def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str
     if reply.text is not None and tools.handoff:  # SPEC 15.3: the agent the Orchestrator handed to, run by code
         text = f"{text}\n\n{run_handoff(con, team_id, tools.handoff, reply.stored_message, history)}"
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    thread_cols = {"cycle_id": cycle.get("cycle_id"), "page": page, "thread": thread} if page else {}
     _insert(con, "chat_turns", {"team_id": team_id, "ts": now, "role": "user", "text": reply.stored_message,
-                                "screen": active_screen, "counted": int(reply.counted)})
+                                "screen": active_screen, "counted": int(reply.counted), **thread_cols})
     _insert(con, "chat_turns", {"team_id": team_id, "ts": now, "role": "assistant", "text": text,
-                                "screen": active_screen, "counted": 0,
-                                "values_json": json.dumps([{"field": v.field, "value": str(v.value)}
+                                "screen": active_screen, "counted": 0, **thread_cols,
+                                "values_json": json.dumps([{"field": v.field, "value": str(v.value),
+                                                            **({"item": v.item, "name": v.name} if v.item else {})}
                                                            for v in reply.values]) if reply.text else None})
     turn_id = con.execute("SELECT last_insert_rowid()").fetchone()[0]  # the answer's id, for the manager's feedback
     if reply.counted:
@@ -82,7 +96,8 @@ def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str
                          **({"screen": SCREEN_KEY[s["page"]]} if s.get("page") in SCREEN_KEY else {}),
                          **({"excerpt": s["excerpt"]} if s.get("excerpt") else {})}
                         for s in reply.sources] if reply.text else [],
-            "table": reply.table if reply.text else None}
+            "table": reply.table if reply.text else None,
+            "follow_ups": reply.follow_ups if reply.text else []}
 
 
 ASSISTANT = {"plan.assistant_unstick": "unstick", "plan.assistant_prep_review": "prep_review",
@@ -121,13 +136,19 @@ def _agent_data(team_id: str) -> AgentData:
 
 
 # ---------------------------------------------------------------- context from the database
-def _recent_turns(con: sqlite3.Connection, team_id: str) -> tuple[list[dict], list[Value]]:
+def _recent_turns(con: sqlite3.Connection, team_id: str, where: dict | None = None) -> tuple[list[dict], list[Value]]:
+    """The last turns sent to the model as history; with `where` (cycle_id, page, thread) only that conversation, so
+    another step's talk never steers the answer (user 2026-11-24)."""
     cols = {r[1] for r in con.execute("PRAGMA table_info(chat_turns)")}
     if "values_json" not in cols:
         con.execute("ALTER TABLE chat_turns ADD COLUMN values_json TEXT")
     turns = _setting("CHAT_HISTORY_TURNS", orchestrator.HISTORY_TURNS)
-    rows = con.execute("SELECT role, text, counted, values_json FROM chat_turns WHERE team_id=? "
-                       "AND role IN ('user','assistant') ORDER BY turn_id DESC LIMIT ?", (team_id, 6 * turns)
+    extra, args = "", []
+    if where:
+        extra = " AND cycle_id IS ? AND page=? AND thread=?"
+        args = [where["cycle_id"], where["page"], where["thread"]]
+    rows = con.execute("SELECT role, text, counted, values_json FROM chat_turns WHERE team_id=?" + extra +
+                       " AND role IN ('user','assistant') ORDER BY turn_id DESC LIMIT ?", (team_id, *args, 6 * turns)
                        ).fetchall()[::-1]
     # Pairs (manager message, reply). A message that never reached the model (refused or over the limit) is left out
     # with its reply, so a refused injection is never sent later as history (SPEC 9.1).

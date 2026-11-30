@@ -3,8 +3,8 @@
 `schedule(con, cycle_id)` deletes the cycle's reminder rows and, if the cycle is still active, writes:
 - for each open commitment (SPEC 5.3.9) WITH an owner and a due date: `due_7d` (due - 7 days), `due_1d` (due - 1 day)
   and `overdue` (the day after the due date), only if `cycles.owner_reminders_on`;
-- `monday_summary` for each Monday from today() up to `next_review_date`, while the cycle has open commitments, only
-  if `cycles.monday_summary_on`.
+- `monday_summary` (the weekly summary) on each `cycles.summary_weekday` (0 = Monday, the default) from today() up to
+  `next_review_date`, while the cycle has open commitments, only if `cycles.monday_summary_on`.
 
 Run it at Confirm meeting record, Confirm review, every progress / due date / owner / toggle change, every today()
 change and when a cycle closes (SPEC 4.15).
@@ -44,9 +44,14 @@ def open_commitments(con: sqlite3.Connection, cycle_id: int) -> list[sqlite3.Row
     return [r for r in rows if current_state(r, reviewed) != "done"]
 
 
-def _mondays(start: date, end: date) -> list[date]:
-    first = start + timedelta(days=(7 - start.weekday()) % 7)
+def _weekdays(start: date, end: date, weekday: int = 0) -> list[date]:
+    first = start + timedelta(days=(weekday - start.weekday()) % 7)
     return [first + timedelta(weeks=n) for n in range(((end - first).days // 7) + 1)] if first <= end else []
+
+
+def _day(cycle) -> int:
+    day = cycle["summary_weekday"] if "summary_weekday" in cycle.keys() else 0
+    return day if isinstance(day, int) and 0 <= day <= 6 else 0
 
 
 def schedule(con: sqlite3.Connection, cycle_id: int) -> None:
@@ -67,4 +72,4 @@ def schedule(con: sqlite3.Connection, cycle_id: int) -> None:
     if cycle["monday_summary_on"] and rows and cycle["next_review_date"]:
         end = date.fromisoformat(cycle["next_review_date"])
         con.executemany(insert, [(cycle_id, None, "manager", "monday_summary", m.isoformat())
-                                 for m in _mondays(clock.today(), end)])
+                                 for m in _weekdays(clock.today(), end, _day(cycle))])

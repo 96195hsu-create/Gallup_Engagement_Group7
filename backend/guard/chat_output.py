@@ -2,7 +2,8 @@
 
 - Every number must match a tool result of this message (or of the last CHAT_HISTORY_TURNS turns that already
   passed) at displayed rounding. Not checked: item ids, years, dates, numbers in the manager's own message, public
-  rule numbers (4, 0.15, 10, 30, 3, 12). The sign is not compared.
+  rule numbers (4, 0.15, 10, 30, 3, 12). The item a number is given to and a stated rise or fall are compared too
+  (guard/chat_claims.py; user decision 2026-11-30, OPEN_ITEMS #101).
 - No causal or possible-cause phrases, no individual inference, no effectiveness scoring (9.2 rules 7-9).
 - No replaced names, other teams' names, profanity, canary, endpoint host, 32-hex strings.
 - No product internals: tool, table or column names, SQL, prompts, check rules, settings.
@@ -77,6 +78,8 @@ SQL_WORDS = re.compile(r"\bSELECT\b[^.]*\bFROM\b|\bSQL\b")  # case-sensitive: "s
 class Value:
     field: str
     value: Decimal
+    item: str | None = None  # the Q12 item this number belongs to (#101); None = overall, level, KPI, calculation
+    name: str | None = None  # that item's short name
 
 
 @dataclass
@@ -196,6 +199,12 @@ def check_chat_answer(text: str, ctx: ChatCheckContext) -> list[str]:
             continue
         failures.append(f"number {n} does not match a tool result at displayed rounding; use the tool value or "
                         f"calculate")
+    from guard.chat_claims import claim_failures
+
+    skip = set(PUBLIC_NUMBERS) | set(numbers_in(ctx.manager_message))
+    for passage in ctx.passage_texts:
+        skip |= set(numbers_in(passage))
+    failures += claim_failures(text, ctx.values, skip)
     failures += [f"causal claim '{p}'" for p in _hits(text, CAUSAL)]
     failures += [f"possible cause '{p}'" for p in _hits(text, POSSIBLE_CAUSES)]
     failures += [f"individual inference '{p}'" for p in _hits(text, INDIVIDUAL)]

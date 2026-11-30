@@ -11,3 +11,4 @@ Local data only. Everything here except this README is git-ignored: the dataset 
 | `app.db` | The app's database (team-level counts, cycles, drafts, records), made by `backend/pipeline/build_app_db.py` |
 | `session_secret` | The key that signs sign-in cookies, made once by `backend/config.py` so a restart signs no one out. Never share it |
 | `agent.db` | Read-only database for the agents' tools (SPEC 3.4), made from `app.db` by `backend/pipeline/build_agent_db.py` |
+| `demo/` | The presentation copy (`app.db`, `agent.db`) made by `backend/scripts/build_demo_db.py`; the backend uses it when started with `DB_DIR=data/demo` |

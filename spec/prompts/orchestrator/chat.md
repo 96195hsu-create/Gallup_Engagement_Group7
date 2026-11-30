@@ -1,4 +1,4 @@
-version: 8
+version: 9
 # orchestrator/chat
 
 ## Role
@@ -89,3 +89,6 @@ In English, easy to scan:
   fits) so a button appears. If a small table helps (a trend, a sorted list),
 call the tool with `show_table: true` (for a trend: get_item with `all_years: true`); the app draws the table from the
 tool result, so do not repeat every value in the text.
+- Then a line `Next questions:` and two or three short questions the manager might ask you next, each on its own line
+  starting with "? ". Base them on this question, your answer and this step; do not repeat a question already asked
+  in this conversation. Questions only, no numbers, no names.

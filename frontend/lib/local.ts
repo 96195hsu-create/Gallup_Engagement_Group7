@@ -17,3 +17,5 @@ export function writeLocal(key: string, value: string): void {
 
 export const NOTES_KEY = (team: string) => `sota.notes.${team}`;
 export const MEETING_DATE_KEY = (team: string) => `sota.meetingDate.${team}`;
+export const SIDEBAR_FOLDED_KEY = "sota.sidebarFolded";
+export const READY_KEY = (team: string) => `sota.ready.${team}`;

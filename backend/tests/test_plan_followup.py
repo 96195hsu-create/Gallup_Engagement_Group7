@@ -242,3 +242,19 @@ def test_confirmed_meeting_record_has_no_listed_names(app_db, no_llm):
     assert record["commitments"][0]["text"] == "Team member books the room"
     assert record["quotes"]  # the team's words, as they appear in the replaced notes
     assert not any(n.lower() in stored.lower() for n in names)
+
+
+def test_a_commitment_has_a_short_name_and_an_optional_done_when():
+    """User request 2026-11-22: each commitment reads as an action plan: a name of up to 6 words, what we'll do, and
+    "done when" only if the notes say it. An older draft without them still reads."""
+    from agents.plan_followup import contract_failures
+    from agents.schemas import CommitmentDraft, MeetingDraft
+
+    base = dict(text="Keep a shared idea log", item_id="Q07", due_date=None, due_date_is_suggestion=False,
+                answers_quote=None, is_suggestion=False, is_assigned_action=False)
+    assert CommitmentDraft(**base).name is None and CommitmentDraft(**base).done_when is None
+    long_name = CommitmentDraft(**base, name="A name that is far too long for a card", done_when=None)
+    draft = MeetingDraft.model_validate({"key_points": [], "quotes": [], "focus_items": [], "commitments": [long_name.model_dump()],
+                                         "first_review_date": None, "first_review_date_is_suggestion": False,
+                                         "suggestions": [], "possible_names": [], "citation_ids": []})
+    assert any("name" in f for f in contract_failures(draft, "notes", {"Q07"}))

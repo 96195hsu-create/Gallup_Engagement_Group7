@@ -130,13 +130,76 @@ def test_chosen_questions_go_to_the_kit_and_themes_use_valid_indexes(app_db, no_
         assert run_action(con, "T006", "add_form_questions", {"questions": [questions[0], "Not from the form"]}).ok
         kit = json.loads(con.execute("SELECT json FROM drafts WHERE kind='kit' ORDER BY draft_id DESC LIMIT 1").fetchone()[0])
         assert kit["questions_from_team"] == [questions[0]] and kit["agenda"]
-        themes = {"themes": [{"title": "Following up ideas", "question_indexes": list(range(len(questions)))}], "citation_ids": []}
+        topic = json.loads(con.execute("SELECT json FROM drafts WHERE kind='kit' ORDER BY draft_id DESC LIMIT 1").fetchone()[0])["ticked_items"][0]
+        themes = {"themes": [{"title": "Following up ideas", "item_id": topic, "question_indexes": list(range(len(questions)))}],
+                  "citation_ids": []}
         set_llm(FakeLLM(responses={"FormThemes": json.dumps(themes)}))
         try:
             assert run_action(con, "T006", "group_form_questions", {}).ok
         finally:
             set_llm(None)
         stored = json.loads(con.execute("SELECT json FROM drafts WHERE kind='form_themes'").fetchone()[0])
-        assert stored["themes"][0]["title"] == "Following up ideas"
+        assert stored["themes"][0]["item_id"] == topic and stored["themes"][0]["question_indexes"] == list(range(len(questions)))
     bad = FormThemes.model_validate({"themes": [{"title": "A", "question_indexes": [0, 0, 99]}], "citation_ids": []})
     assert any("two themes" in f for f in form_theme_failures(bad, 3)) and any("does not exist" in f for f in form_theme_failures(bad, 3))
+
+
+def test_questions_are_grouped_under_the_meetings_topics(app_db, no_llm):
+    """User request 2026-11-17: each team question sits under the topic it is about (the topics the team voted on),
+    so the vote and the questions read together; a question about none of them is left for "Other questions" (the
+    groups are only the topics: no titles of the model's own)."""
+    from agents.coach import form_theme_failures
+    from agents.schemas import FormThemes
+    from core.team_input import _form_options
+
+    with connect() as con:
+        _kit(con)
+        run_action(con, "T006", "open_form", {"closes_at": "2026-10-21"})
+        assert run_action(con, "T006", "add_sample_responses", {}).ok
+        questions = json.loads(con.execute("SELECT questions_json FROM input_forms").fetchone()[0])
+        topics = _form_options(con, active_cycle(con, "T006"))
+        first = topics[0]
+        themes = {"themes": [{"title": "Whatever the model wrote", "item_id": first["item_id"], "question_indexes": [0]},
+                             {"title": "Meetings", "item_id": None, "question_indexes": list(range(1, len(questions)))}],
+                  "citation_ids": []}
+        set_llm(FakeLLM(responses={"FormThemes": json.dumps(themes)}))
+        try:
+            assert run_action(con, "T006", "group_form_questions", {}).ok
+        finally:
+            set_llm(None)
+        stored = json.loads(con.execute("SELECT json FROM drafts WHERE kind='form_themes' ORDER BY draft_id DESC LIMIT 1").fetchone()[0])
+    # a topic group is named by the item's own short name, never by the model's words
+    assert [(t["item_id"], t["title"]) for t in stored["themes"]] == [(first["item_id"], first["short_name"])]
+    stranger = next(f"Q{n:02d}" for n in range(1, 13) if f"Q{n:02d}" not in {t["item_id"] for t in topics})
+    other = FormThemes.model_validate({"themes": [{"title": "X", "item_id": stranger, "question_indexes": [0]}], "citation_ids": []})
+    assert any("not a topic" in f for f in form_theme_failures(other, 1, topic_ids={t["item_id"] for t in topics}))
+
+
+def test_the_topic_to_start_with_moves_its_agenda_part_first_among_the_topics(app_db, no_llm):
+    """User request 2026-11-17: in step 4 the manager picks the topic to start with (the team's vote preselected); its
+    agenda part takes the place of the first topic part, after the opening. Code only; a new kit version."""
+    kit = {"goal_framing": None, "goal_framing_citation_ids": [], "self_reflection": [], "questions_to_explore": [],
+           "follow_ups": [], "guidance": [], "citation_ids": []}
+    kit["agenda"] = [{"title": "Open the conversation", "minutes": 5, "purpose": "Set the goal.", "kind": "open"},
+                     {"title": "Discuss Q12", "minutes": 10, "purpose": "Strength.", "kind": "discuss"},
+                     {"title": "Discuss Q07", "minutes": 10, "purpose": "Opportunity.", "kind": "discuss"},
+                     {"title": "Next steps", "minutes": 5, "purpose": "Plan.", "kind": "plan"}]
+    set_llm(FakeLLM(responses={"Kit": [json.dumps(kit)]}))
+    with connect() as con:
+        run_action(con, "T006", "set_goal", {"metric_id": "turnover_rate"})
+        assert run_action(con, "T006", "generate_kit", {"opportunities": ["Q07"], "minutes": 30}).ok
+        before = json.loads(con.execute("SELECT json FROM drafts WHERE kind='kit' ORDER BY draft_id DESC LIMIT 1").fetchone()[0])
+        ticked, titles = before["ticked_items"], [a["title"] for a in before["agenda"]]
+        assert not run_action(con, "T006", "set_start_topic", {"item_id": "Q01"}).ok  # not a topic of this meeting
+        assert run_action(con, "T006", "set_start_topic", {"item_id": "Q07"}).ok
+        versions = con.execute("SELECT COUNT(*) FROM drafts WHERE kind='kit'").fetchone()[0]
+        assert run_action(con, "T006", "set_start_topic", {"item_id": "Q07"}).ok  # already first: nothing new written
+        assert con.execute("SELECT COUNT(*) FROM drafts WHERE kind='kit'").fetchone()[0] == versions
+        agenda = json.loads(con.execute("SELECT json FROM drafts WHERE kind='kit' ORDER BY draft_id DESC LIMIT 1").fetchone()[0])["agenda"]
+    assert "Q07" in ticked
+    # "Discuss Q07" takes the place of the first topic part (here the strength, which the kit puts first); the rest keep
+    # their order
+    first = min(titles.index("Discuss Q12"), titles.index("Discuss Q07"))
+    expected = [t for t in titles if t != "Discuss Q07"]
+    expected.insert(first, "Discuss Q07")
+    assert titles.index("Discuss Q07") > first and [a["title"] for a in agenda] == expected

@@ -47,6 +47,9 @@ FUNCTIONS = {"avg", "count", "sum", "total", "min", "max", "round", "abs", "coal
              "substr", "length", "lower", "upper", "trim", "instr", "replace", "like", "group_concat"}
 
 
+SCORE_COLUMNS = {"mean", "percentile", "overall_mean", "overall_percentile"}  # never averaged or added up
+
+
 class SandboxError(ValueError):
     """The query was refused or failed; the message is safe to show to the model."""
 
@@ -99,6 +102,11 @@ def _code_only(sql: str) -> str:
     return re.sub(r"'(?:[^']|'')*'|--[^\n]*|/\*.*?(?:\*/|$)", " ", sql, flags=re.S)
 
 
+def _adds_values(code: str) -> bool:
+    """A + (or a minus of a negative) in the query, other than a year plus a whole number ("b.year + 1")."""
+    return bool(re.search(r"\+|-\s*-", re.sub(r"(?i)\byear\s*\+\s*\d+\b|\b\d+\s*\+\s*(?:\w+\.)?year\b", " ", code)))
+
+
 def query(con: sqlite3.Connection, sql: str) -> dict:
     """Run one SELECT. {columns, rows, truncated}; SandboxError on any rule."""
     code = _code_only(sql or "").strip().rstrip(";")
@@ -108,12 +116,24 @@ def query(con: sqlite3.Connection, sql: str) -> dict:
         raise SandboxError("only one statement is allowed")
     # data handbook R4 / Orchestrator manual 7: an average or sum of means or percentiles across years is not a valid
     # statistic, so it is refused (one year's values may be listed instead)
-    if re.search(r"(?i)\b(avg|sum|total)\s*\(\s*(distinct\s+)?[\w.]*\b(mean|percentile|overall_mean|overall_percentile)\b", code):
-        raise SandboxError("averages or sums of means or percentiles are not allowed; list each year's value instead")
+    # SQLite itself says which columns and functions a query uses, so no spelling gets around it (OPEN_ITEMS #102)
+    uses: set[str] = set()
+
+    def watch(action, arg1, arg2, db_name, trigger):
+        if action == sqlite3.SQLITE_READ and arg2 in SCORE_COLUMNS:
+            uses.add("score")
+        elif action == sqlite3.SQLITE_FUNCTION and (arg2 or "").lower() in ("avg", "sum", "total"):
+            uses.add("add up")
+        return _authorizer(action, arg1, arg2, db_name, trigger)
+
+    adds_by_hand = _adds_values(code)
+    con.set_authorizer(watch)
     deadline = time.monotonic() + config.SQL_TIMEOUT_S
     con.set_progress_handler(lambda: time.monotonic() > deadline, 1000)
     try:
         cur = con.execute(sql)
+        if "score" in uses and ("add up" in uses or adds_by_hand):
+            raise SandboxError("averages or sums of means or percentiles are not allowed; list each year's value instead")
         rows = cur.fetchmany(config.SQL_MAX_ROWS + 1)
     except sqlite3.Error as exc:
         text = str(exc)

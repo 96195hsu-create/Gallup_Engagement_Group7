@@ -15,7 +15,7 @@ export default function AboutPage() {
 
       <Section title="Who sees what">
         <li>You see your own team only. You sign in, and the app shows no other team&apos;s page.</li>
-        <li>Team members see only the anonymous form (step 4) and the team check (step 7). No names, times or order are kept.</li>
+        <li>Team members see only the anonymous form (Gather input) and the team check (Review and decide). No names, times or order are kept.</li>
         <li>Results are hidden when fewer than 4 people answered a survey. No one person&apos;s answers are ever shown.</li>
         <li>Nothing goes to HR or your own manager. You decide whether to share the cycle summary.</li>
       </Section>

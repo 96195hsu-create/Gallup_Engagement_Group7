@@ -43,6 +43,7 @@ from decimal import Decimal
 from pathlib import Path
 
 os.environ["DEMO_TODAY"] = "2026-10-14"
+os.environ["REQUIRE_LOGIN"] = "0"  # the script drives the API directly, with no cookie (sign-in: 2026-11-16)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import config  # noqa: E402

@@ -101,8 +101,7 @@ export default function SummaryPage() {
       </Card>
 
       <p className="t-small text-muted">
-        Team-level only: no names and no one person&apos;s answers. Whether the items improve shows at the next survey, in Decision
-        history.
+        Team-level only: no names and no one person&apos;s answers.
       </p>
     </div>
   );

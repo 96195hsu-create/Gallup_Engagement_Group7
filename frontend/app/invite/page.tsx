@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { DateField } from "@/components/DateField";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { ActionBar, Button, ButtonLink, DraftLabel, Note, Page, PageHeader, Tag, TaskCard } from "@/components/ui";
@@ -38,6 +39,7 @@ function downloadMeeting(teamId: string) {
 /** Step 3 of 7, optional (SPEC 15.2): invite the team from the manager's own email app and calendar. */
 export default function InvitePage() {
   const { teamId, state } = useTeam();
+  const router = useRouter();
   const flow = useStep(3);
   const invite = useData(api.invite);
   const { run, feedback, pending } = useAction();
@@ -86,6 +88,9 @@ export default function InvitePage() {
       writeLocal(MEETING_DATE_KEY(teamId), day); // step 5's default meeting date
       downloadMeeting(teamId);
       openEmail(subject, text);
+      // done here: back to "Get ready" in step 2, where it is now ticked (user request 2026-11-17); a moment's wait
+      // lets the email app and the calendar file open first
+      setTimeout(() => router.push("/kit?part=3"), 600);
     }
   };
   const remind = async () => {
@@ -102,26 +107,37 @@ export default function InvitePage() {
   return (
     <Page
       bar={
-        flow.readOnly ? undefined : sent ? (
-          <ActionBar next="Optional: ask the team for questions before the meeting">
-            <ButtonLink href="/meeting">Go to step 5</ButtonLink>
-            <ButtonLink href="/input" variant="primary" icon="arrow">
+        // always a way back to "Get ready" in step 2, where steps 3 and 4 start (user request 2026-11-17)
+        flow.readOnly ? (
+          <ActionBar next="Invite and Gather input start from Get ready in Plan the meeting">
+            <ButtonLink href="/kit?part=3" variant="dark">
+              Back to Plan the meeting
+            </ButtonLink>
+          </ActionBar>
+        ) : sent ? (
+          // steps 3 and 4 branch off "Get ready" in step 2: finishing goes back there, never on to step 5
+          <ActionBar next="Optional next: ask the team for questions">
+            <ButtonLink href="/input" variant="dark">
               Gather input
+            </ButtonLink>
+            <ButtonLink href="/kit?part=3" variant="primary" icon="arrow">
+              Done, back to Plan the meeting
             </ButtonLink>
           </ActionBar>
         ) : (
+          // the green button goes back to where step 3 started (user request 2026-11-17); sending is the card's choice
           <ActionBar next="Saves you writing the invitation · optional">
-            <ButtonLink href="/meeting">Skip to step 5</ButtonLink>
-            <Button variant="primary" icon="arrow" busy={pending === "send_invite"} busyLabel="Opening…" onClick={send}>
+            <Button variant="dark" busy={pending === "send_invite"} busyLabel="Opening…" onClick={send}>
               Send from my email app
             </Button>
+            <ButtonLink href="/kit?part=3" variant="primary" icon="arrow">
+              Back to Plan the meeting
+            </ButtonLink>
           </ActionBar>
         )
       }
     >
-      <PageHeader step={3} title="Invite the team">
-        Pick a time most people are free. The invitation is written for you: check it and send.
-      </PageHeader>
+      <PageHeader step={3} title="Invite the team" />
       <StepBanner screen={3} />
 
       <TaskCard n={1} id="part-when" title="When and where" status={locked ? "done" : "now"}>
@@ -190,6 +206,9 @@ export default function InvitePage() {
             className="min-h-11 w-full px-3 font-semibold"
           />
           <textarea
+                data-gramm="false"
+                data-gramm_editor="false"
+                data-enable-grammarly="false"
             value={text}
             readOnly={locked}
             onChange={(e) => edit(setText)(e.target.value)}
@@ -227,7 +246,7 @@ export default function InvitePage() {
           )}
           {!flow.readOnly && (
             <div className="mt-4">
-              <p className="t-small text-muted">Replies come to your calendar. Enter the counts you see there (no names).</p>
+              <p className="t-small text-muted">Enter the reply counts from your calendar.</p>
               <div className="mt-2 flex flex-wrap items-end gap-3">
                 {REPLIES.slice(0, 3).map(([k, label]) => (
                   <label key={k} className="t-small flex flex-col gap-1">

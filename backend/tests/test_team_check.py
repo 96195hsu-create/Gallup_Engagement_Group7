@@ -43,7 +43,7 @@ def test_counts_show_only_from_four_answers_and_keep_no_identity(app_db, no_llm)
         view = review(con, "T006")["team_check"]
         row = con.execute("SELECT * FROM team_checks").fetchone()
     assert view["shown"] and view["majority"] == {ids[0]: "done", ids[1]: "not_started"}
-    assert set(dict(row)) == {"check_id", "cycle_id", "review_round", "opened_on", "response_count", "votes_json"}
+    assert set(dict(row)) == {"check_id", "cycle_id", "review_round", "opened_on", "response_count", "votes_json", "answers_json"}
     assert json.loads(row["votes_json"])[ids[0]] == {"done": 3, "in_progress": 1}  # counts only
 
 
@@ -61,6 +61,21 @@ def test_a_partial_or_invalid_answer_is_refused_and_the_check_closes_with_the_re
         "ok": False, "message": "This check is closed."}
 
 
+def test_the_two_review_questions_are_answered_anonymously_too(app_db, no_llm):
+    with connect() as con:
+        ids = _at_review(con)
+        run_action(con, "T006", "open_team_check", {})
+    statuses = {ids[0]: "done", ids[1]: "in_progress"}
+    for did, helped in (("Yes", "Partially"), ("Yes", "No"), ("Partially", "Partially"), ("Yes", "Yes")):
+        assert client.post("/api/teams/T006/check", json={"statuses": statuses, "answers": {"did_we_do_it": did, "did_it_help": helped}}).json()["ok"]
+    assert not client.post("/api/teams/T006/check", json={"statuses": statuses, "answers": {"did_we_do_it": "Maybe"}}).json()["ok"]
+    from api.views import review
+    with connect() as con:
+        view = review(con, "T006")["team_check"]
+    assert view["answers"]["did_we_do_it"] == {"Yes": 3, "Partially": 1}
+    assert view["answer_majority"] == {"did_we_do_it": "Yes", "did_it_help": "Partially"}
+
+
 def test_sample_answers_are_for_the_demo_and_need_an_open_check(app_db, no_llm):
     with connect() as con:
         _at_review(con)
@@ -69,3 +84,12 @@ def test_sample_answers_are_for_the_demo_and_need_an_open_check(app_db, no_llm):
         assert run_action(con, "T006", "add_sample_check_answers", {}).ok
         from api.views import review
         assert review(con, "T006")["team_check"]["response_count"] == 5
+
+
+def test_the_goal_shows_its_year_direction_and_yearly_history(app_db, no_llm):
+    with connect() as con:
+        _at_review(con)
+    kpi = client.get("/api/teams/T006/review").json()["evidence"]["kpi"]
+    assert kpi["better"] == "lower" and kpi["year"] == kpi["history"][-1]["year"]
+    assert kpi["before"] == kpi["history"][-1]["value"]  # the baseline is the latest year known
+    assert [h["year"] for h in kpi["history"]] == sorted(h["year"] for h in kpi["history"])

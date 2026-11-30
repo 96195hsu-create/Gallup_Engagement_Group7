@@ -119,6 +119,14 @@ def test_monday_today_counts(monkeypatch):
     assert ("manager", "monday_summary", "2026-10-19") in rows(con)
 
 
+def test_the_summary_day_can_be_another_weekday(today):
+    con = db()
+    con.execute("ALTER TABLE cycles ADD COLUMN summary_weekday INTEGER NOT NULL DEFAULT 0")
+    con.execute("UPDATE cycles SET summary_weekday=4")  # Friday
+    reminders.schedule(con, 1)
+    assert [r[2] for r in rows(con) if r[1] == "monday_summary"] == ["2026-10-16", "2026-10-23", "2026-10-30", "2026-11-06", "2026-11-13"]
+
+
 # ---------------------------------------------------------------- evidence
 def test_kpi_evidence_next_value_for_the_demo():
     years = [(2025, date(2025, 9, 30)), (2026, date(2026, 9, 30))]

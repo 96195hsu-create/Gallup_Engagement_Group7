@@ -11,13 +11,13 @@ from __future__ import annotations
 import re
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 
 import config
 from api import views
@@ -324,6 +324,7 @@ def team_check_page(team_id: str, cycle: int | None = None) -> dict:
 
 class CheckAnswer(BaseModel):
     statuses: dict[str, str]
+    answers: dict[str, str] | None = None  # did_we_do_it / did_it_help: Yes, Partially or No (2026-11-23)
 
 
 @app.post("/api/teams/{team_id}/check")
@@ -333,7 +334,7 @@ def team_check_answer(team_id: str, body: CheckAnswer, cycle: int | None = None)
 
     with connect() as con:
         _team(con, team_id)
-        error = team_check.submit(con, _linked_cycle(con, team_id, cycle), body.statuses)
+        error = team_check.submit(con, _linked_cycle(con, team_id, cycle), body.statuses, body.answers)
         return {"ok": error is None, "message": error}
 
 
@@ -555,8 +556,12 @@ def extract_notes_file(team_id: str, body: NotesFile) -> dict:
 
 
 class ChatBody(BaseModel):
-    message: str
+    # an empty or too long message never reaches the model (OPEN_ITEMS #103); the Ask box allows neither
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=config.CHAT_MAX_CHARS)]
     active_screen: Literal["dashboard", "1", "2", "3", "4", "scores", "history", "overview", "track"] = "1"
+    # the conversation this message belongs to (user 2026-11-24): the app page it was started on, and which thread
+    page: Literal["/", "/overview", "/results", "/kit", "/invite", "/input", "/meeting", "/track", "/review", "/scores", "/history"] | None = None
+    thread: int = Field(1, ge=1, le=999)
 
 
 @app.post("/api/teams/{team_id}/chat")
@@ -566,14 +571,17 @@ def chat(team_id: str, body: ChatBody) -> dict:
         # Orchestrator chat (task 04, core/chat_service.py): `ai` = model text that passed the chat output check
         # ("AI-generated"); fixed messages are not. `button` = one "Go to" page; chat never changes the page itself.
         # `sources` are built by code (SPEC 6.2); `table` only when the model asked for one (labelled, display rounding).
-        return chat_service.chat(con, team_id, body.message.strip(), body.active_screen)
+        return chat_service.chat(con, team_id, body.message, body.active_screen, body.page, body.thread)
 
 
 @app.get("/api/teams/{team_id}/chat")
 def chat_history(team_id: str) -> list[dict]:
+    """Every turn of the team with the conversation it belongs to; turns of other cycles come back with their
+    cycle_id so the panel can show this cycle's conversations and keep the rest under Earlier."""
     with connect() as con:
+        chat_service.ensure_thread_columns(con)
         return [dict(r) for r in con.execute(
-            "SELECT role, text, ts FROM chat_turns WHERE team_id=? ORDER BY turn_id", (team_id,))]
+            "SELECT turn_id, role, text, ts, cycle_id, page, thread FROM chat_turns WHERE team_id=? ORDER BY turn_id", (team_id,))]
 
 
 class DemoDate(BaseModel):

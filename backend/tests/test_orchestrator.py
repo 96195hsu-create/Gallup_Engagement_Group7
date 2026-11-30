@@ -183,3 +183,22 @@ def test_unlabelled_percentile_is_rewritten_with_the_label(tmp_path):
     assert r.text == "Q02 is at the 37th percentile (Synthetic Benchmark)."
     reasons = str(d.llm.requests[2])
     assert "Synthetic Benchmark" in reasons and "other companies" in reasons
+
+
+def test_next_questions_are_split_from_the_answer(tmp_path):
+    """User request 2026-11-17: the answer ends with two or three questions to ask next; code takes them out of the
+    text (they passed the same check) and returns them for the panel. Anything not a short question is dropped."""
+    answer = ("There isn't a fixed length.\n- A **short** meeting can work.\n\nNext questions:\n"
+              "? How do I open the meeting?\n? What should the agenda cover first?\n? Not a question\n"
+              "? " + "Why " * 60 + "?")
+    r = chat("How long should the meeting be?", CTX, deps(tmp_path, [answer]))
+    assert r.text == "There isn't a fixed length.\n- A **short** meeting can work."
+    assert r.follow_ups == ["How do I open the meeting?", "What should the agenda cover first?"]
+    plain = chat("How long?", CTX, deps(tmp_path, ["No fixed length."]))
+    assert plain.text == "No fixed length." and plain.follow_ups == []
+
+
+def test_a_next_question_with_a_wrong_number_fails_the_check_like_the_answer(tmp_path):
+    d = deps(tmp_path, [[("get_item", {"item_id": "Q02"})], "Q02 is 3.84.\n\nNext questions:\n? Why is it 3.99?",
+                        "Q02 is 3.84.\n\nNext questions:\n? Why is it 3.99?"])
+    assert chat("Q02?", CTX, d).fixed_key == "OUTPUT_CHECK_FAILED"

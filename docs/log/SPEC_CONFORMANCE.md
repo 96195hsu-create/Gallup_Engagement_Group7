@@ -140,7 +140,7 @@ Code paths are relative to `backend/` (frontend and spec paths start with `front
 | 9.2 | rules 1–10 | `guard/output.py`, `guard/defaults.py` | ✅ (quote rule ignores trailing punctuation inside quotes) | `test_10_*`, `test_quote_with_trailing_punctuation_inside` |
 | 9.2 | retry once with reasons, then fallback, logged | `core/agent_runner.py` | ✅ | `test_card_rationales_bad_output_retries_then_falls_back` |
 | 9.3 | number tokens, placeholder grammar, `fill_placeholders` | `guard/output.py`, `tools/placeholders.py` | ✅ (PLAN.* values P3) | `test_10_*` |
-| 9.4 | chat output check: numbers at displayed rounding, public rule numbers, causes, names, other teams, internals, Gallup needs a passage (also framework content without the word "Gallup", #81; passage ids are not numbers), a percentile carries "Synthetic Benchmark" and is not a comparison with other companies or Gallup (#80) | `guard/chat_output.py` (handoff) | ✅ | `tests/test_chat_output.py`, `tests/test_orchestrator.py` |
+| 9.4 | chat output check: numbers at displayed rounding, public rule numbers, causes, names, other teams, internals, Gallup needs a passage (also framework content without the word "Gallup", #81; passage ids are not numbers), a percentile carries "Synthetic Benchmark" and is not a comparison with other companies or Gallup (#80); the item and the direction of a number are compared (#101) | `guard/chat_output.py` (handoff), `guard/chat_claims.py` | ✅ | `tests/test_chat_output.py`, `tests/test_chat_claims.py`, `tests/test_orchestrator.py` |
 
 ## SPEC 10: LLM client
 

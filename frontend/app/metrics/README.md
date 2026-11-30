@@ -5,4 +5,4 @@
 
 | file | what it is |
 | --- | --- |
-| `page.tsx` | The three measures: teams that talked, shared ownership, reviews held |
+| `page.tsx` | The three measures as number tiles by phase (Meet, Commit, Fulfill): teams that talked, shared ownership, reviews held; opened from the demo presenter's account menu |

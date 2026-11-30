@@ -98,10 +98,29 @@ def test_no_average_or_sum_of_means_or_percentiles(agent_db):
 
     for sql in ("SELECT AVG(mean) FROM item_scores WHERE item_id='Q07'",
                 "SELECT sum(percentile) FROM item_scores",
-                "SELECT avg(DISTINCT overall_mean) FROM overall"):
+                "SELECT avg(DISTINCT overall_mean) FROM overall",
+                # ways around the wording (OPEN_ITEMS #102)
+                'SELECT sum("mean") FROM item_scores', "SELECT avg(+mean) FROM item_scores",
+                "SELECT avg(1*mean) FROM item_scores", "SELECT avg([mean]) FROM item_scores",
+                "SELECT avg(round(mean, 2)) FROM item_scores", "SELECT AVG/**/(mean) FROM item_scores",
+                "SELECT sum(m) FROM (SELECT mean AS m FROM item_scores)",
+                "WITH x AS (SELECT percentile p FROM item_scores) SELECT total(p) / count(p) FROM x",
+                "SELECT avg(mean) OVER () FROM level_scores",
+                "SELECT (a.mean + b.mean) / 2 FROM item_scores a JOIN item_scores b ON a.item_id = b.item_id",
+                "SELECT a.mean / 2 + b.mean / 2 FROM item_scores a, item_scores b",
+                "SELECT (a.x + b.x) / 2 FROM (SELECT mean x FROM overall_x) a, (SELECT mean x FROM item_scores) b"
+                .replace("mean x FROM overall_x", "overall_mean x FROM overall"),
+                "SELECT (a.mean - -b.mean) / 2 FROM item_scores a, item_scores b"):
         with pytest.raises(SandboxError, match="averages or sums"):
             run_sql("T006", sql)
-    assert run_sql("T006", "SELECT COUNT(*) FROM item_scores")["rows"]  # counting rows is still allowed
+    # still allowed: counting, highest and lowest, a difference, joining one year to the next, sums of other columns
+    for sql in ("SELECT COUNT(*) FROM item_scores", "SELECT max(mean), min(percentile) FROM item_scores",
+                "SELECT a.mean - b.mean FROM item_scores a JOIN item_scores b ON a.item_id = b.item_id AND a.year = b.year + 1",
+                "SELECT a.mean, b.mean FROM item_scores a JOIN item_scores b ON a.item_id = b.item_id AND b.year + 1 = a.year",
+                "SELECT sum(respondents) FROM overall", "SELECT avg(value) FROM kpis WHERE metric = 'quality_score'",
+                "SELECT item_id, year, mean FROM item_scores ORDER BY mean DESC",
+                "SELECT group_concat(mean) FROM item_scores WHERE item_id = 'Q07'"):
+        assert run_sql("T006", sql)["columns"], sql
 
 
 def test_sql_tool_adapter_runs_the_sandbox_for_the_orchestrator(agent_db):

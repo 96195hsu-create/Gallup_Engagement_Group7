@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { MiniBar } from "@/components/charts";
 import { BIZ_TEXT, BizChip, BizLegend, Button, Card, ChangeChip, ChangeLegend, ChevronIcon, Empty, Fold, KIND_BAR, QPill, Sparkline, Tag } from "@/components/ui";
 import { api, type Scores } from "@/lib/api";
 import { changeKind, LEVEL_NAME, LEVEL_ORDER, LEVEL_RANGE, year } from "@/lib/format";
@@ -61,32 +60,36 @@ export default function ScoresPage() {
     const n = (kind: string) => k.filter((x) => x === kind).length;
     return { flag: n("flag"), fall: n("fall"), rise: n("rise") };
   };
-  const worst = (l: string) => {
-    const c = counts(l);
-    return c.flag ? "flag" : c.fall ? "fall" : "rise";
-  };
   const fromTo = (id: string) => (
-    <p className="t-small text-muted">
+    <p className="t-small">
       {prev && !prev.hidden ? `${year(prev.survey_id)} ${prev.items[id]?.mean ?? "—"} → ` : ""}
       {year(latest.survey_id)} {cur(id)?.mean}
     </p>
   );
   const isOpen = (l: string) => open[l] ?? counts(l).flag > 0;
-  const jump = (l: string) => {
-    setOpen((s) => ({ ...s, [l]: true }));
-    requestAnimationFrame(() => document.getElementById(`level-${l}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  };
 
   const row = (id: string) => {
     const v = cur(id);
+    const isLevelItem = Boolean(items.find((i) => i.item_id === id)?.level);
     const decline = Boolean(v?.decline);
     const kind = changeKind(v?.change, decline);
     return (
-      <tr key={id} className={`border-t border-line align-middle ${decline ? "bg-flag-row shadow-[inset_4px_0_0_var(--flag-bar)]" : ""}`}>
-        <th scope="row" className="py-3 pl-4 pr-3 text-left font-semibold">{id}</th>
-        <td className="py-3 pr-4">
-          <span className="voice">{text[id]}</span>
-          {(decline || picked.has(id)) && (
+      // an item under an open level: indented, on a light ground, plain type, so it reads as part of that level
+      <tr key={id} className={`border-t border-line/60 align-middle ${isLevelItem ? "bg-soft/60" : ""} ${decline ? "bg-flag-row shadow-[inset_4px_0_0_var(--flag-bar)]" : ""}`}>
+        <th scope="row" className={`py-2.5 pr-3 text-left font-semibold ${isLevelItem ? "pl-12" : "pl-4"}`}>{id}</th>
+        <td className="py-2.5 pr-4">
+          {/* Q00 is not a Q12 item: its short name, the full question on hover (user 2026-11-24: too many words) */}
+          {isLevelItem ? (
+            <span>
+              {text[id]}
+              {picked.has(id) && !decline && <span className="t-small ml-2 rounded-full bg-tint px-2 py-0.5 font-semibold text-action">This cycle’s item</span>}
+            </span>
+          ) : (
+            <span className="font-semibold" title={text[id]}>
+              Overall satisfaction <span className="t-small font-normal text-muted">· not a Q12 item</span>
+            </span>
+          )}
+          {(decline || (picked.has(id) && !isLevelItem)) && (
             <span className="mt-1 flex flex-wrap gap-1.5">
               {decline && <Tag tone="flag">Decline</Tag>}
               {picked.has(id) && <Tag tone={decline ? "flag" : "neutral"}>This cycle’s item</Tag>}
@@ -95,14 +98,13 @@ export default function ScoresPage() {
         </td>
         {mode === "summary" && (
           <>
-            <td className="t-section py-3 pr-3 text-right">{v?.mean ?? "—"}</td>
-            <td className="py-3 pr-3">
-              <span className="flex items-center justify-end gap-2">
-                <MiniBar change={v?.change ?? "—"} decline={decline} />
+            <td className="py-2.5 pr-3 text-right font-semibold">{v?.mean ?? "—"}</td>
+            <td className="py-2.5 pr-3">
+              <span className="flex items-center justify-end">
                 <ChangeChip change={v?.change} decline={decline} />
               </span>
             </td>
-            <td className="py-3 pr-3">
+            <td className="py-2.5 pr-3">
               <Sparkline values={years.map((y: Year) => (y.hidden ? null : y.items[id]?.mean ?? null))} color={KIND_BAR[kind]} />
             </td>
           </>
@@ -127,16 +129,31 @@ export default function ScoresPage() {
     mode === "summary"
       ? [year(latest.survey_id), `Change since ${prev ? year(prev.survey_id) : "—"}`, `${year(years[0].survey_id)} to ${year(latest.survey_id)}`]
       : years.map((y) => year(y.survey_id));
-  const colCount = 2 + cols.length;
 
   return (
     <div className="mx-auto w-full max-w-[1040px] space-y-6 pb-12">
       <header className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="t-title">Score record</h1>
-          <p className="mt-2 text-muted">
-            Every Q12 number this team has, {year(years[0].survey_id)} to {year(latest.survey_id)}. Start with the three cards, then open a level.
-          </p>
+          {/* how to read this page, as a path to follow rather than a sentence (user 2026-11-24) */}
+          <ol className="mt-3 flex flex-wrap items-center gap-2" aria-label="How to read this page">
+            {[
+              ["What changed", "the three cards"],
+              ["Each item", "open a level below"],
+              ["Go further", "Ask, or download"],
+            ].map(([head, sub], i) => (
+              <li key={head} className="flex items-center gap-2">
+                {i > 0 && <span aria-hidden className="text-muted">→</span>}
+                <span className="inline-flex items-baseline gap-1.5 rounded-full bg-tint px-3 py-1">
+                  <span className="font-semibold text-action">{head}</span>
+                  <span className="t-small">{sub}</span>
+                </span>
+              </li>
+            ))}
+            <li className="t-small ml-1 text-muted">
+              {year(years[0].survey_id)}–{year(latest.survey_id)}
+            </li>
+          </ol>
           {newestHidden && (
             <p role="status" className="t-small mt-3 rounded-lg bg-fall-bg px-3 py-2 text-ink">
               {year(newestHidden.survey_id)} survey: {scores.hidden_message} Showing {year(latest.survey_id)}, the newest year with enough answers.
@@ -179,7 +196,13 @@ export default function ScoresPage() {
         ) : (
           <Card className="p-5">
             <p className="t-small font-semibold">Needs attention</p>
-            <p className="t-section mt-2">No decline flags</p>
+            <p className="mt-2 flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-white" aria-hidden>
+                ✓
+              </span>
+              <span className="t-section">Nothing flagged</span>
+            </p>
+            <p className="mt-1">No item fell enough to flag.</p>
           </Card>
         )}
         <Card className="p-5">
@@ -211,20 +234,21 @@ export default function ScoresPage() {
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 px-5 pb-3 pt-5">
           <h2 className="t-section mr-auto">
-            Items by need level, {year(latest.survey_id)} compared with {prev ? year(prev.survey_id) : "—"}
+            Each item, by level · {year(latest.survey_id)} vs {prev ? year(prev.survey_id) : "—"}
           </h2>
           <div className="flex rounded-lg bg-soft p-1" role="group" aria-label="Columns">
             {(
               [
                 ["summary", "Summary"],
                 ["years", "Every year"],
-                ["percentiles", "Percentiles (Synthetic Benchmark)"],
+                ["percentiles", "Percentiles"],
               ] as const
             ).map(([k, label]) => (
               <button
                 key={k}
                 type="button"
                 aria-pressed={mode === k}
+                title={k === "percentiles" ? "Against a synthetic benchmark (demo data)" : undefined}
                 onClick={() => setMode(k)}
                 className={`press cursor-pointer rounded-md px-3.5 py-1.5 ${mode === k ? "bg-surface font-semibold shadow-sm" : ""}`}
               >
@@ -232,18 +256,10 @@ export default function ScoresPage() {
               </button>
             ))}
           </div>
-          <Button onClick={() => setOpen(Object.fromEntries(LEVEL_ORDER.map((l) => [l, true])))}>Open all</Button>
-          <Button onClick={() => setOpen(Object.fromEntries(LEVEL_ORDER.map((l) => [l, false])))}>Close all</Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 px-5 pb-4">
-          <span className="t-small text-muted">Jump to a level</span>
-          {LEVEL_ORDER.map((l) => (
-            <button key={l} type="button" onClick={() => jump(l)} className="press t-small inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 py-1 hover:bg-soft">
-              <span className="h-2 w-2 rounded-full" style={{ background: KIND_BAR[worst(l) as "flag"] }} aria-hidden />
-              <span className="font-semibold">{LEVEL_NAME[l]}</span>
-              <span className="text-muted">{LEVEL_RANGE[l]}</span>
-            </button>
-          ))}
+          {(() => {
+            const allOpen = LEVEL_ORDER.every((l) => isOpen(l));
+            return <Button onClick={() => setOpen(Object.fromEntries(LEVEL_ORDER.map((l) => [l, !allOpen])))}>{allOpen ? "Close all" : "Open all"}</Button>;
+          })()}
         </div>
 
         <div className="overflow-x-auto">
@@ -263,48 +279,64 @@ export default function ScoresPage() {
             {LEVEL_ORDER.map((l) => {
               const c = counts(l);
               const info = levelInfo(l);
-              const flagLevel = c.flag > 0;
+              // one colour per level, so the eye lands where something fell (user 2026-11-24)
+              const tone = c.flag ? "flag" : c.fall ? "fall" : "rise";
+              const BAR = { flag: KIND_BAR.flag, fall: KIND_BAR.fall, rise: KIND_BAR.rise } as const;
               const parts = [
-                c.flag && <span key="f" className="font-semibold text-flag">{c.flag} decline flag{c.flag > 1 ? "s" : ""}</span>,
-                c.fall && <span key="s" className="font-semibold text-flag">{c.fall} small fall{c.fall > 1 ? "s" : ""}</span>,
-                c.rise && <span key="r" className="font-semibold text-rise">{c.rise} rose</span>,
+                c.flag && <span key="f" className="t-small rounded-full bg-flag-bg px-2.5 py-0.5 font-semibold text-flag">▼ {c.flag} decline flag{c.flag > 1 ? "s" : ""}</span>,
+                c.fall && <span key="s" className="t-small rounded-full bg-flag-bg px-2.5 py-0.5 font-semibold text-flag">▼ {c.fall} fell a little</span>,
+                c.rise && <span key="r" className="t-small rounded-full bg-rise-bg px-2.5 py-0.5 font-semibold text-rise">▲ {c.rise} rose</span>,
               ].filter(Boolean);
               return (
                 <tbody key={l} id={`level-${l}`} className="scroll-mt-4">
-                  <tr className={`cursor-pointer border-t border-line ${flagLevel ? "shadow-[inset_4px_0_0_var(--flag-bar)]" : "shadow-[inset_4px_0_0_var(--line)]"}`} onClick={() => setOpen((s) => ({ ...s, [l]: !isOpen(l) }))}>
-                    <td colSpan={colCount} className="px-4 py-3.5">
-                      <div className="flex flex-wrap items-center gap-3">
+                  <tr
+                    className={`cursor-pointer border-t border-line hover:bg-soft ${tone === "rise" ? "" : tone === "fall" ? "bg-flag-bg/25" : "bg-flag-bg/50"}`}
+                    style={{ boxShadow: `inset 5px 0 0 ${BAR[tone]}` }}
+                    onClick={() => setOpen((s) => ({ ...s, [l]: !isOpen(l) }))}
+                  >
+                    {/* the name spans the item columns; every number sits under its own column header, as on item rows */}
+                    <td colSpan={2} className="py-3.5 pl-4 pr-3">
+                      <div className="flex items-center gap-3">
                         <button type="button" aria-expanded={isOpen(l)} aria-controls={`level-${l}`} className="cursor-pointer">
                           <ChevronIcon className={isOpen(l) ? "rotate-90" : ""} />
                           <span className="sr-only">{isOpen(l) ? "Close" : "Open"} {LEVEL_NAME[l]}</span>
                         </button>
                         <div>
-                          <p className="t-section">{LEVEL_NAME[l]}</p>
-                          <p className="t-small text-muted">
-                            {LEVEL_RANGE[l].replace("–", " to Q")} · {levelItems(l).length} items
-                            {parts.map((p, i) => (
-                              <span key={i}> · {p}</span>
-                            ))}
+                          <p className="flex flex-wrap items-center gap-2">
+                            <span className="t-section">{LEVEL_NAME[l]}</span>
+                            {tone !== "rise" && <span className="t-small rounded-full bg-ink px-2 py-0.5 font-semibold text-white">Look here</span>}
+                          </p>
+                          <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {parts}
+                            <span className="t-small text-muted">{LEVEL_RANGE[l]}</span>
                           </p>
                         </div>
-                        <span className="ml-auto flex items-center gap-2">
-                          <span className="t-small text-muted">Level mean</span>
-                          <span className="t-section">{latest.levels[l]}</span>
-                          {info && <ChangeChip change={info.change} />}
-                        </span>
                       </div>
                     </td>
+                    {mode === "summary" && (
+                      <>
+                        <td className="t-section py-3.5 pr-3 text-right">{latest.levels[l]}</td>
+                        <td className="py-3.5 pr-3">
+                          <span className="flex justify-end">{info && <ChangeChip change={info.change} large />}</span>
+                        </td>
+                        <td className="py-3.5 pr-3">
+                          <Sparkline values={years.map((y: Year) => (y.hidden ? null : y.levels?.[l] ?? null))} color={KIND_BAR[tone]} />
+                        </td>
+                      </>
+                    )}
+                    {mode === "years" &&
+                      years.map((y, i) => (
+                        <td key={y.survey_id} className={`py-3.5 pr-4 text-right ${i === years.length - 1 ? "t-section" : ""}`}>
+                          {y.hidden ? "—" : y.levels?.[l] ?? "—"}
+                        </td>
+                      ))}
+                    {mode === "percentiles" && years.map((y) => <td key={y.survey_id} />)}
                   </tr>
                   {isOpen(l) && levelItems(l).map((i) => row(i.item_id))}
                 </tbody>
               );
             })}
             <tbody>
-              <tr className="border-t border-line">
-                <td colSpan={colCount} className="t-small px-4 pb-1 pt-4 font-semibold text-muted">
-                  Overall satisfaction · <span className="normal-case">not part of the Q12 levels</span>
-                </td>
-              </tr>
               {items.filter((i) => !i.level).map((i) => row(i.item_id))}
             </tbody>
           </table>
@@ -320,6 +352,28 @@ export default function ScoresPage() {
           <h2 className="t-section mr-auto">Business results</h2>
           <BizLegend note={scores.evidence_note} />
         </div>
+        {/* the headline first: how many measures moved which way in the newest year, and the goal's own move */}
+        {(() => {
+          const lastOf = (k: (typeof scores.kpis)[number]) => k.values[k.values.length - 1];
+          const n = (v: string) => scores.kpis.filter((k) => lastOf(k)?.verdict === v).length;
+          const goal = scores.kpis.find((k) => k.metric_id === state?.goal?.metric_id);
+          const latestYear = scores.kpis[0] ? year(lastOf(scores.kpis[0]).period_id) : "";
+          if (!scores.kpis.length) return null;
+          return (
+            <div className="flex flex-wrap items-center gap-2 px-5 pb-4">
+              <span className="font-semibold">In {latestYear}:</span>
+              {n("worse") > 0 && <span className="rounded-full bg-flag-bg px-3 py-1 font-semibold text-flag">▼ {n("worse")} worse</span>}
+              {n("better") > 0 && <span className="rounded-full bg-rise-bg px-3 py-1 font-semibold text-rise">▲ {n("better")} better</span>}
+              {n("same") > 0 && <span className="rounded-full bg-fall-bg px-3 py-1 font-semibold text-fall">■ {n("same")} no change</span>}
+              {goal && lastOf(goal)?.verdict && (
+                <span className="ml-auto rounded-full border border-line px-3 py-1">
+                  Your goal, {goal.label.toLowerCase()}:{" "}
+                  <span className={`font-semibold ${BIZ_TEXT[lastOf(goal).verdict ?? ""] ?? ""}`}>{lastOf(goal).verdict === "same" ? "no change" : lastOf(goal).verdict}</span>
+                </span>
+              )}
+            </div>
+          );
+        })()}
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="t-small text-muted">
@@ -337,7 +391,11 @@ export default function ScoresPage() {
               {scores.kpis.map((k) => {
                 const last = k.values[k.values.length - 1];
                 return (
-                  <tr key={k.metric_id} className="border-t border-line">
+                  <tr
+                    key={k.metric_id}
+                    className={`border-t border-line ${state?.goal?.metric_id === k.metric_id ? "bg-tint/40" : ""}`}
+                    style={{ boxShadow: `inset 5px 0 0 ${last.verdict === "better" ? "var(--rise-bar)" : last.verdict === "worse" ? "var(--flag-bar)" : last.verdict === "same" ? "var(--fall-bar)" : "transparent"}` }}
+                  >
                     <th scope="row" className="py-3 pl-5 text-left font-normal">
                       <span className="font-semibold">{k.label}</span>{" "}
                       {state?.goal?.metric_id === k.metric_id && <Tag tone="green">This cycle’s goal</Tag>}

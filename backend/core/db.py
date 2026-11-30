@@ -18,22 +18,37 @@ import config
 
 # Columns added after the first build, so pulling a change does not reset a team's demo
 _ADDED_COLUMNS = {"review_opened": "INTEGER NOT NULL DEFAULT 0", "reopened_from": "INTEGER", "deleted_on": "TEXT", "name": "TEXT",
-                  "selected": "INTEGER NOT NULL DEFAULT 0"}
+                  "selected": "INTEGER NOT NULL DEFAULT 0",
+                  "summary_weekday": "INTEGER NOT NULL DEFAULT 0"}  # the manager's weekly summary day, 0 = Monday (2026-11-23)
 _upgraded: set[Path] = set()
 # Open and close one connection at a time: with SQLite 3.51.0 two threads closing WAL connections at once deadlocked
 # inside SQLite and the whole server stopped answering (2026-11-16). Both take milliseconds.
 _OPEN_CLOSE = threading.Lock()
 
 
+_UPGRADE = threading.Lock()  # one thread upgrades a file; the others wait, then see it done (no ALTERs racing)
+
+
 def _upgrade(con: sqlite3.Connection, db: Path) -> None:
     if db in _upgraded:
         return
+    with _UPGRADE:
+        if db not in _upgraded:
+            _upgrade_now(con, db)
+
+
+def _upgrade_now(con: sqlite3.Connection, db: Path) -> None:
     have = {r[1] for r in con.execute("PRAGMA table_info(cycles)")}
     for column, kind in _ADDED_COLUMNS.items():
         if have and column not in have:
             con.execute(f"ALTER TABLE cycles ADD COLUMN {column} {kind}")
     if have:  # several active cycles per team (SPEC 15.1) replace the one-per-team index
         con.execute("DROP INDEX IF EXISTS one_active_cycle_per_team")
+    # a commitment's action-plan name and "done when" (user request 2026-11-22)
+    commitment_cols = {r[1] for r in con.execute("PRAGMA table_info(commitments)")}
+    for column in ("name", "done_when"):
+        if commitment_cols and column not in commitment_cols:
+            con.execute(f"ALTER TABLE commitments ADD COLUMN {column} TEXT")
     if have:  # tables added after the first build
         from core import feedback, team_check
 

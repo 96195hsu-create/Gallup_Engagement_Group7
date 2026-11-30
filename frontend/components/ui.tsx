@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CycleName } from "./CycleName";
 import { useTeam } from "@/lib/team";
 import { changeKind, unsigned, type ChangeKind } from "@/lib/format";
 
@@ -63,11 +64,13 @@ export function TaskCard({
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <span
           className={`t-small flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-semibold text-white ${
-            status === "done" ? "bg-brand" : status === "now" ? "bg-brand ring-4 ring-tint" : "bg-muted"
+            status === "done" ? "bg-brand" : status === "now" ? "bg-brand ring-4 ring-tint" : "border-2 border-muted/50 bg-surface"
           }`}
           aria-hidden
+          data-n={n}
         >
-          {status === "done" ? <CheckIcon /> : n}
+          {/* no number (user 2026-11-22: numbers only on the four phases): ✓ when done, a dot when current */}
+          {status === "done" ? <CheckIcon /> : status === "now" ? <span className="h-2.5 w-2.5 rounded-full bg-white" /> : null}
         </span>
         <h2 className={`t-section ${status === "done" ? "text-muted" : ""}`}>
           {title}
@@ -108,15 +111,13 @@ export function PartTabs({
             className={`press flex cursor-pointer items-center gap-3 rounded-[10px] px-4 py-3 text-left ${on ? "border-2 border-brand bg-surface" : "border border-line bg-soft hover:bg-surface"}`}
           >
             <span
-              className={`t-small flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-semibold ${p.done ? "bg-brand text-white" : on ? "bg-ink text-white" : "border border-muted/60 text-muted"}`}
+              className={`t-small flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-semibold ${p.done ? "bg-brand text-white" : on ? "bg-action text-white" : "border-2 border-muted/50"}`}
               aria-hidden
             >
-              {p.done ? <CheckIcon size={14} /> : i + 1}
+              {/* numbers only on the four phases (user 2026-11-22): ✓ when done, a dot on the open part */}
+              {p.done ? <CheckIcon size={14} /> : on ? <span className="h-2.5 w-2.5 rounded-full bg-white" /> : null}
             </span>
             <span className="leading-tight">
-              <span className="t-caption block text-muted">
-                Part {i + 1} of {parts.length}
-              </span>
               <span className="t-panel block">{p.name}</span>
               {p.status && <span className={`t-small font-semibold ${p.done ? "text-action" : "text-muted"}`}>{p.status}</span>}
             </span>
@@ -144,7 +145,7 @@ export function Fold({ title, hint, children, open = false, id }: { title: React
 /* ------------------------------------------------------------------ page frame */
 
 const PHASE_OF_STEP: Record<number, string> = { 1: "Learn", 2: "Meet", 3: "Meet", 4: "Meet", 5: "Commit", 6: "Fulfill", 7: "Fulfill" };
-// one set of words on every page: phases only in the sidebar, "Step N of 7" on the page, "Part n of m" inside a step
+// one set of words on every page: numbers only on the four phases (user 2026-11-22); the page names its phase
 export const STEP_MINUTES: Record<number, number> = { 1: 5, 2: 10, 3: 3, 4: 3, 5: 15, 6: 2, 7: 15 };
 const OPTIONAL_STEPS = new Set([3, 4]);
 
@@ -153,7 +154,7 @@ export function StepPill({ step }: { step: number }) {
   return (
     <span className="t-small inline-flex flex-wrap items-center gap-x-2 rounded-full bg-tint px-3 py-1 font-semibold text-action">
       <span>
-        Step {step} of 7 · {phase}
+        {phase}
         {OPTIONAL_STEPS.has(step) ? " · optional" : ""}
       </span>
       <span className="font-normal text-muted">about {STEP_MINUTES[step]} min</span>
@@ -161,7 +162,7 @@ export function StepPill({ step }: { step: number }) {
   );
 }
 
-/** Green "Step N of 7 · Phase" pill, a bold title and one sentence. */
+/** Green "Phase · about N min" pill, a bold title and one sentence. */
 export function PageHeader({
   step,
   title,
@@ -180,6 +181,7 @@ export function PageHeader({
       <div className="min-w-0 flex-1">
         {(step || pills) && (
           <div className="mb-3 flex flex-wrap items-center gap-2">
+            {step && <CycleName />}
             {step && <StepPill step={step} />}
             {pills}
           </div>
@@ -205,7 +207,7 @@ export function Page({ children, bar, wide = false }: { children: React.ReactNod
 /** Fixed charcoal bar: "Next step" + one sentence on the left, one large green button on the right. */
 export function ActionBar({ next, label = "Next step", children }: { next: React.ReactNode; label?: string; children: React.ReactNode }) {
   return (
-    <div className="no-print sticky bottom-0 z-10 -mx-4 bg-bar px-4 py-4 text-white md:-mx-10 md:px-10">
+    <div className="no-print sticky bottom-0 z-10 -mx-4 bg-bar px-4 py-3 text-white md:-mx-6 md:px-6 2xl:-mx-10 2xl:px-10 2xl:py-4">
       <div className="mx-auto flex max-w-[920px] flex-wrap items-center gap-3">
         <div className="mr-auto">
           <p className="t-small text-white/70">{label}</p>
@@ -332,11 +334,17 @@ export function BizLegend({ note }: { note: string }) {
 
 export function BizChip({ change, verdict }: { change: string | null | undefined; verdict: string | null | undefined }) {
   if (!change || !verdict) return <span className="t-small text-muted">—</span>;
-  const arrow = verdict === "same" ? "■" : change.startsWith("+") ? "▲" : "▼";
+  // One meaning per chip, as on the Q12 chips: green ▲ better, red ▼ worse, whatever way the number moved. The number's
+  // own move sits beside it with its sign (+4.3 pts), so "up but worse" needs no decoding (user 2026-11-24).
+  const word = verdict === "same" ? "No change" : verdict === "better" ? "Better" : "Worse";
+  const arrow = verdict === "same" ? "■" : verdict === "better" ? "▲" : "▼";
   return (
-    <span className={`t-small inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${KIND_STYLE[BIZ_KIND[verdict]]}`}>
-      <span aria-hidden>{arrow}</span>
-      {verdict === "same" ? "no change" : `${unsigned(change)} ${verdict}`}
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span className={`t-small inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${KIND_STYLE[BIZ_KIND[verdict]]}`}>
+        <span aria-hidden>{arrow}</span>
+        {word}
+      </span>
+      {verdict !== "same" && <span className="t-small tabular-nums">{change}</span>}
     </span>
   );
 }
@@ -365,8 +373,8 @@ export function ChangeLegend({ className = "" }: { className?: string }) {
     <p className={`t-small flex flex-wrap items-center gap-x-4 gap-y-1 text-muted ${className}`}>
       <span className="flex items-center gap-1.5">{dot(KIND_BAR.rise)} Rose</span>
       <span className="flex items-center gap-1.5">{dot(KIND_BAR.none)} No change</span>
-      <span className="flex items-center gap-1.5">{dot(KIND_BAR.fall)} Fell less than 0.15</span>
-      <span className="flex items-center gap-1.5">{dot(KIND_BAR.flag)} Decline flag: fell 0.15 or more</span>
+      <span className="flex items-center gap-1.5" title="Fell less than 0.15">{dot(KIND_BAR.fall)} Fell a little</span>
+      <span className="flex items-center gap-1.5" title="Fell 0.15 or more">{dot(KIND_BAR.flag)} Decline flag</span>
     </p>
   );
 }
@@ -492,5 +500,49 @@ export function ChevronIcon({ className = "chev" }: { className?: string }) {
     <svg className={`${className} shrink-0 text-muted transition-transform`} width="12" height="12" viewBox="0 0 12 12" aria-hidden>
       <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+export const STATUS_NAME: Record<string, string> = { not_started: "Not started", in_progress: "In progress", done: "Done" };
+const STEP_ON: Record<string, string> = { not_started: "bg-chip text-ink", in_progress: "bg-fall-bg text-fall", done: "bg-brand text-white" };
+
+/** Where it is now, on a three-stop track: the filled stop is the status; click another stop to move it there. */
+export function StatusStepper({ value, onSelect, label, readOnly }: { value: string; onSelect: (status: string) => void; label: string; readOnly: boolean }) {
+  return (
+    <div className="inline-flex items-center rounded-full border border-line bg-surface p-0.5" role="radiogroup" aria-label={label}>
+      {Object.entries(STATUS_NAME).map(([status, text], i) => {
+        const on = value === status;
+        return (
+          <span key={status} className="flex items-center">
+            {i > 0 && <span aria-hidden className="px-0.5 text-line">›</span>}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={readOnly && !on}
+              onClick={() => !readOnly && !on && onSelect(status)}
+              className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 font-semibold ${
+                on ? STEP_ON[status] : readOnly ? "text-muted/50" : "cursor-pointer text-muted hover:bg-soft hover:text-ink"
+              }`}
+            >
+              {on && <CheckIcon />}
+              {text}
+            </button>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A fixed note behind a small (i), so the screen keeps its words for what to do. */
+export function InfoTip({ text }: { text: string }) {
+  return (
+    <details className="relative">
+      <summary className="t-caption flex h-6 w-6 cursor-pointer list-none items-center justify-center rounded-full border border-line font-semibold text-muted hover:bg-soft [&::-webkit-details-marker]:hidden" aria-label="About this part">
+        i
+      </summary>
+      <p className="t-small absolute right-0 z-10 mt-1 w-72 rounded-lg border border-line bg-surface p-3 shadow-lg">{text}</p>
+    </details>
   );
 }

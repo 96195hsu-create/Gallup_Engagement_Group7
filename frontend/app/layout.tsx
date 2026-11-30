@@ -15,7 +15,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${source.variable} ${newsreader.variable}`}>
-      <body>
+      {/* writing helpers (Grammarly) stay off: notes and answers can hold colleagues' names, which must not leave the
+          app, and their dots and underlines cluttered the fields (user, 2026-11-22) */}
+      <body data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false">
         <TeamProvider>
           <Shell>{children}</Shell>
         </TeamProvider>

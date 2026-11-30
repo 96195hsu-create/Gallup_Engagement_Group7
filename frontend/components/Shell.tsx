@@ -19,15 +19,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <a href="#main" className="sr-only z-50 rounded bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:left-2 focus:top-2">
         Skip to main content
       </a>
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* below 1536 px the menu folds to its rail while the assistant is open, to give the page room */}
+      <Sidebar compact={askOpen} />
+      {/* wide screens: the open assistant takes its own room, so nothing (the bar's button included) hides under it */}
+      <div className={`flex min-w-0 flex-1 flex-col ${askOpen ? "xl:pr-[400px] 2xl:pr-[440px]" : ""}`}>
         <MobileNav />
         {/* phones have no sidebar: the cycle switcher sits under the screens bar (SPEC 15.1) */}
         <div className="md:hidden">
           <CycleSelect />
         </div>
         <TopBar onAsk={() => setAskOpen(true)} />
-        <main id="main" className="flex flex-1 flex-col px-4 pt-8 md:px-10">
+        {/* side margins grow with the screen: tight on laptops, roomy from 1536 px */}
+        <main id="main" className="flex flex-1 flex-col px-4 pt-6 md:px-6 2xl:px-10 2xl:pt-8">
           {children}
         </main>
       </div>

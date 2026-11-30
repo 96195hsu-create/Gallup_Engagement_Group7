@@ -257,7 +257,7 @@ def history(con: sqlite3.Connection, team_id: str) -> dict:
         meeting = next((json.loads(r["json"]) for r in reversed(rows) if r["kind"] == "meeting"), None)
         review = next((json.loads(r["json"]) for r in reversed(rows) if r["kind"] == "review"), None)
         decision = next((json.loads(r["json"]) for r in reversed(rows) if r["kind"] == "decision"), None)
-        commitments = [dict(r) for r in con.execute("SELECT commitment_id,item_id,text,due_date,progress,status,answers_quote FROM commitments WHERE cycle_id=? AND retired=0 ORDER BY commitment_id", (c["cycle_id"],))]
+        commitments = [dict(r) for r in con.execute("SELECT commitment_id,item_id,text,name,done_when,due_date,progress,status,answers_quote FROM commitments WHERE cycle_id=? AND retired=0 ORDER BY commitment_id", (c["cycle_id"],))]
         # Action tracking (ENV-01): the status the team confirmed at the review, once this round's review is confirmed
         # (and for a closed cycle that had one); otherwise step 6's live status. A carried-over commitment moves to
         # the cycle that brought it, so it is counted once.
@@ -280,8 +280,14 @@ def _draft(con: sqlite3.Connection, cycle_id: int, kind: str, review_round: int 
 
 def meeting(con: sqlite3.Connection, team_id: str) -> dict:
     cycle = active_cycle(con, team_id)
-    return {"draft": _draft(con, cycle["cycle_id"], "meeting_draft"), "cycle_items": _linked_items(con, cycle),
+    draft = _draft(con, cycle["cycle_id"], "meeting_draft")
+    extraction = (draft or {}).get("extraction") or {}
+    if extraction.get("possible_names"):  # a draft saved before the cleaner list (2026-11-17) shows the clean one too
+        from agents.plan_followup import clean_possible_names
+        extraction["possible_names"] = clean_possible_names(extraction["possible_names"], draft.get("notes") or "")
+    return {"draft": draft, "cycle_items": _linked_items(con, cycle),
             "action_ideas": _draft(con, cycle["cycle_id"], "action_ideas"),
+            "action_names": _draft(con, cycle["cycle_id"], "action_names"),
             "plan_check_text": _draft(con, cycle["cycle_id"], "plan_check_text"),
             "members": __import__("core.team_members", fromlist=["members"]).members(con, team_id),
             "next_review_date": cycle["next_review_date"],
@@ -311,7 +317,7 @@ def _linked_items(con, cycle) -> list[dict]:
 
 def track(con: sqlite3.Connection, team_id: str) -> dict:
     cycle = active_cycle(con, team_id)
-    commitments = [dict(r) for r in con.execute("SELECT c.commitment_id,c.item_id,c.text,c.due_date,c.progress,c.status,m.display_name AS owner FROM commitments c LEFT JOIN team_members m ON c.owner_member_id=m.member_id WHERE c.cycle_id=? AND c.retired=0 ORDER BY c.commitment_id", (cycle["cycle_id"],))]
+    commitments = [dict(r) for r in con.execute("SELECT c.commitment_id,c.item_id,c.text,c.name,c.done_when,c.due_date,c.progress,c.status,m.display_name AS owner FROM commitments c LEFT JOIN team_members m ON c.owner_member_id=m.member_id WHERE c.cycle_id=? AND c.retired=0 ORDER BY c.commitment_id", (cycle["cycle_id"],))]
     reminders = []
     done = sum(c["status"] == "done" for c in commitments)
     for r in con.execute("SELECT r.*,c.text FROM reminders r LEFT JOIN commitments c USING(commitment_id) WHERE r.cycle_id=? ORDER BY scheduled_on,reminder_id", (cycle["cycle_id"],)):
@@ -331,14 +337,25 @@ def track(con: sqlite3.Connection, team_id: str) -> dict:
               else msg("TRACK_ON_TRACK", date=cycle["next_review_date"] or "—")}
     return {"commitments": commitments, "reminders": reminders, "next_review_date": cycle["next_review_date"],
             "status": status, "focus_items": json.loads(cycle["focus_item_ids_json"] or "[]"),
-            "owner_reminders_on": bool(cycle["owner_reminders_on"]), "monday_summary_on": bool(cycle["monday_summary_on"])}
+            "owner_reminders_on": bool(cycle["owner_reminders_on"]), "monday_summary_on": bool(cycle["monday_summary_on"]),
+            "summary_weekday": cycle["summary_weekday"] if "summary_weekday" in cycle.keys() else 0}
 
 
 def review_evidence(con: sqlite3.Connection, team_id: str) -> dict:
     cycle = active_cycle(con, team_id)
     goal = current_goal(con, cycle["cycle_id"])
-    return {"kpi": {"label": config.KPIS[goal["metric_id"]][0], "before": fmt_kpi(goal["metric_id"], Decimal(goal["baseline_value"])),
-                     "next_value": msg("NEXT_VALUE", year=str((goal["baseline_year"] or 0) + 1))} if goal else None,
+    kpi = None
+    if goal:
+        metric = goal["metric_id"]
+        # the yearly values known today, so the screen can show the goal moves once a year and swings on its own (2026-11-23)
+        history = [{"year": r["year"], "value": fmt_kpi(metric, Decimal(r["value"])), "raw": str(r["value"])}
+                   for r in con.execute("SELECT v.year, v.value FROM kpi_values v JOIN business_years b USING (year) WHERE v.team_id=? "
+                                        "AND v.metric_id=? AND b.available_on <= ? ORDER BY v.year",
+                                        (team_id, metric, clock.today().isoformat()))]
+        kpi = {"label": config.KPIS[metric][0], "better": config.KPIS[metric][1], "year": goal["baseline_year"],
+               "before": fmt_kpi(metric, Decimal(goal["baseline_value"])),
+               "next_value": msg("NEXT_VALUE", year=str((goal["baseline_year"] or 0) + 1)), "history": history}
+    return {"kpi": kpi,
             "items": json.loads(cycle["focus_item_ids_json"]), "note": msg("EVIDENCE_NOTE")}
 
 
@@ -356,7 +373,7 @@ def carryovers(con: sqlite3.Connection, team_id: str) -> dict:
 
 def review(con: sqlite3.Connection, team_id: str) -> dict:
     cycle = active_cycle(con, team_id)
-    commitments = [dict(r) for r in con.execute("SELECT commitment_id,item_id,text,progress,status,due_date FROM commitments WHERE cycle_id=? AND retired=0 ORDER BY commitment_id", (cycle["cycle_id"],))]
+    commitments = [dict(r) for r in con.execute("SELECT commitment_id,item_id,text,name,done_when,progress,status,due_date FROM commitments WHERE cycle_id=? AND retired=0 ORDER BY commitment_id", (cycle["cycle_id"],))]
     confirmed = con.execute("SELECT json FROM records WHERE cycle_id=? AND kind='review' AND replaced_by IS NULL ORDER BY record_id DESC LIMIT 1", (cycle["cycle_id"],)).fetchone()
     confirmed_body = json.loads(confirmed["json"]) if confirmed else None
     if confirmed_body and (cycle["step"] != 5 or confirmed_body.get("review_round", 1) != cycle["review_round"]):

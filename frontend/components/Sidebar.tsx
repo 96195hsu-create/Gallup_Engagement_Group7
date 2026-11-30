@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { Brand } from "./Brand";
-import { DateField } from "./DateField";
 import { ManageCycle } from "./ManageCycle";
 import { CycleSelect } from "./CycleSwitcher";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { api } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { SIDEBAR_FOLDED_KEY, readLocal, writeLocal } from "@/lib/local";
 import { FLOW, currentScreen, isOpen as stepOpen, type Screen } from "@/lib/flow";
 import { useTeam } from "@/lib/team";
 import { CheckIcon, ChevronIcon, NowDot } from "./ui";
@@ -45,7 +44,6 @@ const TOP = [
 const RECORDS = [
   { href: "/scores", name: "Score record" },
   { href: "/history", name: "Decision history" },
-  { href: "/metrics", name: "Is the app working?" },
 ];
 
 function TopLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
@@ -71,7 +69,7 @@ function PhaseTile({ n, state }: { n: number; state: "done" | "current" | "later
   );
 }
 
-function StepDot({ n, state }: { n: number; state: "done" | "current" | "later" | "locked" | "optional" }) {
+function StepDot({ state }: { state: "done" | "current" | "later" | "locked" | "optional" }) {
   const style = {
     done: "bg-brand text-white",
     current: "border-2 border-brand bg-surface text-action",
@@ -81,14 +79,15 @@ function StepDot({ n, state }: { n: number; state: "done" | "current" | "later" 
   }[state];
   return (
     <span className={`z-[1] flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.75rem] font-semibold ${style}`} aria-hidden>
-      {state === "done" ? <CheckIcon size={11} /> : n}
+      {/* numbers only on the four phases (user 2026-11-22): a step shows ✓, a dot when current, or nothing */}
+      {state === "done" ? <CheckIcon size={11} /> : state === "current" ? <span className="h-2 w-2 rounded-full bg-action" /> : null}
     </span>
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ compact = false }: { compact?: boolean }) {
   const path = usePathname();
-  const { state, refresh, confirmLeave } = useTeam();
+  const { state, confirmLeave } = useTeam();
   const stage = state?.cycle.stage ?? 0;
   const current = currentScreen(stage);
   const editing = state?.cycle.reopened_from != null;
@@ -98,6 +97,23 @@ export function Sidebar() {
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const isOpen = (n: number) => open[n] ?? (n === currentPhase || n === phaseOf(path));
   const allOpen = PHASES.every((p) => isOpen(p.n));
+  // the menu can fold to a thin rail, for small screens or focused work (kept in this browser; user request 2026-11-17)
+  const [folded, setFolded] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setFolded(readLocal(SIDEBAR_FOLDED_KEY) === "1"));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const fold = (v: boolean) => {
+    setFolded(v);
+    writeLocal(SIDEBAR_FOLDED_KEY, v ? "1" : "");
+  };
+  const foldIcon = (open: boolean) => (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2.5" y="3" width="13" height="12" rx="2" />
+      <path d="M7 3v12" />
+      <path d={open ? "M12 7.5L10.5 9 12 10.5" : "M10.5 7.5L12 9l-1.5 1.5"} />
+    </svg>
+  );
 
   const stale = (n: Screen) => state?.stale.some((s) => s.screen === n);
   const optionalDone = (n: Screen) => (n === 3 ? Boolean(state?.cycle.invite_sent_on) : Boolean(state?.cycle.form_opened_on));
@@ -119,11 +135,48 @@ export function Sidebar() {
     return p.n === currentPhase ? "current" : "later";
   };
 
+  // while the assistant has folded it, "Show the menu" opens it again until the assistant closes
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    if (compact) return;
+    const id = requestAnimationFrame(() => setPeek(false));
+    return () => cancelAnimationFrame(id);
+  }, [compact]);
+  const squeezed = compact && !peek;
+  const rail = (extra: string) => (
+    <aside className={`sticky top-0 hidden h-screen w-14 shrink-0 flex-col items-center border-r border-line bg-surface py-6 ${extra}`}>
+      <button
+        type="button"
+        onClick={() => (folded ? fold(false) : setPeek(true))}
+        aria-label="Show the menu"
+        title="Show the menu"
+        className="press flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"
+      >
+        {foldIcon(false)}
+      </button>
+    </aside>
+  );
+  if (folded) return rail("md:flex");
+
+
   return (
-    <aside className="sticky top-0 hidden h-screen w-[240px] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-3.5 py-6 md:flex">
-      <Link href="/" className="px-3 pb-5" aria-label="EnvolAI home" onClick={(e) => !confirmLeave() && e.preventDefault()}>
-        <Brand />
-      </Link>
+    <>
+    {squeezed && rail("md:flex 2xl:hidden")}
+    <aside className={`sticky top-0 hidden h-screen w-[240px] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-3.5 py-6 ${squeezed ? "2xl:flex" : "md:flex"}`}>
+      <div className="flex items-start pb-5">
+        <Link href="/" className="flex-1 px-3" aria-label="EnvolAI home" onClick={(e) => !confirmLeave() && e.preventDefault()}>
+          <Brand />
+        </Link>
+        <button
+          type="button"
+          onClick={() => fold(true)}
+          aria-label="Hide the menu"
+          title="Hide the menu"
+          className="press flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"
+        >
+          {foldIcon(true)}
+        </button>
+      </div>
       {TOP.map((l) => (
         <TopLink key={l.href} href={l.href} active={path === l.href}>
           {l.name}
@@ -172,11 +225,26 @@ export function Sidebar() {
                 {p.steps.map((s) => {
                   const st = stepState(s);
                   const here = s.href === path;
-                  const body = (
+                  // steps 3 and 4 branch off "Plan the meeting": a sub-item, no number and no "Optional" chip (user)
+                  const branch = s.optional;
+                  const body = branch ? (
                     <>
-                      <StepDot n={s.n} state={st} />
+                      <span className="z-[1] flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden>
+                        {st === "done" ? (
+                          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-brand text-white">
+                            <CheckIcon size={9} />
+                          </span>
+                        ) : (
+                          <span className={`h-2 w-2 rounded-full ${st === "locked" ? "border border-muted/70" : "border border-action"}`} />
+                        )}
+                      </span>
+                      <span className={`t-small flex-1 ${here ? "" : "text-muted"}`}>{s.name}</span>
+                      <span className="sr-only">(optional)</span>
+                    </>
+                  ) : (
+                    <>
+                      <StepDot state={st} />
                       <span className="flex-1">{s.name}</span>
-                      {st === "optional" && <span className="t-caption rounded-full bg-chip px-2 py-0.5 font-semibold text-muted">Optional</span>}
                       {st === "locked" && (
                         <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" className="text-muted">
                           <rect x="2" y="5.5" width="8" height="5.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.3" />
@@ -198,7 +266,7 @@ export function Sidebar() {
                         title={st === "locked" ? `Preview. ${FLOW[s.n].locked}` : undefined}
                         onClick={(e) => !confirmLeave() && e.preventDefault()}
                         aria-current={here ? "page" : undefined}
-                        className={`relative flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 ${here ? "bg-tint font-semibold" : st === "current" ? "font-semibold hover:bg-soft" : st === "locked" ? "text-muted hover:bg-soft" : "hover:bg-soft"}`}
+                        className={`relative flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 ${s.optional ? "ml-5 py-1" : ""} ${here ? "bg-tint font-semibold" : st === "current" ? "font-semibold hover:bg-soft" : st === "locked" ? "text-muted hover:bg-soft" : "hover:bg-soft"}`}
                       >
                         {body}
                       </Link>
@@ -221,27 +289,8 @@ export function Sidebar() {
         </TopLink>
       ))}
 
-      <div className="mt-auto px-3 pt-6">
-        {state && (
-          <div className="t-caption mb-4 text-muted">
-            <p className="mb-1">Demo date</p>
-            {/* SPEC 2.3: in demo mode the presenter can move the date forward only */}
-            <DateField
-              label="Demo date"
-              value={state.demo_today}
-              min={state.demo_today}
-              onChange={async (d) => {
-                if (d < state.demo_today) return;
-                await api.setDemoToday(d).catch(() => undefined);
-                await refresh();
-              }}
-              className="t-small w-full text-ink"
-            />
-          </div>
-        )}
-        <p className="t-small text-muted">Synthetic demo data</p>
-      </div>
     </aside>
+    </>
   );
 }
 

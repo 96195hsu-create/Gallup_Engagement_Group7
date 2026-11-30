@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 import json
+import re
 
 import config
 from agents import coach
@@ -469,6 +470,31 @@ def action_ideas(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     if result.error:
         return ActionResult(True, step=cycle["step"], message=unavailable(result.error))
     return ActionResult(True, step=cycle["step"], message=None if ideas else msg("IDEAS_NONE"))
+
+
+def _plain_name(text: str) -> str:
+    """Code's name for an action when the model gives none: its first 4 words, each capitalised."""
+    words = re.sub(r"[^\w\s'-]", "", text).split()[:4]
+    return " ".join(w[:1].upper() + w[1:] for w in words)
+
+
+def action_names(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
+    """Step 5, Suggest names (user request 2026-11-22): short names for the commitments, so the manager chooses one
+    instead of writing it. One model call for all of them; without the model (or if its names fail the check) code
+    names each from its own words. Saved as an `action_names` draft ({text: [names]}); nothing else changes."""
+    from core.state_machine import ActionResult
+    from core.team_members import all_names, replace_names
+
+    texts = [str(c.get("text") or "").strip() for c in body.get("commitments") or []]
+    texts = [t for t in dict.fromkeys(texts) if t]
+    safe = [replace_names(t, all_names(con, cycle["team_id"])) for t in texts]  # AGENTS rule 20: no names to the model
+    s = session(con, cycle["team_id"], cycle["cycle_id"])
+    result = plan_followup.action_names(mode_caller(con, cycle["team_id"]), commitments=safe,
+                                        ctx=guard_context(s, "action_names", safe))
+    given = {n.index: n.options for n in result.output.names} if result.output else {}
+    names = {t: given.get(i) or [_plain_name(safe[i])] for i, t in enumerate(texts)}
+    new_draft(con, cycle["cycle_id"], "action_names", result.source, json.dumps({"names": names, "model_error": result.error}), {})
+    return ActionResult(True, step=cycle["step"])
 
 
 def fill_meeting_manually(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):

@@ -6,6 +6,12 @@ import { Brand } from "@/components/Brand";
 import { Button, Card, QPill } from "@/components/ui";
 import { api, errorText, type TeamCheck } from "@/lib/api";
 
+// the review's two questions, answered anonymously too (owner decision 2026-11-23)
+const QUESTIONS: [string, string][] = [
+  ["did_we_do_it", "Did we do what we said?"],
+  ["did_it_help", "Did it make a difference?"],
+];
+
 const CHOICES: [string, string][] = [
   ["done", "Done"],
   ["in_progress", "In progress"],
@@ -28,6 +34,7 @@ function TeamCheckPage() {
   const cycle = params.get("cycle"); // SPEC 15.1: the link names its cycle
   const [check, setCheck] = useState<TeamCheck | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [overall, setOverall] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,9 +49,13 @@ function TeamCheckPage() {
 
   async function submit() {
     if (busy) return;
+    if (QUESTIONS.some(([q]) => !overall[q])) {
+      setMessage("Choose Yes, Partially or No for each question.");
+      return;
+    }
     setBusy(true);
     try {
-      const r = await api.answerCheck(team, answers, cycle);
+      const r = await api.answerCheck(team, answers, cycle, overall);
       if (r.ok) setDone(true);
       else setMessage(r.message ?? "");
     } catch (e) {
@@ -104,6 +115,24 @@ function TeamCheckPage() {
                 </li>
               ))}
             </ul>
+            <div className="mt-6 space-y-4 border-t border-line pt-5">
+              {QUESTIONS.map(([q, label]) => (
+                <fieldset key={q}>
+                  <legend className="font-semibold">{label}</legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {["Yes", "Partially", "No"].map((a) => {
+                      const on = overall[q] === a;
+                      return (
+                        <label key={a} className={`press cursor-pointer rounded-full border px-3 py-1 ${on ? "border-brand bg-tint font-semibold text-action" : "border-line"}`}>
+                          <input type="radio" name={q} checked={on} onChange={() => setOverall({ ...overall, [q]: a })} className="sr-only" />
+                          {a}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
             {message && (
               <p role="status" className="t-small mt-4 rounded-lg bg-fall-bg px-3 py-2">
                 {message}

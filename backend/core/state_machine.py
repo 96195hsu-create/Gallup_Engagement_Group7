@@ -61,6 +61,7 @@ ACTIONS: dict[str, ActionSpec] = {
     "save_meeting_draft": ActionSpec(3, 3, _MEETING_DONE),
     "confirm_meeting": ActionSpec(3, 3, _MEETING_DONE),
     "suggest_action_ideas": ActionSpec(3, 3, _MEETING_DONE),  # options for the Action field; the step stays
+    "suggest_action_names": ActionSpec(3, 3, _MEETING_DONE),  # names for the commitments to choose from (2026-11-22)
     "explain_plan_check": ActionSpec(3, 3, _MEETING_DONE),
     "save_question_list": ActionSpec(2, 3, _MEETING_DONE),  # the meeting's question list (2026-11-16); step stays  # SPEC 15.3 plan_check_text; the step stays
     # optional steps 3 and 4 (SPEC 15.2, core/team_input.py): after the kit, until the meeting is recorded
@@ -72,6 +73,7 @@ ACTIONS: dict[str, ActionSpec] = {
     "add_sample_responses": ActionSpec(2, 3, _INPUT_DONE),
     "group_form_questions": ActionSpec(2, 3, _INPUT_DONE),
     "add_form_questions": ActionSpec(2, 3, _INPUT_DONE),
+    "set_start_topic": ActionSpec(2, 3, _INPUT_DONE),  # step 4: the topic to start with moves first (2026-11-17)
     "update_progress": ActionSpec(4, 4, _REVIEW_OPEN),
     "postpone_due": ActionSpec(4, 4, _REVIEW_OPEN),
     "restore_draft": ActionSpec(2, 6),  # Undo a regenerated draft; per kind below (2026-11-16)  # one late commitment, two more weeks (2026-11-16)
@@ -288,6 +290,7 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
             ("RANKING", lambda: current_ranking(con, cid) is not None),
             ("kit_exists", lambda: _draft(con, cid, "kit") is not None),
         ],
+        "suggest_action_names": [("has_commitment", lambda: any(str(c.get("text") or "").strip() for c in body.get("commitments") or []))],
         "suggest_action_ideas": [
             ("focus_items", lambda: 1 <= len(focus := body.get("focus_items") or []) <= config.MAX_FOCUS_ITEMS
              and set(focus) <= set(json.loads(cycle["linked_items_json"] or "[]"))),
@@ -413,8 +416,11 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
     # notes were read, so a date stated in the notes can be used (SPEC_PATCH 7.4).
     if action in ("save_meeting_draft", "confirm_meeting") and body.get("meeting_date") \
             and not body.get("first_review_date"):
-        body = {**body, "first_review_date": (date.fromisoformat(body["meeting_date"])
-                                               + timedelta(days=config.REVIEW_DEFAULT_DAYS)).isoformat()}
+        try:
+            held = date.fromisoformat(body["meeting_date"])
+            body = {**body, "first_review_date": (held + timedelta(days=config.REVIEW_DEFAULT_DAYS)).isoformat()}
+        except (TypeError, ValueError):  # not a date: the same answer as no date (it crashed, 2026-11-30)
+            body = {**body, "meeting_date": None}
     at = 4 if action in _CLOSED_WHILE_EDITING and cycle["reopened_from"] is not None else stage(cycle)
     blocked = gate(action, at, first_unmet(con, action, cycle, body))
     if blocked:
@@ -453,6 +459,10 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return _save_meeting_draft(con, cycle, body)
     if action == "confirm_meeting":
         return _confirm_meeting(con, cycle, body)
+    if action == "suggest_action_names":
+        from core.dispatch import action_names
+        log_event(con, team_id, cycle["cycle_id"], "meeting", "suggest_action_names", {"count": len(body.get("commitments") or [])})
+        return action_names(con, cycle, body)
     if action == "suggest_action_ideas":
         from core.dispatch import action_ideas
         log_event(con, team_id, cycle["cycle_id"], "meeting", "suggest_action_ideas", {"focus_items": body.get("focus_items")})
@@ -514,6 +524,12 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         log_event(con, team_id, cycle["cycle_id"], None, action, {k: body.get(k) for k in ("meeting_date", "closes_at")})
         return result
     raise NotBuilt(action)
+
+
+def _plan_text(value, names: list[str]) -> str | None:
+    """An action name or "done when": trimmed, names replaced (AGENTS rule 20), None when empty."""
+    value = str(value or "").strip()
+    return replace_names(value, names) if value else None
 
 
 def _plan_payload(con, cycle, body: dict) -> dict:
@@ -639,9 +655,10 @@ def _confirm_meeting(con, cycle, body):
                                  "ORDER BY record_id DESC LIMIT 1", (other_id,)).fetchone()["record_id"]
             for c in rows:
                 owner, manager = _team_owner(con, team_id, c.get("owner_member_id"))
-                con.execute("INSERT INTO commitments (cycle_id,record_id,item_id,text,owner_member_id,owner_is_manager,due_date,answers_quote) "
-                            "VALUES (?,?,?,?,?,?,?,?)", (other_id, record, c["item_id"], replace_names(c["text"], names), owner,
-                                                         manager, c.get("due_date"), c.get("answers_quote")))
+                con.execute("INSERT INTO commitments (cycle_id,record_id,item_id,text,owner_member_id,owner_is_manager,due_date,answers_quote,"
+                            "name,done_when) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                            (other_id, record, c["item_id"], replace_names(c["text"], names), owner, manager, c.get("due_date"),
+                             c.get("answers_quote"), _plan_text(c.get("name"), names), _plan_text(c.get("done_when"), names)))
             schedule_reminders(con, other_id)
         record_id = _new_record(con, cid, "meeting", payload, today)
         existing = {r["commitment_id"]: r for r in con.execute("SELECT * FROM commitments WHERE cycle_id=? AND retired=0", (cid,))}
@@ -656,16 +673,19 @@ def _confirm_meeting(con, cycle, body):
                 kept.add(int(c["commitment_id"]))
                 continue
             text = replace_names(c["text"], names)
+            name, done_when = _plan_text(c.get("name"), names), _plan_text(c.get("done_when"), names)
             old = existing.get(_row_id(c))
             if old is not None:  # Edit: reconcile with the row it came from (SPEC 15.3)
                 kept.add(old["commitment_id"])
-                if (old["item_id"], old["text"], old["owner_member_id"], old["due_date"]) == (c["item_id"], text, owner, c.get("due_date")):
+                if (old["item_id"], old["text"], old["owner_member_id"], old["due_date"], old["name"], old["done_when"]) == \
+                        (c["item_id"], text, owner, c.get("due_date"), name, done_when):
                     con.execute("UPDATE commitments SET record_id=? WHERE commitment_id=?", (record_id, old["commitment_id"]))
                     continue
                 con.execute("UPDATE commitments SET retired=1 WHERE commitment_id=?", (old["commitment_id"],))
-            con.execute("INSERT INTO commitments (cycle_id,record_id,item_id,text,owner_member_id,owner_is_manager,due_date,answers_quote,progress,status) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            con.execute("INSERT INTO commitments (cycle_id,record_id,item_id,text,owner_member_id,owner_is_manager,due_date,answers_quote,progress,status,name,done_when) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                         (cid, record_id, c["item_id"], text, owner, manager, c.get("due_date"), c.get("answers_quote"),
-                         old["progress"] if old is not None else "not_started", old["status"] if old is not None else "not_started"))
+                         old["progress"] if old is not None else "not_started", old["status"] if old is not None else "not_started",
+                         name, done_when))
         con.executemany("UPDATE commitments SET retired=1 WHERE commitment_id=?", [(i,) for i in existing if i not in kept])
         _new_record(con, cid, "plan_check", payload["plan_check"], today)
         con.execute("UPDATE cycles SET focus_item_ids_json=?, next_review_date=? WHERE cycle_id=?",
@@ -784,7 +804,8 @@ def _restore_draft(con, cycle, body):
 
 def _postpone_due(con, cycle, body):
     """Two more weeks for one late commitment: the row is retired and a copy with the new due date is added, keeping
-    its record, progress and status (AGENTS rule 6: a record changes only as a new version)."""
+    its record, progress and status (AGENTS rule 6: a record changes only as a new version). `due_date` (optional) is
+    the Undo: it sets the due date back to the one the screen remembers (2026-11-23)."""
     from datetime import timedelta
 
     old = con.execute("SELECT * FROM commitments WHERE commitment_id=? AND cycle_id=? AND retired=0",
@@ -792,12 +813,18 @@ def _postpone_due(con, cycle, body):
     if old is None:
         return ActionResult(False, message=msg("NOT_NOW", reason="This commitment has changed. Reload the page."), step=cycle["step"])
     start = max(clock.today(), date.fromisoformat(old["due_date"])) if old["due_date"] else clock.today()
+    new_due = (start + timedelta(days=14)).isoformat()
+    if body.get("due_date"):
+        try:
+            new_due = date.fromisoformat(str(body["due_date"])).isoformat()
+        except ValueError:
+            return ActionResult(False, message=msg("NOT_NOW", reason="That date is not valid."), step=cycle["step"])
     with transaction(con):
         con.execute("UPDATE commitments SET retired=1 WHERE commitment_id=?", (old["commitment_id"],))
         con.execute("INSERT INTO commitments (cycle_id,record_id,item_id,text,owner_member_id,owner_is_manager,due_date,"
-                    "answers_quote,progress,status) SELECT cycle_id,record_id,item_id,text,owner_member_id,owner_is_manager,?,"
-                    "answers_quote,progress,status FROM commitments WHERE commitment_id=?",
-                    ((start + timedelta(days=14)).isoformat(), old["commitment_id"]))
+                    "answers_quote,progress,status,name,done_when) SELECT cycle_id,record_id,item_id,text,owner_member_id,owner_is_manager,?,"
+                    "answers_quote,progress,status,name,done_when FROM commitments WHERE commitment_id=?",
+                    (new_due, old["commitment_id"]))
         schedule_reminders(con, cycle["cycle_id"])
     log_event(con, cycle["team_id"], cycle["cycle_id"], "track", "postpone_due", {"commitment_id": old["commitment_id"]})
     build_agent_db.build()
@@ -818,8 +845,11 @@ def _update_progress(con, cycle, body):
 
 def _reminder_settings(con, cycle, body):
     with transaction(con):
-        con.execute("UPDATE cycles SET owner_reminders_on=?, monday_summary_on=? WHERE cycle_id=?",
-                    (int(bool(body.get("owner_reminders_on", True))), int(bool(body.get("monday_summary_on", True))), cycle["cycle_id"]))
+        day = body.get("summary_weekday", cycle["summary_weekday"] if "summary_weekday" in cycle.keys() else 0)
+        if not isinstance(day, int) or not 0 <= day <= 6:
+            return ActionResult(False, message=msg("NOT_NOW", reason="Pick a day of the week."), step=cycle["step"])
+        con.execute("UPDATE cycles SET owner_reminders_on=?, monday_summary_on=?, summary_weekday=? WHERE cycle_id=?",
+                    (int(bool(body.get("owner_reminders_on", True))), int(bool(body.get("monday_summary_on", True))), day, cycle["cycle_id"]))
         schedule_reminders(con, cycle["cycle_id"])
     return ActionResult(True, step=cycle["step"])
 

@@ -92,3 +92,16 @@ def test_a_question_without_a_level_gets_all_items_in_one_call(tmp_path):
     assert len(r["items"]) > 2 and "All 12 items" in r["note"]
     t.manager_message = "which basic needs items dropped?"
     assert {i["item_id"] for i in t.run("list_items", {"level": "basic"})["items"]} <= {"Q01", "Q02"}
+
+
+def test_ordinary_words_are_not_listed_as_names():
+    """User request 2026-11-17: the list was noise (Center, Room, Thursdays, Everyone, Commitments, Also). A plural
+    weekday, a common meeting-notes word and a capitalised word the notes also use in lower case are left out; a real
+    name stays, from the notes or from the model's own list."""
+    from agents.plan_followup import clean_possible_names, possible_names_in
+
+    notes = ("State of the Team conversation - Support Center - Evening. Date: 2026-11-16, Room B. "
+             "We meet on Thursdays, Everyone agreed. Also, Priya suggested a rota. The room was full. "
+             "Next, Commitments were set, and Marcus will lead.")
+    found = possible_names_in(notes)
+    assert clean_possible_names(["Center", "Room", "Thursdays", "Everyone", "Commitments", "Also", *found], notes) == ["Priya", "Marcus"]

@@ -10,19 +10,23 @@ export function TrendChart({
   next,
   label,
   height = 150,
+  width = 560, // the drawing's own width: near the width it is shown at, so its text keeps its size
+  strong = false, // fill under the line and a halo on the latest point, so the eye lands on now
 }: {
   points: { x: string; value: string | null; sub?: string }[];
   color?: string;
   next?: string;
   label: string;
   height?: number;
+  width?: number;
+  strong?: boolean;
 }) {
   const shown = points.filter((p) => p.value);
   if (shown.length < 2) return <p className="t-small text-muted">Not enough surveys above the privacy threshold to draw a trend.</p>;
   const vals = shown.map((p) => Number(p.value));
   const lo = Math.min(...vals), hi = Math.max(...vals);
   const cols = points.length + (next ? 1 : 0);
-  const W = 560, PX = 30, TOP = 26, H = height;
+  const W = width, PX = 30, TOP = 26, H = height;
   const x = (i: number) => PX + (i * (W - 2 * PX)) / Math.max(1, cols - 1);
   const y = (v: number) => TOP + ((hi - v) * (H - TOP - 34)) / (hi - lo || 1);
   const pts = points.map((p, i) => (p.value ? ([x(i), y(Number(p.value))] as const) : null));
@@ -31,7 +35,13 @@ export function TrendChart({
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label}>
       <line x1={PX - 10} x2={W - PX + 10} y1={H - 26} y2={H - 26} stroke="var(--line)" />
-      <path d={line} fill="none" stroke={color} strokeWidth="2.2" />
+      {strong && last && (
+        <>
+          <path d={`${line} L${last[0]},${H - 26} L${pts.find(Boolean)![0]},${H - 26} Z`} fill={color} opacity="0.12" />
+          <circle cx={last[0]} cy={last[1]} r="10" fill={color} opacity="0.2" />
+        </>
+      )}
+      <path d={line} fill="none" stroke={color} strokeWidth={strong ? 2.8 : 2.2} />
       {next && last && (
         <>
           <path d={`M${last[0]},${last[1]} L${x(points.length)},${last[1]}`} stroke="var(--muted)" strokeDasharray="4 4" fill="none" />

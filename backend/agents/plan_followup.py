@@ -19,12 +19,15 @@ from __future__ import annotations
 import dataclasses
 import re
 
-from agents.schemas import ActionIdeas, AssistantReply, Invite, MeetingDraft, PlanCheckText, ReviewSummary
+from agents.schemas import ActionIdeas, ActionNames, AssistantReply, Invite, MeetingDraft, PlanCheckText, ReviewSummary
 from core.agent_runner import ModeCall, ModeResult
 from guard.output import GuardContext
 
 AGENT = "plan_followup"
 MAX_FOCUS_ITEMS = 3
+
+
+MAX_NAME_WORDS = 6
 
 
 def contract_failures(draft: MeetingDraft, notes: str, cycle_item_ids: set[str]) -> list[str]:
@@ -37,6 +40,8 @@ def contract_failures(draft: MeetingDraft, notes: str, cycle_item_ids: set[str])
             failures.append(f"commitment item {c.item_id} is not one of this cycle's items")
         if c.is_suggestion and not c.answers_quote:
             failures.append("a suggested commitment must quote the notes in answers_quote")
+        if c.name and len(c.name.split()) > MAX_NAME_WORDS:
+            failures.append(f"commitment name {c.name!r} has more than {MAX_NAME_WORDS} words")
     for name in draft.possible_names:
         if not name.strip() or not re.search(rf"(?<!\w){re.escape(name.strip())}(?!\w)", notes, re.IGNORECASE):
             failures.append(f"possible name {name!r} does not occur in the notes")
@@ -94,6 +99,28 @@ def possible_names_in(notes: str) -> list[str]:
     return found
 
 
+# User request 2026-11-17: the list was mostly noise (Center, Room, Thursdays, Everyone, Commitments, Also). Words a
+# meeting's notes use that are not people. The check still leans to listing too much: a real name missed is worse.
+NOT_NAMES = set("""Everyone Everybody Someone Nobody Also However Then Next First Second Third Finally Today Tomorrow
+Yesterday Goal Goals Agenda Notes Present Absent Date Room Center Centre Office Floor Building Team Teams Shift Evening
+Morning Afternoon Night Day Commitment Commitments Action Actions Owner Owners Due Review Follow Steps Questions Topics
+Discussion Summary Decision Decisions Item Items Opportunity Opportunities Strength Survey Results Customer Customers
+Support Sales Service Services Product Products Project Projects Meeting Meetings Huddle Huddles""".split())
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def clean_possible_names(names: list[str], notes: str) -> list[str]:
+    """The names to check, without plural weekdays, common meeting-notes words and words the notes also use in lower
+    case ("Room B" ... "the room"): those are ordinary words, not people."""
+    lower = set(re.findall(r"\b[a-z]+\b", notes))
+    keep: list[str] = []
+    for n in names:
+        if n in KNOWN_WORDS or n in NOT_NAMES or n.rstrip("s") in WEEKDAYS or n.lower() in lower or n in keep:
+            continue
+        keep.append(n)
+    return keep
+
+
 def sensible_dates(draft: MeetingDraft, meeting_date: str) -> MeetingDraft:
     """#76 (evaluation): the AI once suggested 4494-11-11. An AI-suggested due date before the meeting or more than a
     year after it is dropped (the manager sets one); a date the notes state is kept as it is."""
@@ -128,7 +155,8 @@ def extract_notes(call: ModeCall, *, meeting_date: str, notes: str, cycle_items:
         return ModeResult(None, "fallback", "GUARD_FAILED: " + "; ".join(failures))
     out = sensible_dates(agreed_or_suggestion(result.output, notes), meeting_date)
     found = [n for n in possible_names_in(notes) if n not in out.possible_names]
-    return dataclasses.replace(result, output=out.model_copy(update={"possible_names": out.possible_names + found}))
+    names = clean_possible_names(out.possible_names + found, notes)
+    return dataclasses.replace(result, output=out.model_copy(update={"possible_names": names}))
 
 
 IDEAS_PER_ITEM = 2  # judges: fewer, more relevant ideas
@@ -168,6 +196,34 @@ def action_ideas(call: ModeCall, *, focus_items: list[dict], chunks: list[dict],
         "chunks": [{k: c.get(k) for k in ("chunk_id", "doc", "title", "page_or_section", "text")} for c in chunks],
     }, guarded)
     if result.source == "model" and isinstance(result.output, ActionIdeas) and check(result.output):
+        return ModeResult(None, "fallback", "GUARD_FAILED: " + "; ".join(check(result.output)))
+    return result
+
+
+NAME_OPTIONS = 2
+
+
+def action_names(call: ModeCall, *, commitments: list[str], ctx: GuardContext) -> ModeResult:
+    """Step 5, Suggest names (user request 2026-11-22): up to `NAME_OPTIONS` short names (2 to 6 words) for each
+    commitment, so the manager chooses instead of writing one. `commitments` = their words, names already replaced."""
+    def check(output) -> list[str]:
+        if not isinstance(output, ActionNames):
+            return []
+        failures = []
+        for n in output.names:
+            if not 0 <= n.index < len(commitments):
+                failures.append(f"name for commitment {n.index}, which does not exist")
+            if not 1 <= len(n.options) <= NAME_OPTIONS:
+                failures.append(f"commitment {n.index}: 1 to {NAME_OPTIONS} names")
+            for o in n.options:
+                if not 2 <= len(o.split()) <= MAX_NAME_WORDS or re.search(r"\d", o):
+                    failures.append(f"name {o!r}: 2 to {MAX_NAME_WORDS} words, no numbers")
+        return failures
+
+    guarded = dataclasses.replace(ctx, extra_checks=[*ctx.extra_checks, check]) if hasattr(ctx, "extra_checks") else ctx
+    result = call(AGENT, "action_names", ActionNames,
+                  {"commitments": [{"index": i, "text": t} for i, t in enumerate(commitments)], "max_names": NAME_OPTIONS}, guarded)
+    if result.source == "model" and isinstance(result.output, ActionNames) and check(result.output):
         return ModeResult(None, "fallback", "GUARD_FAILED: " + "; ".join(check(result.output)))
     return result
 

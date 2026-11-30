@@ -186,6 +186,8 @@ class AgentData:
 class Recorded:
     field: str
     value: Decimal
+    item: str | None = None  # the item the number belongs to, for the chat check (#101)
+    name: str | None = None
 
 
 @dataclass
@@ -283,7 +285,7 @@ class ChatTools:
         out = {}
         for k, v in row.items():
             if k in fields and (d := dec(v)) is not None:
-                self.values.append(Recorded(k, d))
+                self.values.append(Recorded(k, d, row.get("item_id"), row.get("short_name")))
             out[k] = plain(v)
         if (d := dec(row.get("response_rate"))) is not None:  # #89: the model copies what it gets; give it "80.9%"
             out["response_rate"] = display_rate(d)
@@ -442,7 +444,8 @@ class ChatTools:
         for r in rows:
             for k, v in dict(r).items():
                 if (d := dec(v)) is not None and not isinstance(v, str):
-                    self.values.append(Recorded(k if k in FIELD_KIND else "sql", d))
+                    item = dict(r).get("item_id")
+                    self.values.append(Recorded(k if k in FIELD_KIND else "sql", d, item if item in ITEMS else None))
             recorded.append(plain_row(dict(r)))
         self._source("Score record", None)
         return {"rows": recorded, "row_count": len(recorded)}

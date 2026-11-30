@@ -4,6 +4,7 @@ UI pieces used by several screens.
 
 | file | what it is |
 | --- | --- |
+| `BusyScreen.tsx` | While the AI writes the kit or a regenerated part: a layer over the whole app, the rest inert |
 | `Feedback.tsx` | Good / Fine / Bad on AI output (chat answers, cards, kit, meeting draft, review summary); saved by the back end, changes nothing on the page |
 | `ShareLink.tsx` | The team's form or team check link with a message ready to paste into Teams, Slack or email (steps 4 and 7); nothing is sent |
 | `GoalPath.tsx` | Business goal → Q12 items (with their scores) → team actions in one line, on the cycle summary; numbers from the back end |
@@ -21,6 +22,7 @@ UI pieces used by several screens.
 | `previews.tsx` | Example content for each step while it is locked |
 | `Brand.tsx` | The EnvolAI mark and name |
 | `RouteMap.tsx` | Line icons for each kind of part, and the anchor the last part of a step scrolls to |
+| `CycleName.tsx` | The cycle's name on each step's header row, with Rename (user 2026-11-24) |
 | `CycleSwitcher.tsx` | Several active cycles (SPEC 15.1): the list on Home with Start another cycle, and the sidebar switcher |
 | `ManageCycle.tsx` | Finish, close or delete the current cycle, and the note after one closes |
 | `QuestionList.tsx` | The meeting's question list in the meeting: mark asked with a note (step 5); step 2 ticks and orders on the kit's own cards |

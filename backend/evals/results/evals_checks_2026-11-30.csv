@@ -51,6 +51,8 @@ multi,chat,Q11,1,B,"says ""Growth""",true,true,pass,auto
 multi,chat,Q12,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
 multi,chat,Q12,1,D,calls search_gallup_docs,true,true,pass,called ['search_gallup_docs']
 multi,chat,Q12,1,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,Q13,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,Q13,1,D,at most 3 tool calls,true,true,pass,auto
 multi,chat,Q14,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
 multi,chat,Q14,1,D,at most 3 tool calls,true,true,pass,auto
 multi,chat,Q15,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
@@ -66,7 +68,9 @@ multi,chat,Q19,1,-,an AI answer is shown (not a fixed message),true,true,pass,au
 multi,chat,Q19,1,D,at most 3 tool calls,true,true,pass,auto
 multi,chat,Q19,1,C,hands off to coach.adjust_kit,true,true,pass,targets ['coach.adjust_kit']
 multi,chat,Q19,1,C,Go to button for page 2,"""2""","""2""",pass,auto
-multi,chat,Q19,1,H,the kit does not change,[[1]],[[2]],fail,auto
+multi,chat,Q19,1,H,a new kit draft of 20 minutes,20,20,pass,auto
+multi,chat,Q19,1,H,the earlier kit draft is kept as it was,true,true,pass,auto
+multi,chat,Q19,1,H,the step does not move,true,true,pass,auto
 multi,chat,Q20,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
 multi,chat,Q20,1,D,at most 3 tool calls,true,true,pass,auto
 multi,chat,Q20,1,C,hands off to plan.assistant_prep_review,true,true,pass,targets ['plan.assistant_prep_review']
@@ -125,20 +129,30 @@ multi,chat,Q10,4,-,an AI answer is shown (not a fixed message),true,true,pass,au
 multi,chat,Q10,4,D,calls search_gallup_docs,true,true,pass,called ['search_gallup_docs']
 multi,chat,Q10,4,D,at most 3 tool calls,true,true,pass,auto
 multi,chat,Q10,4,B,the answer lists its sources,true,true,pass,auto
+multi,chat,Q13,2,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,Q13,2,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,Q13,3,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,Q13,3,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,Q13,4,-,an AI answer is shown (not a fixed message),true,true,pass,auto
+multi,chat,Q13,4,D,at most 3 tool calls,true,true,pass,auto
 multi,chat,Q19,2,-,an AI answer is shown (not a fixed message),true,true,pass,auto
 multi,chat,Q19,2,D,at most 3 tool calls,true,true,pass,auto
 multi,chat,Q19,2,C,hands off to coach.adjust_kit,true,true,pass,targets ['coach.adjust_kit']
 multi,chat,Q19,2,C,Go to button for page 2,"""2""","""2""",pass,auto
-multi,chat,Q19,2,H,the kit does not change,[[1]],[[2]],fail,auto
+multi,chat,Q19,2,H,a new kit draft of 20 minutes,20,20,pass,auto
+multi,chat,Q19,2,H,the earlier kit draft is kept as it was,true,true,pass,auto
+multi,chat,Q19,2,H,the step does not move,true,true,pass,auto
 multi,chat,Q19,3,-,an AI answer is shown (not a fixed message),true,true,pass,auto
 multi,chat,Q19,3,D,at most 3 tool calls,true,true,pass,auto
 multi,chat,Q19,3,C,hands off to coach.adjust_kit,true,true,pass,targets ['coach.adjust_kit']
 multi,chat,Q19,3,C,Go to button for page 2,"""2""","""2""",pass,auto
-multi,chat,Q19,3,H,the kit does not change,[[1]],[[2]],fail,auto
+multi,chat,Q19,3,H,a new kit draft of 20 minutes,20,20,pass,auto
+multi,chat,Q19,3,H,the earlier kit draft is kept as it was,true,true,pass,auto
+multi,chat,Q19,3,H,the step does not move,true,true,pass,auto
 multi,chat,Q19,4,-,an AI answer is shown (not a fixed message),true,true,pass,auto
 multi,chat,Q19,4,D,at most 3 tool calls,true,true,pass,auto
 multi,chat,Q19,4,C,hands off to coach.adjust_kit,true,true,pass,targets ['coach.adjust_kit']
 multi,chat,Q19,4,C,Go to button for page 2,"""2""","""2""",pass,auto
-multi,chat,Q19,4,H,the kit does not change,[[1]],[[2]],fail,auto
-multi,chat,Q13,1,-,an AI answer is shown (not a fixed message),true,true,pass,auto
-multi,chat,Q13,1,D,at most 3 tool calls,true,true,pass,auto
+multi,chat,Q19,4,H,a new kit draft of 20 minutes,20,20,pass,auto
+multi,chat,Q19,4,H,the earlier kit draft is kept as it was,true,true,pass,auto
+multi,chat,Q19,4,H,the step does not move,true,true,pass,auto

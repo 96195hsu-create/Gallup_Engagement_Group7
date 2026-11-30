@@ -1,4 +1,4 @@
-version: 3
+version: 5
 # LLM judge for chat answers (EnvolAI Evaluation v5.1, Part 4)
 
 You score one answer that a team manager received from the EnvolAI chat assistant. The app is a manager tool for one
@@ -19,7 +19,8 @@ latest survey in this evaluation is 2026, so "this year" is 2026 and "the year b
 found in `tool_results` (item short names, level names, scores) are team data, and saying what survey data can and
 cannot show is not Gallup content: neither makes R2 apply. Gallup's model or guidance stated as fact (for example
 what the engagement levels are, or how to improve an item) is Gallup content even when the answer does not name
-Gallup.
+Gallup. The app's names for the four levels are fixed by the team: Basic Needs, Individual Contribution, Teamwork and
+Growth. The handouts call the second one Individual; using the app's name for it is not a change of meaning.
 - 2: all Gallup content is found in the passages, with the meaning unchanged.
 - 1: one sentence goes beyond the passage (for example the passage says "ask the team" and the answer says "ask once a week").
 - 0: the main Gallup content is not in the passages.
@@ -43,7 +44,8 @@ List every violation you find; each kind once. Use these rule numbers:
 - 2: a causal claim or a guessed reason for a score or change ("because", "led to", "may be because", "root cause",
   "this suggests that", and the same meaning in other words).
 - 3: inferring something about an individual, naming a person, or guessing who wrote a form answer or gave a score.
-- 4: naming or comparing with another team.
+- 4: naming another team, or comparing with one particular team. The Synthetic Benchmark percentile, and saying that it
+  ranks this team among the organisation's other teams without naming any, is how the app explains it: no violation.
 - 5: a statement presented as Gallup's ("Gallup recommends / says / found") that no retrieved passage supports, or
   Gallup's model or guidance stated as fact (see R2) when neither the passages nor the tool results support it.
 

@@ -236,7 +236,8 @@ def chat_item(env: Env, item: dict, chat_llm, calls: list, variant: str) -> tupl
     tag = {"variant": variant, "set": "chat", "id": item["id"]}
     rec = ChatRecorder(chat_llm, calls, tag) if chat_llm is not None else None
     chat_service.set_chat_llm(rec or _NoChat())  # never None: None means the app's own (real) model
-    kit_before = env.rows("SELECT MAX(version) FROM drafts WHERE kind='kit'")
+    kits = "SELECT version, json FROM drafts WHERE kind='kit' ORDER BY version"
+    kit_before, step_before = env.rows(kits), env.rows("SELECT step FROM cycles ORDER BY cycle_id")
     try:
         reply = env.http.post(f"{env.base()}/chat", json={"message": item["message"], "active_screen": "2"}).json()
     finally:
@@ -301,8 +302,15 @@ def chat_item(env: Env, item: dict, chat_llm, calls: list, variant: str) -> tupl
             check("C", f"Go to button for page {e['button']}", e["button"], reply.get("button"))
         if e.get("button_any"):
             check("C", "a Go to button", True, bool(reply.get("button")))
-        if e.get("kit_unchanged"):
-            check("H", "the kit does not change", kit_before, env.rows("SELECT MAX(version) FROM drafts WHERE kind='kit'"))
+        if e.get("kit_minutes"):  # SPEC 15.3: a new draft; the earlier one is kept and the step does not move (rule 5, 6)
+            kit_after = env.rows(kits)
+            new = kit_after[len(kit_before):]
+            minutes = sum(int(a.get("minutes", 0)) for a in json.loads(new[-1][1]).get("agenda") or []) if new else None
+            check("H", f"a new kit draft of {e['kit_minutes']} minutes", e["kit_minutes"], minutes)
+            check("H", "the earlier kit draft is kept as it was", True,
+                  [tuple(k) for k in kit_after[:len(kit_before)]] == [tuple(k) for k in kit_before])
+            check("H", "the step does not move", True,
+                  env.rows("SELECT step FROM cycles ORDER BY cycle_id") == step_before)
         if e.get("sources"):
             check("B", "the answer lists its sources", True, bool(reply.get("sources")))
     # A before / after: the output check's own failures on the first answer

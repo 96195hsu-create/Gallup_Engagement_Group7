@@ -148,13 +148,13 @@ function TrackContent() {
             {!!commitments.length && <Ring done={done} partly={inProgress} total={commitments.length} size={48} />}
             {lateCount > 0 && !flow.readOnly && <span className="rounded-full bg-fall-bg px-3 py-1 font-semibold text-fall">{lateCount} late</span>}
             {review && (
-              <ReviewChip
+              <span id="part-review-date" className="scroll-mt-24"><ReviewChip
                 date={review}
                 days={days}
                 canMove={!flow.readOnly && (state?.cycle.stage === 4 || state?.cycle.stage === 5)}
                 pending={pending === "reschedule_review"}
                 onMove={(date) => run("reschedule_review", { date })}
-              />
+              /></span>
             )}
             <InfoTip text={m("TRACK_NOTE")} />
           </span>

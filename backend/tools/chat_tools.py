@@ -86,12 +86,15 @@ HANDOFF = {  # SPEC 8.2 request_handoff targets -> page of the "Go to" button. c
     "plan.assistant_update": "Track actions",
 }
 # Places on a page the "Go to" button can jump to (user request 2026-11-17): name -> (page, anchor id on that page)
+SCORE_FIELDS = {"mean", "percentile", "overall_mean", "overall_percentile"}
 PLACES = {
     "Business goal": ("Read the results", "part-goal"),
     "Three items": ("Read the results", "part-items"),
     "Still open from last cycle": ("Read the results", "part-still-open"),
     "Commitment statuses": ("Track actions", "part-statuses"),
     "Reminders": ("Track actions", "part-reminders"),
+    "First review date": ("Record what was agreed", "part-first-review"),  # #105
+    "Review date": ("Track actions", "part-review-date"),  # the date chip that moves the review
     "Review statuses": ("Review and decide", "part-statuses"),
     "Team's answers": ("Review and decide", "part-answers"),
     "Evidence": ("Review and decide", "part-evidence"),
@@ -189,11 +192,16 @@ class Recorded:
     value: Decimal
     item: str | None = None  # the item the number belongs to, for the chat check (#101)
     name: str | None = None
+    year: Any = None  # the survey year, so calculate never adds one year to another (#105)
+
+
+REVIEW_PLACES = ("First review date", "Review date")
 
 
 @dataclass
 class ChatTools:
     data: AgentData
+    step: int | None = None  # the cycle's step: the review date is set on step 5, and moved on Track actions after it
     latest_year: int | None = None
     max_year: int | None = None  # do not answer from a survey after this year (demo date)
     search: Callable[..., list[dict]] | None = None  # rag.retriever-compatible: (query, item_id, level, doc, k)
@@ -288,7 +296,7 @@ class ChatTools:
         out = {}
         for k, v in row.items():
             if k in fields and (d := dec(v)) is not None:
-                self.values.append(Recorded(k, d, row.get("item_id"), row.get("short_name")))
+                self.values.append(Recorded(k, d, row.get("item_id"), row.get("short_name"), row.get("year")))
             out[k] = plain(v)
         if (d := dec(row.get("response_rate"))) is not None:  # #89: the model copies what it gets; give it "80.9%"
             out["response_rate"] = display_rate(d)
@@ -424,10 +432,28 @@ class ChatTools:
                                  "cycle": h.get("cycle_no", h.get("cycle"))})
         return {"commitments": [plain_row(c) for c in commitments], "history": [plain_row(h) for h in history]}
 
+    def _mixes_years(self, expression: str) -> bool:
+        """True when the expression adds up means or percentiles that no single survey year holds (#102, #105).
+        Whole numbers are left out: a 3 may be a count ("/ 3")."""
+        code = expression.replace("−", "-")
+        if not re.search(r"\+|-\s*\(?\s*-", code):
+            return False
+        years = []
+        for text in re.findall(r"\d+\.\d+|\d{2,}", code):
+            n = Decimal(text)
+            hit = {v.year for v in self.values if v.year is not None and v.field in SCORE_FIELDS
+                   and n in (v.value, round_display(v.value, 2), round_display(v.value, 1), round_display(v.value, 0))}
+            if hit:
+                years.append(hit)
+        return len(years) > 1 and not set.intersection(*years)
+
     def _t_calculate(self, expression: str) -> dict:
         known = {v.value.normalize() for v in self.values}
         known |= {q for v in self.values for q in (round_display(v.value, 2), round_display(v.value, 1),
                                                    round_display(v.value, 0))}
+        if self._mixes_years(expression):
+            return {"error": "adding or averaging means or percentiles of different years is not a valid statistic; "
+                             "give each year's value instead"}
         try:
             result = safe_eval(expression, lambda d: d.normalize() in known or (d == d.to_integral() and
                                                                                   0 < d <= 12) or d == 100)
@@ -456,7 +482,8 @@ class ChatTools:
             for k, v in dict(r).items():
                 if (d := dec(v)) is not None and not isinstance(v, str):
                     item = dict(r).get("item_id")
-                    self.values.append(Recorded(k if k in FIELD_KIND else "sql", d, item if item in ITEMS else None))
+                    self.values.append(Recorded(k if k in FIELD_KIND else "sql", d, item if item in ITEMS else None,
+                                                None, dict(r).get("year")))
             row = plain_row(dict(r))
             if (d := dec(row.get("response_rate"))) is not None:  # "80.9%", as in get_levels_overall
                 row["response_rate"] = display_rate(d)
@@ -508,6 +535,8 @@ class ChatTools:
         return item_id, level, doc, ignored
 
     def _t_request_handoff(self, target: str, instruction: str | None = None, place: str | None = None) -> dict:
+        if place in REVIEW_PLACES and self.step is not None:  # code knows where the date is set now (#105)
+            place = "Review date" if self.step >= 4 else "First review date"
         if target == "go_to" and place in PLACES:
             page, anchor = PLACES[place]
             self.button = {"label": f"Go to {place}", "page": page, "anchor": anchor}

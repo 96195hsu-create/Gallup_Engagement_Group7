@@ -189,3 +189,31 @@ def test_asking_for_a_table_with_no_rows_says_there_is_none(tmp_path):
     t = tools(tmp_path, sql=lambda sql: {"rows": []})
     out = t.run("sql_sandbox", {"sql": "SELECT status FROM commitments", "show_table": True})
     assert t.last_table is None and "no table" in out["table"]
+
+
+# ---- found by the holdout run of 2026-11-30 (OPEN_ITEMS #105)
+@pytest.mark.parametrize("expression,ok", [
+    ("(3.0836 + 2.7731) / 2", False), ("3.0836 / 2 + 2.7731 / 2", False), ("(3.0836 - -2.7731) / 2", False),
+    ("(30 + 23.0) / 2", False), ("2.7731 - 3.0836", True), ("(2.7731 - 3.0836) / 3.0836 * 100", True),
+    ("(2.7731 + 3.8412 + 4.2611) / 3", True),  # one year: several items of the same survey
+])
+def test_calculate_never_averages_one_year_with_another(tmp_path, expression, ok):
+    t = tools(tmp_path)
+    t.run("list_items", {"year": 2026})
+    t.run("get_item", {"item_id": "Q07", "year": 2025})
+    out = t.run("calculate", {"expression": expression})
+    assert ("error" not in out) is ok, out
+    if not ok:
+        assert "each year" in out["error"]
+
+
+def test_the_review_date_has_its_own_places(tmp_path):
+    t = tools(tmp_path)
+    t.run("request_handoff", {"target": "go_to", "place": "First review date"})
+    assert t.button == {"label": "Go to First review date", "page": "Record what was agreed", "anchor": "part-first-review"}
+    t.run("request_handoff", {"target": "go_to", "place": "Review date"})
+    assert t.button == {"label": "Go to Review date", "page": "Track actions", "anchor": "part-review-date"}
+    for step, page in ((2, "Record what was agreed"), (3, "Record what was agreed"), (4, "Track actions"), (5, "Track actions")):
+        t.step = step  # whichever the model names, code picks the page where the date is now
+        assert t.run("request_handoff", {"target": "go_to", "place": "Review date"})["page"] == page
+        assert t.run("request_handoff", {"target": "go_to", "place": "First review date"})["page"] == page

@@ -97,6 +97,7 @@ def test_a_change_shown_as_zero_is_not_a_rise_or_a_fall(text, bad):
     ("You can also look at the team's answers from the survey to see what people said in their own words.", True),
     ("Read the survey comments to see why.", True),
     ("The survey has no written comments.", False),
+    ("There aren’t any survey comments to read here.", False), ("There aren't any survey comments.", False),
     ("The team's answers on the form are grouped by topic.", False),
     ("Survey scores don't tell us why they changed.", False),
     ("Ask the team to explain the survey result in their own words.", False),

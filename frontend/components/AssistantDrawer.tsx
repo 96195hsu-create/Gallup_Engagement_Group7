@@ -87,7 +87,7 @@ const FIXED = ["REFUSAL_INPUT", "MODEL_UNAVAILABLE", "CONTENT_FILTERED", "OUTPUT
 // "Go to" buttons that jump to a part of a page ("<screen>#<anchor>" from the back end, user request 2026-11-17)
 const PLACE_NAME: Record<string, string> = {
   "1#part-goal": "the business goal", "1#part-items": "the three items", "1#part-still-open": "what is still open",
-  "track#part-statuses": "the commitment statuses", "track#part-reminders": "the reminders",
+  "track#part-statuses": "the commitment statuses", "track#part-reminders": "the reminders", "3#part-first-review": "the first review date", "track#part-review-date": "the review date",
   "4#part-statuses": "the review statuses", "4#part-answers": "the team's answers", "4#part-evidence": "the evidence",
   "4#part-summary": "the review summary",
 };

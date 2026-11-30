@@ -246,6 +246,6 @@ def check_chat_answer(text: str, ctx: ChatCheckContext) -> list[str]:
     failures += percentile_failures(text)
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
         m = SURVEY_WORDS.search(sentence)
-        if m and not re.search(r"\b(?:no|not|never|without|don't|doesn't)\b", sentence, re.IGNORECASE):
+        if m and not re.search(r"\b(?:no|not|never|without)\b|n['’]t\b", sentence, re.IGNORECASE):
             failures.append("says the survey has written answers; it has only ratings")
     return failures

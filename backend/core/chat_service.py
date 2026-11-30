@@ -52,7 +52,7 @@ def chat(con: sqlite3.Connection, team_id: str, message: str, active_screen: str
     where = {"cycle_id": cycle.get("cycle_id"), "page": page, "thread": thread} if page else None
     names = _host_member_names(con, team_id)
     data = _agent_data(team_id)
-    tools = ChatTools(data=data, search=_host_search(), sql=_host_sql(team_id), rag_k=_setting("RAG_K_CHAT", 3),
+    tools = ChatTools(data=data, step=cycle.get("step"), search=_host_search(), sql=_host_sql(team_id), rag_k=_setting("RAG_K_CHAT", 3),
                       max_rows=_setting("SQL_MAX_ROWS", 100), max_year=_host_today().year)
     history, earlier = _recent_turns(con, team_id, where)
     ctx = ChatContext(step=cycle.get("step"), page=SCREEN_NAME.get(active_screen, active_screen),

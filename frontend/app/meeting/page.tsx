@@ -221,6 +221,24 @@ export default function MeetingPage() {
     const id = requestAnimationFrame(() => setDirty(false));
     return () => cancelAnimationFrame(id);
   }, [teamId]);
+  // a chat "Go to First review date" button: the date is on the Commitments part, so open it and bring it into view
+  const fetched = Boolean(meeting);
+  useEffect(() => {
+    let timer = 0;
+    const open = () => {
+      if (!fetched || window.location.hash !== "#part-first-review") return;
+      timer = window.setTimeout(() => {
+        setTab(2);
+        timer = window.setTimeout(() => document.getElementById("part-first-review")?.scrollIntoView({ block: "center" }), 150);
+      }, 0);
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", open);
+    };
+  }, [fetched]);
   useEffect(() => {
     const d = meeting?.draft;
     if (!d || dirty || flow.readOnly) return; // a confirmed record is shown from the confirmed rows below
@@ -1349,7 +1367,7 @@ export default function MeetingPage() {
                 <button type="button" onClick={() => setEditTeam(!editTeam)} className="t-small cursor-pointer font-semibold text-action hover:underline">
                   Edit team list
                 </button>
-                <div className="ml-auto flex flex-col items-end gap-2">
+                <div id="part-first-review" className="ml-auto flex flex-col items-end gap-2">
                   <div className="flex items-center gap-3 font-semibold">
                     First review
                     <DateField

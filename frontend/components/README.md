@@ -16,6 +16,7 @@ UI pieces used by several screens.
 | `TeamScore.tsx` | A team answer at the review: the score out of 5 on a five-part bar, or the word of an older review |
 | `TopBar.tsx` | Team picker, page context and the assistant button |
 | `AssistantDrawer.tsx` | Chat with the assistant, opened from the top bar |
+| `AiMonitor.tsx` | On `/metrics`: the AI now (status, alerts, calls) and what becomes of AI suggestions, read again every 30 seconds |
 | `charts.tsx` | Small inline SVG charts of backend-formatted values |
 | `TrendLines.tsx` | Up to 5 lines on one chart (items or need levels), legend on top, details below on hover |
 | `ScoreHeatmap.tsx` | Selected items by survey year, each cell coloured by its score; pointing at a cell shows details below |

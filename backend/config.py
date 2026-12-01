@@ -55,6 +55,10 @@ MAX_ACTIVE_CYCLES = 3  # SPEC 15.1: active cycles per team; the UI recommends on
 MAX_FOCUS_ITEMS = 3  # SPEC v1.7 2.4: focus items chosen in the meeting (recommended 1)
 NOTES_UPLOAD_MAX_BYTES = 2 * 1024 * 1024  # SPEC v1.7 2.4
 MAX_GUARD_RETRIES = 1
+# TBD: when the Metrics page raises an alert about the AI, over the last 24 hours (OPEN_ITEMS #110)
+MONITOR_MIN_CALLS, MONITOR_DOWN_CALLS, MONITOR_BAD_RATINGS = 5, 3, 2
+MONITOR_FAILED_SHARE, MONITOR_CAUGHT_SHARE, MONITOR_SLOW_MS = Decimal("0.2"), Decimal("0.3"), 30_000
+RELIANCE_EDITED_RATIO = 0.6  # TBD: how alike a confirmed text must be to count as the AI's, edited (OPEN_ITEMS #110)
 CHAT_HISTORY_TURNS = 4  # SPEC v1.7 2.4
 CHAT_MAX_TOOL_CALLS = 3  # SPEC v1.7 2.4 (task 04)
 ATTENTION_SOON_DAYS, ATTENTION_IDLE_DAYS = 7, 7  # TBD: what Home calls soon, and when a cycle counts as left (OPEN_ITEMS #106)

@@ -27,6 +27,16 @@ export function TopBar({ onAsk }: { onAsk: () => void }) {
       .catch(() => undefined);
   }, []);
 
+  // the demo presenter sees on every page that the AI needs a look (OPEN_ITEMS #110); read once a minute
+  const [alert, setAlert] = useState(false);
+  useEffect(() => {
+    if (!presenter) return;
+    const read = () => !document.hidden && api.monitor(1).then((m) => setAlert(m.health.alerts.length > 0), () => undefined);
+    read();
+    const t = setInterval(read, 60_000);
+    return () => clearInterval(t);
+  }, [presenter]);
+
   const signOut = async () => {
     if (!confirmLeave()) return;
     await api.logout().catch(() => undefined);
@@ -87,6 +97,7 @@ export function TopBar({ onAsk }: { onAsk: () => void }) {
               className="t-small inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-muted hover:bg-soft hover:text-ink"
             >
               {account}
+              {alert && presenter && <span role="img" aria-label="The AI needs a look" title="The AI needs a look" className="h-2 w-2 rounded-full bg-flag-bar" />}
               <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden className={menu ? "rotate-180" : ""}>
                 <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -115,6 +126,7 @@ export function TopBar({ onAsk }: { onAsk: () => void }) {
                 {presenter && (
                   <Link href="/metrics" onClick={() => setMenu(false)} className="mt-3 block rounded-lg border border-line px-3 py-2 font-semibold text-action hover:bg-tint">
                     Is the app working?
+                    {alert && <span className="ml-2 rounded-full bg-flag-bg px-2 py-0.5 text-flag">! AI</span>}
                   </Link>
                 )}
                 <button type="button" onClick={signOut} className="mt-3 w-full cursor-pointer rounded-lg border border-line px-3 py-2 text-left font-semibold text-action hover:bg-tint">

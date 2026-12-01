@@ -259,6 +259,26 @@ export interface Rate {
   denominator: number;
   rate: string | null;
 }
+/** Live AI monitoring and what becomes of AI suggestions (OPEN_ITEMS #110): counts only, for the demo presenter. */
+export interface AiMonitor {
+  checked_at: string;
+  status: "ok" | "look" | "down" | "quiet";
+  alerts: { level: "high" | "look"; key: string; text: string }[];
+  calls: number;
+  answered: number;
+  caught: number;
+  failed: number;
+  answered_rate: string | null;
+  slowest: string | null;
+  ratings: { good: number; fine: number; bad: number };
+  agents: { name: string; calls: number; answered: number; caught: number; failed: number; errors: string[] }[];
+}
+export interface AiReliance {
+  parts: { name: string; kept: number; edited: number; removed: number; total: number; kept_rate: string | null }[];
+  kept: Rate;
+  untouched: Rate;
+  user_tests: number;
+}
 export interface ProductKpis {
   label: string;
   window: { from: string; to: string };
@@ -286,6 +306,7 @@ export const api = {
   state: (t: string) => call<TeamState>(`/teams/${t}/state`),
   // SPEC 15.3 Metrics page (demo presenter only): counts across teams, no team names
   metrics: () => call<ProductKpis>("/metrics"),
+  monitor: (days: number) => call<{ health: AiMonitor; reliance: AiReliance }>(`/monitor?days=${days}`),
   results: (t: string) => call<Results>(`/teams/${t}/results`),
   scores: (t: string) => call<Scores>(`/teams/${t}/scores`),
   history: (t: string) => call<History>(`/teams/${t}/history`),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AiPanels } from "@/components/AiMonitor";
 import { InfoTip, Tag } from "@/components/ui";
 import { formatDate } from "@/components/DateField";
 import { api, type ProductKpis, type Rate } from "@/lib/api";
@@ -39,6 +40,7 @@ export default function MetricsPage() {
             about="Reviews that were due and have been recorded. Reviews not yet due are left out." />
         </div>
       )}
+      {kpis && <AiPanels />}
     </div>
   );
 }

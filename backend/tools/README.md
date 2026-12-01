@@ -8,6 +8,8 @@ Code that computes numbers (Decimal only) and the tools a model may request. Mod
 | `ranking.py` | Q12 ranking rule (SPEC 4.10); the Business Goal never enters here |
 | `levels.py` | Engagement hierarchy level scores (SPEC 4.8) |
 | `product_kpis.py` | Product success measures (SPEC 4 item 14) for the Metrics page: conversation, shared ownership and review completion rates |
+| `ai_monitor.py` | Live AI monitoring for the Metrics page (OPEN_ITEMS #110): answered, stopped, failed, slow, ratings and alerts from `agent_calls`; counts only |
+| `ai_reliance.py` | What became of each AI suggestion (kept, edited, removed) against the confirmed records (OPEN_ITEMS #110); counts only |
 | `plan_check.py` | Plan check (SPEC 4.11): owners are team member ids; code sets `owner_is_manager` from the member list |
 | `evidence.py` | Review evidence (SPEC 4.12–4.13): KPI years, Q12 evidence, and `model_view` (status and direction only, for `review_summary`) |
 | `reminders.py` | Reminder previews (SPEC 4.15): owner 7 days / 1 day before and overdue, Monday summary; regenerated on every change, never sent |

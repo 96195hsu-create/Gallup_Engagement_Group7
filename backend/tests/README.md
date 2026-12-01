@@ -52,6 +52,7 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_team_check.py` | The team check at the review: counts shown from 4 answers, no identity kept, partial or invalid answers refused, closed once the review is confirmed, demo sample answers |
 | `test_identifying.py` | Anonymity beyond names: words that point to one person found and made general for the model, the notes stored as typed, step 5 filled in without AI |
 | `test_access.py` | Sign-in: nothing without signing in, a manager sees only their team (403 for others), the demo presenter sees all, team links stay open, forged cookies refused |
+| `test_ai_monitor.py` | Live AI monitoring and alerts, what becomes of AI suggestions, presenter only (OPEN_ITEMS #110) |
 | `test_calendar_export.py` | The plan as an .ics file (meeting, review, due dates) and a Teams/Slack message; no owner names |
 | `test_checkin.py` | The check-in meeting is planned, repeats until the review, sends nothing; the record keeps what the team agreed on |
 | `test_attention.py` | What waits for the manager, by date; a done commitment is never late; no names, no scores |

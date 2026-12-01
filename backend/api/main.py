@@ -300,6 +300,22 @@ def metrics(request: Request) -> dict:
         return compute_product_kpis(con)
 
 
+@app.get("/api/monitor")
+def monitor(request: Request, days: int = 1) -> dict:
+    """How the AI is answering now, with alerts, and what becomes of its suggestions (OPEN_ITEMS #110): counts only, no
+    team, no text; the demo presenter account only. Never calls the model."""
+    from core import access
+    from tools.ai_monitor import PERIODS, compute_ai_monitor
+    from tools.ai_reliance import compute_ai_reliance
+
+    if request.state.account != access.DEMO:
+        raise HTTPException(403, "Only the demo presenter account sees measures across teams.")
+    if days not in PERIODS:
+        raise HTTPException(422, "Choose 1, 7 or 30 days.")
+    with connect() as con:
+        return {"health": compute_ai_monitor(con, days), "reliance": compute_ai_reliance(con)}
+
+
 @app.get("/api/teams/{team_id}/invite.ics")
 def team_invite_calendar(team_id: str) -> Response:
     """The sent invitation as a calendar event the manager opens in Outlook or Google Calendar and sends to the team

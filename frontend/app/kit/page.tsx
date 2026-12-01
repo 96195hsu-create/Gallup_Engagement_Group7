@@ -1122,11 +1122,12 @@ export default function KitPage() {
                   type="button"
                   onClick={createKit}
                   disabled={pending === "generate_kit"}
-                  aria-label="Regenerate the whole kit"
+                  aria-label="All: regenerate the whole kit"
                   title="Regenerate the whole kit"
-                  className="press flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-line text-action hover:bg-tint disabled:cursor-wait disabled:opacity-60"
+                  className="press flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 font-semibold text-action hover:bg-tint disabled:cursor-wait disabled:opacity-60"
                 >
                   <RedoIcon />
+                  All
                 </button>
               )}
             </div>

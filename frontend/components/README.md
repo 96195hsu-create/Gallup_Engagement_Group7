@@ -5,6 +5,7 @@ UI pieces used by several screens.
 | file | what it is |
 | --- | --- |
 | `BusyScreen.tsx` | While the AI writes the kit or a regenerated part: a layer over the whole app, the rest inert |
+| `Checkin.tsx` | "Meet with the team" on steps 6 and 7: plan the check-in (day, time, how often), invite from the manager's email with a calendar file |
 | `ComeBack.tsx` | Ways back to the cycle: what waits (Home chips, the sidebar count), the count in the tab title, and "Remind me" (one event for the manager's own calendar) |
 | `Feedback.tsx` | Good / Fine / Bad on AI output (chat answers, cards, kit, meeting draft, review summary); saved by the back end, changes nothing on the page |
 | `ShareLink.tsx` | The team's form or team check link with a message ready to paste into Teams, Slack or email (steps 4 and 7); nothing is sent |
@@ -12,6 +13,7 @@ UI pieces used by several screens.
 | `ui.tsx` | Design-system parts: `Page`, `PageHeader`, `TaskCard`, `ActionBar`, `Button`, `Fold`, `Panel`, `Note`, chips and pills |
 | `Shell.tsx` | Page frame: sidebar, top bar, reading column, assistant drawer |
 | `Sidebar.tsx` | Steps 1–7 in four phases, plus Home and the record pages |
+| `TeamScore.tsx` | A team answer at the review: the score out of 5 on a five-part bar, or the word of an older review |
 | `TopBar.tsx` | Team picker, page context and the assistant button |
 | `AssistantDrawer.tsx` | Chat with the assistant, opened from the top bar |
 | `charts.tsx` | Small inline SVG charts of backend-formatted values |

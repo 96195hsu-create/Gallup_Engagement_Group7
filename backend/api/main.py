@@ -339,18 +339,17 @@ def team_check_page(team_id: str, cycle: int | None = None) -> dict:
 
 
 class CheckAnswer(BaseModel):
-    statuses: dict[str, str]
-    answers: dict[str, str] | None = None  # did_we_do_it / did_it_help: Yes, Partially or No (2026-11-23)
+    answers: dict[str, int | str] = {}  # did_we_do_it / did_it_help: 1 to 5 (OPEN_ITEMS #109)
 
 
 @app.post("/api/teams/{team_id}/check")
 def team_check_answer(team_id: str, body: CheckAnswer, cycle: int | None = None) -> dict:
-    """One anonymous answer to the team check: counts only, no identity, time or order."""
+    """One anonymous answer to the team survey: counts only, no identity, time or order."""
     from core import team_check
 
     with connect() as con:
         _team(con, team_id)
-        error = team_check.submit(con, _linked_cycle(con, team_id, cycle), body.statuses, body.answers)
+        error = team_check.submit(con, _linked_cycle(con, team_id, cycle), body.answers)
         return {"ok": error is None, "message": error}
 
 
@@ -380,6 +379,30 @@ def team_track(team_id: str) -> dict:
     with connect() as con:
         _team(con, team_id)
         return views.track(con, team_id)
+
+
+@app.get("/api/teams/{team_id}/checkin")
+def team_checkin(team_id: str) -> dict:
+    from core import checkin
+
+    with connect() as con:
+        _team(con, team_id)
+        return checkin.view(con, active_cycle(con, team_id))
+
+
+@app.get("/api/teams/{team_id}/checkin.ics")
+def team_checkin_calendar(team_id: str) -> Response:
+    """The planned check-in for the manager's calendar (and, from there, the team's); the app sends nothing."""
+    from core import checkin
+
+    with connect() as con:
+        _team(con, team_id)
+        team = con.execute("SELECT team_name FROM teams WHERE team_id=?", (team_id,)).fetchone()["team_name"]
+        body = checkin.ics(con, active_cycle(con, team_id), team)
+    if body is None:
+        raise HTTPException(404, "Plan the check-in first.")
+    return Response(body, media_type="text/calendar",
+                    headers={"Content-Disposition": f'attachment; filename="check-in-{team_id}.ics"'})
 
 
 @app.get("/api/teams/{team_id}/review")

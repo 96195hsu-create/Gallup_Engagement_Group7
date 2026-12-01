@@ -92,7 +92,10 @@ def ics(con: sqlite3.Connection, cycle: sqlite3.Row, team_name: str) -> str:
         # a five-minute look every week until the review, on the day chosen for the weekly summary (user 2026-11-30)
         first, until = clock.today() + timedelta(days=1), date.fromisoformat(plan["review"])
         first += timedelta(days=((cycle["summary_weekday"] or 0) - first.weekday()) % 7)
-        if cycle["monday_summary_on"] and plan["commitments"] and first < until:
+        from core import checkin  # it imports this module
+
+        meets = checkin.row(con, cycle)
+        if cycle["monday_summary_on"] and plan["commitments"] and first < until and not (meets and meets["repeats"] != "once"):
             events.append(["BEGIN:VEVENT", f"UID:weekly-{cycle['cycle_id']}-{cycle['review_round']}@envolai",
                            f"DTSTAMP:{stamp}", f"DTSTART:{first:%Y%m%d}T090000", f"DTEND:{first:%Y%m%d}T091500",
                            f"RRULE:FREQ=WEEKLY;UNTIL={until:%Y%m%d}T000000",

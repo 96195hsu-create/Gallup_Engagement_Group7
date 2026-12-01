@@ -5,7 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { RemindMe } from "@/components/ComeBack";
 import { formatDate } from "@/components/DateField";
-import { ArrowIcon, CheckIcon, Empty, QPill, Ring, TextLink } from "@/components/ui";
+import { ArrowIcon, CheckIcon, Empty, QPill, Ring, StatusStepper, TextLink } from "@/components/ui";
+import { TeamScore } from "@/components/TeamScore";
+import { useAction } from "@/components/useAction";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
@@ -23,17 +25,13 @@ export default function DonePage() {
 
 type Cycle = History["cycles"][number];
 const doneOf = (c: Cycle) => (c.commitments ?? []).filter((x) => x.tracked === "done").length;
-// the answer as chosen on the review ("Yes. A note" → "Yes")
-const word = (answer?: string) => (answer ?? "").split(".")[0].trim();
-const ANSWER: Record<string, string> = { Yes: "bg-brand text-white", Partially: "bg-fall-bg text-fall", No: "bg-chip text-ink" };
+const STATUS: Record<string, string> = { not_started: "Not started", in_progress: "In progress", done: "Done" };
 
 function Answer({ ask, answer }: { ask: string; answer?: string }) {
-  const w = word(answer);
-  if (!w) return null;
   return (
     <p className="flex items-center justify-between gap-3">
       <span>{ask}</span>
-      <span className={`rounded-full px-4 py-1 text-[1.0625rem] font-bold ${ANSWER[w] ?? "bg-chip text-ink"}`}>{w}</span>
+      <TeamScore text={answer} />
     </p>
   );
 }
@@ -41,6 +39,7 @@ function Answer({ ask, answer }: { ask: string; answer?: string }) {
 function Done() {
   const { state } = useTeam();
   const history = useData(api.history);
+  const { run, feedback } = useAction();
   const asked = Number(useSearchParams().get("cycle"));
   if (!history || !state) return null;
   const closed = history.cycles.filter((c) => c.status === "closed");
@@ -55,6 +54,7 @@ function Done() {
     );
   const promised = cycle.commitments ?? [];
   const done = doneOf(cycle);
+  const left = promised.some((x) => x.can_update && x.tracked !== "done");
   const started = promised.filter((x) => x.tracked === "in_progress").length;
   const focus = cycle.meeting?.focus_items ?? [];
   const path = [...closed].reverse().filter((c) => (c.commitments ?? []).length);
@@ -75,46 +75,61 @@ function Done() {
           </div>
         </div>
 
-        <div className="grid divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
-          <div className="px-8 py-5">
-            <h2 className="text-[1.0625rem] font-semibold">What we promised</h2>
-            {promised.length ? (
-              <div className="mt-3 flex items-center gap-5">
-                <Ring done={done} partly={started} total={promised.length} size={96} />
-                <p className={`text-[2rem] font-bold ${done ? "text-rise" : ""}`}>done</p>
-              </div>
-            ) : (
-              <p className="mt-3">No commitments recorded</p>
-            )}
-          </div>
-          <div className="px-8 py-5">
-            <h2 className="text-[1.0625rem] font-semibold">What the team said</h2>
-            {cycle.review ? (
-              <div className="mt-4 space-y-3">
-                <Answer ask="Did we do it?" answer={cycle.review.answer_did_we_do_it} />
-                <Answer ask="Did it help?" answer={cycle.review.answer_did_it_help} />
-              </div>
-            ) : (
-              <p className="mt-3">No review recorded</p>
-            )}
+        <div className="grid divide-y divide-line lg:grid-cols-[0.8fr_1.6fr] lg:divide-x lg:divide-y-0">
+          <div className="space-y-5 px-8 py-5">
+            <div>
+              <h2 className="text-[1.0625rem] font-semibold">What we promised</h2>
+              {promised.length ? (
+                <div className="mt-3 flex items-center gap-5">
+                  <Ring done={done} partly={started} total={promised.length} size={96} />
+                  <p className={`text-[2rem] font-bold ${done ? "text-rise" : ""}`}>done</p>
+                </div>
+              ) : (
+                <p className="mt-3">No commitments recorded</p>
+              )}
+            </div>
+            <div>
+              <h2 className="text-[1.0625rem] font-semibold">What the team said</h2>
+              {cycle.review ? (
+                <div className="mt-3 space-y-2">
+                  <Answer ask="Did we do it?" answer={cycle.review.answer_did_we_do_it} />
+                  <Answer ask="Did it help?" answer={cycle.review.answer_did_it_help} />
+                </div>
+              ) : (
+                <p className="mt-3">No review recorded</p>
+              )}
+            </div>
           </div>
           <div className="px-8 py-5">
             <h2 className="text-[1.0625rem] font-semibold">What we worked on</h2>
-            <ul className="mt-3 space-y-2">
-              {promised.slice(0, 3).map((x) => (
-                <li key={x.commitment_id} className="flex items-center gap-2.5">
+            {/* finished after the cycle ended? The status moves on; the one the team confirmed stays beside it (#107) */}
+            <ul className="mt-2 divide-y divide-line">
+              {promised.map((x) => (
+                <li key={x.commitment_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
                   <QPill id={x.item_id} />
-                  <span className="min-w-0 flex-1 truncate font-semibold" title={x.text}>{x.text}</span>
-                  {x.tracked === "done" && (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-white" role="img" aria-label="done">
-                      <CheckIcon size={11} />
-                    </span>
+                  <span className="min-w-[10rem] flex-1">
+                    <span className="block font-semibold">{x.text}</span>
+                    {x.updated_on && x.at_close !== x.tracked && (
+                      <span className="t-small">
+                        {STATUS[x.at_close ?? ""]} when it ended → {STATUS[x.tracked]} on {formatDate(x.updated_on)}
+                      </span>
+                    )}
+                  </span>
+                  {x.can_update === false ? (
+                    <span className="t-small rounded-full bg-tint px-3 py-1 font-semibold text-action">Moved to cycle {state.cycle.cycle_number}</span>
+                  ) : (
+                    <StatusStepper
+                      value={x.tracked}
+                      readOnly={x.at_close === "done"}
+                      label={`Status of: ${x.text}`}
+                      onSelect={(progress) => run("update_closed_commitment", { commitment_id: x.commitment_id, progress })}
+                    />
                   )}
                 </li>
               ))}
-              {promised.length > 3 && <li className="t-small">and {promised.length - 3} more</li>}
-              {!promised.length && focus.map((q) => <li key={q}><QPill id={q} /></li>)}
+              {!promised.length && focus.map((q) => <li key={q} className="py-2"><QPill id={q} /></li>)}
             </ul>
+            {feedback}
           </div>
         </div>
 
@@ -122,7 +137,7 @@ function Done() {
           <div>
             <p className="text-[1rem] font-bold leading-snug text-action">Next step</p>
             <p className="text-[1.5rem] font-bold leading-tight">
-              {promised.length > done && cycle.cycle_id === closed[0].cycle_id ? `Choose which of the ${promised.length - done} unfinished to bring` : "Choose what to work on next"}
+              {left && cycle.cycle_id === closed[0].cycle_id ? `Finish them here any time, or bring them to cycle ${state.cycle.cycle_number}` : "Choose what to work on next"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">

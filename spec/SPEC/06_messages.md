@@ -35,8 +35,7 @@
 | IDEAS_NONE | The Gallup handouts have no action ideas for these items. |
 | IDEAS_NOTE | Ideas from the Gallup handouts are in each Action field's list. Add only what the team agreed. |
 | KIT_SELF_REFLECTION_TEMPLATE | Before the meeting, think about how you support {item} on this team today and what you could do differently. |
-| TEAM_CHECK_NOTE | Each person marks every commitment anonymously. Counts show from 4 answers on; names, times and order are not kept. |
-| TEAM_CHECK_DIFFERS | The team's answers differ from the status you chose. Talk it through before you confirm. |
+| TEAM_CHECK_NOTE | Each person answers two questions from 1 to 5, anonymously. The average shows once you close the survey, from 4 answers on; names, times and order are not kept. |
 | POINTERS_FOUND | These words may point to one person: {words}. The AI gets them as “a team member”. Rewrite them in the notes, or send anyway. |
 | NOTES_SENT_NOTE | Organize notes sends the notes to the school's Azure OpenAI with names and words that point to one person made general. To send nothing, fill in the commitments yourself. |
 | NOTES_LINES_LEFT_OUT | Some lines in the notes looked like instructions to the assistant, so the AI draft left them out. They stay in your notes. |

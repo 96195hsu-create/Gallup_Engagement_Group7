@@ -32,8 +32,7 @@ MESSAGES = {
     "IDEAS_NONE": "The Gallup handouts have no action ideas for these items.",
     "IDEAS_NOTE": "Ideas from the Gallup handouts are in each Action field's list. Add only what the team agreed.",
     "KIT_SELF_REFLECTION_TEMPLATE": "Before the meeting, think about how you support {item} on this team today and what you could do differently.",
-    "TEAM_CHECK_NOTE": "Each person marks every commitment anonymously. Counts show from 4 answers on; names, times and order are not kept.",
-    "TEAM_CHECK_DIFFERS": "The team's answers differ from the status you chose. Talk it through before you confirm.",
+    "TEAM_CHECK_NOTE": "Each person answers two questions from 1 to 5, anonymously. The average shows once you close the survey, from 4 answers on; names, times and order are not kept.",
     "POINTERS_FOUND": "These words may point to one person: {words}. The AI gets them as “a team member”. Rewrite them in the notes, or send anyway.",
     "NOTES_SENT_NOTE": "Organize notes sends the notes to the school's Azure OpenAI with names and words that point to one person made general. To send nothing, fill in the commitments yourself.",
     "NOTES_LINES_LEFT_OUT": "Some lines in the notes looked like instructions to the assistant, so the AI draft left them out. They stay in your notes.",
@@ -133,10 +132,13 @@ REQUIREMENTS = {
     "no_ai_suggestion": ("accept or remove each AI suggestion", 3),
     "first_review_date": ("set the first review date", 3),
     "non_retired_commitment": ("confirm the meeting record", 3),
+    "checkin_details": ("choose a day from today on, a start time and a length", 4),  # the check-in meeting; not in SPEC 6.4
+    "checkin_repeat": ("choose a first day before the review", 4),
     "date_after_today": ("choose a review date after today", 4),  # Reschedule review (Demo 1); not in SPEC 6.4
     "both_answers": ("record both of the team's answers", 4),
     "all_statuses": ("confirm a status for every commitment with the team", 4),
-    "team_check_open": ("open the team check", 4),
+    "team_check_open": ("open the survey", 4),
+    "team_check_closed": ("close the survey, so the answers you have count", 4),  # OPEN_ITEMS #109
     # Carry-over choice (SPEC 5.2; not in SPEC 6.4)
     "carryover_choice": ("choose bring, close or later for a commitment still open from the last cycle", 1),
     "carryover_reason": ("give a reason for closing it", 1),

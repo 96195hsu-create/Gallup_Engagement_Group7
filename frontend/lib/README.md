@@ -4,6 +4,7 @@ Non-visual helpers.
 
 | file | what it is |
 | --- | --- |
+| `answers.ts` | Reads the review's two answers as stored, the 1-to-5 ones and the older words |
 | `api.ts` | Typed client for every backend endpoint |
 | `useData.ts` | Fetches team data and refetches after an action |
 | `presenter.ts` | Whether the demo presenter is signed in (only they see "Add sample answers") |

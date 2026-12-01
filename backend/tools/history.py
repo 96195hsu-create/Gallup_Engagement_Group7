@@ -55,7 +55,9 @@ def read_decision_history(con: sqlite3.Connection, team_id: str, item_id: str | 
             review, frozen = json.loads(r["json"]), json.loads(r["frozen_values_json"] or "{}")
             if review.get("summary_text"):
                 summaries.append(_mask(review["summary_text"], frozen))
-            feedback += [_mask(review.get(k) or "", frozen) for k in ("answer_did_we_do_it", "answer_did_it_help")]
+            from core.team_check import without_scores  # a model gets no numbers
+
+            feedback += [_mask(without_scores(review.get(k) or ""), frozen) for k in ("answer_did_we_do_it", "answer_did_it_help")]
         entries.append(HistoryEntry(cycle_id=cid, goals=goals, chosen_items=chosen, commitments=commitments,
                                     review_summaries=summaries, team_feedback=[f for f in feedback if f]))
     return entries

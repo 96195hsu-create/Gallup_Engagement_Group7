@@ -10,6 +10,13 @@ export interface Team {
   department_type: string;
 }
 
+export interface CheckinView {
+  planned: { meeting_date: string; start_time: string; length_min: number; place: string; repeats: string; planned_on: string; subject: string; body: string } | null;
+  defaults: { meeting_date: string; start_time: string; length_min: number; place: string; repeats: string };
+  lengths: number[];
+  review_date: string | null;
+}
+
 export interface Attention { kind: string; tone: "late" | "today" | "soon" | "idle"; text: string; screen: number; count: number }
 
 export interface TeamState {
@@ -123,9 +130,9 @@ export interface History {
     goals: { metric_id: string; label: string; set_on: string; replaced_on: string | null }[];
     records: { record_id: number; kind: string; version: number; confirmed_on: string }[];
     meeting?: { meeting_date?: string; focus_items?: string[]; key_points?: string[]; quotes?: { text: string }[]; first_review_date?: string; questions?: { text: string; source: string; asked: boolean }[] } | null;
-    commitments?: { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: string; status: string; answers_quote: string | null; tracked: string }[];
+    commitments?: { commitment_id: number; item_id: string; text: string; due_date: string | null; progress: string; status: string; answers_quote: string | null; tracked: string; at_close?: string; updated_on?: string; can_update?: boolean }[]; // at_close: as the cycle ended; tracked: now (backend core/later_updates.py)
     tracked_as?: "live" | "at_review";
-    review?: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; summary_text?: string; evidence?: unknown; statuses?: Record<string, string> } | null;
+    review?: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; summary_text?: string; evidence?: unknown; statuses?: Record<string, string>; agreed?: string[] } | null;
     decision?: { choice?: string } | null;
   }[];
   past_decisions: {
@@ -203,13 +210,13 @@ export interface InputData {
   kit_exists: boolean;
 }
 export interface TeamCheck { team_name: string; open: boolean; commitments: { commitment_id: number; item_id: string | null; text: string }[] }
-export interface TeamCheckView { opened_on: string; open: boolean; response_count: number; min_n: number; shown: boolean; votes: Record<string, Partial<Record<"not_started" | "in_progress" | "done", number>>>; majority: Record<string, "not_started" | "in_progress" | "done">; answers?: Record<string, Record<string, number>>; answer_majority?: Record<string, string> }
+export interface TeamCheckView { opened_on: string; open: boolean; closed_on: string | null; response_count: number; min_n: number; shown: boolean; scores: Record<string, { mean: string; n: number }> }
 export interface TeamForm { team_name: string; open: boolean; closes_at: string | null; options: FormOption[]; max_questions: number; min_n: number }
 
 export interface Carryover { carryover_id: number; choice: "bring" | "close_with_reason" | "decide_later"; reason: string | null; commitment_id: number; item_id: string; text: string; progress: string; status: string; due_date: string | null; from_cycle: number; from_label: string }
 
 export interface TrackData { commitments: Commitment[]; reminders: { kind: string; recipient: string; scheduled_on: string; text: string }[]; next_review_date: string | null; focus_items: string[]; owner_reminders_on: boolean; monday_summary_on: boolean; summary_weekday?: number; status?: { overdue: number; message: string } }
-export interface ReviewData { suggested_next?: { choice: "keep_going" | "adjust_plan" | "new_focus"; message: string } | null; draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; summary_text?: string } | null; confirmed: boolean; team_check?: TeamCheckView | null; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string; better?: "lower" | "higher"; year?: number | null; history?: { year: number; value: string; raw: string }[] } | null; items: string[]; note: string } }
+export interface ReviewData { suggested_next?: { choice: "keep_going" | "adjust_plan" | "new_focus"; message: string } | null; draft: { held_date?: string; answer_did_we_do_it?: string; answer_did_it_help?: string; statuses?: Record<string, string>; agreed?: string[]; summary_text?: string } | null; confirmed: boolean; team_check?: TeamCheckView | null; commitments: Commitment[]; evidence: { kpi: { label: string; before: string; next_value: string; better?: "lower" | "higher"; year?: number | null; history?: { year: number; value: string; raw: string }[] } | null; items: string[]; note: string } }
 
 /** status 0 = the server could not be reached; otherwise the HTTP status. */
 export class ApiError extends Error {
@@ -295,12 +302,13 @@ export const api = {
   // words in the notes that may point to one person, before they go to the model (nothing is saved)
   notesPointers: (t: string, notes: string) =>
     call<{ pointers: string[] }>(`/teams/${t}/notes/pointers`, { method: "POST", body: JSON.stringify({ notes }) }),
-  answerCheck: (t: string, statuses: Record<string, string>, cycle?: string | null, answers?: Record<string, string>) =>
-    call<{ ok: boolean; message: string | null }>(`/teams/${t}/check${cycle ? `?cycle=${cycle}` : ""}`, { method: "POST", body: JSON.stringify({ statuses, answers }) }),
+  answerCheck: (t: string, answers: Record<string, string>, cycle?: string | null) =>
+    call<{ ok: boolean; message: string | null }>(`/teams/${t}/check${cycle ? `?cycle=${cycle}` : ""}`, { method: "POST", body: JSON.stringify({ answers }) }),
   answerForm: (t: string, vote: string | null, questions: string[], cycle?: string | null) =>
     call<{ ok: boolean; message: string | null }>(`/teams/${t}/form${cycle ? `?cycle=${cycle}` : ""}`, { method: "POST", body: JSON.stringify({ vote, questions }) }),
   meeting: (t: string) => call<MeetingData>(`/teams/${t}/meeting`),
   track: (t: string) => call<TrackData>(`/teams/${t}/track`),
+  checkin: (t: string) => call<CheckinView>(`/teams/${t}/checkin`),
   review: (t: string) => call<ReviewData>(`/teams/${t}/review`),
   // the manager's Good / Fine / Bad on AI output (backend core/feedback.py); changes nothing else
   feedback: (t: string, body: { kind: string; rating: 1 | 0 | -1; ref_id?: number; note?: string }) =>

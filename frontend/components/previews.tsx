@@ -138,7 +138,7 @@ function Review() {
       <TaskCard n={2} title="Record the team’s answers">
         <ul>
           <Row left="Yes">Did we do what we said?</Row>
-          <Row left="Partially">Did it make a difference?</Row>
+          <Row left="1 to 5">It made a difference.</Row>
         </ul>
       </TaskCard>
       <TaskCard n={3} title="What next?">

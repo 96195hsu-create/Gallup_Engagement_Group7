@@ -6,16 +6,11 @@ import { Brand } from "@/components/Brand";
 import { Button, Card, QPill } from "@/components/ui";
 import { api, errorText, type TeamCheck } from "@/lib/api";
 
-// the review's two questions, answered anonymously too (owner decision 2026-11-23)
+// the review's two questions, 1 to 5 as in the survey (user 2026-11-30, OPEN_ITEMS #109); the team agrees on the statuses
+// in the meeting, so they are not asked here
 const QUESTIONS: [string, string][] = [
-  ["did_we_do_it", "Did we do what we said?"],
-  ["did_it_help", "Did it make a difference?"],
-];
-
-const CHOICES: [string, string][] = [
-  ["done", "Done"],
-  ["in_progress", "In progress"],
-  ["not_started", "Not started"],
+  ["did_we_do_it", "We did what we said we would do."],
+  ["did_it_help", "It made a difference."],
 ];
 
 export default function CheckPage() {
@@ -33,7 +28,6 @@ function TeamCheckPage() {
   const team = params.get("team") ?? "";
   const cycle = params.get("cycle"); // SPEC 15.1: the link names its cycle
   const [check, setCheck] = useState<TeamCheck | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [overall, setOverall] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState("");
@@ -50,12 +44,12 @@ function TeamCheckPage() {
   async function submit() {
     if (busy) return;
     if (QUESTIONS.some(([q]) => !overall[q])) {
-      setMessage("Choose Yes, Partially or No for each question.");
+      setMessage("Choose 1 to 5 for each question.");
       return;
     }
     setBusy(true);
     try {
-      const r = await api.answerCheck(team, answers, cycle, overall);
+      const r = await api.answerCheck(team, overall, cycle);
       if (r.ok) setDone(true);
       else setMessage(r.message ?? "");
     } catch (e) {
@@ -70,9 +64,8 @@ function TeamCheckPage() {
       <Brand />
       <p className="t-small mt-6 text-muted">Team check</p>
       <h1 className="t-title mt-1">{check?.team_name ?? "Team check"}</h1>
-      <p className="mt-2 text-muted">
-        How far did we get with what we agreed? Anonymous: your name, the time and the order of answers are not stored. Your manager sees the counts only
-        once 4 or more people have answered.
+      <p className="mt-2">
+        Two questions, one minute, anonymous. Your manager sees only the average, after closing the survey and only if 4 or more people answered.
       </p>
       <Card className="mt-6 p-6">
         {!check ? (
@@ -83,53 +76,38 @@ function TeamCheckPage() {
           <p className="">This check is closed.</p>
         ) : (
           <>
-            <ul className="space-y-4">
-              {check.commitments.map((c) => (
-                <li key={c.commitment_id}>
-                  <fieldset>
-                    <legend className="flex flex-wrap items-center gap-2 font-semibold">
+            {check.commitments.length > 0 && (
+              <div className="rounded-lg bg-soft px-4 py-3">
+                <p className="font-semibold">What we agreed</p>
+                <ul className="mt-2 space-y-1.5">
+                  {check.commitments.map((c) => (
+                    <li key={c.commitment_id} className="flex items-start gap-2">
                       {c.item_id && <QPill id={c.item_id} size="sm" />}
                       {c.text}
-                    </legend>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {CHOICES.map(([value, label]) => {
-                        const on = answers[String(c.commitment_id)] === value;
-                        return (
-                          <label
-                            key={value}
-                            className={`press cursor-pointer rounded-full border px-3 py-1 ${on ? "border-brand bg-tint font-semibold text-action" : "border-line"}`}
-                          >
-                            <input
-                              type="radio"
-                              name={`c${c.commitment_id}`}
-                              checked={on}
-                              onChange={() => setAnswers({ ...answers, [String(c.commitment_id)]: value })}
-                              className="sr-only"
-                            />
-                            {label}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 space-y-4 border-t border-line pt-5">
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="mt-6 space-y-6">
               {QUESTIONS.map(([q, label]) => (
                 <fieldset key={q}>
-                  <legend className="font-semibold">{label}</legend>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {["Yes", "Partially", "No"].map((a) => {
+                  <legend className="text-[1.125rem] font-semibold">{label}</legend>
+                  <div className="mt-3 grid grid-cols-5 gap-2">
+                    {["1", "2", "3", "4", "5"].map((a) => {
                       const on = overall[q] === a;
                       return (
-                        <label key={a} className={`press cursor-pointer rounded-full border px-3 py-1 ${on ? "border-brand bg-tint font-semibold text-action" : "border-line"}`}>
+                        <label key={a} className={`press flex min-h-14 cursor-pointer items-center justify-center rounded-lg border-2 text-[1.25rem] font-bold focus-within:ring-2 focus-within:ring-brand ${on ? "border-brand bg-brand text-white" : "border-line bg-surface hover:bg-soft"}`}>
                           <input type="radio" name={q} checked={on} onChange={() => setOverall({ ...overall, [q]: a })} className="sr-only" />
                           {a}
                         </label>
                       );
                     })}
                   </div>
+                  <p className="mt-1.5 flex justify-between">
+                    <span>Strongly disagree</span>
+                    <span>Strongly agree</span>
+                  </p>
                 </fieldset>
               ))}
             </div>

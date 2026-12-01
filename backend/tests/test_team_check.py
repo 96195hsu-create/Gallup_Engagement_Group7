@@ -25,55 +25,136 @@ def _at_review(con):
                                            "ORDER BY commitment_id", (active_cycle(con, "T006")["cycle_id"],))]
 
 
-def test_counts_show_only_from_four_answers_and_keep_no_identity(app_db, no_llm):
+def _answer(did, helped):
+    return client.post("/api/teams/T006/check", json={"answers": {"did_we_do_it": did, "did_it_help": helped}}).json()
+
+
+def _close():
+    return client.post("/api/teams/T006/actions/close_team_check", json={}).json()
+
+
+def _view():
+    return client.get("/api/teams/T006/review").json()["team_check"]
+
+
+def test_the_mean_shows_only_after_closing_and_keeps_no_identity(app_db, no_llm):
     with connect() as con:
-        ids = _at_review(con)
+        _at_review(con)
         assert client.get("/api/teams/T006/check").json()["open"] is False  # not opened yet
         assert run_action(con, "T006", "open_team_check", {}).ok
     page = client.get("/api/teams/T006/check").json()
     assert page["open"] and [c["text"] for c in page["commitments"]] == ["Hold a weekly check-in", "Share one idea a week"]
-    for status in ("done", "done", "done"):
-        assert client.post("/api/teams/T006/check", json={"statuses": {ids[0]: status, ids[1]: "not_started"}}).json()["ok"]
-    from api.views import review
+    for did, helped in ((5, 4), (4, 3), (4, 5)):
+        assert _answer(did, helped)["ok"]
+    assert _answer("4", "3")["ok"]
+    assert _view()["response_count"] == 4 and not _view()["shown"] and _view()["scores"] == {}  # open: nothing but how many
+    assert _close()["ok"] and _answer(1, 1) == {"ok": False, "message": "This check is closed."}
+    view = _view()
+    # 17 / 4 = 4.25 and 15 / 4 = 3.75; no distribution, no statuses
+    assert view["shown"] and view["scores"] == {"did_we_do_it": {"mean": "4.25", "n": 4}, "did_it_help": {"mean": "3.75", "n": 4}}
+    assert set(view) == {"opened_on", "open", "closed_on", "response_count", "min_n", "shown", "scores"}
     with connect() as con:
-        view = review(con, "T006")["team_check"]
-    assert view["response_count"] == 3 and not view["shown"] and view["votes"] == {}  # under 4: nothing shown
-    client.post("/api/teams/T006/check", json={"statuses": {ids[0]: "in_progress", ids[1]: "not_started"}})
-    with connect() as con:
-        view = review(con, "T006")["team_check"]
         row = con.execute("SELECT * FROM team_checks").fetchone()
-    assert view["shown"] and view["majority"] == {ids[0]: "done", ids[1]: "not_started"}
-    assert set(dict(row)) == {"check_id", "cycle_id", "review_round", "opened_on", "response_count", "votes_json", "answers_json"}
-    assert json.loads(row["votes_json"])[ids[0]] == {"done": 3, "in_progress": 1}  # counts only
+    assert set(dict(row)) == {"check_id", "cycle_id", "review_round", "opened_on", "response_count", "votes_json", "answers_json", "closed_on"}
+    assert json.loads(row["answers_json"])["did_we_do_it"] == {"5": 1, "4": 3} and json.loads(row["votes_json"]) == {}
 
 
-def test_a_partial_or_invalid_answer_is_refused_and_the_check_closes_with_the_review(app_db, no_llm):
+def test_the_mean_is_rounded_half_up(app_db, no_llm):
+    with connect() as con:
+        _at_review(con)
+        run_action(con, "T006", "open_team_check", {})
+    for did in (5, 5, 5, 4, 4, 4, 4, 4):  # 35 / 8 = 4.375
+        _answer(did, 1)
+    _close()
+    assert _view()["scores"]["did_we_do_it"]["mean"] == "4.38" and _view()["scores"]["did_it_help"]["mean"] == "1.00"
+
+
+def test_only_one_to_five_for_both_questions_and_closed_with_the_review(app_db, no_llm):
     with connect() as con:
         ids = _at_review(con)
         run_action(con, "T006", "open_team_check", {})
-    assert not client.post("/api/teams/T006/check", json={"statuses": {ids[0]: "done"}}).json()["ok"]
-    assert not client.post("/api/teams/T006/check", json={"statuses": {ids[0]: "great", ids[1]: "done"}}).json()["ok"]
+    for did, helped in ((0, 3), (6, 3), ("Yes", 3), (4.5, 3), (None, 3), ("", 3)):
+        r = client.post("/api/teams/T006/check", json={"answers": {"did_we_do_it": did, "did_it_help": helped}})
+        assert r.status_code == 422 or not r.json()["ok"], (did, helped)
+    assert not client.post("/api/teams/T006/check", json={"answers": {"did_we_do_it": 4}}).json()["ok"]
+    assert not client.post("/api/teams/T006/check", json={}).json()["ok"]
+    assert _view()["response_count"] == 0  # nobody answered: the open survey does not stand in the way
     with connect() as con:
-        assert run_action(con, "T006", "confirm_review", {
-            "answer_did_we_do_it": "Yes", "answer_did_it_help": "Partly",
-            "statuses": {ids[0]: "done", ids[1]: "in_progress"}}).ok
-    assert client.post("/api/teams/T006/check", json={"statuses": {ids[0]: "done", ids[1]: "done"}}).json() == {
-        "ok": False, "message": "This check is closed."}
+        assert run_action(con, "T006", "confirm_review", {"answer_did_we_do_it": "4 of 5", "answer_did_it_help": "3 of 5",
+                                                          "statuses": {ids[0]: "done", ids[1]: "in_progress"}}).ok
+    assert _answer(4, 4) == {"ok": False, "message": "This check is closed."}
 
 
-def test_the_two_review_questions_are_answered_anonymously_too(app_db, no_llm):
+def _recorded():
+    return next(c for c in client.get("/api/teams/T006/history").json()["cycles"] if c["status"] == "active")["review"]
+
+
+def test_the_review_records_the_surveys_mean_not_what_was_typed(app_db, no_llm):
     with connect() as con:
         ids = _at_review(con)
         run_action(con, "T006", "open_team_check", {})
-    statuses = {ids[0]: "done", ids[1]: "in_progress"}
-    for did, helped in (("Yes", "Partially"), ("Yes", "No"), ("Partially", "Partially"), ("Yes", "Yes")):
-        assert client.post("/api/teams/T006/check", json={"statuses": statuses, "answers": {"did_we_do_it": did, "did_it_help": helped}}).json()["ok"]
-    assert not client.post("/api/teams/T006/check", json={"statuses": statuses, "answers": {"did_we_do_it": "Maybe"}}).json()["ok"]
-    from api.views import review
+    for a in (5, 5, 4, 4):
+        _answer(a, 2)
+    _close()
     with connect() as con:
-        view = review(con, "T006")["team_check"]
-    assert view["answers"]["did_we_do_it"] == {"Yes": 3, "Partially": 1}
-    assert view["answer_majority"] == {"did_we_do_it": "Yes", "did_it_help": "Partially"}
+        assert run_action(con, "T006", "confirm_review", {"answer_did_we_do_it": "1 of 5. We met every week", "answer_did_it_help": "",
+                                                          "statuses": {i: "done" for i in ids}}).ok
+        record = json.loads(con.execute("SELECT json FROM records WHERE kind='review'").fetchone()[0])
+    assert (_recorded()["answer_did_we_do_it"], _recorded()["answer_did_it_help"]) == ("4.50 of 5. We met every week", "2.00 of 5")
+    assert record["answer_sources"]["did_we_do_it"] == {"source": "survey", "n": 4}
+
+
+def test_with_too_few_answers_the_meetings_answer_is_recorded_and_needed(app_db, no_llm):
+    with connect() as con:
+        ids = _at_review(con)
+        run_action(con, "T006", "open_team_check", {})
+    _answer(5, 5)
+    _close()
+    assert not _view()["shown"] and _view()["scores"] == {}  # closed with one answer: still nothing shown
+    body = {"answer_did_we_do_it": "3 of 5", "answer_did_it_help": "", "statuses": {i: "done" for i in ids}}
+    with connect() as con:
+        assert not run_action(con, "T006", "confirm_review", body).ok  # one answer is missing
+        assert run_action(con, "T006", "confirm_review", {**body, "answer_did_it_help": "4 of 5"}).ok
+    assert _recorded()["answer_did_we_do_it"] == "3 of 5"
+
+
+def test_counts_from_before_the_change_are_never_read_as_scores(app_db, no_llm):
+    with connect() as con:
+        _at_review(con)
+        run_action(con, "T006", "open_team_check", {})
+        con.execute("UPDATE team_checks SET response_count=5, closed_on='2026-10-14', answers_json=?", (json.dumps({q: {"Yes": 4, "No": 1} for q in ("did_we_do_it", "did_it_help")}),))
+        con.commit()
+    assert _view()["scores"] == {} and not _view()["shown"]
+
+
+def test_an_answered_survey_is_closed_before_the_review_is_confirmed_and_stays_closed(app_db, no_llm):
+    with connect() as con:
+        ids = _at_review(con)
+        assert not run_action(con, "T006", "close_team_check", {}).ok  # none is open
+        run_action(con, "T006", "open_team_check", {})
+    _answer(5, 5)
+    body = {"answer_did_we_do_it": "3 of 5", "answer_did_it_help": "3 of 5", "statuses": {i: "done" for i in ids}}
+    with connect() as con:
+        out = run_action(con, "T006", "confirm_review", body)
+    assert not out.ok and "close the survey" in out.message
+    assert _close()["ok"] and not _close()["ok"]
+    with connect() as con:
+        run_action(con, "T006", "open_team_check", {})  # opening again changes nothing
+        assert run_action(con, "T006", "confirm_review", body).ok
+        assert run_action(con, "T006", "edit_review", {}).ok
+    assert client.get("/api/teams/T006/check").json()["open"] is False and not _answer(1, 1)["ok"]
+
+
+def test_no_score_reaches_a_model(app_db, no_llm):
+    from core.team_check import without_scores
+    from tools.history import read_decision_history
+
+    assert without_scores("4.25 of 5. We met") == "(the team's score is on record). We met" and without_scores("Yes") == "Yes"
+    with connect() as con:
+        ids = _at_review(con)
+        run_action(con, "T006", "confirm_review", {"answer_did_we_do_it": "4 of 5. We met", "answer_did_it_help": "2 of 5", "statuses": {i: "done" for i in ids}})
+        text = str(read_decision_history(con, "T006"))
+    assert "of 5" not in text and "We met" in text
 
 
 def test_sample_answers_are_for_the_demo_and_need_an_open_check(app_db, no_llm):

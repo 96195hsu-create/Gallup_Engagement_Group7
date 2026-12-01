@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LockedStep, StepBanner, useStep } from "@/components/flow";
+import { CheckinCard } from "@/components/Checkin";
 import { ActionBar, Button, Empty, InfoTip, Note, StatusStepper, Page, PageHeader, QPill, Ring, TaskCard } from "@/components/ui";
 import { BarAnchor } from "@/components/RouteMap";
 import { useAction } from "@/components/useAction";
@@ -272,8 +273,10 @@ function TrackContent() {
         {feedback}
       </TaskCard>
 
+      <CheckinCard n={2} readOnly={flow.readOnly} />
+
       <TaskCard
-        n={2}
+        n={3}
         id="part-reminders"
         title="Reminders"
         aside={

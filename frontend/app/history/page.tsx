@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAction } from "@/components/useAction";
 import { StatusDonut } from "@/components/charts";
+import { TeamScore } from "@/components/TeamScore";
 import { Button, Card, Empty, InfoTip, NowDot, QPill, Tag, TextLink } from "@/components/ui";
 import { api, type History } from "@/lib/api";
 import { useTeam } from "@/lib/team";
@@ -12,8 +13,6 @@ import { useData } from "@/lib/useData";
 type Past = History["past_decisions"][number];
 type Cycle = History["cycles"][number];
 
-const ANSWER_TONE: Record<string, string> = { Yes: "bg-rise-bg text-rise", Partially: "bg-fall-bg text-fall", No: "bg-flag-bg text-flag" };
-const firstWord = (text?: string) => (text ?? "").split(".")[0];
 
 function Stage({ title, date, hint, children }: { title: string; date?: string | null; hint?: string; children: React.ReactNode }) {
   return (
@@ -100,6 +99,9 @@ function CycleTitle({ c }: { c: Cycle }) {
   );
 }
 
+// a closed cycle: where the commitment stands now, with what happened after it ended (#107)
+const now = (x: { status: string; tracked: string; at_close?: string }) => (x.at_close === undefined ? x.status : x.tracked);
+
 /** A cycle at a glance: meeting -> commitments -> review -> decision, as pills, dots and a ring. The words of the
  *  record (key points, quotes, summary) open on request. */
 function CycleFlow({ c }: { c: Cycle }) {
@@ -129,10 +131,10 @@ function CycleFlow({ c }: { c: Cycle }) {
                 ["not_started", "not started", "bg-chip text-ink"],
               ] as const
             )
-              .filter(([k]) => items.some((x) => x.status === k))
+              .filter(([k]) => items.some((x) => now(x) === k))
               .map(([k, word, cls]) => (
                 <span key={k} className={`t-small rounded-full px-2.5 py-0.5 font-semibold ${cls}`}>
-                  {items.filter((x) => x.status === k).length} {word}
+                  {items.filter((x) => now(x) === k).length} {word}
                 </span>
               ))}
           </div>
@@ -142,12 +144,12 @@ function CycleFlow({ c }: { c: Cycle }) {
           {c.review ? (
             <dl className="t-caption space-y-1.5">
               {[
-                ["Did we do it?", firstWord(c.review.answer_did_we_do_it)],
-                ["Did it help?", firstWord(c.review.answer_did_it_help)],
+                ["Did we do it?", c.review.answer_did_we_do_it],
+                ["Did it help?", c.review.answer_did_it_help],
               ].map(([q, a]) => (
                 <div key={q} className="flex items-center justify-between gap-2">
                   <dt className="text-muted">{q}</dt>
-                  <dd className={`rounded-full px-2 py-0.5 font-semibold ${ANSWER_TONE[a] ?? "bg-chip"}`}>{a || "—"}</dd>
+                  <dd><TeamScore text={a} /></dd>
                 </div>
               ))}
             </dl>
@@ -345,7 +347,7 @@ export default function HistoryPage() {
     scopeKey === "earlier"
       ? "Earlier records"
       : scoped
-        ? `${scoped.label} · ${scoped.status === "active" ? "live status from Track actions" : scoped.tracked_as === "at_review" ? "as confirmed at its review" : "status when it closed"}`
+        ? `${scoped.label} · ${scoped.status === "active" ? "live status from Track actions" : scoped.commitments?.some((x) => x.updated_on) ? "with later updates" : scoped.tracked_as === "at_review" ? "as confirmed at its review" : "status when it closed"}`
         : "All cycles in this app · the current cycle live, closed cycles as confirmed at their review";
   const done = tracking.filter((a) => a.status === "done").length;
   const inProgress = tracking.filter((a) => a.status === "in_progress").length;
@@ -527,7 +529,7 @@ export default function HistoryPage() {
               <span className="t-small rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">Goal: {c.goals.find((g) => !g.replaced_on)?.label ?? "not set"}</span>
               {(() => {
                 const all = c.commitments ?? [];
-                const fin = all.filter((x) => x.status === "done").length;
+                const fin = all.filter((x) => now(x) === "done").length;
                 return all.length ? (
                   <span className="ml-auto flex items-baseline gap-1">
                     <span className={`text-[1.75rem] font-bold leading-none ${fin === all.length ? "text-rise" : fin * 2 < all.length ? "text-flag" : "text-fall"}`}>{fin}</span>
@@ -537,6 +539,13 @@ export default function HistoryPage() {
               })()}
             </div>
             <CycleFlow c={c} />
+            {!current && (c.commitments ?? []).length > 0 && (
+              <p className="border-t border-line px-6 py-3">
+                <TextLink href={`/done?cycle=${c.cycle_id}`}>
+                  {(c.commitments ?? []).some((x) => x.can_update && x.tracked !== "done") ? "Update the unfinished ones" : "See the result"}
+                </TextLink>
+              </p>
+            )}
             {c.cycle_id === state?.cycle.cycle_id && <EditRecords stage={state.cycle.stage} editing={state.cycle.reopened_from != null} />}
           </Card>
         );

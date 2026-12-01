@@ -1,12 +1,15 @@
 "use client";
 
 import { ShareLink } from "@/components/ShareLink";
+import { CheckinCard } from "@/components/Checkin";
 import { LinkedItems } from "@/components/linked";
 import { Feedback } from "@/components/Feedback";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ActionBar, Button, DraftLabel, Empty, InfoTip, Page, PageHeader, QPill, Ring, STATUS_NAME, StatusStepper, Tag, TaskCard, TextLink } from "@/components/ui";
+import { ActionBar, Button, DraftLabel, Empty, InfoTip, Page, PageHeader, QPill, CheckIcon, Ring, STATUS_NAME, StatusStepper, Tag, TaskCard, TextLink } from "@/components/ui";
 import { BarAnchor, Icon } from "@/components/RouteMap";
+import { TeamScore } from "@/components/TeamScore";
+import { readAnswer } from "@/lib/answers";
 import { LockedStep, StepBanner, useStep, useUnsaved } from "@/components/flow";
 import { useAction } from "@/components/useAction";
 import { api, type TeamCheckView } from "@/lib/api";
@@ -15,89 +18,48 @@ import { useTeam } from "@/lib/team";
 import { useData } from "@/lib/useData";
 import { useItemRoles } from "@/lib/roles";
 
-// The team's two answers are one click each (instructor feedback 2026-10-21); a note in the team's own words is optional.
-// Saved as text, e.g. "Partially" or "Partially. Two of three steps done.", so the Review record is unchanged.
-const CHOICES = [
-  { key: "Yes", on: "border-rise-bar bg-rise-bg text-rise" },
-  { key: "Partially", on: "border-fall-bar bg-fall-bg text-fall" },
-  { key: "No", on: "border-flag-bar bg-flag-bg text-flag" },
-];
+const SCALE = ["1", "2", "3", "4", "5"];
 
-const ANSWER_TONE: Record<string, string> = { Yes: "bg-rise-bg text-rise", Partially: "bg-fall-bg text-fall", No: "bg-flag-bg text-flag" };
-
-/** "Partially. Two of three steps done." -> ["Partially", "Two of three steps done."] */
-function split(text = "") {
-  const [choice, ...rest] = text.split(". ");
-  return CHOICES.some((c) => c.key === choice) ? { choice, note: rest.join(". ") } : { choice: "", note: text };
-}
-
-function Answer({
-  question,
-  choice,
-  setChoice,
-  note,
-  setNote,
-  readOnly,
-  team,
-  teamPick,
-}: {
-  team?: Record<string, number>;
-  teamPick?: string;
-  question: string;
-  choice: string;
-  setChoice: (c: string) => void;
-  note: string;
-  setNote: (n: string) => void;
-  readOnly: boolean;
-}) {
+/** One of the team's two answers, 1 to 5 (user 2026-11-30, OPEN_ITEMS #109). The survey's mean once 4 people answered;
+ *  until then what the team says in the meeting, one click. A note in the team's own words is optional. */
+function Answer({ question, score, n, choice, setChoice, note, setNote, readOnly, recorded }: { question: string; score?: string; n?: number; choice: string; setChoice: (c: string) => void; note: string; setNote: (n: string) => void; readOnly: boolean; recorded?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <fieldset className="flex flex-col gap-2.5">
       <legend className="mb-2.5 font-semibold">{question}</legend>
-      <div className="flex gap-2" role="radiogroup" aria-label={question}>
-        {CHOICES.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            role="radio"
-            aria-checked={choice === c.key}
-            disabled={readOnly && choice !== c.key}
-            onClick={() => !readOnly && setChoice(c.key)}
-            className={`press min-h-11 flex-1 rounded-lg border-2 px-3 font-semibold ${readOnly ? "cursor-default" : "cursor-pointer"} ${choice === c.key ? c.on : "border-line bg-surface hover:bg-soft disabled:opacity-50"}`}
-          >
-            {choice === c.key && <span aria-hidden>✓ </span>}
-            {c.key}
-          </button>
-        ))}
-      </div>
-      {team && teamPick && (() => {
-        const total = Object.values(team).reduce((x, y) => x + y, 0);
-        const counts = CHOICES.filter((c) => team[c.key]).map((c) => `${team[c.key]} ${c.key}`).join(" · ");
-        return choice === teamPick ? (
-          <span title={`Team: ${counts}`} className="t-small inline-flex w-fit rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">
-            ✓ Team says {teamPick} · {team[teamPick]} of {total}
-          </span>
-        ) : (
-          <span title={`Team: ${counts}`} className="t-small inline-flex w-fit items-center gap-2 rounded-full bg-fall-bg px-2.5 py-0.5 font-semibold text-fall">
-            Team says {teamPick} · {team[teamPick]} of {total}
-            {!readOnly && (
-              <button type="button" onClick={() => setChoice(teamPick)} className="cursor-pointer underline">
-                Use it
+      {readOnly ? (
+        <TeamScore text={recorded} large />
+      ) : score ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <TeamScore text={`${score} of 5`} large />
+          <span className="rounded-full bg-tint px-3 py-0.5 font-semibold text-action">{n} answers</span>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label={question}>
+            {SCALE.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={choice === c}
+                onClick={() => setChoice(c)}
+                className={`press min-h-11 cursor-pointer rounded-lg border-2 text-[1.125rem] font-bold ${choice === c ? "border-brand bg-tint text-action" : "border-line bg-surface hover:bg-soft"}`}
+              >
+                {c}
               </button>
-            )}
-          </span>
-        );
-      })()}
+            ))}
+          </div>
+          <p className="t-small flex justify-between">
+            <span>Strongly disagree</span>
+            <span>Strongly agree</span>
+          </p>
+        </>
+      )}
       {readOnly ? (
         note && <p className="voice">{note}</p>
       ) : open || note ? (
-        <input
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="The team’s words (optional)"
-          className="voice px-3"
-          aria-label={`${question} note`}
-        />
+        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="The team’s words (optional)" className="voice px-3" aria-label={`${question} note`} />
       ) : (
         <button type="button" onClick={() => setOpen(true)} className="t-small w-fit cursor-pointer text-action hover:underline">
           + Add a note
@@ -166,6 +128,8 @@ export default function ReviewPage() {
   const [helpNote, setHelpNote] = useState("");
   const [summary, setSummary] = useState("");
   const [statuses, setStatuses] = useState<Record<string, string>>({});
+  const [agreed, setAgreed] = useState<string[]>([]); // what the team agreed on in the meeting (#108)
+  const [asking, setAsking] = useState(false);
   // Unsaved edits win over the saved draft; a successful save, summary or confirm loads the server copy again.
   const [dirty, setDirty] = useState(false);
   const flow = useStep(7);
@@ -186,22 +150,21 @@ export default function ReviewPage() {
     if (!review || dirty) return;
     const id = requestAnimationFrame(() => {
       const d = review.draft;
-      const a = split(d?.answer_did_we_do_it ?? "");
-      const b = split(d?.answer_did_it_help ?? "");
-      // nothing chosen yet: the team's majority from the anonymous check is the default (owner decision 2026-11-23)
-      const team = review.team_check?.answer_majority ?? {};
-      setDidWeDoIt(a.choice || (review.confirmed ? "" : team.did_we_do_it ?? ""));
-      setDoNote(a.note);
-      setDidItHelp(b.choice || (review.confirmed ? "" : team.did_it_help ?? ""));
-      setHelpNote(b.note);
+      const one = readAnswer(d?.answer_did_we_do_it), two = readAnswer(d?.answer_did_it_help);
+      setDidWeDoIt(SCALE.includes(one.score) ? one.score : "");
+      setDoNote(one.note);
+      setDidItHelp(SCALE.includes(two.score) ? two.score : "");
+      setHelpNote(two.note);
       setSummary(d?.summary_text ?? "");
+      setAgreed(d?.agreed ?? []);
       // SPEC 5.2: statuses start from the tracker's progress; the team changes them only if it disagrees
       setStatuses({ ...Object.fromEntries(review.commitments.map((c) => [String(c.commitment_id), c.progress])), ...(d?.statuses ?? {}) });
     });
     return () => cancelAnimationFrame(id);
   }, [review, dirty]);
 
-  const answer = (choice: string, note: string) => (choice && note.trim() ? `${choice}. ${note.trim()}` : choice);
+  const scores = review?.team_check?.shown ? review.team_check.scores : undefined; // the survey's means, once they may show
+  const answer = (choice: string, note: string) => (choice && note.trim() ? `${choice} of 5. ${note.trim()}` : choice ? `${choice} of 5` : scores ? note.trim() : "");
   const step = state?.cycle.step ?? 0;
   const confirmed = Boolean(review?.confirmed);
   const cards = step >= 1 ? (results?.cards ?? []) : [];
@@ -210,8 +173,14 @@ export default function ReviewPage() {
     answer_did_we_do_it: answer(didWeDoIt, doNote),
     answer_did_it_help: answer(didItHelp, helpNote),
     statuses,
+    agreed,
     summary_text: summary,
   });
+  // a status changed after "We agree" is not agreed any more
+  const setStatus = (id: string, st: string) => {
+    edit(setStatuses)({ ...statuses, [id]: st });
+    setAgreed(agreed.filter((i) => i !== id));
+  };
   const save = async (action: string) => {
     const r = await run(action, body());
     if (r?.ok) setDirty(false);
@@ -220,7 +189,9 @@ export default function ReviewPage() {
   const counts = Object.values(statuses);
   const choice = useWhatNext(state?.cycle.cycle_id, state?.cycle.cycle_number ?? 1, review?.draft?.held_date ?? state?.demo_today ?? "");
   const choosing = confirmed && flow.stage === 6;
-  const answered = Boolean(didWeDoIt && didItHelp);
+  const answered = Boolean(scores || (didWeDoIt && didItHelp));
+  const ids = (review?.commitments ?? []).map((c) => String(c.commitment_id));
+  const open = ids.filter((i) => !agreed.includes(i)).length;
   const mixedItems = new Set((review?.commitments ?? []).map((c) => c.item_id)).size > 1;
 
   if (!flow.open) return <LockedStep screen={7} title="Check in with the team" />;
@@ -252,12 +223,21 @@ export default function ReviewPage() {
               </>
             )}
           </ActionBar>
+        ) : asking ? (
+          <ActionBar label={`${open} of ${ids.length} not agreed yet`} next="Talk them through with the team, or confirm with your own view">
+            <Button variant="dark" busy={pending === "confirm_review"} busyLabel="Confirming…" onClick={() => save("confirm_review").then(() => setAsking(false))}>
+              Confirm with my view
+            </Button>
+            <Button variant="primary" onClick={() => { setAsking(false); document.getElementById("part-statuses")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+              Back to the list
+            </Button>
+          </ActionBar>
         ) : (
           <ActionBar next="Then finish this cycle, or keep going for another round">
             <Button variant="dark" busy={pending === "save_review_draft"} busyLabel="Saving…" onClick={() => save("save_review_draft")}>
               Save draft
             </Button>
-            <Button variant="primary" icon="check" busy={pending === "confirm_review"} busyLabel="Confirming…" onClick={() => save("confirm_review")}>
+            <Button variant="primary" icon="check" busy={pending === "confirm_review"} busyLabel="Confirming…" onClick={() => (open && answered ? setAsking(true) : save("confirm_review"))}>
               Confirm review
             </Button>
           </ActionBar>
@@ -276,8 +256,15 @@ export default function ReviewPage() {
         />
       )}
 
-      <TaskCard n={1} id="part-statuses" status={confirmed || answered ? "done" : "now"} title="Confirm the statuses with the team" aside={
+      <CheckinCard n={1} readOnly={confirmed} />
+
+      <TaskCard n={2} id="part-statuses" status={confirmed || (ids.length > 0 && !open) ? "done" : "now"} title="Agree where each one stands" aside={
           <span className="flex items-center gap-3">
+            {ids.length > 0 && (
+              <span className={`rounded-full px-3 py-1 font-semibold ${open ? "bg-chip" : "bg-tint text-action"}`}>
+                {ids.length - open} of {ids.length} agreed
+              </span>
+            )}
             {!mixedItems && review?.commitments[0] && <QPill id={review.commitments[0].item_id} role={roles[review.commitments[0].item_id]} size="sm" />}
             <TextLink href="/track">Open the tracker</TextLink>
           </span>
@@ -296,42 +283,43 @@ export default function ReviewPage() {
                   >
                     {c.name || c.text}
                   </span>
-                  <TeamVotes
-                    check={review?.team_check ?? null}
-                    id={String(c.commitment_id)}
-                    chosen={statuses[String(c.commitment_id)] ?? c.progress}
-                    differs={m("TEAM_CHECK_DIFFERS")}
-                    readOnly={confirmed}
-                    onUse={(st) => edit(setStatuses)({ ...statuses, [String(c.commitment_id)]: st })}
-                  />
                 </span>
                 <StatusStepper
                   label={`Status recorded with the team for: ${c.name || c.text}`}
                   readOnly={confirmed}
                   value={statuses[String(c.commitment_id)] ?? c.progress}
-                  onSelect={(s) => edit(setStatuses)({ ...statuses, [String(c.commitment_id)]: s })}
+                  onSelect={(s) => setStatus(String(c.commitment_id), s)}
                 />
+                <button
+                  type="button"
+                  aria-pressed={agreed.includes(String(c.commitment_id))}
+                  disabled={confirmed}
+                  onClick={() => edit(setAgreed)(agreed.includes(String(c.commitment_id)) ? agreed.filter((i) => i !== String(c.commitment_id)) : [...agreed, String(c.commitment_id)])}
+                  className={`press inline-flex min-h-10 w-40 items-center justify-center gap-2 rounded-full border-2 px-3 font-semibold ${confirmed ? "cursor-default" : "cursor-pointer"} ${agreed.includes(String(c.commitment_id)) ? "border-brand bg-brand text-white" : "border-line bg-surface hover:bg-soft"}`}
+                >
+                  {agreed.includes(String(c.commitment_id)) ? <><CheckIcon /> Agreed</> : confirmed ? "Manager’s view" : "We agree"}
+                </button>
               </li>
             ))}
           </ul>
         )}
-        <div className="mt-4">
-          <TeamCheckBar check={review?.team_check ?? null} teamId={teamId} readOnly={confirmed} run={run} pending={pending} m={m} />
-        </div>
       </TaskCard>
 
       <TaskCard
-        n={2}
+        n={3}
         id="part-answers"
-        title="Record the team’s answers"
+        title="Ask the team, 1 to 5"
         status={confirmed || answered ? "done" : "todo"}
-        aside={<InfoTip text={confirmed ? "Confirmed review · read-only." : "Source: the team’s answers at this check-in. Click one for each question; a note is optional. Save draft keeps them for your next visit."} />}
+        aside={<InfoTip text={confirmed ? "Confirmed review · read-only." : "After the meeting. Close the survey to see its average, from 4 answers on; with fewer, choose what the team said in the meeting."} />}
       >
-        <div className="grid gap-6 md:grid-cols-2">
+        <TeamCheckBar check={review?.team_check ?? null} teamId={teamId} readOnly={confirmed} run={run} pending={pending} m={m} />
+        {/* while people are answering, the average waits for Close: no second answer to choose meanwhile */}
+        <div className={`mt-5 grid gap-6 md:grid-cols-2 ${!confirmed && review?.team_check?.open && review.team_check.response_count > 0 ? "hidden" : ""}`}>
           <Answer
-            question="Did we do what we said?"
-            team={review?.team_check?.answers?.did_we_do_it}
-            teamPick={review?.team_check?.answer_majority?.did_we_do_it}
+            question="We did what we said we would do."
+            score={scores?.did_we_do_it?.mean}
+            n={scores?.did_we_do_it?.n}
+            recorded={review?.draft?.answer_did_we_do_it}
             readOnly={confirmed}
             choice={didWeDoIt}
             setChoice={edit(setDidWeDoIt)}
@@ -339,9 +327,10 @@ export default function ReviewPage() {
             setNote={edit(setDoNote)}
           />
           <Answer
-            question="Did it make a difference?"
-            team={review?.team_check?.answers?.did_it_help}
-            teamPick={review?.team_check?.answer_majority?.did_it_help}
+            question="It made a difference."
+            score={scores?.did_it_help?.mean}
+            n={scores?.did_it_help?.n}
+            recorded={review?.draft?.answer_did_it_help}
             readOnly={confirmed}
             choice={didItHelp}
             setChoice={edit(setDidItHelp)}
@@ -353,7 +342,7 @@ export default function ReviewPage() {
       </TaskCard>
 
       <TaskCard
-        n={3}
+        n={4}
         id="part-evidence"
         title="See the evidence side by side"
         status={confirmed || answered ? "done" : "todo"}
@@ -387,12 +376,12 @@ export default function ReviewPage() {
             </p>
             <dl className="mt-3 space-y-2.5">
               {[
-                ["Did we do it?", didWeDoIt],
-                ["Did it help?", didItHelp],
+                ["Did we do it?", confirmed ? review?.draft?.answer_did_we_do_it : scores ? `${scores.did_we_do_it.mean} of 5` : answer(didWeDoIt, "")],
+                ["Did it help?", confirmed ? review?.draft?.answer_did_it_help : scores ? `${scores.did_it_help.mean} of 5` : answer(didItHelp, "")],
               ].map(([q, a]) => (
                 <div key={q} className="flex items-center justify-between gap-2">
                   <dt>{q}</dt>
-                  <dd className={`rounded-full px-3 py-0.5 font-semibold ${a ? ANSWER_TONE[a] : "bg-fall-bg text-fall"}`}>{a || "Not answered"}</dd>
+                  <dd>{a ? <TeamScore text={a} /> : <span className="rounded-full bg-fall-bg px-3 py-0.5 font-semibold text-fall">Not answered</span>}</dd>
                 </div>
               ))}
             </dl>
@@ -423,7 +412,7 @@ export default function ReviewPage() {
       </TaskCard>
 
       <TaskCard
-        n={4}
+        n={5}
         id="part-summary"
         title="Summary for the record"
         status={confirmed ? "done" : "todo"}
@@ -458,7 +447,6 @@ export default function ReviewPage() {
   );
 }
 
-const STATUS_WORD: Record<string, string> = { done: "done", in_progress: "in progress", not_started: "not started" };
 
 /** The team check (judges' feedback): open the anonymous link, see how many have answered, add demo answers. */
 function TeamCheckBar({
@@ -479,33 +467,50 @@ function TeamCheckBar({
   const { state } = useTeam();
   const presenter = usePresenter();
   const [sharing, setSharing] = useState(false);
+  const [closing, setClosing] = useState(false);
   if (readOnly && !check) return null;
   return (
     <div className="rounded-lg border border-line px-4 py-3">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Ask the team, anonymously</span>
-          {!check?.shown && <span className="block">A 1-minute form: where each commitment is, and the two questions below.</span>}
+        <span className="min-w-[14rem] flex-1">
+          <span className="block font-semibold">Send the two questions to the team</span>
+          {check?.open && check.response_count > 0 ? <span className="block">The average shows when you close it.</span> : !check?.shown && !check?.closed_on && <span className="block">Anonymous, 1 minute, after your meeting.</span>}
         </span>
         {!check ? (
           <Button variant="outline" busy={pending === "open_team_check"} busyLabel="Opening…" onClick={() => run("open_team_check")}>
-            Open the team check
+            Open the survey
           </Button>
         ) : (
           <>
             <span className={`rounded-full px-3 py-1 font-semibold ${check.shown ? "bg-tint text-action" : "bg-soft"}`}>
-              {check.shown ? `✓ ${check.response_count} answers in` : `${check.response_count} of ${check.min_n} answers needed to show results`}
+              {check.open ? `${check.response_count} answered` : check.shown ? `✓ Closed · ${check.response_count} answers` : `Closed · ${check.response_count} answers, ${check.min_n} needed for an average`}
             </span>
             {check.open && !readOnly && (
               <Button variant="outline" onClick={() => setSharing(!sharing)}>
                 {sharing ? "Hide the link" : "Send the link"}
               </Button>
             )}
+            {check.open && !readOnly && check.response_count > 0 && !closing && (
+              <Button variant="outline" onClick={() => setClosing(true)}>
+                Close and show
+              </Button>
+            )}
           </>
         )}
         <InfoTip text={m("TEAM_CHECK_NOTE")} />
       </div>
-      {check?.open && presenter && !check.shown && (
+      {check?.open && closing && !readOnly && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-fall-bg px-4 py-2.5">
+          <span className="min-w-[14rem] flex-1 font-semibold text-fall">
+            {check.response_count < check.min_n ? `Only ${check.response_count} answered: no average will show.` : "No one can answer after this."}
+          </span>
+          <Button variant="secondary" onClick={() => setClosing(false)}>Keep it open</Button>
+          <Button variant="outline" busy={pending === "close_team_check"} busyLabel="Closing…" onClick={() => run("close_team_check").then(() => setClosing(false))}>
+            Close the survey
+          </Button>
+        </div>
+      )}
+      {check?.open && presenter && check.response_count < check.min_n && (
         <button type="button" onClick={() => run("add_sample_check_answers")} className="t-small mt-2 cursor-pointer text-muted underline hover:text-ink">
           {pending === "add_sample_check_answers" ? "Adding…" : "Demo: add 5 sample answers"}
         </button>
@@ -513,9 +518,9 @@ function TeamCheckBar({
       {sharing && check?.open && !readOnly && (
         <div className="mt-3">
           <ShareLink
-            subject="Quick check before our review: 1 minute, anonymous"
+            subject="Two questions about what we agreed: 1 minute, anonymous"
             path={`/check?team=${teamId}&cycle=${state?.cycle.cycle_id ?? ""}`}
-            message={(url) => `Quick check before our review: where is each thing we agreed, did we do what we said, and did it make a difference? Anonymous, 1 minute. ${url}`}
+            message={(url) => `Thanks for meeting. Two questions, 1 to 5: did we do what we said, and did it make a difference? Anonymous, 1 minute. ${url}`}
           />
         </div>
       )}
@@ -523,7 +528,6 @@ function TeamCheckBar({
   );
 }
 
-/** The team's counts beside the status the manager chose, and a flag when the team's majority differs. */
 /** The goal's yearly values as a small line: it moves once a year and swings on its own, so one review can't read it. */
 function Trend({ points }: { points: { year: number; value: string; raw: string }[] }) {
   const w = 200, h = 44, pad = 6;
@@ -551,29 +555,3 @@ function Trend({ points }: { points: { year: number; value: string; raw: string 
   );
 }
 
-function TeamVotes({ check, id, chosen, differs, onUse, readOnly }: { check: TeamCheckView | null; id: string; chosen: string; differs: string; onUse: (s: string) => void; readOnly: boolean }) {
-  const votes = check?.shown ? check.votes[id] : undefined;
-  const majority = check?.majority[id];
-  if (!votes || !majority) return null;
-  const total = Object.values(votes).reduce((a, b) => a + (b ?? 0), 0);
-  const counts = (["done", "in_progress", "not_started"] as const)
-    .filter((s) => votes[s])
-    .map((s) => `${votes[s]} ${STATUS_WORD[s]}`)
-    .join(" · ");
-  if (majority === chosen)
-    return (
-      <span title={`Team: ${counts}`} className="t-small mt-1 inline-flex rounded-full bg-tint px-2.5 py-0.5 font-semibold text-action">
-        ✓ Team agrees · {votes[majority]} of {total}
-      </span>
-    );
-  return (
-    <span title={`${differs}\nTeam: ${counts}`} className="t-small mt-1 inline-flex flex-wrap items-center gap-2 rounded-full bg-fall-bg px-2.5 py-0.5 font-semibold text-fall">
-      Team says {STATUS_WORD[majority]} · {votes[majority]} of {total}
-      {!readOnly && (
-        <button type="button" onClick={() => onUse(majority)} className="cursor-pointer underline">
-          Use it
-        </button>
-      )}
-    </span>
-  );
-}

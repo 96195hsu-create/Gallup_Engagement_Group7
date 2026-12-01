@@ -50,10 +50,12 @@ def _upgrade_now(con: sqlite3.Connection, db: Path) -> None:
         if commitment_cols and column not in commitment_cols:
             con.execute(f"ALTER TABLE commitments ADD COLUMN {column} TEXT")
     if have:  # tables added after the first build
-        from core import feedback, team_check
+        from core import checkin, feedback, later_updates, team_check
 
         feedback.ensure_table(con)
         team_check.ensure_table(con)
+        later_updates.ensure_table(con)
+        checkin.ensure_table(con)
     _upgraded.add(db)
 
 

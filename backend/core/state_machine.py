@@ -25,7 +25,7 @@ from core.db import transaction
 from core.messages import REQUIREMENTS, STEP_MAP, msg
 from core.results import check_min_n, current_survey_id, team_results
 from core.records import new_draft
-from core import team_check, team_input
+from core import checkin, later_updates, team_check, team_input
 from core.team_members import all_names, replace_names
 from guard.input import validate_input
 from tools.plan_check import CommitmentIn, check_plan
@@ -83,9 +83,13 @@ ACTIONS: dict[str, ActionSpec] = {
     "save_review_draft": ActionSpec(5, 5, _REVIEW_DONE),
     "draft_review_summary": ActionSpec(5, 5, _REVIEW_DONE),
     "confirm_review": ActionSpec(5, 5, _REVIEW_DONE),
+    "plan_checkin": ActionSpec(4, 5, _REVIEW_DONE),  # the check-in meeting (user 2026-11-30, OPEN_ITEMS #108)
     "open_team_check": ActionSpec(5, 5, _REVIEW_DONE),  # the team's anonymous say on each status (judges, 2026-11-16)
+    "close_team_check": ActionSpec(5, 5, _REVIEW_DONE),  # the average shows only after it (OPEN_ITEMS #109)
     "add_sample_check_answers": ActionSpec(5, 5, _REVIEW_DONE),  # demo only
     "carryover_choice": ActionSpec(1, 3, _MEETING_DONE),
+    # a commitment left in a finished cycle: the running cycle's stage does not matter and never changes (#107)
+    "update_closed_commitment": ActionSpec(0, 6),
     "keep_going": ActionSpec(6, 6),
     "adjust_plan": ActionSpec(6, 6),
     "new_focus": ActionSpec(6, 6),
@@ -323,13 +327,17 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
         "close_cycle": [("close_reason", lambda: bool((body.get("reason") or "").strip()))],
         "reschedule_review": [("date_after_today", lambda: bool(body.get("date"))
                                and date.fromisoformat(body["date"]) > clock.today())],
+        "plan_checkin": checkin.requirements(cycle, body),
         "open_team_check": [("non_retired_commitment", lambda: bool(open_commitments))],
         "explain_plan_check": [("plan_flags", lambda: bool((d := _draft(con, cid, "meeting_draft"))
                                                            and json.loads(d["json"]).get("plan_check", {}).get("warnings")))],
+        "close_team_check": [("team_check_open", lambda: team_check.is_open(con, cycle))],
         "add_sample_check_answers": [("team_check_open", lambda: team_check.is_open(con, cycle))],
         "confirm_review": [
-            ("both_answers", lambda: bool((body.get("answer_did_we_do_it") or "").strip())
-             and bool((body.get("answer_did_it_help") or "").strip())),
+            ("team_check_closed", lambda: not team_check.waits(con, cycle)),
+            ("both_answers", lambda: all((v or "").strip() for k, v in team_check.with_answers(con, cycle, body).items()
+                                         if k in team_check.FIELDS.values()) and all(
+                 f in team_check.with_answers(con, cycle, body) for f in team_check.FIELDS.values())),
             ("all_statuses", lambda: all(str(r["commitment_id"]) in (body.get("statuses") or {}) for r in open_commitments)),
         ],
     }.get(action, []) or team_input.requirements(con, action, cycle, body)
@@ -370,7 +378,8 @@ _TEXT_CHECKED = {"save_kit_edits": ("kit", ()),
                  "confirm_meeting": ("meeting", ("notes", "quotes", "extraction")),
                  "save_review_draft": ("review", ()),
                  "draft_review_summary": ("review", ()),
-                 "confirm_review": ("review", ())}
+                 "confirm_review": ("review", ()),
+                 "plan_checkin": ("track", ())}
 
 
 def _texts(value, path: str = ""):
@@ -471,6 +480,19 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         from core.dispatch import explain_plan_check
         log_event(con, team_id, cycle["cycle_id"], "meeting", "explain_plan_check", {})
         return explain_plan_check(con, cycle)
+    if action == "plan_checkin":
+        with transaction(con):
+            checkin.plan(con, cycle, body)
+            schedule_reminders(con, cycle["cycle_id"])  # the review date may have moved (SPEC 4.15)
+            log_event(con, team_id, cycle["cycle_id"], "track", action, {"date": body["meeting_date"], "repeats": body.get("repeats", "once")})
+        build_agent_db.build()
+        return ActionResult(True, step=cycle["step"])
+    if action == "update_closed_commitment":
+        with transaction(con):
+            why = later_updates.update(con, team_id, body.get("commitment_id"), body.get("progress"))
+            if why is None:
+                log_event(con, team_id, cycle["cycle_id"], "done", action, {"progress": body.get("progress")})
+        return ActionResult(why is None, message=why, step=cycle["step"])
     if action == "update_progress":
         return _update_progress(con, cycle, body)
     if action == "save_question_list":
@@ -491,9 +513,10 @@ def run_action(con: sqlite3.Connection, team_id: str, action: str, body: dict) -
         return _draft_review_summary(con, cycle, body)
     if action == "confirm_review":
         return _confirm_review(con, cycle, body)
-    if action in ("open_team_check", "add_sample_check_answers"):
+    if action in ("open_team_check", "close_team_check", "add_sample_check_answers"):
         log_event(con, team_id, cycle["cycle_id"], "review", action, {})
-        run = team_check.open_check if action == "open_team_check" else team_check.add_sample_answers
+        run = {"open_team_check": team_check.open_check, "close_team_check": team_check.close_check,
+               "add_sample_check_answers": team_check.add_sample_answers}[action]
         return run(con, cycle, body)
     if action == "keep_going":
         return _keep_going(con, cycle)
@@ -886,11 +909,13 @@ def _draft_review_summary(con, cycle, body):
 def _confirm_review(con, cycle, body):
     from api.views import review_evidence
 
+    body = team_check.with_answers(con, cycle, body)
     today = clock.today().isoformat()
     # SPEC 3.2: a record shows the values it was confirmed with, even if the goal changes later
     evidence = review_evidence(con, cycle["team_id"])
     with transaction(con):
-        _new_record(con, cycle["cycle_id"], "review", {**body, "review_round": cycle["review_round"], "evidence": evidence}, today)
+        _new_record(con, cycle["cycle_id"], "review", {**body, "agreed": checkin.agreed_ids(body),
+                                                       "review_round": cycle["review_round"], "evidence": evidence}, today)
         for key, status in (body.get("statuses") or {}).items():
             con.execute("UPDATE commitments SET status=? WHERE commitment_id=? AND cycle_id=?", (status, int(key), cycle["cycle_id"]))
         _set_stage(con, cycle["cycle_id"], 6)
@@ -995,10 +1020,12 @@ def _close_and_start(con: sqlite3.Connection, cycle: sqlite3.Row, choice: str, r
         carried = [(r[0], cid) for r in con.execute(
             "SELECT commitment_id FROM commitments WHERE cycle_id=? AND retired=0 AND status != 'done' "
             "ORDER BY commitment_id", (cid,))]
+        later = later_updates.latest(con)
         # still waiting here (never decided, or brought but not confirmed): they keep waiting in the next cycle
         carried += [tuple(r) for r in con.execute(
             "SELECT k.commitment_id, k.from_cycle_id FROM carryovers k JOIN commitments c USING (commitment_id) "
-            "WHERE k.to_cycle_id=? AND k.choice != 'close_with_reason' AND c.cycle_id != ? ORDER BY k.carryover_id", (cid, cid))]
+            "WHERE k.to_cycle_id=? AND k.choice != 'close_with_reason' AND c.cycle_id != ? ORDER BY k.carryover_id", (cid, cid))
+            if later.get(r[0], {}).get("status") != "done"]  # finished since: nothing left to carry (#107)
         con.execute("UPDATE cycles SET status='closed', close_reason=?, closed_on=? WHERE cycle_id=?", (reason, today, cid))
         schedule_reminders(con, cid)  # SPEC 4.15: a closed cycle keeps no reminder rows
         log_event(con, team_id, cid, None, choice, {"metric_id": metric_id, "reason": reason})
@@ -1050,9 +1077,11 @@ def _delete_cycle(con: sqlite3.Connection, cycle: sqlite3.Row) -> ActionResult:
         con.execute("UPDATE commitments SET retired=0, cycle_id=(SELECT from_cycle_id FROM carryovers k WHERE "
                     "k.commitment_id=commitments.commitment_id AND k.to_cycle_id=?) WHERE cycle_id=? AND commitment_id IN "
                     "(SELECT commitment_id FROM carryovers WHERE to_cycle_id=?)", (cid, cid, cid))
+        later = later_updates.latest(con)
         carried = [tuple(r) for r in con.execute(
             "SELECT k.commitment_id, k.from_cycle_id FROM carryovers k JOIN commitments c USING (commitment_id) "
-            "WHERE k.to_cycle_id=? AND c.status != 'done' ORDER BY k.carryover_id", (cid,))]
+            "WHERE k.to_cycle_id=? AND c.status != 'done' ORDER BY k.carryover_id", (cid,))
+            if later.get(r[0], {}).get("status") != "done"]
         con.execute("UPDATE cycles SET status='closed', close_reason='deleted', closed_on=?, deleted_on=? WHERE cycle_id=?",
                     (today, today, cid))
         schedule_reminders(con, cid)  # SPEC 4.15: a closed cycle keeps no reminder rows

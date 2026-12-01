@@ -13,7 +13,7 @@ from core.attention import attention
 from core import clock
 from core.messages import msg, unavailable
 from core.results import current_survey_id, surveys, team_results
-from core import team_input
+from core import later_updates, team_input
 from core.cycle_names import label as cycle_label
 from core.state_machine import active_cycle, active_cycles, current_goal, current_ranking, kpi_available, stage
 from tools.ranking import RankingResult
@@ -249,6 +249,7 @@ def history(con: sqlite3.Connection, team_id: str) -> dict:
         "SELECT cycle_id,team_id,cycle_number,name,focus_item_ids_json,step,status,close_reason,started_on,closed_on,"
         "next_review_date FROM cycles WHERE team_id=? AND deleted_on IS NULL ORDER BY cycle_id DESC", (team_id,)
     )]
+    later, moving = later_updates.latest(con), later_updates.brought(con)
     for c in cycles:
         c["label"] = cycle_label(con, c)
         del c["focus_item_ids_json"]
@@ -268,9 +269,16 @@ def history(con: sqlite3.Connection, team_id: str) -> dict:
         for x in commitments:
             x["tracked"] = x["status"] if reviewed else x["progress"]
         c["tracked_as"] = "at_review" if reviewed else "live"
+        # what happened after the cycle was finished (core/later_updates.py): the record's own status stays as at_close
+        if c["status"] == "closed":
+            for x in commitments:
+                x["at_close"] = x["tracked"]
+                if x["commitment_id"] in later:
+                    x["tracked"], x["updated_on"] = later[x["commitment_id"]]["status"], later[x["commitment_id"]]["on"]
+                x["can_update"] = x["commitment_id"] not in moving
         c["meeting"] = None if meeting is None else {k: meeting.get(k) for k in ("meeting_date", "focus_items", "key_points", "quotes", "first_review_date", "questions")}
         c["commitments"] = commitments
-        c["review"] = None if review is None else {k: review.get(k) for k in ("held_date", "answer_did_we_do_it", "answer_did_it_help", "summary_text", "evidence", "statuses")}
+        c["review"] = None if review is None else {k: review.get(k) for k in ("held_date", "answer_did_we_do_it", "answer_did_it_help", "summary_text", "evidence", "statuses", "agreed")}
         c["decision"] = decision
     return {"cycles": cycles, "past_decisions": past}
 
@@ -369,6 +377,8 @@ def carryovers(con: sqlite3.Connection, team_id: str) -> dict:
         "SELECT k.carryover_id, k.choice, k.reason, c.commitment_id, c.item_id, c.text, c.progress, c.status, "
         "c.due_date, f.cycle_number AS from_cycle, f.cycle_id AS from_cycle_id FROM carryovers k JOIN commitments c USING (commitment_id) "
         "JOIN cycles f ON f.cycle_id = k.from_cycle_id WHERE k.to_cycle_id=? ORDER BY k.carryover_id", (cycle["cycle_id"],))]
+    later = later_updates.latest(con)  # finished since (#107): nothing left to decide, unless it was already brought
+    rows = [r for r in rows if r["choice"] == "bring" or later.get(r["commitment_id"], {}).get("status") != "done"]
     for r in rows:
         r["from_label"] = cycle_label(con, con.execute("SELECT * FROM cycles WHERE cycle_id=?", (r.pop("from_cycle_id"),)).fetchone())
     return {"carryovers": rows, "editable": 1 <= cycle["step"] <= 3 and cycle["reopened_from"] is None}

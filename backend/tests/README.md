@@ -53,6 +53,7 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_identifying.py` | Anonymity beyond names: words that point to one person found and made general for the model, the notes stored as typed, step 5 filled in without AI |
 | `test_access.py` | Sign-in: nothing without signing in, a manager sees only their team (403 for others), the demo presenter sees all, team links stay open, forged cookies refused |
 | `test_calendar_export.py` | The plan as an .ics file (meeting, review, due dates) and a Teams/Slack message; no owner names |
+| `test_checkin.py` | The check-in meeting is planned, repeats until the review, sends nothing; the record keeps what the team agreed on |
 | `test_attention.py` | What waits for the manager, by date; a done commitment is never late; no names, no scores |
 | `test_kit_regenerate.py` | Regenerate one question or one part of the kit: the rest stays; nothing changes without the model or a different answer; bad parts refused |
 | `test_rate_limited.py` | A 429 after the retries is `RATE_LIMITED` in both model clients, in `agent_calls` and in the message (OPEN_ITEMS #69); never calls Azure |
@@ -71,6 +72,7 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_score_sheets.py` | Evaluation v5.1 4.2–4.4: R1 and R5 by code, the item score out of 10 (7 of 8 points = 8.75), automatic fails, blocked input not scored, hand-offs, and the Correct / Correct refusal / Wrong verdict |
 | `test_user_test_summary.py` | Evaluation v5.1 3.7: the SUS score and the session summary (M-02, M-04, suggestions kept, read-aloud count, targets) |
 | `test_llm_judge.py` | Evaluation v5.1, Part 4: the judge sends only question, tool results, passages and answer; writes the sheet; records failed calls; reruns 10%; agreement with humans; model calls report their tokens |
+| `test_later_updates.py` | A commitment left in a finished cycle can be updated later; the record and the running cycle stay as they were |
 | `chat_fixtures.py` | Helpers for the handoff tests: a temporary agent.db and scripted models (not a test file) |
 | `fixtures/` | Small hand-made inputs for tests |
 | `test_question_list.py` | The meeting's question list: defaults, saving only known questions, names replaced, kept in the meeting record |

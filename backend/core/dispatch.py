@@ -532,7 +532,10 @@ def draft_review_summary(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict
         "SELECT commitment_id, text FROM commitments WHERE cycle_id=? AND retired=0", (cycle["cycle_id"],))}
     # The team-confirmed statuses being drafted at step 7 (not the stored progress / status columns).
     statuses = [{"text": texts[k], "status": v} for k, v in (body.get("statuses") or {}).items() if k in texts]
-    answers = {"did_we_do_it": body.get("answer_did_we_do_it", ""), "did_it_help": body.get("answer_did_it_help", "")}
+    from core import team_check
+    body = team_check.with_answers(con, cycle, body)
+    # a model gets no numbers (AGENTS rule 1): the score is shown next to the summary, not in it
+    answers = {q: team_check.without_scores(body.get(f, "")) for q, f in team_check.FIELDS.items()}
     held_date = body.get("held_date") or clock.today().isoformat()
     kpi_view, q12_items = _review_evidence_for_model(con, s, cycle, held_date)
     goal_label = config.KPIS[s.goal["metric_id"]][0] if s.goal else None

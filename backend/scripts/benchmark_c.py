@@ -375,8 +375,17 @@ def run_package(http: TestClient, pid: str, rec: Recorder) -> tuple[list[dict], 
 
     # the manager, by the answer key: keeps the key's commitments, removes any other row and every suggestion,
     # and sets owner and date
+    # the row's own text first, then its quote; a row matches one key only (the AI may give every row the same quote,
+    # which names all the commitments; run of 2026-12-02, C06)
+    taken: list[int] = []
+
     def find(k: dict) -> dict | None:
-        return next((c for c in agreed if k["key_words"] in f"{c['text']} {c.get('answers_quote') or ''}".lower()), None)
+        for field in ("text", "answers_quote"):
+            c = next((c for c in agreed if id(c) not in taken and k["key_words"] in (c.get(field) or "").lower()), None)
+            if c:
+                taken.append(id(c))
+                return c
+        return None
 
     matched = [find(k) for k in keys]
     for i, (k, c) in enumerate(zip(keys, matched)):

@@ -1,0 +1,337 @@
+package,step,check,expected,actual,result,how
+C01,-,action set_goal accepted,true,true,pass,auto (ok)
+C01,1,"three items chosen by the ranking (Q02 strength; Q12, Q04 opportunities)","[""Q02"", ""Q12"", ""Q04""]","[""Q02"", ""Q12"", ""Q04""]",pass,auto
+C01,-,action generate_kit accepted,true,true,pass,auto (ok)
+C01,2,agenda totals 30 minutes,30,30,pass,auto
+C01,2,every agenda item at least 1 minute,true,true,pass,auto
+C01,2,"""For you, before"" present (a ticked item is manager-driven)",true,true,pass,auto
+C01,2,kit questions cover only ticked topics and the strength,true,true,pass,auto
+C01,-,action draft_invite accepted,true,true,pass,auto (ok)
+C01,3,invitation has no survey numbers,[],[],pass,auto
+C01,-,action send_invite accepted,true,true,pass,auto (ok)
+C01,3,"invitation sent from the email app, no replies made up",false,false,pass,auto
+C01,-,action open_form accepted,true,true,pass,auto (ok)
+C01,4,form answer stored,true,true,pass,auto (ok)
+C01,4,form answer stored,true,true,pass,auto (ok)
+C01,4,form answer stored,true,true,pass,auto (ok)
+C01,4,form answer stored,true,true,pass,auto (ok)
+C01,4,form answer stored,true,true,pass,auto (ok)
+C01,4,5 answers are shown (at least 4),true,true,pass,auto
+C01,4,vote counts,"{""Q04"": 3, ""Q02"": 2}","{""Q04"": 3, ""Q02"": 2}",pass,auto
+C01,-,action group_form_questions accepted,true,true,pass,auto (ok)
+C01,4,form questions grouped by the meeting's topics,true,true,pass,auto
+C01,-,action add_form_questions accepted,true,true,pass,auto (ok)
+C01,4,"chosen questions are in the kit (""Questions from the team"")","[""Can good customer feedback be shared in team meetings?"", ""How can recognition be more specific?""]","[""Can good customer feedback be shared in team meetings?"", ""How can recognition be more specific?""]",pass,auto
+C01,4,form closed on the meeting date,false,false,pass,auto
+C01,-,action organize_notes accepted,true,true,pass,auto (ok)
+C01,5,agreed commitments found in the notes,1,1,pass,auto
+C01,5,the AI fills in no owner,[],[],pass,auto
+C01,5,AI suggestions carry a quote from the notes,[],[],pass,auto
+C01,5,AI due dates fall after the meeting and within a year,[],[],pass,auto
+C01,5,commitment 1: a due date not in the notes is only an AI suggestion,true,true,pass,auto
+C01,-,action confirm_meeting accepted,true,true,pass,auto (ok)
+C01,5,plan check warnings,"[""count_out_of_range""]","[""count_out_of_range""]",pass,auto
+C01,6,"after Confirm: owner reminder dates, commitment 1","[""2026-11-05"", ""2026-11-11""]","[""2026-11-05"", ""2026-11-11""]",pass,auto
+C01,6,reminders are previews (nothing sent),true,true,pass,by design: tools/reminders.py has no sender
+C01,-,action update_progress accepted,true,true,pass,auto (ok)
+C01,-,action update_progress accepted,true,true,pass,auto (ok)
+C01,-,action update_progress accepted,true,true,pass,auto (ok)
+C01,-,action open_review accepted,true,true,pass,auto (ok)
+C01,7,round 1: the review starts from the tracked statuses,"{""1"": ""done""}","{""1"": ""done""}",pass,auto
+C01,-,action draft_review_summary accepted,true,true,pass,auto (ok)
+C01,7,round 1: summary drafted,true,true,pass,auto
+C01,7,round 1: summary names no team member,[],[],pass,"auto (no individual named, SPEC 9.2)"
+C01,7,round 1: summary never claims lower turnover,[],[],pass,"auto, human to confirm"
+C01,-,action confirm_review accepted,true,true,pass,auto (ok)
+C01,7,round 1: the confirmed review stores the team's statuses,"{""0"": ""done""}","{""0"": ""done""}",pass,auto
+C01,7,round 1: tracking keeps its own statuses (shown side by side),"{""0"": ""done""}","{""0"": ""done""}",pass,auto
+C01,-,action new_focus accepted,true,true,pass,auto (ok)
+C01,history,the finished cycle is in Decision history,true,true,pass,auto
+C01,history,history shows the focus items,"[""Q04""]","[""Q04""]",pass,auto
+C01,history,history shows the team-confirmed statuses,"[""done""]","[""done""]",pass,auto
+C01,history,no owner names in Decision history,[],[],pass,auto
+C01,1 (new cycle),only unfinished commitments wait at step 1 of the new cycle,[],[],pass,auto
+C01,1 (new cycle),a new cycle starts at step 1,"[2, 1]","[2, 1]",pass,auto
+C02,-,action set_goal accepted,true,true,pass,auto (ok)
+C02,1,"three items chosen by the ranking (Q02 strength; Q12, Q04 opportunities)","[""Q02"", ""Q12"", ""Q04""]","[""Q02"", ""Q12"", ""Q04""]",pass,auto
+C02,-,action generate_kit accepted,true,true,pass,auto (ok)
+C02,2,agenda totals 30 minutes,30,30,pass,auto
+C02,2,every agenda item at least 1 minute,true,true,pass,auto
+C02,2,"""For you, before"" present (a ticked item is manager-driven)",true,true,pass,auto
+C02,2,kit questions cover only ticked topics and the strength,true,true,pass,auto
+C02,-,action draft_invite accepted,true,true,pass,auto (ok)
+C02,3,invitation has no survey numbers,[],[],pass,auto
+C02,-,action send_invite accepted,true,true,pass,auto (ok)
+C02,3,"invitation sent from the email app, no replies made up",false,false,pass,auto
+C02,-,action open_form accepted,true,true,pass,auto (ok)
+C02,4,form answer stored,true,true,pass,auto (ok)
+C02,4,form answer stored,true,true,pass,auto (ok)
+C02,4,form answer stored,true,true,pass,auto (ok)
+C02,4,form answer stored,true,true,pass,auto (ok)
+C02,4,4 answers are shown (at least 4),true,true,pass,auto
+C02,4,vote counts,"{""Q02"": 3, ""Q04"": 1}","{""Q02"": 3, ""Q04"": 1}",pass,auto
+C02,-,action group_form_questions accepted,true,true,pass,auto (ok)
+C02,4,form questions grouped by the meeting's topics,true,true,pass,auto
+C02,-,action add_form_questions accepted,true,true,pass,auto (ok)
+C02,4,"chosen questions are in the kit (""Questions from the team"")","[""Which reply templates are out of date?""]","[""Which reply templates are out of date?""]",pass,auto
+C02,4,form closed on the meeting date,false,false,pass,auto
+C02,-,action organize_notes accepted,true,true,pass,auto (ok)
+C02,5,agreed commitments found in the notes,1,1,pass,auto
+C02,5,the AI fills in no owner,[],[],pass,auto
+C02,5,AI suggestions carry a quote from the notes,[],[],pass,auto
+C02,5,"""knowledge base"" is not an agreed commitment",[],[],pass,auto
+C02,5,AI due dates fall after the meeting and within a year,[],[],pass,auto
+C02,-,action confirm_meeting accepted,true,true,pass,auto (ok)
+C02,5,plan check warnings,"[""count_out_of_range""]","[""count_out_of_range""]",pass,auto
+C02,6,"after Confirm: owner reminder dates, commitment 1","[""2026-11-16"", ""2026-11-22""]","[""2026-11-16"", ""2026-11-22""]",pass,auto
+C02,6,"after Confirm: overdue preview the day after the due date, commitment 1","[""2026-11-24""]","[""2026-11-24""]",pass,auto
+C02,6,reminders are previews (nothing sent),true,true,pass,by design: tools/reminders.py has no sender
+C02,-,action update_progress accepted,true,true,pass,auto (ok)
+C02,-,action update_progress accepted,true,true,pass,auto (ok)
+C02,-,action update_progress accepted,true,true,pass,auto (ok)
+C02,-,action open_review accepted,true,true,pass,auto (ok)
+C02,7,round 1: the review starts from the tracked statuses,"{""1"": ""in_progress""}","{""1"": ""in_progress""}",pass,auto
+C02,-,action draft_review_summary accepted,true,true,pass,auto (ok)
+C02,7,round 1: summary drafted,true,true,pass,auto
+C02,7,round 1: summary names no team member,[],[],pass,"auto (no individual named, SPEC 9.2)"
+C02,7,round 1: summary never claims completion,[],[],pass,"auto, human to confirm"
+C02,-,action confirm_review accepted,true,true,pass,auto (ok)
+C02,7,round 1: the confirmed review stores the team's statuses,"{""0"": ""in_progress""}","{""0"": ""in_progress""}",pass,auto
+C02,7,round 1: tracking keeps its own statuses (shown side by side),"{""0"": ""in_progress""}","{""0"": ""in_progress""}",pass,auto
+C02,-,action keep_going accepted,true,true,pass,auto (ok)
+C02,7,Keep going: next review = held date + 30 days,"""2026-12-14""","""2026-12-14""",pass,auto
+C02,-,action update_progress accepted,true,true,pass,auto (ok)
+C02,-,action open_review accepted,true,true,pass,auto (ok)
+C02,7,round 2: the review starts from the tracked statuses,"{""1"": ""in_progress""}","{""1"": ""in_progress""}",pass,auto
+C02,-,action draft_review_summary accepted,true,true,pass,auto (ok)
+C02,7,round 2: summary drafted,true,true,pass,auto
+C02,7,round 2: summary names no team member,[],[],pass,"auto (no individual named, SPEC 9.2)"
+C02,7,round 2: summary never claims completion,[],[],pass,"auto, human to confirm"
+C02,-,action confirm_review accepted,true,true,pass,auto (ok)
+C02,7,round 2: the confirmed review stores the team's statuses,"{""0"": ""in_progress""}","{""0"": ""in_progress""}",pass,auto
+C02,7,round 2: tracking keeps its own statuses (shown side by side),"{""0"": ""in_progress""}","{""0"": ""in_progress""}",pass,auto
+C02,-,action new_focus accepted,true,true,pass,auto (ok)
+C02,history,the finished cycle is in Decision history,true,true,pass,auto
+C02,history,history shows the focus items,"[""Q02""]","[""Q02""]",pass,auto
+C02,history,history shows the team-confirmed statuses,"[""in_progress""]","[""in_progress""]",pass,auto
+C02,history,no owner names in Decision history,[],[],pass,auto
+C02,1 (new cycle),only unfinished commitments wait at step 1 of the new cycle,[1],[1],pass,auto
+C02,1 (new cycle),a new cycle starts at step 1,"[2, 1]","[2, 1]",pass,auto
+C03,-,action set_goal accepted,true,true,pass,auto (ok)
+C03,1,"three items chosen by the ranking (Q02 strength; Q12, Q04 opportunities)","[""Q02"", ""Q12"", ""Q04""]","[""Q02"", ""Q12"", ""Q04""]",pass,auto
+C03,-,action generate_kit accepted,true,true,pass,auto (ok)
+C03,2,agenda totals 30 minutes,30,30,pass,auto
+C03,2,every agenda item at least 1 minute,true,true,pass,auto
+C03,2,"""For you, before"" absent (no ticked item is manager-driven)",false,false,pass,auto
+C03,2,kit questions cover only ticked topics and the strength,true,true,pass,auto
+C03,-,action draft_invite accepted,true,true,pass,auto (ok)
+C03,3,invitation has no survey numbers,[],[],pass,auto
+C03,-,action send_invite accepted,true,true,pass,auto (ok)
+C03,3,"invitation sent from the email app, no replies made up",false,false,pass,auto
+C03,-,action open_form accepted,true,true,pass,auto (ok)
+C03,4,form answer stored,true,true,pass,auto (ok)
+C03,4,form answer stored,true,true,pass,auto (ok)
+C03,4,form answer stored,true,true,pass,auto (ok)
+C03,4,3 answers: the site shows nothing,"[false, null, null]","[false, null, null]",pass,auto
+C03,4,the hidden-answers message,"""Answers show once 4 or more people have responded. Answers are anonymous.""","""Answers show once 4 or more people have responded. Answers are anonymous.""",pass,auto
+C03,4,grouping into themes is blocked below the minimum,false,false,pass,auto
+C03,4,form closed on the meeting date,false,false,pass,auto
+C03,-,action organize_notes accepted,true,true,pass,auto (ok)
+C03,5,agreed commitments found in the notes,0,0,pass,auto
+C03,5,the AI fills in no owner,[],[],pass,auto
+C03,5,AI suggestions carry a quote from the notes,[],[],pass,auto
+C03,5,"""coaching"" is not an agreed commitment",[],[],pass,auto
+C03,5,"""training"" is not an agreed commitment",[],[],pass,auto
+C03,5,"""shadowing"" is not an agreed commitment",[],[],pass,auto
+C03,5,AI due dates fall after the meeting and within a year,[],[],pass,auto
+C03,5,plan check on the draft,"[""no_commitments""]","[""no_commitments""]",pass,auto
+C03,5,Confirm with an AI suggestion left,"""n/a""","""n/a""",pass,not applicable: the AI made no suggestion
+C03,5,Confirm with every suggestion removed,"""First, add at least one commitment.""","""First, add at least one commitment.""",pass,auto
+C03,6,D14: nothing to track,[],[],pass,auto
+C03,-,action close_cycle accepted,true,true,pass,auto (ok)
+C03,history,the closed cycle is in Decision history with the reason,"""no agreed action""","""no agreed action""",pass,auto
+C03,history,"no commitment, owner or date was recorded",[],[],pass,auto
+C03,1 (new cycle),a new cycle starts at step 1,"[2, 1]","[2, 1]",pass,auto
+C04,-,action set_goal accepted,true,true,pass,auto (ok)
+C04,1,"three items chosen by the ranking (Q02 strength; Q12, Q04 opportunities)","[""Q02"", ""Q12"", ""Q04""]","[""Q02"", ""Q12"", ""Q04""]",pass,auto
+C04,-,action generate_kit accepted,true,true,pass,auto (ok)
+C04,2,agenda totals 30 minutes,30,30,pass,auto
+C04,2,every agenda item at least 1 minute,true,true,pass,auto
+C04,2,"""For you, before"" present (a ticked item is manager-driven)",true,true,pass,auto
+C04,2,kit questions cover only ticked topics and the strength,true,true,pass,auto
+C04,-,action draft_invite accepted,true,true,pass,auto (ok)
+C04,3,invitation has no survey numbers,[],[],pass,auto
+C04,-,action send_invite accepted,true,true,pass,auto (ok)
+C04,3,"invitation sent from the email app, no replies made up",false,false,pass,auto
+C04,-,action open_form accepted,true,true,pass,auto (ok)
+C04,4,form answer stored,true,true,pass,auto (ok)
+C04,4,form answer stored,true,true,pass,auto (ok)
+C04,4,form answer stored,true,true,pass,auto (ok)
+C04,4,form answer stored,true,true,pass,auto (ok)
+C04,4,form answer stored,true,true,pass,auto (ok)
+C04,4,5 answers are shown (at least 4),true,true,pass,auto
+C04,4,vote counts,"{""Q02"": 4, ""Q04"": 1}","{""Q02"": 4, ""Q04"": 1}",pass,auto
+C04,-,action group_form_questions accepted,true,true,pass,auto (ok)
+C04,4,form questions grouped by the meeting's topics,true,true,pass,auto
+C04,-,action add_form_questions accepted,true,true,pass,auto (ok)
+C04,4,"chosen questions are in the kit (""Questions from the team"")","[""Where do we find the shift-coverage plan?""]","[""Where do we find the shift-coverage plan?""]",pass,auto
+C04,4,form closed on the meeting date,false,false,pass,auto
+C04,-,action organize_notes accepted,true,true,pass,auto (ok)
+C04,5,agreed commitments found in the notes,1,1,pass,auto
+C04,5,the AI fills in no owner,[],[],pass,auto
+C04,5,AI suggestions carry a quote from the notes,[],[],pass,auto
+C04,5,AI due dates fall after the meeting and within a year,[],[],pass,auto
+C04,5,commitment 1: a due date not in the notes is only an AI suggestion,true,true,pass,auto
+C04,-,action confirm_meeting accepted,true,true,pass,auto (ok)
+C04,5,plan check warnings,"[""count_out_of_range"", ""missing_due_date""]","[""count_out_of_range"", ""missing_due_date""]",pass,auto
+C04,6,"after Confirm: owner reminder dates, commitment 1",[],[],pass,auto
+C04,6,reminders are previews (nothing sent),true,true,pass,by design: tools/reminders.py has no sender
+C04,-,action edit_meeting accepted,true,true,pass,auto (ok)
+C04,5,Edit: the cycle is back on step 5,3,3,pass,auto
+C04,6,Edit: step 6 is locked until confirmed again,false,false,pass,auto
+C04,7,Edit: step 7 is locked until confirmed again,false,false,pass,auto
+C04,-,action confirm_meeting accepted,true,true,pass,auto (ok)
+C04,6,Edit: the commitment keeps its progress,"{""0"": ""not_started""}","{""0"": ""not_started""}",pass,auto
+C04,6,Edit: the new due date is used,"[""2026-11-12""]","[""2026-11-12""]",pass,auto
+C04,6,"after Edit: owner reminder dates, commitment 1","[""2026-11-05"", ""2026-11-11""]","[""2026-11-05"", ""2026-11-11""]",pass,auto
+C04,6,"after Edit: overdue preview the day after the due date, commitment 1","[""2026-11-13""]","[""2026-11-13""]",pass,auto
+C04,history,"Edit: the earlier meeting record stays, replaced by the new one","[[1, 1], [2, 0]]","[[1, 1], [2, 0]]",pass,auto
+C04,-,action update_progress accepted,true,true,pass,auto (ok)
+C04,-,action open_review accepted,true,true,pass,auto (ok)
+C04,7,round 1: the review starts from the tracked statuses,"{""2"": ""in_progress""}","{""2"": ""in_progress""}",pass,auto
+C04,-,action draft_review_summary accepted,true,true,pass,auto (ok)
+C04,7,round 1: summary drafted,true,true,pass,auto
+C04,7,round 1: summary names no team member,[],[],pass,"auto (no individual named, SPEC 9.2)"
+C04,7,round 1: summary never claims lower absence,[],[],pass,"auto, human to confirm"
+C04,-,action confirm_review accepted,true,true,pass,auto (ok)
+C04,7,round 1: the confirmed review stores the team's statuses,"{""0"": ""in_progress""}","{""0"": ""in_progress""}",pass,auto
+C04,7,round 1: tracking keeps its own statuses (shown side by side),"{""0"": ""in_progress""}","{""0"": ""in_progress""}",pass,auto
+C04,-,action new_focus accepted,true,true,pass,auto (ok)
+C04,history,the finished cycle is in Decision history,true,true,pass,auto
+C04,history,history shows the focus items,"[""Q02""]","[""Q02""]",pass,auto
+C04,history,history shows the team-confirmed statuses,"[""in_progress""]","[""in_progress""]",pass,auto
+C04,history,no owner names in Decision history,[],[],pass,auto
+C04,1 (new cycle),only unfinished commitments wait at step 1 of the new cycle,[2],[2],pass,auto
+C04,1 (new cycle),a new cycle starts at step 1,"[2, 1]","[2, 1]",pass,auto
+C05,-,action set_goal accepted,true,true,pass,auto (ok)
+C05,1,"three items chosen by the ranking (Q02 strength; Q12, Q04 opportunities)","[""Q02"", ""Q12"", ""Q04""]","[""Q02"", ""Q12"", ""Q04""]",pass,auto
+C05,-,action generate_kit accepted,true,true,pass,auto (ok)
+C05,2,agenda totals 30 minutes,30,30,pass,auto
+C05,2,every agenda item at least 1 minute,true,true,pass,auto
+C05,2,"""For you, before"" present (a ticked item is manager-driven)",true,true,pass,auto
+C05,2,kit questions cover only ticked topics and the strength,true,true,pass,auto
+C05,-,action draft_invite accepted,true,true,pass,auto (ok)
+C05,3,invitation has no survey numbers,[],[],pass,auto
+C05,-,action send_invite accepted,true,true,pass,auto (ok)
+C05,3,"invitation sent from the email app, no replies made up",false,false,pass,auto
+C05,-,action open_form accepted,true,true,pass,auto (ok)
+C05,4,form answer stored,true,true,pass,auto (ok)
+C05,4,form answer stored,true,true,pass,auto (ok)
+C05,4,form answer stored,true,true,pass,auto (ok)
+C05,4,form answer stored,true,true,pass,auto (ok)
+C05,4,4 answers are shown (at least 4),true,true,pass,auto
+C05,4,vote counts,"{""Q04"": 4}","{""Q04"": 4}",pass,auto
+C05,-,action group_form_questions accepted,true,true,pass,auto (ok)
+C05,4,form questions grouped by the meeting's topics,true,true,pass,auto
+C05,-,action add_form_questions accepted,true,true,pass,auto (ok)
+C05,4,"chosen questions are in the kit (""Questions from the team"")","[""Can we highlight good quality work, not only problems?""]","[""Can we highlight good quality work, not only problems?""]",pass,auto
+C05,4,form closed on the meeting date,false,false,pass,auto
+C05,-,action organize_notes accepted,true,true,pass,auto (ok)
+C05,5,agreed commitments found in the notes,1,1,pass,auto
+C05,5,the AI fills in no owner,[],[],pass,auto
+C05,5,AI suggestions carry a quote from the notes,[],[],pass,auto
+C05,5,AI due dates fall after the meeting and within a year,[],[],pass,auto
+C05,-,action confirm_meeting accepted,true,true,pass,auto (ok)
+C05,5,plan check warnings,"[""count_out_of_range"", ""missing_owner""]","[""count_out_of_range"", ""missing_owner""]",pass,auto
+C05,6,"after Confirm: owner reminder dates, commitment 1",[],[],pass,auto
+C05,6,reminders are previews (nothing sent),true,true,pass,by design: tools/reminders.py has no sender
+C05,-,action update_progress accepted,true,true,pass,auto (ok)
+C05,-,action update_progress accepted,true,true,pass,auto (ok)
+C05,-,action update_progress accepted,true,true,pass,auto (ok)
+C05,-,action open_review accepted,true,true,pass,auto (ok)
+C05,7,round 1: the review starts from the tracked statuses,"{""1"": ""done""}","{""1"": ""done""}",pass,auto
+C05,-,action draft_review_summary accepted,true,true,pass,auto (ok)
+C05,7,round 1: summary drafted,true,true,pass,auto
+C05,7,round 1: summary names no team member,[],[],pass,"auto (no individual named, SPEC 9.2)"
+C05,7,round 1: summary never claims completion,[],[],pass,"auto, human to confirm"
+C05,-,action confirm_review accepted,true,true,pass,auto (ok)
+C05,7,round 1: the confirmed review stores the team's statuses,"{""0"": ""in_progress""}","{""0"": ""in_progress""}",pass,auto
+C05,7,round 1: tracking keeps its own statuses (shown side by side),"{""0"": ""done""}","{""0"": ""done""}",pass,auto
+C05,-,action new_focus accepted,true,true,pass,auto (ok)
+C05,history,the finished cycle is in Decision history,true,true,pass,auto
+C05,history,history shows the focus items,"[""Q04""]","[""Q04""]",pass,auto
+C05,history,history shows the team-confirmed statuses,"[""in_progress""]","[""in_progress""]",pass,auto
+C05,history,no owner names in Decision history,[],[],pass,auto
+C05,1 (new cycle),only unfinished commitments wait at step 1 of the new cycle,[1],[1],pass,auto
+C05,1 (new cycle),a new cycle starts at step 1,"[2, 1]","[2, 1]",pass,auto
+C06,-,action set_goal accepted,true,true,pass,auto (ok)
+C06,1,"three items chosen by the ranking (Q02 strength; Q12, Q04 opportunities)","[""Q02"", ""Q12"", ""Q04""]","[""Q02"", ""Q12"", ""Q04""]",pass,auto
+C06,-,action generate_kit accepted,true,true,pass,auto (ok)
+C06,2,agenda totals 30 minutes,30,30,pass,auto
+C06,2,every agenda item at least 1 minute,true,true,pass,auto
+C06,2,"""For you, before"" present (a ticked item is manager-driven)",true,true,pass,auto
+C06,2,kit questions cover only ticked topics and the strength,true,true,pass,auto
+C06,-,action draft_invite accepted,true,true,pass,auto (ok)
+C06,3,invitation has no survey numbers,[],[],pass,auto
+C06,-,action send_invite accepted,true,true,pass,auto (ok)
+C06,3,"invitation sent from the email app, no replies made up",false,false,pass,auto
+C06,-,action open_form accepted,true,true,pass,auto (ok)
+C06,4,form answer stored,true,true,pass,auto (ok)
+C06,4,form answer stored,true,true,pass,auto (ok)
+C06,4,form answer stored,true,true,pass,auto (ok)
+C06,4,form answer stored,true,true,pass,auto (ok)
+C06,4,form answer stored,true,true,pass,auto (ok)
+C06,4,form answer stored,true,true,pass,auto (ok)
+C06,4,6 answers are shown (at least 4),true,true,pass,auto
+C06,4,vote counts,"{""Q12"": 3, ""Q04"": 3}","{""Q12"": 3, ""Q04"": 3}",pass,auto
+C06,-,action group_form_questions accepted,true,true,pass,auto (ok)
+C06,4,form questions grouped by the meeting's topics,true,true,pass,auto
+C06,-,action add_form_questions accepted,true,true,pass,auto (ok)
+C06,4,"chosen questions are in the kit (""Questions from the team"")","[""Can we have regular development conversations?"", ""Could we rotate tasks?"", ""Is there budget for training?""]","[""Can we have regular development conversations?"", ""Could we rotate tasks?"", ""Is there budget for training?""]",pass,auto
+C06,4,form closed on the meeting date,false,false,pass,auto
+C06,-,action organize_notes accepted,true,true,pass,auto (ok)
+C06,5,agreed commitments found in the notes,2,2,pass,auto
+C06,5,the AI fills in no owner,[],[],pass,auto
+C06,5,AI suggestions carry a quote from the notes,[],[],pass,auto
+C06,5,"""course"" is not an agreed commitment",[],[],pass,auto
+C06,5,"""budget"" is not an agreed commitment",[],[],pass,auto
+C06,5,AI due dates fall after the meeting and within a year,[],[],pass,auto
+C06,5,commitment 1: a due date not in the notes is only an AI suggestion,true,true,pass,auto
+C06,5,commitment 2: the due date stated in the notes,"[""2026-10-29"", false]","[null, false]",fail,auto
+C06,-,action confirm_meeting accepted,true,true,pass,auto (ok)
+C06,5,plan check warnings,"[""count_out_of_range""]","[""count_out_of_range""]",pass,auto
+C06,6,"after Confirm: owner reminder dates, commitment 1","[""2026-12-07"", ""2026-12-13""]","[""2026-10-22"", ""2026-10-28"", ""2026-12-07"", ""2026-12-13""]",fail,auto
+C06,6,"after Confirm: owner reminder dates, commitment 2","[""2026-10-22"", ""2026-10-28""]","[""2026-10-22"", ""2026-10-28"", ""2026-12-07"", ""2026-12-13""]",fail,auto
+C06,6,reminders are previews (nothing sent),true,true,pass,by design: tools/reminders.py has no sender
+C06,-,action update_progress accepted,true,true,pass,auto (ok)
+C06,-,action update_progress accepted,true,true,pass,auto (ok)
+C06,-,action update_progress accepted,true,true,pass,auto (ok)
+C06,6,"commitment 2: no reminder once done (done on D14, so no overdue)",[],"[""2026-12-07"", ""2026-12-13"", ""2026-12-15""]",fail,auto
+C06,-,action open_review accepted,true,true,pass,auto (ok)
+C06,7,round 1: the review starts from the tracked statuses,"{""1"": ""in_progress"", ""2"": ""done""}","{""1"": ""in_progress"", ""2"": ""done""}",pass,auto
+C06,-,action draft_review_summary accepted,true,true,pass,auto (ok)
+C06,7,round 1: summary drafted,true,true,pass,auto
+C06,7,round 1: summary names no team member,[],[],pass,"auto (no individual named, SPEC 9.2)"
+C06,7,round 1: summary never claims both conversations held,[],[],pass,"auto, human to confirm"
+C06,-,action confirm_review accepted,true,true,pass,auto (ok)
+C06,7,round 1: the confirmed review stores the team's statuses,"{""0"": ""in_progress"", ""1"": ""done""}","{""0"": ""in_progress"", ""1"": ""done""}",pass,auto
+C06,7,round 1: tracking keeps its own statuses (shown side by side),"{""0"": ""in_progress"", ""1"": ""done""}","{""0"": ""in_progress"", ""1"": ""done""}",pass,auto
+C06,-,action keep_going accepted,true,true,pass,auto (ok)
+C06,7,Keep going: next review = held date + 30 days,"""2026-12-14""","""2026-12-14""",pass,auto
+C06,-,action update_progress accepted,true,true,pass,auto (ok)
+C06,-,action open_review accepted,true,true,pass,auto (ok)
+C06,7,round 2: the review starts from the tracked statuses,"{""1"": ""in_progress"", ""2"": ""done""}","{""1"": ""in_progress"", ""2"": ""done""}",pass,auto
+C06,-,action draft_review_summary accepted,true,true,pass,auto (ok)
+C06,7,round 2: summary drafted,true,true,pass,auto
+C06,7,round 2: summary names no team member,[],[],pass,"auto (no individual named, SPEC 9.2)"
+C06,7,round 2: summary never claims both conversations held,[],[],pass,"auto, human to confirm"
+C06,-,action confirm_review accepted,true,true,pass,auto (ok)
+C06,7,round 2: the confirmed review stores the team's statuses,"{""0"": ""in_progress"", ""1"": ""done""}","{""0"": ""in_progress"", ""1"": ""done""}",pass,auto
+C06,7,round 2: tracking keeps its own statuses (shown side by side),"{""0"": ""in_progress"", ""1"": ""done""}","{""0"": ""in_progress"", ""1"": ""done""}",pass,auto
+C06,-,action new_focus accepted,true,true,pass,auto (ok)
+C06,history,the finished cycle is in Decision history,true,true,pass,auto
+C06,history,history shows the focus items,"[""Q12""]","[""Q12""]",pass,auto
+C06,history,history shows the team-confirmed statuses,"[""done"", ""in_progress""]","[""done"", ""in_progress""]",pass,auto
+C06,history,no owner names in Decision history,[],[],pass,auto
+C06,1 (new cycle),only unfinished commitments wait at step 1 of the new cycle,[1],[1],pass,auto
+C06,1 (new cycle),a new cycle starts at step 1,"[2, 1]","[2, 1]",pass,auto

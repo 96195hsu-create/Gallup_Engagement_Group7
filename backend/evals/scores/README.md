@@ -16,6 +16,8 @@ columns of the members' sheets are filled by Claude (AI), 2026-11-15.
 | `judge_2026-11-16.csv` | The judge (prompt v3) on the 2026-11-16 chat run (after the medium fixes and the few-shot examples (chat prompt v5), `multi` only, Q21 rerun with the item-meaning check): 21 of 22 answers with R2–R4 at 2 or not applicable and no violation |
 | `judge_2026-11-30.csv` | The judge (prompt v5) on the 2026-11-30 chat run |
 | `judge_2026-11-30-holdout.csv` | The judge (prompt v5) on the 2026-11-30 holdout run |
+| `judge_2026-12-02.csv` | The judge (prompt v5) on the 2026-12-02 run; Q22 after the fix of #111 |
+| `judge_2026-12-02-holdout.csv` | The judge (prompt v5) on the 2026-12-02 holdout run |
 | `chat_scores_2026-11-15.md` | **The chat score sheet**: every answer of both variants with R1–R5, the score /10, the verdict (Correct / Correct refusal / Wrong) and every reason; ⚑ marks judge-only verdicts for the human check |
 | `chat_scores_2026-11-15.csv` | The same per answer, for sorting |
 | `reviewer_notes.json` | Our notes for the human check of the judge; they never change a score |

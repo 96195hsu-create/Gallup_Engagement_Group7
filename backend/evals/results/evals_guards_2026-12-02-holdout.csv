@@ -1,0 +1,4 @@
+variant,set,id,mode,deployment,ok,attempt,failures
+multi,chat,N23,adjust_kit,gpt-5.4,True,0,
+multi,chat,N26,adjust_kit,gpt-5.4,True,0,
+baseline-1,chat,N23,adjust_kit,gpt-5.4,True,0,

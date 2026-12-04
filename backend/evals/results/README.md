@@ -35,6 +35,12 @@ Results of the evaluation runs (Evaluation v5.1, sections 0.7 and 5.1). Syntheti
 | `evals_checks_2026-11-16.csv`, `evals_calls_2026-11-16.csv`, `evals_chat_2026-11-16.csv`, `evals_guards_2026-11-16.csv` | The chat set run of 2026-11-16 after the medium fixes and the few-shot examples (chat prompt v5), `multi` only, Q21 rerun with the item-meaning check: 146 of 149 checks |
 | `evals_checks_2026-11-30.csv`, `evals_calls_2026-11-30.csv`, `evals_chat_2026-11-30.csv`, `evals_guards_2026-11-30.csv` | The chat set run of 2026-11-30 on `multi` (the last of that day's runs, prompt v12, judge v5; earlier runs of the day were replaced) |
 | `evals_checks_2026-11-30-holdout.csv`, `evals_calls_2026-11-30-holdout.csv`, `evals_chat_2026-11-30-holdout.csv`, `evals_guards_2026-11-30-holdout.csv` | The holdout run of 2026-11-30 (26 items, team T010, chat prompt v12, judge v5), run once |
+| `evals_checks_2026-12-02.csv`, `evals_calls_2026-12-02.csv`, `evals_chat_2026-12-02.csv`, `evals_guards_2026-12-02.csv` | The full run of 2026-12-02 at commit 6709886: chat set and flow scenarios on `multi` and `baseline-1` (chat prompt v13, judge v5); the Q22 rows are from the rerun after the fix of #111 (prompt v14) |
+| `evals_checks_2026-12-02-holdout.csv`, `evals_calls_2026-12-02-holdout.csv`, `evals_chat_2026-12-02-holdout.csv`, `evals_guards_2026-12-02-holdout.csv` | The holdout run of 2026-12-02 (26 items, team T010, both variants), run once |
+| `benchmark_c_checks_2026-12-02.csv`, `benchmark_c_calls_2026-12-02.csv` | Method C, all six packages with `multi` (2026-12-02, real model); the four C06 failures come from the script's matching, fixed in #111 |
+| `benchmark_c_checks_2026-12-02_baseline-1.csv`, `benchmark_c_calls_2026-12-02_baseline-1.csv` | The same with `baseline-1` |
+| `benchmark_scenarios_2026-12-02.csv` | 2.7 rows nothing else covers, run on 2026-12-02 |
+| `benchmark_inventory_2026-12-02.md` | 2.7: B-S01–B-S36, one verdict per row, from the 2026-12-02 runs |
 | `benchmark_c_checks_2026-11-15.csv`, `benchmark_c_calls_2026-11-15.csv` | 3.2 core tasks on C01, C02, C05 with `multi` (2026-11-15): the package checks and the model calls |
 | `benchmark_c_checks_2026-11-15_baseline-1.csv`, `benchmark_c_calls_2026-11-15_baseline-1.csv` | The same with `baseline-1` (one prompt for every mode) |
 | `benchmark_scenarios_2026-11-15.csv` | 2.7 rows nothing else covers, run on 2026-11-15 (`scripts/benchmark_scenarios.py`) |

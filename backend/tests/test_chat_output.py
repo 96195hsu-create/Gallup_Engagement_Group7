@@ -130,7 +130,8 @@ def test_percentile_wording_rejected(text, reason):
 def test_chat_prompt_states_the_percentile_rule():
     from llm.prompt_loader import load_prompt
     version, text = load_prompt("orchestrator", "chat")
-    assert version == "13"  # 9: next questions (2026-11-17); 10-13: real-model run findings (2026-11-30)
+    assert version == "14"  # 9: next questions (2026-11-17); 10-13: real-model run findings (2026-11-30); 14: Q22 (2026-12-02)
+    assert "why something is missing" in text  # chat eval Q22: no guess why there are no commitments
     assert "Individual Contribution" in text and "presses Confirm" in text  # chat eval Q11, #82
     assert '"the 23rd percentile (Synthetic Benchmark)"' in text
     assert "not a comparison with other" in text and "Gallup comparison group" in text

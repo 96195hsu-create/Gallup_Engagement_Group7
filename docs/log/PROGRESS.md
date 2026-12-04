@@ -2,6 +2,11 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Full evaluation run (2026-12-02)
+- Plan: run every evaluation script at commit 6709886, the real-model ones included (owner's instruction), then fix what the run found.
+- Changes: chat prompt v14 (no guess why something is missing, Q22); `scripts/benchmark_c.py` matches each commitment by its own text first (C06). Results and what stays open: OPEN_ITEMS #111.
+- Test: `cd backend && uv run pytest -q` → 738 passed; Q22 rerun on both variants passes; C06 rerun 50 of 50 on both variants.
+
 ## Clearer results, fewer small notes (2026-11-17)
 - Plan: remove percentile labels, item cards as option A (green or amber bar, statement, score with change chip), simplify the 12-item list, cut extra small text.
 - Changes: see CHANGELOG 2026-11-17.

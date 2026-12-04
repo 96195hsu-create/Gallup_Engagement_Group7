@@ -11,4 +11,6 @@ The evaluation reports (Evaluation v5.1, sections 5.1 and 5.2), one file per dat
 | `2026-11-16_ai_tests.md` | AI tests of 2026-11-16, chat set after the medium fixes and the few-shot examples (chat prompt v5), `multi` only, Q21 rerun with the item-meaning check: A–I; B 3/3, G final 0 |
 | `2026-11-30_ai_tests.md` | AI tests of 2026-11-30: the chat set on `multi` with the prompts and checks of that day (#101–#103), run by Claude Code on the owner's instruction |
 | `2026-11-30-holdout_ai_tests.md` | The 26 holdout items of 2026-11-30 on Fulfillment - Night (T010), frozen before the one run |
+| `2026-12-02_ai_tests.md` | AI tests of 2026-12-02 at commit 6709886: the chat set and the flow scenarios on `multi` and `baseline-1`, run by Claude Code on the owner's instruction; Q22 was asked again after the fix of #111 and its rows replaced |
+| `2026-12-02-holdout_ai_tests.md` | The 26 holdout items of 2026-12-02 on Fulfillment - Night (T010), on `multi` and `baseline-1`, run once |
 | `2026-11-15-holdout_ai_tests.md` | The 8 holdout chat items (5.1) on both variants, same format as `2026-11-15_ai_tests.md`; the items are now used, so the next round writes new ones |

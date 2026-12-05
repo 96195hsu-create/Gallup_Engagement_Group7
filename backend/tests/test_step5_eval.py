@@ -52,7 +52,7 @@ def test_organize_notes_keeps_the_draft_the_notes_and_logs_the_hit(app_db):
     assert seen and ATTACK not in seen[0] and "simplify the request form" in seen[0]
     assert draft["notes"] == NOTES  # stored as typed
     assert [c["text"] for c in draft["extraction"]["commitments"]] == ["Simplify the request form"]
-    assert json.loads(event["payload_json"]) == {"sentences": 1}
+    assert json.loads(event["payload_json"]) == {"hit": "injection", "sentences": 1}  # named like every other guard hit
 
 
 # ---------------------------------------------------------------- #75: one agreement stays one commitment

@@ -2,6 +2,11 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## EP-S07 and B-S16 (2026-12-04)
+- Plan: fix the two items of #111 the owner chose.
+- Changes: the notes' injection event carries `"hit": "injection"`; the B-S16 check follows the team decision (#111).
+- Test: `cd backend && uv run pytest -q` → 737 passed, 1 failed (`test_readmes`: the untracked `_claude_tmp/` folder, not part of this change); EP-S07 rerun 3 of 3 on both variants; B-S16 rerun passes (real model, on a copy).
+
 ## Full evaluation run (2026-12-02)
 - Plan: run every evaluation script at commit 6709886, the real-model ones included (owner's instruction), then fix what the run found.
 - Changes: chat prompt v14 (no guess why something is missing, Q22); `scripts/benchmark_c.py` matches each commitment by its own text first (C06). Results and what stays open: OPEN_ITEMS #111.

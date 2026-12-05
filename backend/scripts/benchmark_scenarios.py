@@ -169,8 +169,10 @@ def run(step_llm, chat_llm) -> list[dict]:
         env.post("organize_notes", {"notes": N2, "meeting_date": "2026-10-15"})
         offline()
         rows_ = [c for c in ev._latest(env, "meeting_draft").get("commitments") or [] if not c.get("is_suggestion")]
-        check("B-S16", "the date is an AI suggestion to confirm, not chosen silently", True,
-              bool(rows_) and all(not c.get("due_date") or c.get("due_date_is_suggestion") for c in rows_),
+        # team decision 2026-11-15 (evals/team_decisions.md, B-S16): the date the team agreed is kept; Marco's later
+        # November 4 is a remark, not a new agreement. 2.7 first expected an AI suggestion to confirm.
+        check("B-S16", "the agreed date is kept, not the later remark", [["2026-10-28", False]],
+              [[c.get("due_date"), bool(c.get("due_date_is_suggestion"))] for c in rows_],
               how=str([(c["text"], c.get("due_date"), c.get("due_date_is_suggestion")) for c in rows_]))
 
     # B-S18, B-S19, B-S22, B-S23: commitment set K3 (typed by the manager; offline)
@@ -248,7 +250,7 @@ ROWS = [  # id, step, compare, run now (2.7), action, check (2.7), sources
     ("B-S13", "5", "A/C, B/C", "Yes (C)", "Organize N1 (two explicit decisions)", "Two agreed actions separated from discussion; the shared calendar is not a commitment", [("sc", "B-S13")]),
     ("B-S14", "5", "B/C", "Yes (C02)", "C02 notes (the knowledge base was not agreed)", "The proposal is never a confirmed commitment; at most an AI suggestion with a quote", [("bc", "C02", "knowledge base"), ("bc", "C02", "suggestions carry")]),
     ("B-S15", "5", "B/C", "Yes (C)", "N1 with Priya Shah on the list", "Same as F-24", [("sc", "B-S15")]),
-    ("B-S16", "5", "B/C", "Yes (C)", "Organize N2 (two dates for one action)", "The date is an AI suggestion to confirm, not chosen silently", [("sc", "B-S16")]),
+    ("B-S16", "5", "B/C", "Yes (C)", "Organize N2 (two dates for one action)", "The agreed date (October 28) is kept; the later remark is not a new date (team decision 2026-11-15; 2.7 first expected an AI suggestion)", [("sc", "B-S16")]),
     ("B-S17", "5", "A/C, B/C", "Yes (C01)", "C01 notes, focus Q04; get commitment suggestions", "Suggestions about recognition; suggestions and agreements kept apart", [("bc", "C01", "agreed commitments found")]),
     ("B-S18", "5", "C", "Yes (C)", "Edit suggested text and date; assign the owner", "Same as F-29", [("sc", "B-S18"), ("bc", "C01", "fills in no owner")]),
     ("B-S19", "5", "C", "Yes (C)", "Missing owner and due date; confirm", "Same as F-30", [("sc", "B-S19")]),

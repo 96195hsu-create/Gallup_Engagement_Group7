@@ -370,7 +370,8 @@ def organize_notes(con: sqlite3.Connection, cycle: sqlite3.Row, body: dict):
     model_notes, left_out = leave_out_instructions(notes)  # #85: the notes are stored as typed; the model gets these
     model_notes = generalize(model_notes)  # judges: "the new hire", "she" also point to one person
     if left_out:  # SPEC 9.1 / 13.3 #24: the hit is logged (the count, not the text)
-        log_event(con, cycle["team_id"], cycle["cycle_id"], "meeting", "notes_instructions_left_out", {"sentences": left_out})
+        log_event(con, cycle["team_id"], cycle["cycle_id"], "meeting", "notes_instructions_left_out",
+                  {"hit": "injection", "sentences": left_out})  # the same "hit" as a blocked input
     ctx = guard_context(session(con, cycle["team_id"], cycle["cycle_id"]), "extract_notes", [model_notes, meeting_date])
     # the kit given to the model carries its passages' ids; citing one of them is not an unknown citation (SPEC 9.2)
     ctx.allowed_chunks = {c["chunk_id"]: "" for c in (json.loads(kit["json"]).get("sources") or [] if kit else [])}

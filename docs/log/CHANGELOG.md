@@ -149,6 +149,7 @@ weight, contrast and space now show what matters first.
 | Metrics page: live AI monitoring with alerts, and what becomes of AI suggestions (kept, edited, removed); a red dot on the account menu when the AI needs a look (OPEN_ITEMS #110) | `backend/tools/ai_monitor.py`, `backend/tools/ai_reliance.py`, `backend/api/main.py`, `backend/config.py`, `backend/core/messages.py`, `spec/SPEC/06_messages.md`, `frontend/components/AiMonitor.tsx`, `frontend/components/TopBar.tsx`, `frontend/app/metrics/`, tests |
 | The ↻ for the whole kit reads "↻ All"; the one for a single part keeps the icon alone, so the two no longer look the same (user 2026-12-01) | `frontend/app/kit/page.tsx` |
 | Full evaluation run: the chat no longer guesses why something is missing (prompt v14, Q22), and the method C script matches each commitment by its own text (C06) (OPEN_ITEMS #111) | `spec/prompts/orchestrator/chat.md`, `backend/scripts/benchmark_c.py`, `backend/tests/test_chat_output.py`, `backend/evals/` |
+| A left-out instruction in the meeting notes is logged with `"hit": "injection"`, like every other guard hit (EP-S07); the B-S16 check follows the team's decision of 2026-11-15 (OPEN_ITEMS #111) | `backend/core/dispatch.py`, `backend/tests/test_step5_eval.py`, `backend/scripts/benchmark_scenarios.py` |
 
 ## 2026-11-16 · One way every page works (user request: a consistent, easy product)
 

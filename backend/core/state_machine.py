@@ -938,29 +938,37 @@ def suggested_next(statuses: list[str]) -> dict | None:
     return {"choice": choice, "message": msg(f"NEXT_SUGGESTED_{choice}")}
 
 
-def suggested_goal(con: sqlite3.Connection, team_id: str) -> dict | None:
-    """Step 1 default (user request 2026-11-16): the available KPI that got relatively worse the most from the year
-    before the baseline year to the baseline year; if none got worse, the first available one. Only a pre-selection:
-    the manager still presses Set goal, and the goal never affects the ranking (AGENTS rule 16)."""
+def kpi_changes(con: sqlite3.Connection, team_id: str) -> dict[str, dict]:
+    """Each available KPI's change from the year before the baseline year to the baseline year, as kpi_change gives it
+    plus `size` (the relative change). KPIs with no value, or no non-zero earlier value, are left out. Shown in the
+    Step 1 goal list (user request 2026-12-06) and used by suggested_goal, so the two always agree."""
     from tools.stats import kpi_change
 
     year = latest_business_year(con, clock.today().isoformat())
-    worst, first = None, None
+    out: dict[str, dict] = {}
     for metric_id in config.KPIS:
         _, now = _baseline(con, team_id, metric_id)
         if now is None:
             continue
-        first = first or metric_id
         row = con.execute("SELECT value FROM kpi_values WHERE team_id=? AND year=? AND metric_id=?",
                           (team_id, year - 1, metric_id)).fetchone()
         if not row or Decimal(row["value"]) == 0:
             continue
-        c = kpi_change(metric_id, Decimal(now), Decimal(row["value"]))
         size = abs(Decimal(now) - Decimal(row["value"])) / abs(Decimal(row["value"]))
-        if c["verdict"] == "worse" and (worst is None or size > worst[0]):
-            worst = (size, metric_id, c["change"])
-    if worst:
-        return {"metric_id": worst[1], "reason": msg("GOAL_SUGGESTED", change=worst[2])}
+        out[metric_id] = {**kpi_change(metric_id, Decimal(now), Decimal(row["value"])), "size": size}
+    return out
+
+
+def suggested_goal(con: sqlite3.Connection, team_id: str) -> dict | None:
+    """Step 1 default (user request 2026-11-16): the available KPI that got relatively worse the most from the year
+    before the baseline year to the baseline year; if none got worse, the first available one. Only a pre-selection:
+    the manager still presses Set goal, and the goal never affects the ranking (AGENTS rule 16)."""
+    changes = kpi_changes(con, team_id)
+    worse = [(c["size"], m) for m, c in changes.items() if c["verdict"] == "worse"]
+    if worse:
+        metric_id = max(worse, key=lambda w: w[0])[1]  # first in config.KPIS order on a tie, as before
+        return {"metric_id": metric_id, "reason": msg("GOAL_SUGGESTED", change=changes[metric_id]["change"])}
+    first = next((m for m in config.KPIS if _baseline(con, team_id, m)[1] is not None), None)
     return {"metric_id": first, "reason": msg("GOAL_SUGGESTED_FIRST")} if first else None
 
 

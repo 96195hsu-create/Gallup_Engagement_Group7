@@ -2,6 +2,12 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Goal dropdown help (2026-12-06)
+- Plan: help the manager choose the business goal inside the dropdown, with no AI call.
+- Changes: a goal list (`GoalPicker`) replaces the native select: each metric's change as a Better / Worse chip, the suggested one with a pill; also on Change goal. See CHANGELOG.
+- Checked in the browser at 1440 and 375 wide (Change goal opened, nothing saved).
+- Test: `cd backend && uv run pytest -q` → 739 passed; `cd frontend && npm run check` passes.
+
 ## EP-S07 and B-S16 (2026-12-04)
 - Plan: fix the two items of #111 the owner chose.
 - Changes: the notes' injection event carries `"hit": "injection"`; the B-S16 check follows the team decision (#111).

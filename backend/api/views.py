@@ -15,7 +15,8 @@ from core.messages import msg, unavailable
 from core.results import current_survey_id, surveys, team_results
 from core import later_updates, team_input
 from core.cycle_names import label as cycle_label
-from core.state_machine import active_cycle, active_cycles, current_goal, current_ranking, kpi_available, stage
+from core.state_machine import (active_cycle, active_cycles, current_goal, current_ranking, kpi_available, kpi_changes,
+                                stage, suggested_goal)
 from tools.ranking import RankingResult
 from tools.stats import change, fmt_change, fmt_kpi, fmt_mean, fmt_percentile, fmt_rank, percentile_band
 from tools.stats import kpi_change as _kpi_change  # moved to tools.stats (task 06): core code uses it too
@@ -80,6 +81,7 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
     survey_id, newer = results_survey(con, team_id)
     n, eligible = (con.execute("SELECT n_respondents, n_eligible FROM team_survey WHERE team_id=? AND survey_id=?",
                                (team_id, survey_id)).fetchone() or (0, 0))
+    changes, hint = kpi_changes(con, team_id), suggested_goal(con, team_id)
     return {
         "team": dict(team),
         "demo_today": clock.today().isoformat(),
@@ -112,10 +114,14 @@ def state(con: sqlite3.Connection, team_id: str) -> dict:
         # SPEC v1.7 6.4: {year} = the current survey's year + 1 ("Next value: 2027 survey"); never an estimate
         "next_value": msg("NEXT_VALUE", year=str(int(survey_id[:4]) + 1)) if survey_id else None,
         # step 1 default (2026-11-16): the KPI that got worse the most, pre-selected; only until a goal is set
-        "suggested_goal": None if goal is not None else __import__("core.state_machine", fromlist=["x"]).suggested_goal(con, team_id),
+        "suggested_goal": None if goal is not None else hint,
         # SPEC v1.7 2.2: all eight metrics; ones this team has no baseline value for are grey and can't be chosen
+        # change from last year and the suggested one, shown in the goal list (user request 2026-12-06)
         "metrics": [{"metric_id": k, "label": v[0], "better": v[1], "available": (ok := kpi_available(con, team_id, k)),
-                     "note": None if ok else msg("KPI_NOT_AVAILABLE")} for k, v in config.KPIS.items()],
+                     "note": None if ok else msg("KPI_NOT_AVAILABLE"),
+                     "change": (c := changes.get(k)) and c["change"], "verdict": c and c["verdict"],
+                     "suggested": k == (hint or {}).get("metric_id")}
+                    for k, v in config.KPIS.items()],
     }
 
 

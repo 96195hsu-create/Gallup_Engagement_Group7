@@ -9,6 +9,7 @@ UI pieces used by several screens.
 | `ComeBack.tsx` | Ways back to the cycle: what waits (Home chips, the sidebar count), the count in the tab title, and "Remind me" (one event for the manager's own calendar) |
 | `Feedback.tsx` | Good / Fine / Bad on AI output (chat answers, cards, kit, meeting draft, review summary); saved by the back end, changes nothing on the page |
 | `ShareLink.tsx` | The team's form or team check link with a message ready to paste into Teams, Slack or email (steps 4 and 7); nothing is sent |
+| `GoalPicker.tsx` | Step 1 business goal list: each metric's change from last year as a better / worse chip, the suggested one tagged, metrics with no data grey |
 | `GoalPath.tsx` | Business goal → Q12 items (with their scores) → team actions in one line, on the cycle summary; numbers from the back end |
 | `ui.tsx` | Design-system parts: `Page`, `PageHeader`, `TaskCard`, `ActionBar`, `Button`, `Fold`, `Panel`, `Note`, chips and pills |
 | `Shell.tsx` | Page frame: sidebar, top bar, reading column, assistant drawer |

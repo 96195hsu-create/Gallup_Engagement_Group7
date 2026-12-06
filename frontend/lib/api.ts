@@ -38,7 +38,7 @@ export interface TeamState {
   new_survey_notice: string | null;
   next_value: string | null; // "Next value: 2027 survey" (SPEC v1.7 6.4 NEXT_VALUE)
   // all eight KPIs; `available` false = grey in the goal selector with `note` (KPI_NOT_AVAILABLE)
-  metrics: { metric_id: string; label: string; better: string; available: boolean; note: string | null }[];
+  metrics: { metric_id: string; label: string; better: string; available: boolean; note: string | null; change: string | null; verdict: string | null; suggested: boolean }[];
   // step 1 default: the KPI that got worse the most (code rule), pre-selected until a goal is set
   suggested_goal?: { metric_id: string; reason: string } | null;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Feedback } from "@/components/Feedback";
+import { GoalPicker } from "@/components/GoalPicker";
 import { useState } from "react";
 import { ActionBar, Button, ButtonLink, Card, ChangeChip, CheckIcon, ChevronIcon, Empty, Page, PageHeader, QPill, TaskCard } from "@/components/ui";
 import { BarAnchor } from "@/components/RouteMap";
@@ -339,23 +340,7 @@ export default function ResultsPage() {
       <TaskCard n={1} id="part-goal" title="Choose this cycle’s business goal" status="now">
         {(
           <div className="flex flex-wrap items-center gap-4">
-            <label className="flex w-full flex-col gap-1 sm:w-auto">
-              <span className="sr-only">Business goal</span>
-              <select
-                autoFocus={editing}
-                value={chosen}
-                onChange={(e) => setMetric(e.target.value)}
-                className="min-h-12 w-full border-2 border-brand px-4 font-semibold sm:w-auto sm:min-w-[280px]"
-              >
-                <option value="">Choose a metric…</option>
-                {/* SPEC v1.7 2.2: all eight metrics; ones without data are grey and can't be chosen (AGENTS rule 5 exception) */}
-                {state?.metrics.map((k) => (
-                  <option key={k.metric_id} value={k.metric_id} disabled={!k.available}>
-                    {k.available ? k.label : `${k.label} — ${k.note}`}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <GoalPicker metrics={state?.metrics ?? []} value={chosen} onChange={setMetric} autoFocus={editing} />
             {!goalSet && (
               <Button variant="outline" busy={pending === "set_goal"} busyLabel="Setting goal…" onClick={() => run("set_goal", { metric_id: chosen || null })}>
                 {suggested && chosen === suggested.metric_id ? "Use this goal" : "Set goal"}

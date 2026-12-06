@@ -150,6 +150,7 @@ weight, contrast and space now show what matters first.
 | The ↻ for the whole kit reads "↻ All"; the one for a single part keeps the icon alone, so the two no longer look the same (user 2026-12-01) | `frontend/app/kit/page.tsx` |
 | Full evaluation run: the chat no longer guesses why something is missing (prompt v14, Q22), and the method C script matches each commitment by its own text (C06) (OPEN_ITEMS #111) | `spec/prompts/orchestrator/chat.md`, `backend/scripts/benchmark_c.py`, `backend/tests/test_chat_output.py`, `backend/evals/` |
 | A left-out instruction in the meeting notes is logged with `"hit": "injection"`, like every other guard hit (EP-S07); the B-S16 check follows the team's decision of 2026-11-15 (OPEN_ITEMS #111) | `backend/core/dispatch.py`, `backend/tests/test_step5_eval.py`, `backend/scripts/benchmark_scenarios.py` |
+| The goal dropdown helps the choice (user request 2026-12-06): a list in place of the native select (whose options all looked the same) shows each metric's change from last year as the usual ▲ Better / ▼ Worse chip and the suggested one with a green "Suggested" pill, on first choice and on Change goal alike. `kpi_changes` feeds both the list and `suggested_goal`, so they always agree | `core/state_machine.py`, `api/views.py`, `components/GoalPicker.tsx`, `app/results`, `lib/api.ts`, `tests/test_ux_loop.py` |
 
 ## 2026-11-16 · One way every page works (user request: a consistent, easy product)
 

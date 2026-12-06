@@ -25,6 +25,22 @@ def test_with_no_kpi_worse_the_first_one_with_data_is_suggested(app_db):
     assert s == {"metric_id": "turnover_rate", "reason": msg("GOAL_SUGGESTED_FIRST")}  # config.KPIS order
 
 
+def test_the_goal_list_shows_each_change_and_tags_the_suggested_one(app_db):
+    """User request 2026-12-06: the goal dropdown helps the choice, on first choice and on Change goal alike."""
+    from api.views import state
+
+    with connect() as con:
+        before = {m["metric_id"]: m for m in state(con, "T006")["metrics"]}
+        assert run_action(con, "T006", "set_goal", {"metric_id": "quality_score"}).ok
+        after = {m["metric_id"]: m for m in state(con, "T006")["metrics"]}
+    cx = before["customer_experience_score"]
+    assert (cx["change"], cx["verdict"], cx["suggested"]) == ("−2.4", "worse", True)
+    assert [k for k, m in before.items() if m["suggested"]] == ["customer_experience_score"]
+    # a metric with no data has no change and is never suggested
+    assert all(m["change"] is None and not m["suggested"] for m in before.values() if not m["available"])
+    assert after == before  # still shown once a goal is set, so Change goal gets the same help
+
+
 def _kit_ready(con, team="T006"):
     from llm.client import FakeLLM, set_llm
 

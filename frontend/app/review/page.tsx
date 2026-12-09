@@ -509,10 +509,17 @@ function TeamCheckBar({
           </Button>
         </div>
       )}
-      {check?.open && presenter && check.response_count < check.min_n && (
-        <button type="button" onClick={() => run("add_sample_check_answers")} className="t-small mt-2 cursor-pointer text-muted underline hover:text-ink">
-          {pending === "add_sample_check_answers" ? "Adding…" : "Demo: add 5 sample answers"}
-        </button>
+      {check?.open && (
+        <p className="t-small mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <a href={`/check?team=${teamId}&cycle=${state?.cycle.cycle_id ?? ""}`} target="_blank" rel="noreferrer" className="font-semibold text-action hover:underline">
+            See the survey as the team sees it ↗
+          </a>
+          {presenter && check.response_count < check.min_n && (
+            <button type="button" onClick={() => run("add_sample_check_answers")} className="cursor-pointer text-muted underline hover:text-ink">
+              {pending === "add_sample_check_answers" ? "Adding…" : "Demo: add 5 sample answers"}
+            </button>
+          )}
+        </p>
       )}
       {sharing && check?.open && !readOnly && (
         <div className="mt-3">

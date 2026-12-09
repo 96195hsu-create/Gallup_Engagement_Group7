@@ -133,8 +133,13 @@ export default function InputPage() {
               <span className="t-small text-muted">
                 {form.open ? "Open" : "Closed"} · closes {form.closes_at}
               </span>
+              {form.open && (
+                <a href={formUrl} target="_blank" rel="noreferrer" className="t-small ml-auto font-semibold text-action hover:underline">
+                  See the form as the team sees it ↗
+                </a>
+              )}
               {form.open && !flow.readOnly && (
-                <button type="button" onClick={() => setSharing(!sharing)} aria-expanded={sharing} className="t-small ml-auto cursor-pointer font-semibold text-action hover:underline">
+                <button type="button" onClick={() => setSharing(!sharing)} aria-expanded={sharing} className="t-small cursor-pointer font-semibold text-action hover:underline">
                   {sharing ? "Hide" : "Share again"}
                 </button>
               )}

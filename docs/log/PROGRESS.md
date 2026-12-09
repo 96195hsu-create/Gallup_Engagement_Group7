@@ -2,6 +2,11 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Both surveys one click away (2026-12-09)
+- Plan: in the demo, open the pre-meeting form and the review survey as the team sees them, without the share panel.
+- Changes: see CHANGELOG.
+- Test: `cd frontend && npm run check` passes. Not looked at in the browser.
+
 ## Meeting kit output limit and token logging (2026-12-09)
 - Plan: a kit attempt failed with `INVALID_OUTPUT` and no reason; give the kit more room and log why attempts fail.
 - Changes: see CHANGELOG and OPEN_ITEMS #4. The client now parses the answer itself, so a broken answer keeps its tokens.

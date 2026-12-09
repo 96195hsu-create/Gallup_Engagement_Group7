@@ -37,7 +37,7 @@ def _view():
     return client.get("/api/teams/T006/review").json()["team_check"]
 
 
-def test_the_mean_shows_only_after_closing_and_keeps_no_identity(app_db, no_llm):
+def test_the_mean_shows_from_four_answers_while_open_and_keeps_no_identity(app_db, no_llm):
     with connect() as con:
         _at_review(con)
         assert client.get("/api/teams/T006/check").json()["open"] is False  # not opened yet
@@ -46,9 +46,12 @@ def test_the_mean_shows_only_after_closing_and_keeps_no_identity(app_db, no_llm)
     assert page["open"] and [c["text"] for c in page["commitments"]] == ["Hold a weekly check-in", "Share one idea a week"]
     for did, helped in ((5, 4), (4, 3), (4, 5)):
         assert _answer(did, helped)["ok"]
+    assert _view()["response_count"] == 3 and not _view()["shown"] and _view()["scores"] == {}  # below 4: only how many
     assert _answer("4", "3")["ok"]
-    assert _view()["response_count"] == 4 and not _view()["shown"] and _view()["scores"] == {}  # open: nothing but how many
+    view = _view()  # owner 2026-12-09: from 4 answers the mean shows while the survey is still open
+    assert view["open"] and view["shown"]
     assert _close()["ok"] and _answer(1, 1) == {"ok": False, "message": "This check is closed."}
+    assert _view()["scores"] == view["scores"]  # closing stops answers and changes nothing shown
     view = _view()
     # 17 / 4 = 4.25 and 15 / 4 = 3.75; no distribution, no statuses
     assert view["shown"] and view["scores"] == {"did_we_do_it": {"mean": "4.25", "n": 4}, "did_it_help": {"mean": "3.75", "n": 4}}
@@ -127,21 +130,30 @@ def test_counts_from_before_the_change_are_never_read_as_scores(app_db, no_llm):
     assert _view()["scores"] == {} and not _view()["shown"]
 
 
-def test_an_answered_survey_is_closed_before_the_review_is_confirmed_and_stays_closed(app_db, no_llm):
+def test_confirming_with_the_survey_open_records_the_mean_shown_and_ends_it(app_db, no_llm):
     with connect() as con:
         ids = _at_review(con)
         assert not run_action(con, "T006", "close_team_check", {}).ok  # none is open
         run_action(con, "T006", "open_team_check", {})
-    _answer(5, 5)
+    for _ in range(4):
+        _answer(5, 4)
     body = {"answer_did_we_do_it": "3 of 5", "answer_did_it_help": "3 of 5", "statuses": {i: "done" for i in ids}}
     with connect() as con:
-        out = run_action(con, "T006", "confirm_review", body)
-    assert not out.ok and "close the survey" in out.message
+        assert run_action(con, "T006", "confirm_review", body).ok  # no need to close first (owner, 2026-12-09)
+    assert _recorded()["answer_did_we_do_it"] == "5.00 of 5" and _recorded()["answer_did_it_help"] == "4.00 of 5"
+    with connect() as con:
+        assert run_action(con, "T006", "edit_review", {}).ok
+    assert client.get("/api/teams/T006/check").json()["open"] is False and not _answer(1, 1)["ok"]
+
+
+def test_a_closed_survey_stays_closed(app_db, no_llm):
+    with connect() as con:
+        _at_review(con)
+        run_action(con, "T006", "open_team_check", {})
+    _answer(5, 5)
     assert _close()["ok"] and not _close()["ok"]
     with connect() as con:
         run_action(con, "T006", "open_team_check", {})  # opening again changes nothing
-        assert run_action(con, "T006", "confirm_review", body).ok
-        assert run_action(con, "T006", "edit_review", {}).ok
     assert client.get("/api/teams/T006/check").json()["open"] is False and not _answer(1, 1)["ok"]
 
 

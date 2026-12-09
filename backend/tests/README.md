@@ -72,6 +72,7 @@ pytest suite (`uv run pytest -q`). Never calls the model; tests that need `data/
 | `test_run_evals.py` | Evaluation v5.1 3.2: the eval sets have every id; the code-only flow scenarios pass without a model; the chat runner records the first answer and its failed check; refused input never reaches the model; a run without a model makes no call |
 | `test_score_sheets.py` | Evaluation v5.1 4.2–4.4: R1 and R5 by code, the item score out of 10 (7 of 8 points = 8.75), automatic fails, blocked input not scored, hand-offs, and the Correct / Correct refusal / Wrong verdict |
 | `test_user_test_summary.py` | Evaluation v5.1 3.7: the SUS score and the session summary (M-02, M-04, suggestions kept, read-aloud count, targets) |
+| `test_llm_client.py` | The step-mode model client: the meeting kit gets more output room (never under 1600); a failed attempt logs its tokens and whether it was cut off; never calls Azure |
 | `test_llm_judge.py` | Evaluation v5.1, Part 4: the judge sends only question, tool results, passages and answer; writes the sheet; records failed calls; reruns 10%; agreement with humans; model calls report their tokens |
 | `test_later_updates.py` | A commitment left in a finished cycle can be updated later; the record and the running cycle stay as they were |
 | `chat_fixtures.py` | Helpers for the handoff tests: a temporary agent.db and scripted models (not a test file) |

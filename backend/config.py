@@ -113,6 +113,15 @@ AZURE_OPENAI_API_VERSION = _env("AZURE_OPENAI_API_VERSION", "2025-03-01-preview"
 AZURE_OPENAI_DEPLOYMENT_CHAT = _env("AZURE_OPENAI_DEPLOYMENT_CHAT", "gpt-5.4")
 AZURE_OPENAI_DEPLOYMENT_EMBED = _env("AZURE_OPENAI_DEPLOYMENT_EMBED", "text-embedding-3-small")  # on gw-sb-07, checked 2026-11-16
 MAX_OUTPUT_TOKENS = 1600  # instructor's guide: do not lower
+# Answers that need more room, by output schema (never lower than MAX_OUTPUT_TOKENS). The meeting kit is the longest
+# answer and is likely cut off near 1600 (INVALID_OUTPUT on two computers, 2026-12-09; spec/OPEN_ITEMS.md #4).
+MAX_OUTPUT_TOKENS_BY_SCHEMA = {"Kit": 2400}
+
+
+def max_output_tokens(schema_name: str) -> int:
+    return max(MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS_BY_SCHEMA.get(schema_name, 0))
+
+
 # SPEC 10 says "minimal", which gpt-5.4 rejects; "low" is the closest it accepts. With "medium" the model spent the 1600
 # output tokens on reasoning and Organize notes came back cut off (live test 2026-10-27, spec/OPEN_ITEMS.md #4).
 REASONING_EFFORT = _env("REASONING_EFFORT", "low")

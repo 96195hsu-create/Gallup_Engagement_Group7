@@ -2,6 +2,17 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Meeting kit output limit and token logging (2026-12-09)
+- Plan: a kit attempt failed with `INVALID_OUTPUT` and no reason; give the kit more room and log why attempts fail.
+- Changes: see CHANGELOG and OPEN_ITEMS #4. The client now parses the answer itself, so a broken answer keeps its tokens.
+- Test: `cd backend && uv run pytest -q` → 745 passed; `cd frontend && npm run check` passes. Not yet tried against the real model.
+- Next: after the next live kit, check `agent_calls.tokens_out` for the kit to see how close it gets to 2400.
+
+## Team average shows while the survey is open (2026-12-09)
+- Plan: show the 1 to 5 average from 4 answers on without closing the survey, as before 2026-11-30 (owner).
+- Changes: see CHANGELOG and OPEN_ITEMS #109.
+- Test: `cd backend && uv run pytest -q` → 740 passed; `cd frontend && npm run check` passes.
+
 ## Goal dropdown help (2026-12-06)
 - Plan: help the manager choose the business goal inside the dropdown, with no AI call.
 - Changes: a goal list (`GoalPicker`) replaces the native select: each metric's change as a Better / Worse chip, the suggested one with a pill; also on Change goal. See CHANGELOG.

@@ -85,7 +85,7 @@ ACTIONS: dict[str, ActionSpec] = {
     "confirm_review": ActionSpec(5, 5, _REVIEW_DONE),
     "plan_checkin": ActionSpec(4, 5, _REVIEW_DONE),  # the check-in meeting (user 2026-11-30, OPEN_ITEMS #108)
     "open_team_check": ActionSpec(5, 5, _REVIEW_DONE),  # the team's anonymous say on each status (judges, 2026-11-16)
-    "close_team_check": ActionSpec(5, 5, _REVIEW_DONE),  # the average shows only after it (OPEN_ITEMS #109)
+    "close_team_check": ActionSpec(5, 5, _REVIEW_DONE),  # stops answers; the average shows from FORM_MIN_N anyway (#109)
     "add_sample_check_answers": ActionSpec(5, 5, _REVIEW_DONE),  # demo only
     "carryover_choice": ActionSpec(1, 3, _MEETING_DONE),
     # a commitment left in a finished cycle: the running cycle's stage does not matter and never changes (#107)
@@ -334,7 +334,6 @@ def first_unmet(con: sqlite3.Connection, action: str, cycle: sqlite3.Row, body: 
         "close_team_check": [("team_check_open", lambda: team_check.is_open(con, cycle))],
         "add_sample_check_answers": [("team_check_open", lambda: team_check.is_open(con, cycle))],
         "confirm_review": [
-            ("team_check_closed", lambda: not team_check.waits(con, cycle)),
             ("both_answers", lambda: all((v or "").strip() for k, v in team_check.with_answers(con, cycle, body).items()
                                          if k in team_check.FIELDS.values()) and all(
                  f in team_check.with_answers(con, cycle, body) for f in team_check.FIELDS.values())),
@@ -910,6 +909,8 @@ def _confirm_review(con, cycle, body):
     from api.views import review_evidence
 
     body = team_check.with_answers(con, cycle, body)
+    if team_check.is_open(con, cycle):  # confirming ends the survey with the mean just recorded (owner, 2026-12-09)
+        team_check.close_check(con, cycle, {})
     today = clock.today().isoformat()
     # SPEC 3.2: a record shows the values it was confirmed with, even if the goal changes later
     evidence = review_evidence(con, cycle["team_id"])

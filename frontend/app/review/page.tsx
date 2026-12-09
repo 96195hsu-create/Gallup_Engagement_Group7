@@ -310,11 +310,10 @@ export default function ReviewPage() {
         id="part-answers"
         title="Ask the team, 1 to 5"
         status={confirmed || answered ? "done" : "todo"}
-        aside={<InfoTip text={confirmed ? "Confirmed review · read-only." : "After the meeting. Close the survey to see its average, from 4 answers on; with fewer, choose what the team said in the meeting."} />}
+        aside={<InfoTip text={confirmed ? "Confirmed review · read-only." : "After the meeting. The average shows from 4 answers on; with fewer, choose what the team said in the meeting."} />}
       >
         <TeamCheckBar check={review?.team_check ?? null} teamId={teamId} readOnly={confirmed} run={run} pending={pending} m={m} />
-        {/* while people are answering, the average waits for Close: no second answer to choose meanwhile */}
-        <div className={`mt-5 grid gap-6 md:grid-cols-2 ${!confirmed && review?.team_check?.open && review.team_check.response_count > 0 ? "hidden" : ""}`}>
+        <div className="mt-5 grid gap-6 md:grid-cols-2">
           <Answer
             question="We did what we said we would do."
             score={scores?.did_we_do_it?.mean}
@@ -474,7 +473,7 @@ function TeamCheckBar({
       <div className="flex flex-wrap items-center gap-3">
         <span className="min-w-[14rem] flex-1">
           <span className="block font-semibold">Send the two questions to the team</span>
-          {check?.open && check.response_count > 0 ? <span className="block">The average shows when you close it.</span> : !check?.shown && !check?.closed_on && <span className="block">Anonymous, 1 minute, after your meeting.</span>}
+          {check?.open && check.response_count > 0 && !check.shown ? <span className="block">The average shows from {check.min_n} answers.</span> : !check?.shown && !check?.closed_on && <span className="block">Anonymous, 1 minute, after your meeting.</span>}
         </span>
         {!check ? (
           <Button variant="outline" busy={pending === "open_team_check"} busyLabel="Opening…" onClick={() => run("open_team_check")}>
@@ -492,7 +491,7 @@ function TeamCheckBar({
             )}
             {check.open && !readOnly && check.response_count > 0 && !closing && (
               <Button variant="outline" onClick={() => setClosing(true)}>
-                Close and show
+                Close the survey
               </Button>
             )}
           </>

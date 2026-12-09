@@ -1,7 +1,10 @@
 """GW Azure OpenAI client (instructor's access guide; overrides SPEC 10 where they differ).
 
 - Resource gw-sb-07 only. Key from GW_AZURE_OPENAI_KEY only; never logged, printed or returned.
-- Responses API, api_version 2025-03-01-preview, max_output_tokens 1600, reasoning effort minimal.
+- Responses API, api_version 2025-03-01-preview, max_output_tokens 1600 (more for long answers such as the meeting
+  kit: config.max_output_tokens), reasoning effort minimal.
+- The answer is parsed here, not by the SDK, so a broken answer still reports its tokens and whether it was cut off at
+  the limit (logged in agent_calls, 2026-12-09).
 - Empty output -> wait and retry once. 429 -> backoff (max 2 retries), then RATE_LIMITED (the GW quota or rate is
   used up for now; OPEN_ITEMS #69). 5xx -> one retry.
 - Content filter -> CONTENT_FILTERED. Missing key or deployment -> MODEL_UNAVAILABLE. Never crash.
@@ -31,6 +34,7 @@ class LLMResult:
     deployment: str = ""
     tokens_in: int = 0  # from response.usage; read by the LLM judge (Evaluation v5.1, 4.6)
     tokens_out: int = 0
+    cut_off: bool = False  # the answer stopped at max_output_tokens
 
 
 class LLM(Protocol):
@@ -80,8 +84,6 @@ class AzureLLM:
                 return None, "DEPLOYMENT_NOT_FOUND"
             except (openai.APIConnectionError, openai.APITimeoutError):
                 return None, "MODEL_UNAVAILABLE"
-            except ValidationError:
-                return None, "INVALID_OUTPUT"
 
             details = getattr(response, "incomplete_details", None)
             if details is not None and getattr(details, "reason", None) == "content_filter":
@@ -95,20 +97,27 @@ class AzureLLM:
             return response, None
 
     def structured(self, *, instructions: str, input: str | list, schema: type[T]) -> LLMResult:
-        start = time.monotonic()
-        response, error = self._request(lambda: self._client.responses.parse(
-            model=self.deployment, instructions=instructions, input=input, text_format=schema,
-            max_output_tokens=config.MAX_OUTPUT_TOKENS, reasoning={"effort": config.REASONING_EFFORT},
-        ), lambda r: getattr(r, "output_parsed", None) is None)
-        if error:
-            return self._fail(error, start, raw=getattr(response, "output_text", None))
-        usage = getattr(response, "usage", None)
-        return LLMResult(True, response.output_parsed, response.output_text, latency_ms=_ms(start),
-                         deployment=self.deployment, tokens_in=getattr(usage, "input_tokens", 0) or 0,
-                         tokens_out=getattr(usage, "output_tokens", 0) or 0)
+        from openai.lib._parsing._responses import type_to_text_format_param  # what responses.parse sends
 
-    def _fail(self, error: str, start: float, raw: str | None = None) -> LLMResult:
-        return LLMResult(False, error=error, raw=raw, latency_ms=_ms(start), deployment=self.deployment)
+        start = time.monotonic()
+        response, error = self._request(lambda: self._client.responses.create(
+            model=self.deployment, instructions=instructions, input=input,
+            text={"format": type_to_text_format_param(schema)},
+            max_output_tokens=config.max_output_tokens(schema.__name__), reasoning={"effort": config.REASONING_EFFORT},
+        ), lambda r: not (getattr(r, "output_text", "") or "").strip())
+        usage, details = getattr(response, "usage", None), getattr(response, "incomplete_details", None)
+        result = LLMResult(False, raw=getattr(response, "output_text", None) or None, error=error,
+                           latency_ms=_ms(start), deployment=self.deployment,
+                           tokens_in=getattr(usage, "input_tokens", 0) or 0,
+                           tokens_out=getattr(usage, "output_tokens", 0) or 0,
+                           cut_off=getattr(details, "reason", None) == "max_output_tokens")
+        if error:
+            return result
+        try:
+            result.output, result.ok = schema.model_validate_json(result.raw), True
+        except ValidationError:
+            result.error = "INVALID_OUTPUT"
+        return result
 
 
 @dataclass

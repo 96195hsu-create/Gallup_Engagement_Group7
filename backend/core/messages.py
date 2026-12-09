@@ -146,7 +146,6 @@ REQUIREMENTS = {
     "both_answers": ("record both of the team's answers", 4),
     "all_statuses": ("confirm a status for every commitment with the team", 4),
     "team_check_open": ("open the survey", 4),
-    "team_check_closed": ("close the survey, so the answers you have count", 4),  # OPEN_ITEMS #109
     # Carry-over choice (SPEC 5.2; not in SPEC 6.4)
     "carryover_choice": ("choose bring, close or later for a commitment still open from the last cycle", 1),
     "carryover_reason": ("give a reason for closing it", 1),

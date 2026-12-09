@@ -61,7 +61,7 @@ def run_mode(con: sqlite3.Connection, *, team_id: str, agent: str, mode: str, sc
         result = llm.structured(instructions=instructions, input=text, schema=schema)
         if not result.ok:
             _log(con, team_id, agent, mode, version, llm.deployment, payload, result.raw,
-                 {"error": result.error, "attempt": attempt}, result.latency_ms)
+                 {"error": result.error, "attempt": attempt, **({"cut_off": True} if result.cut_off else {})}, result)
             if result.error in ("CONTENT_FILTERED", "RATE_LIMITED"):
                 return ModeResult(None, "fallback", result.error)
             if result.error in ("MODEL_UNAVAILABLE", "AUTH_ERROR", "DEPLOYMENT_NOT_FOUND"):
@@ -70,17 +70,19 @@ def run_mode(con: sqlite3.Connection, *, team_id: str, agent: str, mode: str, sc
             continue
         guard = validate_output(result.output, ctx)
         _log(con, team_id, agent, mode, version, llm.deployment, payload, result.output.model_dump_json(),
-             {"ok": guard.ok, "failures": guard.failures, "attempt": attempt}, result.latency_ms)
+             {"ok": guard.ok, "failures": guard.failures, "attempt": attempt}, result)
         if guard.ok:
             return ModeResult(result.output, "model")
         failures = guard.failures
     return ModeResult(None, "fallback", "GUARD_FAILED")
 
 
-def _log(con, team_id, agent, mode, version, deployment, payload, output, guard, latency_ms=0) -> None:
+def _log(con, team_id, agent, mode, version, deployment, payload, output, guard, result=None) -> None:
+    """One attempt, with its tokens (AGENTS: log tokens for every call)."""
     con.execute(
         "INSERT INTO agent_calls (ts, team_id, agent, mode, prompt_version, deployment, input_json, "
-        "output_json, guard_result_json, latency_ms) VALUES (datetime('now'),?,?,?,?,?,?,?,?,?)",
-        (team_id, agent, mode, version, deployment, json.dumps(payload, default=str), output,
-         json.dumps(guard), latency_ms),
+        "output_json, guard_result_json, latency_ms, tokens_in, tokens_out) "
+        "VALUES (datetime('now'),?,?,?,?,?,?,?,?,?,?,?)",
+        (team_id, agent, mode, version, deployment, json.dumps(payload, default=str), output, json.dumps(guard),
+         getattr(result, "latency_ms", 0), getattr(result, "tokens_in", None), getattr(result, "tokens_out", None)),
     )

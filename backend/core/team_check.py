@@ -2,9 +2,10 @@
 
 The team agrees on the statuses together in the check-in meeting (core/checkin.py). After it, the manager sends an
 anonymous link and each member answers the review's two questions from 1 (strongly disagree) to 5 (strongly agree).
-Only counts are kept (no name, time or order). Code makes the mean (2 decimals, half up), shown only after the manager
-closes the survey and from FORM_MIN_N answers on, never as a distribution (a mean that moved with each answer would let
-a late answer be worked out); a closed survey never opens again in its round. The mean is then the answer the review records. With fewer answers the manager records what
+Only counts are kept (no name, time or order). Code makes the mean (2 decimals, half up), shown from FORM_MIN_N
+answers on, while the survey is still open too (owner, 2026-12-09, as before 2026-11-30), never as a distribution. The
+manager may close the survey to stop answers; a closed survey never opens again in its round, and confirming the review
+ends it. The mean shown at Confirm is the answer the review records. With fewer answers the manager records what
 the team said in the meeting, on the same scale. Before 2026-11-30 the check also asked for every status, and the two
 questions were Yes / Partially / No: such counts stay in their rows and are not read.
 """
@@ -64,11 +65,6 @@ def is_open(con, cycle: sqlite3.Row) -> bool:
     return row is not None and row["closed_on"] is None and stage(cycle) == 5
 
 
-def waits(con, cycle: sqlite3.Row) -> bool:
-    """People have answered a survey that is still open: their answers count only once it is closed."""
-    return is_open(con, cycle) and int(_row(con, cycle)["response_count"]) > 0
-
-
 def close_check(con, cycle: sqlite3.Row, body: dict):
     from core.state_machine import ActionResult
 
@@ -109,9 +105,9 @@ def public_view(con, cycle: sqlite3.Row) -> dict:
 
 
 def _scores(row: sqlite3.Row | None) -> dict[str, dict]:
-    """question -> its mean at 2 decimals and how many answered, only once the survey is closed and only for a
-    question with FORM_MIN_N answers or more."""
-    if row is None or row["closed_on"] is None:
+    """question -> its mean at 2 decimals and how many answered, only for a question with FORM_MIN_N answers or more;
+    open or closed (owner, 2026-12-09)."""
+    if row is None:
         return {}
     counts = json.loads(row["answers_json"] or "{}")
     out = {}

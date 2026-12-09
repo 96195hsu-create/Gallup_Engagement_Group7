@@ -62,9 +62,9 @@ def test_agreement_with_human_scores(tmp_path):
 def test_structured_calls_report_their_tokens(monkeypatch):
     llm = AzureLLM.__new__(AzureLLM)
     llm.deployment = "test"
-    parsed = SimpleNamespace(output_parsed={"ok": 1}, output_text="{}", incomplete_details=None,
+    answer = SimpleNamespace(output_text="{}", incomplete_details=None,
                              usage=SimpleNamespace(input_tokens=120, output_tokens=30))
-    llm._client = SimpleNamespace(responses=SimpleNamespace(parse=lambda **_: parsed))
+    llm._client = SimpleNamespace(responses=SimpleNamespace(create=lambda **_: answer))
     result = llm.structured(instructions="i", input="x", schema=judge.JudgeScore)
     assert (result.tokens_in, result.tokens_out) == (120, 30)
 

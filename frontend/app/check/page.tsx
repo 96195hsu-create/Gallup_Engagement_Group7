@@ -65,7 +65,7 @@ function TeamCheckPage() {
       <p className="t-small mt-6 text-muted">Team check</p>
       <h1 className="t-title mt-1">{check?.team_name ?? "Team check"}</h1>
       <p className="mt-2">
-        Two questions, one minute, anonymous. Your manager sees only the average, after closing the survey and only if 4 or more people answered.
+        Two questions, one minute, anonymous. Your manager sees only the average, and only once 4 or more people answered.
       </p>
       <Card className="mt-6 p-6">
         {!check ? (

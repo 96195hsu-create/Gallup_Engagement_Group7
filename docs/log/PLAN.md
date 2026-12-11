@@ -1,5 +1,8 @@
 # Demo 0 plan
 
+> Kept as the record of the first plan (October 2026). Everything in it, and most of "Not in Demo 0", was built later; some
+> choices changed (no LangGraph, MIN_N 4). The final state is in `SPEC_CONFORMANCE.md`.
+
 Source: `spec/tasks/02_DEMO0_BUILD.md` (wins over SPEC), `SPEC.md` v1.3, `AGENTS.md`.
 Stack change approved 2026-10-14: Next.js (`frontend/`) + FastAPI (`backend/api/`) + LangGraph chat router (`backend/core/router.py`).
 Code paths below are relative to `backend/`.

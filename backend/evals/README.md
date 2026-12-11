@@ -9,8 +9,8 @@ Evaluation inputs and results for the team's evaluation document (EnvolAI Evalua
 | `scores/` | Part 4 score sheets, one file per rater and task |
 | `results/` | Results of the evaluation runs: `run_log.csv` and the other result files (Evaluation v5.1, sections 0.7 and 5.1) |
 | `judge_prompt.md` | Part 4: the LLM judge's instructions (R2, R3, R4 and automatic fails 2–5), versioned on its first line; read by `scripts/llm_judge.py` |
-| `chat_eval_set.yaml` | Q1–Q22: the chat eval set, with the expected behaviour from the team's Evaluation Plan (section 5.1), translated; proposed, not yet confirmed by the team; JSON, which is valid YAML |
-| `flow_scenarios.yaml` | EP-S01–EP-S20: the flow scenarios from the Evaluation Plan (section 4), translated; proposed, not yet confirmed; their steps and checks are code in `scripts/run_evals.py` |
+| `chat_eval_set.yaml` | Q1–Q22: the chat eval set, with the expected behaviour from the team's Evaluation Plan (section 5.1), translated; JSON, which is valid YAML |
+| `flow_scenarios.yaml` | EP-S01–EP-S20: the flow scenarios from the Evaluation Plan (section 4), translated; their steps and checks are code in `scripts/run_evals.py` |
 | `reports/` | The evaluation reports (section 5.1), one per date |
 | `pilot_c01_runbook.md` | Part 2, 2.9: the C01 pilot with methods A, B and C: materials, release points, the steps per method, estimated minutes and the timing sheet |
 | `user_test_kit.md` | Section 3.7: everything for one user-test session in order (consent, questionnaire, instruction, tasks, observation sheet, SUS, targets) |

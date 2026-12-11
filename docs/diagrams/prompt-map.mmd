@@ -3,19 +3,20 @@ flowchart TB
         direction LR
         b1(["Step 1 · Set goal"]) --> cr["results_analysis/<br/>card_rationales"]
         b2(["Step 2 · Create the kit"]) --> gk["coach/<br/>generate_kit"]
+        b3(["Step 3 · Draft the invitation"]) --> iv["plan_followup/<br/>invite_message"]
+        b4(["Step 4 · Group by topic"]) --> ft["coach/<br/>form_themes"]
         b5(["Step 5 · Organize notes"]) --> en["plan_followup/<br/>extract_notes"]
+        b6(["Step 5 · Action ideas, plan check"]) --> ai["plan_followup/<br/>action_ideas,<br/>plan_check_text"]
         b7(["Step 7 · Draft review summary"]) --> rs["plan_followup/<br/>review_summary"]
     end
     subgraph AS["Ask the assistant · any screen"]
         direction LR
         m(["a chat message"]) --> ch["orchestrator/<br/>chat"]
         ch -->|"numbers, history, SQL"| tl["chat tools on agent.db<br/>(code, no prompt)"]
-        ch -->|"change the kit, action assistant"| ho["hand-off<br/>(Demo 1: Go to button)"]
+        ch -->|"change the kit, action assistant"| ho["hand-off: coach/adjust_kit,<br/>plan_followup/assistant"]
     end
 
     classDef built fill:#E8F5EE,stroke:#2E7D57,stroke-width:1.5px,color:#14301F
-    classDef later fill:#F4F5F7,stroke:#9AA3AF,stroke-dasharray:4 3,color:#4B5563
     classDef btn fill:#FFFFFF,stroke:#C9D1DB,color:#1F2933
-    class cr,ch,tl built
-    class gk,en,rs,ho later
-    class b1,b2,b5,b7,m btn
+    class cr,ch,tl,gk,en,rs,iv,ft,ai,ho built
+    class b1,b2,b3,b4,b5,b6,b7,m btn

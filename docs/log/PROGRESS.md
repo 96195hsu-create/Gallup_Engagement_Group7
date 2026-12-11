@@ -2,6 +2,12 @@
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
+## Final submission check (2026-12-11)
+- Plan: make every document, description and test on GitHub true for the final version.
+- Changes: see CHANGELOG. Full history scanned: no key, `.env`, database, PDF or dataset file was ever committed.
+- Test: the README setup followed in a fresh clone: 444 pass and 301 skip without the dataset, 745 pass with it.
+- Left as is: `use_new_survey` has step checks but no button or body; `suggest_action_names` has no button.
+
 ## Both surveys one click away (2026-12-09)
 - Plan: in the demo, open the pre-meeting form and the review survey as the team sees them, without the share panel.
 - Changes: see CHANGELOG.

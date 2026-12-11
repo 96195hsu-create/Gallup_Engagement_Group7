@@ -1,6 +1,6 @@
 # Code map (task 03, step 1.2)
 
-Written before the Part A edits, 2026-10-19. Task 03 names old-layout paths (`data/build_app_db.py`, `Dataset/`,
+Started 2026-10-19; baselines and "before task 03" notes are from that time. Task 03 names old-layout paths (`data/build_app_db.py`, `Dataset/`,
 `rag/sources/`, `docs/SPEC.md`); this table gives where they are now.
 
 ## Front end (Next.js, `frontend/`)
@@ -11,13 +11,17 @@ Written before the Part A edits, 2026-10-19. Task 03 names old-layout paths (`da
 | Survey overview | `frontend/app/overview/page.tsx` (charts: `frontend/components/ScoreHeatmap.tsx`, `frontend/components/charts.tsx`) |
 | Step 1 Read the results | `frontend/app/results/page.tsx` |
 | Step 2 Plan the meeting | `frontend/app/kit/page.tsx` |
+| Step 3 Invite the team, step 4 Gather input | `frontend/app/invite/page.tsx`, `frontend/app/input/page.tsx` |
+| Pages the team opens from a link | `frontend/app/form/page.tsx` (before the meeting), `frontend/app/check/page.tsx` (at the review) |
 | Step 5 Record what was agreed | `frontend/app/meeting/page.tsx` |
 | Step 6 Track actions | `frontend/app/track/page.tsx` |
 | Step 7 Review and decide | `frontend/app/review/page.tsx` |
 | Score record | `frontend/app/scores/page.tsx` |
 | Decision history | `frontend/app/history/page.tsx` |
+| Finished cycle, Cycle summary | `frontend/app/done/page.tsx`, `frontend/app/summary/page.tsx` |
+| Sign in, About, Metrics | `frontend/app/login/page.tsx`, `about/page.tsx`, `metrics/page.tsx` |
 | Shell: sidebar (with Close or delete this cycle), top bar, assistant drawer | `frontend/components/Sidebar.tsx`, `TopBar.tsx`, `AssistantDrawer.tsx` |
-| Route map under a step's title, part icons, status colors | `frontend/components/RouteMap.tsx`, `STATUS_TONE` in `ui.tsx` |
+| Part icons, status colors | `frontend/components/RouteMap.tsx`, `STATUS_TONE` in `ui.tsx` |
 | API client and types | `frontend/lib/api.ts` (all calls go to `/api/*`, proxied to the back end by `frontend/next.config.ts`) |
 
 ## Back end (FastAPI, `backend/`)
@@ -26,7 +30,7 @@ Written before the Part A edits, 2026-10-19. Task 03 names old-layout paths (`da
 | --- | --- |
 | API routes | `backend/api/main.py`; JSON shapes built in `backend/api/views.py` |
 | `/api/health` | `backend/api/main.py` `health()` |
-| Messages catalog (SPEC 6.3) | `backend/core/messages.py`, served by `GET /api/messages` |
+| Messages catalog (SPEC 6.4) | `backend/core/messages.py`, served by `GET /api/messages` |
 | Chat | `POST /api/teams/{team_id}/chat` → `backend/core/chat_service.py` → `backend/agents/orchestrator.py` (tools: `backend/tools/chat_tools.py`; check: `backend/guard/chat_output.py`) |
 | Meeting notes upload | none before task 03 (the browser read `.txt` only); added in A4 |
 | Survey data | `GET /api/teams/{id}/results`, `/scores`, `/history`, `/state` |
@@ -72,6 +76,6 @@ What exists after the merge. Removed earlier (2026-10-26) and not brought back: 
 | Steps 3–4 (optional) | `core/team_input.py`; `GET /invite`, `/input`, `/form`, `POST /form`; pages `app/invite`, `app/input`, `app/form` | `invite_view`, `form_view`, `submit_response`, `requirements`, `ACTIONS` |
 | Stage, Edit and reconciliation (task 07) | `core/state_machine.py` | `stage`, `_set_stage`, `_edit_meeting`, `_edit_tracking`, `_edit_review`, `_cancel_edit`, `_confirm_meeting`, `_new_record` |
 | Step rules (screens) | `frontend/lib/flow.ts`, `frontend/components/flow.tsx` | `FLOW`, `useStep`, `LockedStep`, `StepBanner`, `useUnsaved`; examples in `components/previews.tsx` |
-| Tables | `pipeline/app_schema.sql` | `carryovers` exists (B1); nothing writes it until the Carry-over choice (task 03) |
+| Tables | `pipeline/app_schema.sql` | `carryovers` commitments a closed cycle passes on, written by the end of a cycle and the carry-over choice |
 
 Baseline before task 06: `cd backend && uv run pytest -q` → 225 passed; `cd frontend && npm run check` passes.

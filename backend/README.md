@@ -12,9 +12,9 @@ All Python: the FastAPI server, agents, guards, statistics and the data pipeline
 | `tools/` | Code-only statistics, ranking and the tools a model may request |
 | `guard/` | Input and output guards (SPEC 9) |
 | `llm/` | GW Azure OpenAI client, FakeLLM, prompt loader |
-| `rag/` | Gallup PDF retrieval (SPEC 11): BM25 index built by `rag/ingest.py` |
+| `rag/` | Gallup PDF retrieval (SPEC 11): BM25 and embeddings; index built by `rag/ingest.py` |
 | `plan_followup_agent/` | Portable entry points of the Plan & Follow-up handoff (`extract_notes`, `review_summary`, `check_plan`) and an offline demo |
-| `notifications/` | Where a real email or calendar sender would plug in; Demo 0 sends nothing (task 03) |
+| `notifications/` | Where a real email or calendar sender would plug in; the app sends nothing itself |
 | `pipeline/` | Dataset → cleaned layer → `data/app.db` |
 | `scripts/` | One-off helper scripts |
 | `tests/` | pytest suite (never calls the model) |

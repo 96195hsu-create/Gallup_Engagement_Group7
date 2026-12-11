@@ -1,4 +1,4 @@
-# AGENTS.md — State of the Team Agent (GW DNSC 4289, Group 7)
+# AGENTS.md — State of the Team Agent (GW DNSC 6317, Group 7)
 
 Updated 2026-10-22 to the team's AGENTS.md for SPEC v1.7 (hard rules, GW, data and privacy taken over word for word with
 this repository's paths).
@@ -145,7 +145,7 @@ subfolder. Keep them true:
 | `docs/PROGRESS.md`, `docs/CODEMAP.md` | `docs/log/PROGRESS.md`, `docs/CODEMAP.md` |
 | `docs/tasks/`, `docs/design/`, `docs/reference/ui_reference.md`, `docs/data/cleaned_layer_v1.0.md` | `spec/tasks/`, `spec/design/`, `spec/ui_reference.md`, `spec/cleaned_layer_v1.0.md` |
 | `data/build_agent_db.py`, `data/agent.db` | `backend/pipeline/build_agent_db.py` (task 03 B1), `data/agent.db` |
-| `evals/` | `backend/evals/` (when built) |
+| `evals/` | `backend/evals/` |
 | `AGENTS.team-original.md`, `codex-config/` | `docs/reference/` (`SETUP_zh.md` removed; README Setup replaces it) |
 | `docs/SPEC.md`, root `SPEC.md` | `spec/SPEC/` (cut by section, verbatim; section numbers unchanged) |
 
@@ -234,10 +234,11 @@ subfolder. Keep them true:
 ## Data and privacy
 
 - Raw data in `data/raw/` is row-level and synthetic. Only `backend/pipeline/build_app_db.py` reads it. It aggregates to team-level counts and never copies respondent rows, age or tenure into `app.db`.
-- `backend/pipeline/build_agent_db.py` (to build, task 03 B1) builds `agent.db` from `app.db` (SPEC 3.4).
+- `backend/pipeline/build_agent_db.py` builds `agent.db` from `app.db` (SPEC 3.4).
 - Demo team: **Support Center - Evening**; `DEMO_TODAY` 2026-10-14.
 - Never read or use `data/raw/dev/` (generator and answer key).
-- `data/raw/`, `backend/rag/sources/`, `data/*.db` and `.env` stay out of Git. The repository stays private.
+- `data/raw/`, `backend/rag/sources/`, `data/*.db` and `.env` stay out of Git. The repository is public for the final submission
+  (the instructor recommends it), so nothing proprietary, row-level or secret may be committed.
 
 ## Commands
 

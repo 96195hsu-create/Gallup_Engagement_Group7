@@ -17,7 +17,8 @@ All data in the demo is synthetic.
    has Accept / Remove. You cannot confirm while one is left open.
 5. **Names stay private.** Names on the team list become "Team member" before anything reaches the AI. If the AI
    spots another word that may be a name, the notes screen asks you to check it.
-6. **Nothing is sent.** Reminders are previews inside the app. No email or calendar message leaves it.
+6. **The app sends nothing itself.** Invitations and their reminders open in your own email app, and you press send.
+   Commitment reminders are previews inside the app. Meetings and due dates download as calendar files.
 7. **The data can't say why.** The app never explains why a score changed and never says an action caused a change.
    Your team is the best source for that: ask them in the meeting.
 
@@ -28,13 +29,13 @@ All data in the demo is synthetic.
 | 1 | Read the results | Choose the business goal this cycle supports, then **Set goal** | This cycle's three items: one strength and two opportunities (picked by the ranking rule, not by the goal), with "Why these three?" |
 | 2 | Plan the meeting | Tick one or two opportunities; the strength opens the meeting unless you untick it, choose 20 / 30 / 45 / 60 minutes, **Create the kit** | An agenda, questions marked "Gallup" (with document and page) or "Written by the app", "For you, before" when a topic depends mainly on you, "Last time on…" with an "Ask the team" follow-up question on each earlier decision, and Gallup guidance with sources. Don't like some of it? Tick those items and click **↻ Regenerate n chosen**, or **↻ Regenerate this part**; **Regenerate all** redoes the whole kit |
 | 3 (optional) | Invite the team | Pick date, start time, length and place; **Draft the invitation** (or write it); **Send from my email app** | Your email app opens with the invitation (no survey numbers) and the meeting downloads as a calendar file. Add the team and send. Enter the reply counts you see in your calendar; **Send a reminder from my email app** |
-| 4 (optional) | Gather input | **Open the form** (it closes at the meeting); share the team's form link; optionally **Add 5 sample answers (demo)** | Votes on where to start and the team's questions, shown only from 4 answers, in random order and without names; **Group into themes** (AI draft); **Add chosen questions to the kit** puts them under "Questions from the team" |
+| 4 (optional) | Gather input | **Open the form** (it closes at the meeting); share the team's form link; **See the form as the team sees it** opens it in a new tab | Votes on where to start and the team's questions, shown only from 4 answers, in random order and without names; **Group by topic (AI)**; tick questions and **Add to the meeting** puts them under "Questions from the team" |
 | 5 | Record what was agreed | Paste or upload the notes (.txt or .pdf, 2 MB max), **Organize notes** (a second time it asks before replacing the draft), edit or remove key points and remove quotes you don't want, then check the commitments (beside **First review**: Your date, which always stays; From the notes; or Default: 30 days after the meeting): 1–3 focus items, an item and an owner for each commitment, due dates, first review date. **Confirm meeting record** | Key points, the team's words quoted exactly, draft commitments and a plan check (warnings only) |
 | 6 | Track actions | Set Not started / In progress / Done as work moves; switch reminders on or off; **Open the review** when it is time | Progress, days to the review and reminder previews |
-| 7 | Review and decide | Follow the route map at the top: confirm each status with the team, click Yes / Partially / No for the two questions, look at the evidence, optionally **Draft review summary**, then **Confirm review** | The evidence side by side (statuses, the team's answers, the goal's next value) and a read-only review record |
+| 7 | Review and decide | Confirm each status with the team (**We agree**). Send the two questions to the team (**Open the survey**, then **Send the link**) or choose 1 to 5 yourself from what the team said in the meeting. Look at the evidence, optionally **Draft review summary**, then **Confirm review** | The team's average from 4 answers on, also while the survey is open; the evidence side by side (statuses, the team's answers, the goal's next value) and a read-only review record. Confirming records the average and closes the survey |
 
 The team's form (step 4) is a separate page without the app's menus: `/form?team=…`. Team members answer there
-anonymously; it never shows other people's answers. Step 2's "Get ready" part links to steps 3 and 4.
+anonymously; it never shows other people's answers. The step 7 survey is a page of the same kind: `/check?team=…`. Step 2's "Get ready" part links to steps 3 and 4.
 
 ## After the review
 
@@ -142,9 +143,9 @@ time", questions from the team and Gallup guidance. The app's menus and buttons 
 
 ## Finding your way on a step
 
-Steps 1, 3, 4, 6 and 7 show a route map under the title: each part of the step in order, with a green check when it
-is done, a green frame on the part to do now, grey for later and a dashed frame for an optional part. Click a part to
-jump to it; the last one points down to the button bar. Steps 2 and 5 show their parts as tabs. Statuses use the same
+The sidebar groups the steps into Learn, Meet, Commit and Fulfill and marks where you are. On a step, each part is a
+card: a green check when it is done and a green frame on the part to do now. Steps 2 and 5 show their parts as tabs. The
+bar at the bottom holds the main button. Statuses use the same
 colors everywhere: Done green, In progress amber, Not started grey.
 
 ## When a button says "First, …"
@@ -159,7 +160,7 @@ gives a "Go to" link. The most common ones:
 | First, choose one to three focus items the team will work on. | Step 5: pick 1–3 of this cycle's three items. |
 | First, link each commitment to one of the focus items. | Step 5: give each new commitment one of the focus items. |
 | First, accept or remove each AI suggestion. | Step 5: Accept or Remove every "AI suggestion" chip, including suggested dates. |
-| First, record both of the team's answers. | Step 7: click an answer for both questions. |
+| First, record both of the team's answers. | Step 7: choose 1 to 5 for both questions, or wait for 4 survey answers. |
 
 A missing owner or due date only warns. Owners get reminders only when the commitment has an owner and a due date.
 
@@ -168,14 +169,16 @@ A missing owner or due date only warns. Owners get reminders only when the commi
 - Ask about this team's results, this cycle's items, commitments and earlier decisions, or what the Gallup handouts
   say. Answers are short, marked "AI-generated", and list their sources (data page, or Gallup document and page).
 - It can show a small table when you ask for one ("Show me Q07 over the years in a table").
-- It cannot change a page, the kit or a record. When you need another screen, it offers a "Go to" button.
+- It cannot change a page or a record; a kit change is a new draft for you to check. When you need another screen, it offers a "Go to" button.
 - It will not guess why scores changed, name or single out people, discuss other teams or predict.
 - Limits: 15 messages per hour and 60 per team per day. When the AI is unavailable, every page still works; only
   AI drafts fall back to templates.
 
 ## Demo controls
 
-- **Team** (top bar): switch between the 38 synthetic teams. Each team keeps its own cycle.
-- **Demo date** (bottom left): the date follows your computer, so it is right each day. Pick a later date to show
+- **Sign in**: choose a demo account; there is no password. A manager sees only their own team; **Demo presenter** sees all.
+- **Team** (top bar, demo presenter): switch between the 38 synthetic teams. Each team keeps its own cycle.
+- **Sample answers** (demo presenter only): "Demo: add 5 sample answers" on steps 4 and 7 stands in for a team.
+- **Demo date** (in the account menu, top right): the date follows your computer, so it is right each day. Pick a later date to show
   reminders, overdue items and the next survey. It can only move forward, and it returns to the real date when the
   backend restarts or the real date catches up.

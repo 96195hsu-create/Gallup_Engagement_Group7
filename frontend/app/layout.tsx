@@ -9,7 +9,7 @@ const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"
 
 export const metadata: Metadata = {
   title: "EnvolAI",
-  description: "Turn insights into meaningful action. GW DNSC 4289 Group 7 prototype. Synthetic demo data only.",
+  description: "Turn insights into meaningful action. GW DNSC 6317 Group 7 prototype. Synthetic demo data only.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

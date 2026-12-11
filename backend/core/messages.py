@@ -32,7 +32,7 @@ MESSAGES = {
     "IDEAS_NONE": "The Gallup handouts have no action ideas for these items.",
     "IDEAS_NOTE": "Ideas from the Gallup handouts are in each Action field's list. Add only what the team agreed.",
     "KIT_SELF_REFLECTION_TEMPLATE": "Before the meeting, think about how you support {item} on this team today and what you could do differently.",
-    "TEAM_CHECK_NOTE": "Each person answers two questions from 1 to 5, anonymously. The average shows once you close the survey, from 4 answers on; names, times and order are not kept.",
+    "TEAM_CHECK_NOTE": "Each person answers two questions from 1 to 5, anonymously. The average shows from 4 answers on; names, times and order are not kept.",
     "MONITOR_NO_KEY": "No key is set, so every AI answer is a fallback.",
     "MONITOR_REFUSED": "Azure refused the last call. Check the key and the deployment.",
     "MONITOR_DOWN": "The last {count} AI calls failed. Managers see fallbacks.",

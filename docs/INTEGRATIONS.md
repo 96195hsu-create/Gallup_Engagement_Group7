@@ -7,10 +7,10 @@ administrative work. This page says what is built and what is planned, so the pr
 
 | what | where | admin work it removes |
 | --- | --- | --- |
-| Calendar file (.ics) with the team conversation, the review date and every commitment's due date | Step 6, **Add to my calendar (.ics)** (`backend/core/calendar_export.py`) | typing each date into Outlook or Google Calendar by hand |
-| The plan as a short message for Teams or Slack | Step 6, **Copy the plan as a message** | writing the follow-up message after the meeting |
+| Calendar file (.ics) with the team conversation, the review date and every commitment's due date | Step 6, **Add to calendar** (`backend/core/calendar_export.py`) | typing each date into Outlook or Google Calendar by hand |
+| The plan as a short message for Teams or Slack | Step 6, **Copy as message** | writing the follow-up message after the meeting |
 | Team members answer on their own phone or laptop, without an account | Step 4 form (`/form`), step 7 team check (`/check`) | collecting questions and status updates one by one |
-| Invitation draft, free/busy count and reminders | Steps 3 and 6 (simulated: nothing is sent) | drafting the invitation and chasing the commitments |
+| Invitation and reminder, opened ready to send in the manager's own email app; the meeting as a calendar file | Step 3, **Send from my email app** (the manager presses send) | drafting the invitation and chasing the commitments |
 
 Both exports hold no owner names (AGENTS rule 20) and no survey numbers.
 

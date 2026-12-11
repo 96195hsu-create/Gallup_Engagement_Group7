@@ -1,7 +1,7 @@
 [project]
 name = "envolai"
 version = "0.1.0"
-description = "GW DNSC 4289 Group 7 - EnvolAI, a State of the Team agent (synthetic demo data)"
+description = "GW DNSC 6317 Group 7 - EnvolAI, a State of the Team agent (synthetic demo data)"
 requires-python = ">=3.11,<3.14"
 dependencies = [
     "fastapi>=0.115",

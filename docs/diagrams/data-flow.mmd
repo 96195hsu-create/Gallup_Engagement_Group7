@@ -1,5 +1,5 @@
 flowchart LR
-    raw[("data/raw/<br/>dataset v3.4 · read-only")] -->|"pipeline/run_all.py<br/>clean · star · agg · checks"| clean[("data/cleaned/<br/>engagement_clean.sqlite")]
+    raw[("data/raw/<br/>dataset v3.5 · read-only")] -->|"pipeline/run_all.py<br/>clean · star · agg · checks"| clean[("data/cleaned/<br/>engagement_clean.sqlite")]
     raw -.->|"same run"| agent[("data/cleaned/<br/>agent_readonly.sqlite<br/>team level, n ≥ 5")]
     clean -->|"pipeline/build_app_db.py"| app[("data/app.db<br/>answer counts c1..c5 · KPIs · app state")]
 

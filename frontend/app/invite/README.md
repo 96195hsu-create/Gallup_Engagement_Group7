@@ -1,6 +1,6 @@
 # frontend/app/invite/
 
-`/invite` — Step 3 · Invite the team (optional, simulated). Date, time, length and place; simulated free/busy; the invitation (AI draft or template); replies.
+`/invite` — Step 3 · Invite the team (optional). Date, time, length and place; the invitation (AI draft or template), opened in the manager's own email app; replies entered by the manager.
 
 | file | what it is |
 | --- | --- |

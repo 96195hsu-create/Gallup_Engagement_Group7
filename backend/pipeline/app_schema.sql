@@ -207,7 +207,7 @@ CREATE TABLE reminders (
     shown         INTEGER NOT NULL DEFAULT 0
 );
 
--- Demo 1 (SPEC 15): empty in Demo 0. Forms store no respondent identity, answer time or order.
+-- Steps 3 and 4 (SPEC 15.2). Forms store no respondent identity, answer time or order.
 CREATE TABLE invites (
     invite_id    INTEGER PRIMARY KEY AUTOINCREMENT,
     cycle_id     INTEGER NOT NULL REFERENCES cycles(cycle_id),

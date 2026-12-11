@@ -1,4 +1,4 @@
-# Progress (task 02, Demo 0)
+# Progress
 
 Each iteration: phase, plan, changes, test command and result, next step (AGENTS.md "How to work here").
 
@@ -6,6 +6,7 @@ Each iteration: phase, plan, changes, test command and result, next step (AGENTS
 - Plan: make every document, description and test on GitHub true for the final version.
 - Changes: see CHANGELOG. Full history scanned: no key, `.env`, database, PDF or dataset file was ever committed.
 - Test: the README setup followed in a fresh clone: 444 pass and 301 skip without the dataset, 745 pass with it.
+- Second pass the same day: comments, folder READMEs and open decisions that still said "not built" checked against the code and corrected.
 - Left as is: `use_new_survey` has step checks but no button or body; `suggest_action_names` has no button.
 
 ## Both surveys one click away (2026-12-09)

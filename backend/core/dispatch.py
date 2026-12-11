@@ -294,8 +294,8 @@ def _table_columns(con: sqlite3.Connection, table: str) -> set[str]:
 
 
 def _brought_carryovers(con: sqlite3.Connection, cycle_id: int) -> list[dict]:
-    """Commitments the manager chose to bring into this cycle at step 1 (SPEC 5.2 Carry-over choice). Returns [] while
-    the Part B `carryovers` table does not exist yet (task 03); see docs/OPEN_ITEMS.md."""
+    """Commitments the manager chose to bring into this cycle at step 1 (SPEC 5.2 Carry-over choice). Returns [] for an
+    older database without the `carryovers` table."""
     if not {"commitment_id", "to_cycle_id", "choice"} <= _table_columns(con, "carryovers"):
         return []
     rows = con.execute(
@@ -423,7 +423,7 @@ def _review_evidence_for_model(con: sqlite3.Connection, s, cycle: sqlite3.Row, h
         kpi = evidence.kpi_evidence(metric, config.KPIS[metric][1], int(s.goal["baseline_year"]),
                                     date.fromisoformat(s.goal["set_on"]), date.fromisoformat(held_date), years, values,
                                     change_is_zero=lambda before, after: _kpi_change_is_zero(metric, before, after))
-    q12: list = []  # TODO(task 03/05): q12_evidence needs the survey list with MIN_N; empty for the demo (no newer survey)
+    q12: list = []  # known limit (OPEN_ITEMS #112): no Q12 evidence; the dataset has no survey after 2026
     view = evidence.model_view(kpi, q12)
     return view["kpi"], view["q12_items"]
 

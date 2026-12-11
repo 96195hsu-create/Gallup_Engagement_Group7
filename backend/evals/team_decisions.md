@@ -1,5 +1,8 @@
 # Team decisions before the final report (Evaluation v5.1, 4.9, 5.3 and 5.4)
 
+> Record of the team meeting, November 2026. Since then: the tag `eval-v1` exists, and OPEN_ITEMS #75–#84 and #88 are fixed or
+> decided; their rows say how.
+
 One page for the team meeting. For each line:
 
 - "Proposed" is the document's proposal.

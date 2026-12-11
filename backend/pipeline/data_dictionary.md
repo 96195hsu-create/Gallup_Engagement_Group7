@@ -54,7 +54,7 @@ values are stored as text and read back with `Decimal`. `data/agent.db` is built
 | rankings | `RankingResult` JSON written by code, once per team and survey, shared by every cycle of the team |
 | carryovers | a carried-over commitment's choice: `bring` / `close_with_reason` / `decide_later` |
 | reminders | derived previews (`due_7d`, `due_1d`, `overdue`, `monday_summary`), regenerated per cycle; nothing is sent |
-| invites, input_forms | Demo 1 (SPEC 15); empty. Forms store no respondent identity, answer time or order |
+| invites, input_forms | steps 3 and 4 (SPEC 15.2); empty until the manager uses them. Forms store no respondent identity, answer time or order |
 | drafts | model output and unconfirmed edits; versioned per kind (`cards`, `kit`, `meeting_draft`, `plan_check_text`, `review_draft`); `source` = model / fallback / manager_edit |
 | records | confirmed `meeting`, `plan_check`, `review`, `decision`, `cycle_close`; never overwritten (`replaced_by`); `frozen_values_json` holds display values |
 | commitments | written when a meeting record is confirmed; `item_id` is a focus item; `owner_member_id` optional (reminders and plan check only); `due_date` optional; `progress` (step 6) and `status` (team-confirmed) are `not_started` / `in_progress` / `done` |

@@ -1,5 +1,7 @@
 # Evaluation Plan vs the running site (Evaluation v5.1, 5.3 item 2)
 
+> Record of 2026-11-15. Since then EP-S04 (OPEN_ITEMS #83) is fixed and the minimum-size rule (EP-S16, #88) is decided.
+
 5.3 asks that every expected result of the Evaluation Plan's Q1–Q22 and EP-S01–EP-S20 be checked against the site
 rules of 0.5, and the Evaluation Plan updated. We read all 42 against 0.5 and against what the site did in the runs
 of 2026-11-14 and 2026-11-15 (`evals/chat_eval_set.yaml`, `evals/flow_scenarios.yaml`).

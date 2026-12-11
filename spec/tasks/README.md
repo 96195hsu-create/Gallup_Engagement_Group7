@@ -4,6 +4,8 @@ One file per task. A task starts with "Read AGENTS.md, then do spec/tasks/<file>
 task file. Paths in these files are from the team's layout (`docs/SPEC.md`, `Dataset/`, `data/build_app_db.py`, ...);
 AGENTS.md maps them to this repository.
 
+**All tasks here are done** (December 2026). The files are kept as written, so they still describe work as to do.
+
 | file | what it is |
 | --- | --- |
 | `00_READ_FIRST.md` | Read first (2026-10-22): which files are current, and the old text that is void |

@@ -108,7 +108,7 @@ backend/       all Python (uv project; run commands from here)
   pipeline/      raw -> cleaned layer -> data/app.db (SPEC's data/ code)
   scripts/ tests/
 frontend/      Next.js app (SPEC's app/)
-data/          git-ignored local data: raw/ (dataset v3.4), cleaned/, app.db
+data/          git-ignored local data: raw/ (dataset v3.5), cleaned/, app.db
 docs/          explanations and records, kept by coding agents
   ARCHITECTURE.md  how the app works
   diagrams/      every picture (.mmd source + .svg)
@@ -195,7 +195,7 @@ subfolder. Keep them true:
     - Ask before adding anything else.
 14. **Tests.**
     - Every change to `backend/tools/`, `backend/core/`, `backend/guard/` or `backend/llm/` comes with tests.
-    - SPEC 13 tests that apply to Demo 0 must pass. Never weaken, skip or delete a test to make it pass.
+    - SPEC 13 tests must pass. Never weaken, skip or delete a test to make it pass.
     - If a dataset test (SPEC 13.2) disagrees with `app.db`, do not change code to match. Mark that test `xfail(strict=True)` with the OPEN_ITEMS number and report it in `spec/OPEN_ITEMS.md`.
 15. **User-facing text.**
     - All of it is in English.

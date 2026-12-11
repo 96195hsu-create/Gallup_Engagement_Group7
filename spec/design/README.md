@@ -1,5 +1,8 @@
 # Design reference (exported from the team canvas, 2026-10-18)
 
+> **Status, December 2026:** kept as the starting designs. The app was built with Next.js, not Streamlit, and the screens
+> marked "Demo 1 concept" are built too.
+
 | file | screen | in Demo 0? |
 | --- | --- | --- |
 | 01_step1_Learn_Results | Step 1 · Learn: read the results ("Why these three?" and "Show all 12 items" expand in place) | yes |

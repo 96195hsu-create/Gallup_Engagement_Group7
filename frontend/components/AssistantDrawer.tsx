@@ -155,8 +155,8 @@ const MAX_CHARS = 1000; // the same limit as the back end (config.CHAT_MAX_CHARS
 
 /** "Ask" (SPEC v1.7 6.1): the chat side panel opened from the top bar on every page, no scrim, so the page stays usable.
  *  Model answers are labelled "AI-generated" with their sources under them (6.2); fixed messages have no label.
- *  "AI draft" is only for content waiting for the manager's confirmation. Chat never changes the page: navigation and
- *  hand-offs that are not built yet come back as one "Go to" link the manager clicks. */
+ *  "AI draft" is only for content waiting for the manager's confirmation. Chat never changes the page: navigation
+ *  comes back as one "Go to" link the manager clicks. */
 export function AssistantDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { teamId, refresh, m, state } = useTeam();
   const path = usePathname();

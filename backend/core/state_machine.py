@@ -2,8 +2,8 @@
 
 `run_action` applies SPEC 5.3.8 for every action: (1) step after the allowed steps -> NOT_NOW;
 (2) first unmet requirement -> MISSING_PREREQ; (3) step before the allowed steps -> the step map.
-Nothing is written when an action is blocked. Actions whose body is not built yet raise
-NotBuilt only after these checks pass.
+Nothing is written when an action is blocked. `use_new_survey` is the one action without
+a body (no button calls it); it raises NotBuilt after these checks pass.
 
 The strict flow (spec/tasks/07_STRICT_FLOW.md): an action runs only at its stage, so a later step can never work from
 an earlier step that is still open. Edit on a finished step moves the cycle back to it; everything after it locks until
@@ -117,7 +117,7 @@ class ActionResult:
 
 
 class NotBuilt(Exception):
-    """An action from SPEC 5.2 whose body is not built yet; its step checks have passed."""
+    """`use_new_survey` only: no button calls it and it has no body. A new cycle starts from the newest survey."""
 
 
 # ---------------------------------------------------------------- cycle helpers

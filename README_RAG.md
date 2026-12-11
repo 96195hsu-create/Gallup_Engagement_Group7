@@ -1,6 +1,6 @@
 # RAG — Group 7
 
-**Specification:** SPEC v1.8 (section 11; tools 8.2).
+**Specification:** SPEC v1.7 (section 11; tools 8.2).
 **Status:** retrieval complete; connected to the cards, the kit and the chat through the integration task.
 
 ## What it does
@@ -65,9 +65,9 @@ uv run python rag/ingest.py      # needs the four PDFs in backend/rag/sources/
 uv run pytest -q tests/test_rag.py tests/test_rag_qa.py
 ```
 
-## Not done yet (team decision needed)
+## Limits, and what could come next
 
-- Gallup website pages as extra sources (SPEC 11 "Later"; document list and permissions are [TBC]). Plan: a page list
+- Gallup website pages as extra sources (SPEC 11 "Later"; document list and permissions are [TBC]). Not part of the final version. Plan: a page list
   file with ids `w01`…, fetched once at ingest time into the git-ignored `sources/`, chunked like the PDFs with
   `source_url`; never fetched at run time; offline tests with a saved HTML fixture. Needs a SPEC 11 update first.
 - The four handouts are small and all about engagement, so a question they do not cover (remote work) can still

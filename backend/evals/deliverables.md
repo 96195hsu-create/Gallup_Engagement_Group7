@@ -1,5 +1,8 @@
 # What EnvolAI Evaluation v5.1 asks for, and where it is (2026-11-15)
 
+> Record of 2026-11-15. Since then: the tag `eval-v1` exists (0.6), the minimum-size rule is decided (respondents, OPEN_ITEMS
+> #88), Hassan is the chat's tester, and the full set was run again on 2026-12-02 (OPEN_ITEMS #111).
+
 One row per requirement of the document. Status:
 - **done**: done as the document asks;
 - **done, lighter**: done with the lighter process the team agreed (Jessie, 2026-11-15), and labelled so in the report;

@@ -1,4 +1,4 @@
-"""Build data/app.db from the cleaned layer (Demo 0 task section 4.2 + cleaned layer v1.0).
+"""Build data/app.db from the cleaned layer (v1.0).
 
 ALL DATA ARE SYNTHETIC - FOR DEMO PURPOSES ONLY.
 

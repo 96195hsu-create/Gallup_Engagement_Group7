@@ -113,8 +113,7 @@ MESSAGES = {
     "FINISH_CYCLE_CONFIRM": "This cycle goes into Decision history. The next cycle starts at Read the results with the same goal, and you can change the goal there. Unfinished commitments wait on Read the results, where you choose which to bring.",
     "CLOSE_CYCLE_CONFIRM": "This cycle goes into Decision history as it stands, and what you confirmed stays there. The next cycle starts at Read the results with the same goal, and you can change the goal there. Unfinished commitments wait on Read the results, where you choose which to bring.",
     "DELETE_CYCLE_CONFIRM": "This cycle disappears from the app: its goal, kit, notes, commitments and review leave Decision history and chat. You start again by setting a goal. This cannot be undone in the app.",
-    # SKELETON ONLY (not in SPEC 6.4; spec/OPEN_ITEMS.md): an action whose step checks passed but whose body is not
-    # built yet. Remove when every Demo 0 action is built.
+    # Not in SPEC 6.4 (spec/OPEN_ITEMS.md #7): the answer to `use_new_survey`, which no button calls.
     "NOT_BUILT": "This part of the cycle isn't available in the preview yet.",
     # SPEC 15.2 (Demo 1, built early: OPEN_ITEMS #60), word for word
     "FORM_HIDDEN": "Answers show once {n} or more people have responded. Answers are anonymous.",

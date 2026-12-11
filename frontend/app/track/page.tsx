@@ -43,7 +43,7 @@ export default function TrackPage() {
 }
 
 /** Step 6 of 7: the only place with statuses, due countdowns and reminders (ui_reference M).
- *  Statuses here are provisional; only Confirm review writes the official status. Nothing is sent in Demo 0. */
+ *  Statuses here are provisional; only Confirm review writes the official status. The app sends nothing itself. */
 function TrackContent() {
   const roles = useItemRoles();
   const { state, m, teamId } = useTeam();

@@ -1,6 +1,6 @@
-"""Drafts and records (SPEC 3.2). Phase P3.
+"""Drafts and records (SPEC 3.2).
 
-Rules this module will enforce:
+Rules this module enforces:
 - Model output only ever creates drafts; only code writes them (new version each time).
 - Nothing overwrites a record: a change writes a new version and sets replaced_by on the old one.
 - frozen_values_json stores the display value of every placeholder at confirmation.

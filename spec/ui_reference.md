@@ -4,6 +4,10 @@ The running web app (`localhost:3000`, Next.js) is the design reference. The ima
 
 This file replaces the older canvas-design reference (Streamlit era, deleted 2026-10-22). Do not port the app to Streamlit and do not "restore" an older canvas design.
 
+> **Status, December 2026:** kept as the October reference. The changes in section 1 are done, steps 3 and 4 and the other
+> "Soon" or "Demo 1" parts are built, and later owner decisions (`spec/OPEN_ITEMS.md`) changed some screens. The screens as
+> they are now: `docs/USER_GUIDE.md`.
+
 ## 1. Changes still to make to the running app
 
 These are listed in task 03 Part A.

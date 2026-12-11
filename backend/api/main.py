@@ -3,7 +3,7 @@
 Run:  uv run uvicorn api.main:app --reload --port 8000
 
 Buttons call POST /api/teams/{team_id}/actions/{action}; only these change data (SPEC 5.2).
-Chat goes through the LangGraph flow (agents/graph.py). Model output never changes the step.
+Chat goes through core/chat_service.py and agents/orchestrator.py. Model output never changes the step.
 """
 
 from __future__ import annotations
@@ -450,7 +450,7 @@ def action(team_id: str, action: str, request: Request, body: dict | None = None
         try:
             return _result(run_action(con, team_id, action, body or {}))
         except NotBuilt:
-            # Skeleton only: the step checks passed but the action body is not built yet.
+            # only `use_new_survey`, which no button calls: its step checks passed but it has no body
             return {"ok": False, "not_built": True, "message": msg("NOT_BUILT"), "go_to_screen": None, "step": None}
 
 

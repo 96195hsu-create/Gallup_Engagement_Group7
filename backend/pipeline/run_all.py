@@ -37,7 +37,7 @@ def _step1():
 
 def main() -> list[str]:
     if not RAW_DB.exists():
-        raise SystemExit("Raw data not found. Unzip Dataset_v3.4.zip into data/raw/ (README, Setup step 1).")
+        raise SystemExit("Raw data not found. Add the dataset v3.5 to data/raw/ (README, Setup step 1).")
     if OUT.exists():
         shutil.rmtree(OUT)
 

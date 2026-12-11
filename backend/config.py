@@ -1,8 +1,8 @@
-"""Project settings (SPEC 2.4) with the Demo 0 profile (spec/tasks/02_DEMO0_BUILD.md section 4).
+"""Project settings (SPEC 2.4) with the demo profile (spec/OPEN_ITEMS.md).
 
 ALL DATA ARE SYNTHETIC - FOR DEMO PURPOSES ONLY.
-Values marked `# TBD` are SPEC defaults the team has not decided yet (listed in spec/OPEN_ITEMS.md).
-Values marked `# DEMO PROFILE` override SPEC because dataset v3.4 differs from what SPEC assumed.
+Values marked `# TBD` are SPEC defaults kept in the final version (listed in spec/OPEN_ITEMS.md).
+Values marked `# DEMO PROFILE` override SPEC because the dataset differs from what SPEC assumed.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ load_dotenv(REPO / ".env")
 
 # --- paths -----------------------------------------------------------------
 DATA_DIR = REPO / "data"  # git-ignored except its README
-DATASET_DIR = DATA_DIR / "raw"  # raw v3.4; never read data/raw/dev/
+DATASET_DIR = DATA_DIR / "raw"  # raw v3.5; never read data/raw/dev/
 CLEANED_DIR = DATA_DIR / "cleaned"
 # DB_DIR=data/demo runs the app on the presentation copy that scripts/build_demo_db.py builds; unset: data/
 DB_DIR = REPO / os.environ["DB_DIR"] if os.getenv("DB_DIR") else DATA_DIR
